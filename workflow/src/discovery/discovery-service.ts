@@ -12,7 +12,7 @@ import { CoverageManifestSchema, type CoverageManifest } from "../inventory/cove
 import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { readScope, type Scope } from "../inventory/scope.js";
 import { SourceInventorySchema, type SourceInventory } from "../inventory/source-inventory-document.js";
-import { buildSourceInventory, designerPaths } from "../inventory/source-inventory.js";
+import { buildSourceInventory } from "../inventory/source-inventory.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { WorkflowPaths } from "../paths.js";
 import { sha256FileSync, sha256Text } from "../steps/fingerprint.js";
@@ -120,9 +120,9 @@ export class DiscoveryService {
     const baseline = readBaseline(baselineFolder, root);
     const { manifest } = baseline;
     if (manifest.runs.length === 0) throw new SetupError(`The baseline ${baselineFolder} read no capture run, so it observed nothing.`);
-    const current = buildSourceInventory(root, designerPaths(compiledSourcePaths(root, git)));
+    const current = buildSourceInventory(root, compiledSourcePaths(root, git));
     if (current.sourceSha256 !== manifest.sourceSha256 || baseline.inventory.sourceSha256 !== manifest.sourceSha256) {
-      throw new SetupError(`The designer and code files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
+      throw new SetupError(`The app's C# source files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
     }
     if (baseline.scope.sha256 !== manifest.scope.sha256) throw new SetupError(`${defaultScopeFile} changed since the baseline; run npm start again.`);
     const candidateSource = recordedCandidateSource(paths);

@@ -24,7 +24,7 @@ import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import { readScope } from "../src/inventory/scope.js";
-import { buildSourceInventory, designerPaths } from "../src/inventory/source-inventory.js";
+import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import type { WorkflowPaths } from "../src/paths.js";
 import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
 import { nodes, tabItem, writeRun, type CaseSpec } from "./inventory-fixtures.js";
@@ -114,7 +114,7 @@ export async function discoveryRepository(): Promise<{ root: string; paths: Work
   mkdirSync(paths.candidateApp, { recursive: true });
   recordCandidateSource(paths, await compiledSourceIdentity(root, processGit(root)));
   recordCandidateSha256(paths, candidateSha256);
-  const inventory = buildSourceInventory(root, designerPaths(compiledSourcePaths(root, processGit(root))));
+  const inventory = buildSourceInventory(root, compiledSourcePaths(root, processGit(root)));
   const scope = readScope(join(root, "parity", "inventory", "scope.json"));
   const run = writeRun(join(out, "runs"), "20261003T100000Z-baseline", [{
     case: fixtureCase, actions: [{ action: "capture:common", outcome: "performed" }], captures: [{ capture: "common", outcome: "performed", tree: formTree("Common") }],

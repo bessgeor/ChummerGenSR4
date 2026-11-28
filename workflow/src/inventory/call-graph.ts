@@ -1,0 +1,144 @@
+import { SetupError } from "../host/setup-error.js";
+import { bodyFacts, type BodyFacts, type Call, type CodeFile, type CodeMethod } from "./code-parser.js";
+
+/** Types whose use opens a window or a connection outside the app's forms under test. */
+const effectTypes: readonly string[] = [
+  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "PrintDocument", "PrintPreviewDialog", "frmViewer", "HttpWebRequest", "WebClient", "HttpClient",
+];
+/** Static calls that start another program or end the app. */
+const effectMembers: readonly string[] = ["Process.Start", "Application.Exit"];
+/** Every effect in the order a reason lists them. */
+export const effectOrder: readonly string[] = [
+  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "Process.Start", "PrintDocument", "PrintPreviewDialog", "frmViewer",
+  "HttpWebRequest", "WebClient", "HttpClient", "Application.Exit", "Close", "Dispose",
+];
+const closingCalls: ReadonlySet<string> = new Set(["Close", "Dispose"]);
+const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
+
+/** What a binding's handler reaches: the form classes it creates, whether it shows a message box, and its effects. */
+export type Reach = { readonly opens: readonly string[]; readonly prompts: boolean; readonly effects: readonly string[] };
+
+/** The methods of the app's sources by name and by class, with what each body does. */
+export class CodeIndex {
+  private readonly byName = new Map<string, CodeMethod[]>();
+  private readonly byClass = new Map<string, Map<string, CodeMethod[]>>();
+  private readonly fields = new Map<string, Map<string, string>>();
+  private readonly bases = new Map<string, string[]>();
+  private readonly facts = new Map<CodeMethod, BodyFacts>();
+  /** Classes that set `IsMdiContainer = true`: the main form. */
+  readonly mainForms = new Set<string>();
+  /** Classes whose instances the code gives an `MdiParent`. */
+  readonly mdiChildren = new Set<string>();
+  private readonly reaches = new Map<string, Reach>();
+
+  constructor(readonly files: readonly CodeFile[]) {
+    for (const file of files) {
+      for (const item of file.classes) {
+        const fields = this.fields.get(item.name) ?? new Map<string, string>();
+        for (const [name, type] of item.fields) fields.set(name, type);
+        this.fields.set(item.name, fields);
+        if (item.bases.length > 0 && !this.bases.has(item.name)) this.bases.set(item.name, [...item.bases]);
+      }
+      for (const method of file.methods) {
+        const named = this.byName.get(method.name) ?? [];
+        named.push(method);
+        this.byName.set(method.name, named);
+        const inClass = this.byClass.get(method.className) ?? new Map<string, CodeMethod[]>();
+        inClass.set(method.name, [...(inClass.get(method.name) ?? []), method]);
+        this.byClass.set(method.className, inClass);
+        const facts = bodyFacts(method);
+        this.facts.set(method, facts);
+        if (facts.mdiContainer) this.mainForms.add(method.className);
+        for (const variable of facts.mdiParentSet) {
+          const local = facts.locals.get(variable);
+          if (local !== undefined) this.mdiChildren.add(local.type);
+        }
+      }
+    }
+  }
+
+  /** The type a declared type resolves to outside the app's sources: the first base, followed through the app's classes. */
+  formsType(type: string): string {
+    let current = type.slice(type.lastIndexOf(".") + 1).replace(/<.*$/, "");
+    const seen = new Set<string>();
+    while (!seen.has(current)) {
+      seen.add(current);
+      const base = this.bases.get(current)?.[0];
+      if (base === undefined) break;
+      current = base;
+    }
+    return current;
+  }
+
+  /** The methods named `name` of a class, from all its partial files. */
+  methodsOf(className: string, name: string): readonly CodeMethod[] {
+    return this.byClass.get(className)?.get(name) ?? [];
+  }
+
+  /** What the bodies of a class's methods in one file do. */
+  factsIn(className: string, file: string): BodyFacts[] {
+    return [...this.facts].filter(([method]) => method.className === className && method.file === file).map(([, facts]) => facts);
+  }
+
+  /** A call resolved by name: the calling class's methods of that name, else every class's. */
+  private resolve(caller: CodeMethod, call: Call): readonly CodeMethod[] {
+    const own = this.methodsOf(caller.className, call.name);
+    return own.length > 0 ? own : this.byName.get(call.name) ?? [];
+  }
+
+  /** Whether a `Close` or `Dispose` call closes the main form, the form of a character (an MDI child) or one of the MDI children. */
+  private closesForm(caller: CodeMethod, facts: BodyFacts, call: Call): boolean {
+    const receiver = call.receiver;
+    const forms = (type: string) => this.mainForms.has(type) || this.mdiChildren.has(type);
+    if (receiver.length === 0 || (receiver.length === 1 && receiver[0] === "this")) return forms(caller.className);
+    if (receiver.some((token) => mdiSources.has(token))) return true;
+    if (receiver.length !== 1) return false;
+    const local = facts.locals.get(receiver[0]!);
+    return local !== undefined && (local.mdiChild || forms(local.type));
+  }
+
+  /**
+   * Follows a handler's calls through every method of the app's sources they resolve to by name, each read once, and
+   * collects the form classes created (among `formClasses`), message boxes and effects of every body reached.
+   */
+  reach(className: string, handler: string, formClasses: ReadonlySet<string>): Reach {
+    const key = `${className}.${handler}`;
+    const known = this.reaches.get(key);
+    if (known !== undefined) return known;
+    const start = this.methodsOf(className, handler);
+    if (start.length === 0) throw new SetupError(`The code parser found no method ${handler} in the class ${className}.`);
+    const visited = new Set<CodeMethod>(start);
+    const queue = [...start];
+    const opens = new Set<string>();
+    const effects = new Set<string>();
+    let prompts = false;
+    for (let next = 0; next < queue.length; next++) {
+      const method = queue[next]!;
+      const facts = this.facts.get(method)!;
+      const fields = this.fields.get(method.className);
+      for (const created of facts.creates) if (formClasses.has(created)) opens.add(created);
+      for (const name of facts.identifiers) {
+        if (effectTypes.includes(name)) effects.add(name);
+        const fieldType = fields?.get(name);
+        if (fieldType !== undefined && effectTypes.includes(fieldType)) effects.add(fieldType);
+      }
+      for (const member of effectMembers) if (facts.memberAccesses.has(member)) effects.add(member);
+      if (facts.memberAccesses.has("MessageBox.Show")) prompts = true;
+      for (const call of facts.calls) {
+        if (closingCalls.has(call.name) && this.closesForm(method, facts, call)) effects.add(call.name);
+        for (const target of this.resolve(method, call)) {
+          if (visited.has(target)) continue;
+          visited.add(target);
+          queue.push(target);
+        }
+      }
+    }
+    const result: Reach = {
+      opens: [...opens].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0)),
+      prompts,
+      effects: effectOrder.filter((effect) => effects.has(effect)),
+    };
+    this.reaches.set(key, result);
+    return result;
+  }
+}

@@ -11,7 +11,7 @@ import type { InventoryClass, InventoryControl, SourceInventory } from "../src/i
 const examples = join(resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."), "contracts", "examples");
 
 function control(name: string, type: string, parent: string | null, text: string | null = null): InventoryControl {
-  return { name, type, parent, line: 1, text, tag: null, contextMenu: null };
+  return { name, type, parent, line: 1, text, tag: null, contextMenu: null, formsType: type.slice(type.lastIndexOf(".") + 1), nodeMenus: [] };
 }
 
 function inventoryClass(name: string, controls: InventoryControl[], bindings: [string | null, string][]): InventoryClass {
@@ -21,13 +21,14 @@ function inventoryClass(name: string, controls: InventoryControl[], bindings: [s
     interactions: bindings.map(([target, event], index) => ({
       id: `${name}.${target ?? "(self)"}.${event}`, target, member: null, event, handlerType: "System.EventHandler",
       handler: `${target ?? name}_${event}`, handlerFile: `Chummer/${name}.cs`, handlerLine: index + 10, designerLine: index + 1,
+      opens: [], prompts: false, effects: [],
     })),
   };
 }
 
 /** A main window, a character form with nested tab controls and a skill row, a skill row control and a deferred dialog. */
 export const inventory: SourceInventory = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   sourceSha256: "a".repeat(64),
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),

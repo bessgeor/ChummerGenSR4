@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { checkScope, deferral, readScope, type ScopeFile } from "../src/inventory/scope.js";
-import { buildSourceInventory, designerPaths } from "../src/inventory/source-inventory.js";
+import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import type { InventoryClass, SourceInventory } from "../src/inventory/source-inventory-document.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -17,13 +17,13 @@ function inventoryClass(name: string, events: readonly string[]): InventoryClass
     name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls: [],
     interactions: events.map((event, index) => ({
       id: `${name}.(self).${event}`, target: null, member: null, event, handlerType: "System.EventHandler", handler: `${name}_${event}`,
-      handlerFile: `Chummer/${name}.cs`, handlerLine: index + 1, designerLine: index + 1,
+      handlerFile: `Chummer/${name}.cs`, handlerLine: index + 1, designerLine: index + 1, opens: [], prompts: false, effects: [],
     })),
   };
 }
 
 const inventory: SourceInventory = {
-  schemaVersion: 1, sourceSha256: "0".repeat(64),
+  schemaVersion: 2, sourceSha256: "0".repeat(64),
   classes: [inventoryClass("frmCreate", ["Load", "Click"]), inventoryClass("frmSelectGear", ["Click"])],
   totals: { classes: 2, controls: 0, interactions: 3 },
 };
@@ -71,5 +71,5 @@ test("bindings of deferred classes and deferred events carry the reason", () => 
 
 test("the committed scope file declares exactly the app's classes", () => {
   const path = join(repositoryRoot, "parity", "inventory", "scope.json");
-  checkScope(readScope(path), buildSourceInventory(repositoryRoot, designerPaths(compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)))), path);
+  checkScope(readScope(path), buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot))), path);
 });

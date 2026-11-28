@@ -10,7 +10,7 @@ import { CoverageManifestSchema, type CoverageManifest } from "./coverage-manife
 import { readRunObservation } from "./run-observations.js";
 import { readScope } from "./scope.js";
 import { SourceInventorySchema } from "./source-inventory-document.js";
-import { buildSourceInventory, designerPaths } from "./source-inventory.js";
+import { buildSourceInventory } from "./source-inventory.js";
 
 /** What the run's report says about the inventory; the documents hold the rest. */
 export type InventorySummary = {
@@ -87,7 +87,7 @@ export async function writeInventory(request: InventoryRequest): Promise<Invento
     requireRecordedSource(request.candidateSource, "only the workflow's build step records it. Build it with npm start.");
     requireSameSource(request.candidateSource, await compiledIdentityOfPaths(repositoryRoot, sourcePaths), "the UI trees do not show this source. Restore the source the candidate was built from, or start a new run of npm start, which builds it again.");
   }
-  const inventory = buildSourceInventory(repositoryRoot, designerPaths(sourcePaths));
+  const inventory = buildSourceInventory(repositoryRoot, sourcePaths);
   const scopeFile = resolve(repositoryRoot, request.scopeFile);
   const scope = readScope(scopeFile);
   const inside = relative(repositoryRoot, scopeFile);

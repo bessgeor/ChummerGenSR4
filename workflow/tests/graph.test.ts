@@ -867,11 +867,11 @@ test("a thread stopped during its discovery resumes the same discovery thread wi
 
 test("a discovery setup error ends the run with 3 before the conclusion, and the resumed thread runs its discovery again", async () => {
   const setup = discovering();
-  setup.runner.failBeforeCheckpoint = new SetupError("The designer and code files differ from the baseline's; run npm start again.");
+  setup.runner.failBeforeCheckpoint = new SetupError("The app's C# source files differ from the baseline's; run npm start again.");
   const run = harness(["a"], new FakeSteps(), new MemorySaver(), undefined, setup);
   equal(await run.startRun(), 3);
   const threadId = run.threadId();
-  ok(run.lines.includes("Setup error: The designer and code files differ from the baseline's; run npm start again."), run.lines.join("\n"));
+  ok(run.lines.includes("Setup error: The app's C# source files differ from the baseline's; run npm start again."), run.lines.join("\n"));
   ok(run.lines.some((line) => line.includes(`resume it with: npm start -- --resume ${threadId}`)), run.lines.join("\n"));
   deepStrictEqual([(await setup.runner.thread(`disc-${threadId}`)).kind, run.loop.concluded, (await stateOf(run)).threadDiscovery], ["absent", [], null]);
 

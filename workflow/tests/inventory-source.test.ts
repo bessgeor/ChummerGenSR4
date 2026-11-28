@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { parseDesigner, type DesignerSource } from "../src/inventory/designer-parser.js";
-import { buildSourceInventory, designerPaths } from "../src/inventory/source-inventory.js";
+import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { SourceInventorySchema } from "../src/inventory/source-inventory-document.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -166,7 +166,7 @@ test("the inventory lists every class of a source folder with the hash of what i
 });
 
 test("every designer class of the app parses and every handler is found", () => {
-  const inventory = SourceInventorySchema.parse(buildSourceInventory(repositoryRoot, designerPaths(compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)))));
+  const inventory = SourceInventorySchema.parse(buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot))));
   ok(inventory.classes.length >= 60, `only ${inventory.classes.length} classes`);
   for (const name of ["frmMain", "frmCreate", "frmCareer", "SkillControl"]) ok(inventory.classes.some((item) => item.name === name), `${name} is missing`);
   const create = inventory.classes.find((item) => item.name === "frmCreate")!;
