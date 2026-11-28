@@ -4,7 +4,10 @@ using Parity.Capture.Interop;
 
 namespace Parity.Capture.Ui;
 
-/// <summary>The edit box of a control through its UI Automation value pattern; the keyboard leaves it.</summary>
+/// <summary>
+/// The edit box of a control through its UI Automation value pattern; the keyboard leaves it. A rich edit box reports its
+/// text with the paragraph mark that ends every rich edit document, which is not part of the value.
+/// </summary>
 internal sealed class UiaValueBox(
     AutomationElement control,
     AutomationElement edit,
@@ -12,7 +15,9 @@ internal sealed class UiaValueBox(
     KeyboardInput keyboard,
     string name) : IValueBox
 {
-    public string Value => pattern.Current.Value;
+    private readonly bool _richEdit = edit.Current.ClassName.Contains("RichEdit", StringComparison.OrdinalIgnoreCase);
+
+    public string Value => _richEdit && pattern.Current.Value.EndsWith('\r') ? pattern.Current.Value[..^1] : pattern.Current.Value;
 
     public void Focus() => control.SetFocus();
 
@@ -32,4 +37,4 @@ internal sealed class UiaValueBox(
             Thread.Sleep(50);
         }
     }
-}
+}

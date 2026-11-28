@@ -81,7 +81,7 @@ internal sealed class SideExecutor(IUiDriver driver)
                 {
                     string reason = Describe(error);
                     failure = $"action {index} ({action.Describe()}): {reason}";
-                    records.Add(Record(index, action, OutcomeKind.Failed, reason));
+                    records.Add(Record(index, action, OutcomeKind.Failed, reason, FailureClassifier.Classify(error)));
                 }
             }
         }
@@ -119,6 +119,9 @@ internal sealed class SideExecutor(IUiDriver driver)
             case ContextMenuAction contextMenu:
                 session.ContextMenu(contextMenu.Control, contextMenu.Item);
                 break;
+            case AnswerMessageBoxAction answer:
+                session.AnswerMessageBox(answer.Button);
+                break;
             case SaveReloadAction:
                 session.SaveReload();
                 break;
@@ -143,9 +146,9 @@ internal sealed class SideExecutor(IUiDriver driver)
         }
     }
 
-    private static ActionRecord Record(int index, ParityAction action, OutcomeKind outcome, string? reason) =>
-        new(index, action.Describe(), action.Required, outcome, reason);
+    private static ActionRecord Record(int index, ParityAction action, OutcomeKind outcome, string? reason, ActionFailureKind? kind = null) =>
+        new(index, action.Describe(), action.Required, outcome, reason, kind);
 
     private static string Describe(Exception error) =>
-        error is WindowActivationException or PointerException ? error.Message : $"{error.GetType().Name}: {error.Message}";
+        error is WindowActivationException or PointerException or ActionFailedException ? error.Message : $"{error.GetType().Name}: {error.Message}";
 }

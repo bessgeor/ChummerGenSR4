@@ -20,6 +20,26 @@ export const OutcomeSchema = z.enum([
 ]);
 export type Outcome = z.infer<typeof OutcomeSchema>;
 
+// Why the action failed: no-change (it would change nothing or changed nothing), not-found
+// (no such control, tab or button), wrong-type (the control does not take the action),
+// no-menu (no context menu opened), no-item (no such list, tree or menu item),
+// no-message-box (the active window is not a message box), timeout, window-gone (the window
+// or the app closed, or a UI Automation element the action was using is no longer
+// available) or other.
+
+export const FailureKindSchema = z.enum([
+    "no-change",
+    "no-item",
+    "no-menu",
+    "no-message-box",
+    "not-found",
+    "other",
+    "timeout",
+    "window-gone",
+    "wrong-type",
+]);
+export type FailureKind = z.infer<typeof FailureKindSchema>;
+
 
 export const SideSchema = z.enum([
     "candidate",
@@ -41,6 +61,14 @@ export const CaptureCoverageSchema = z.object({
     "outcome": OutcomeSchema,
 });
 export type CaptureCoverage = z.infer<typeof CaptureCoverageSchema>;
+
+export const FailedActionSchema = z.object({
+    "action": z.string(),
+    "index": z.number(),
+    "kind": FailureKindSchema,
+    "reason": z.string(),
+});
+export type FailedAction = z.infer<typeof FailedActionSchema>;
 
 export const ActionReferenceSchema = z.object({
     "action": z.string(),
@@ -68,7 +96,7 @@ export type CoverageTotals = z.infer<typeof CoverageTotalsSchema>;
 export const SideCoverageSchema = z.object({
     "captures": z.array(CaptureCoverageSchema),
     "contiguous": z.boolean(),
-    "failures": z.array(ActionReferenceSchema),
+    "failures": z.array(FailedActionSchema),
     "filtered": z.number(),
     "notRun": z.number(),
     "optionalAbsent": z.array(ActionReferenceSchema),

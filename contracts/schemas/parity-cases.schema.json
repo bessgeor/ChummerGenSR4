@@ -73,7 +73,7 @@
       "enum": ["build", "career"]
     },
     "CaseAction": {
-      "description": "One UI action. selectTab and capture use name; include uses name (a sequence); waitFor uses label; wait uses milliseconds; optional applies to selectTab only. setValue uses control and value; click uses control; selectItem and contextMenu use control and item; saveReload takes no field.",
+      "description": "One UI action. selectTab and capture use name; include uses name (a sequence); waitFor uses label; wait uses milliseconds; optional applies to selectTab only. setValue uses control and value; click uses control; selectItem and contextMenu use control and item; answerMessageBox uses button; saveReload takes no field.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -96,12 +96,18 @@
           "description": "The name of a list, combo box, tree or menu item, without accelerator ampersands.",
           "type": "string",
           "minLength": 1
-        }
+        },
+        "button": { "$ref": "#/definitions/MessageBoxButton" }
       }
     },
     "CaseActionType": {
       "type": "string",
-      "enum": ["selectTab", "waitFor", "wait", "capture", "include", "setValue", "click", "selectItem", "contextMenu", "saveReload"]
+      "enum": ["selectTab", "waitFor", "wait", "capture", "include", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload"]
+    },
+    "MessageBoxButton": {
+      "description": "The role of the message box button answerMessageBox presses.",
+      "type": "string",
+      "enum": ["OK", "Cancel", "Yes", "No", "Abort", "Retry", "Ignore"]
     }
   }
 }

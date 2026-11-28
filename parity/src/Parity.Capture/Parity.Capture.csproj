@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Parity.Tests" />
+    <InternalsVisibleTo Include="Parity.Hosted.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Parity.Capture.Interop;
+using Parity.Cases;
 
 namespace Parity.Capture.Ui;
 
@@ -130,6 +131,8 @@ internal sealed class ChummerSession(
 
     public void ContextMenu(string control, string item) => controls.ContextMenu(Acting(), control, item);
 
+    public void AnswerMessageBox(MessageBoxButtonRole button) => controls.AnswerMessageBox(Acting(), button);
+
     /// <summary>
     /// Saves from the character form, closes the app, which must exit by itself, and opens the saved file in a new
     /// process, waiting for it as at startup.
@@ -200,7 +203,7 @@ internal sealed class ChummerSession(
             _process.Refresh();
             if (_process.HasExited)
             {
-                throw new InvalidOperationException($"The app exited with code {_process.ExitCode} during the case.");
+                throw new ActionFailedException(ActionFailureKind.WindowGone, $"The app exited with code {_process.ExitCode} during the case.");
             }
 
             IntPtr handle = finder.FindMainWindow(_process.Id);
@@ -214,7 +217,8 @@ internal sealed class ChummerSession(
             Thread.Sleep(200);
         }
 
-        throw new TimeoutException($"The app's main window disappeared for more than {LiveWindowTimeout.TotalSeconds:0} s.");
+        throw new ActionFailedException(
+            ActionFailureKind.WindowGone, $"The app's main window disappeared for more than {LiveWindowTimeout.TotalSeconds:0} s.");
     }
 
     private ActionContext Acting() => new(ActiveWindow, TryActiveWindow, caller, Settle, _process.Id);
@@ -247,7 +251,8 @@ internal sealed class ChummerSession(
 
             if (timer.Elapsed >= ActiveWindowTimeout)
             {
-                throw new InvalidOperationException(
+                throw new ActionFailedException(
+                    ActionFailureKind.Timeout,
                     $"The app's window is disabled and has no enabled dialog for {ActiveWindowTimeout.TotalSeconds:0} s.");
             }
 

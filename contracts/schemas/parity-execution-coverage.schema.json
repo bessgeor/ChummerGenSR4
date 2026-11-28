@@ -68,7 +68,7 @@
         "failures": {
           "description": "Every failed action.",
           "type": "array",
-          "items": { "$ref": "#/definitions/ActionReference" }
+          "items": { "$ref": "#/definitions/FailedAction" }
         },
         "optionalAbsent": {
           "description": "Optional tabs that were not shown, never counted as failures.",
@@ -98,6 +98,22 @@
         "action": { "type": "string", "minLength": 1 },
         "reason": { "type": "string" }
       }
+    },
+    "FailedAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "action", "reason", "kind"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "action": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string" },
+        "kind": { "$ref": "#/definitions/FailureKind" }
+      }
+    },
+    "FailureKind": {
+      "description": "Why the action failed: no-change (it would change nothing or changed nothing), not-found (no such control, tab or button), wrong-type (the control does not take the action), no-menu (no context menu opened), no-item (no such list, tree or menu item), no-message-box (the active window is not a message box), timeout, window-gone (the window or the app closed, or a UI Automation element the action was using is no longer available) or other.",
+      "type": "string",
+      "enum": ["no-change", "not-found", "wrong-type", "no-menu", "no-item", "no-message-box", "timeout", "window-gone", "other"]
     },
     "CaptureCoverage": {
       "type": "object",

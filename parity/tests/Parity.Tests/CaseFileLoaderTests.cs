@@ -76,7 +76,8 @@ public sealed class CaseFileLoaderTests : IDisposable
                 "career-facemage_Sam_career@save-reload",
             ],
             suite.Cases.Select(item => item.Name));
-        Assert.Equal(["build-Diego_v_alpha2_by_bessgeor@save-reload", "career-facemage_Sam_career@save-reload"], suite.Cases.Where(item => item.Saves).Select(item => item.Name));
+        Assert.All(suite.Cases, item => Assert.True(item.Acts, item.Name));
+        Assert.All(characters.Cases, item => Assert.False(item.Acts, item.Name));
         IEnumerable<ParityAction> all = suite.Cases.SelectMany(item => item.Actions);
         Assert.Contains(all, action => action is SetValueAction);
         Assert.Contains(all, action => action is ClickAction);
@@ -220,6 +221,8 @@ public sealed class CaseFileLoaderTests : IDisposable
             new JsonObject { ["type"] = "click", ["control"] = "cmdAddGear" },
             new JsonObject { ["type"] = "selectItem", ["control"] = "lstGear", ["item"] = "Commlink" },
             new JsonObject { ["type"] = "contextMenu", ["control"] = "treGear", ["item"] = "Add as Plugin" },
+            new JsonObject { ["type"] = "answerMessageBox", ["button"] = "Yes" },
+            new JsonObject { ["type"] = "answerMessageBox", ["button"] = "OK" },
             new JsonObject { ["type"] = "saveReload" });
 
         IReadOnlyList<ParityAction> actions = _loader.Load(Write(document)).Cases[0].Actions;
@@ -230,11 +233,13 @@ public sealed class CaseFileLoaderTests : IDisposable
                 new ClickAction("cmdAddGear"),
                 new SelectItemAction("lstGear", "Commlink"),
                 new ContextMenuAction("treGear", "Add as Plugin"),
+                new AnswerMessageBoxAction(MessageBoxButtonRole.Yes),
+                new AnswerMessageBoxAction(MessageBoxButtonRole.OK),
                 new SaveReloadAction(),
             ],
             actions);
         Assert.Equal(
-            ["setValue:txtCharacterName=", "click:cmdAddGear", "selectItem:lstGear=Commlink", "contextMenu:treGear=Add as Plugin", "saveReload"],
+            ["setValue:txtCharacterName=", "click:cmdAddGear", "selectItem:lstGear=Commlink", "contextMenu:treGear=Add as Plugin", "answerMessageBox:Yes", "answerMessageBox:OK", "saveReload"],
             actions.Select(action => action.Describe()));
         Assert.All(actions, action => Assert.True(action.Required));
     }
@@ -250,6 +255,9 @@ public sealed class CaseFileLoaderTests : IDisposable
     [InlineData("""{ "type": "saveReload", "control": "a" }""", "'saveReload' does not take 'control'")]
     [InlineData("""{ "type": "saveReload", "optional": true }""", "'saveReload' does not take 'optional'")]
     [InlineData("""{ "type": "capture", "name": "a", "control": "b" }""", "'capture' does not take 'control'")]
+    [InlineData("""{ "type": "answerMessageBox" }""", "'answerMessageBox' requires 'button'")]
+    [InlineData("""{ "type": "answerMessageBox", "button": "Yes", "control": "a" }""", "'answerMessageBox' does not take 'control'")]
+    [InlineData("""{ "type": "click", "control": "a", "button": "OK" }""", "'click' does not take 'button'")]
     public void Rich_action_fields_must_match_the_type(string action, string message)
     {
         JsonObject document = MinimalCaseFile(Characters((BuildFixture, "build")));
@@ -257,6 +265,16 @@ public sealed class CaseFileLoaderTests : IDisposable
 
         CaseFileException error = Assert.Throws<CaseFileException>(() => _loader.Load(Write(document)));
         Assert.Contains($"buildActions[0]: {message}", error.Message);
+    }
+
+    [Fact]
+    public void A_message_box_button_that_is_no_role_fails_with_the_file()
+    {
+        JsonObject document = MinimalCaseFile(Characters((BuildFixture, "build")));
+        document["buildActions"] = new JsonArray(new JsonObject { ["type"] = "answerMessageBox", ["button"] = "Maybe" });
+
+        CaseFileException error = Assert.Throws<CaseFileException>(() => _loader.Load(Write(document)));
+        Assert.Contains("invalid case file", error.Message);
     }
 
     [Fact]

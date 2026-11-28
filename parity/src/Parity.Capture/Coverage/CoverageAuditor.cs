@@ -1,6 +1,7 @@
 using Parity.Capture.Execution;
 using Parity.Capture.Run;
 using Parity.Capture.Staging;
+using Parity.Capture.Ui;
 using Parity.Cases;
 using Parity.Contracts.ExecutionCoverage;
 using CharacterMode = Parity.Cases.CharacterMode;
@@ -64,7 +65,15 @@ internal sealed class CoverageAuditor
         IReadOnlyList<ActionRecord> records = side.Actions;
         bool contiguous = records.Count == plan.Count
                           && records.Select((record, position) => record.Index == position && record.Action == plan[position].Describe()).All(matches => matches);
-        List<ActionReference> failures = Select(records, OutcomeKind.Failed, withReason: true);
+        List<FailedAction> failures = records.Where(record => record.Outcome == OutcomeKind.Failed)
+            .Select(record => new FailedAction
+            {
+                Index = record.Index,
+                Action = record.Action,
+                Reason = record.Reason ?? throw new InvalidOperationException($"The failed action {record.Index} ({record.Action}) of {parityCase.Name}/{side.Side} has no reason."),
+                Kind = Kind(record.Kind ?? throw new InvalidOperationException($"The failed action {record.Index} ({record.Action}) of {parityCase.Name}/{side.Side} has no kind.")),
+            })
+            .ToList();
         string? startupFailure = side.Failed && failures.Count == 0 ? side.Failure : null;
 
         List<CaptureCoverage> captures = [];
@@ -125,6 +134,20 @@ internal sealed class CoverageAuditor
         records.Where(record => record.Outcome == outcome)
             .Select(record => new ActionReference { Index = record.Index, Action = record.Action, Reason = withReason ? record.Reason : null })
             .ToList();
+
+    private static FailureKind Kind(ActionFailureKind kind) => kind switch
+    {
+        ActionFailureKind.NoChange => FailureKind.NoChange,
+        ActionFailureKind.NotFound => FailureKind.NotFound,
+        ActionFailureKind.WrongType => FailureKind.WrongType,
+        ActionFailureKind.NoMenu => FailureKind.NoMenu,
+        ActionFailureKind.NoItem => FailureKind.NoItem,
+        ActionFailureKind.NoMessageBox => FailureKind.NoMessageBox,
+        ActionFailureKind.Timeout => FailureKind.Timeout,
+        ActionFailureKind.WindowGone => FailureKind.WindowGone,
+        ActionFailureKind.Other => FailureKind.Other,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 
     private static Outcome Outcome(OutcomeKind outcome) => outcome switch
     {

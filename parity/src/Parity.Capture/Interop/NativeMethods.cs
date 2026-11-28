@@ -98,6 +98,15 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool IsWindowEnabled(IntPtr handle);
 
+    public const int WmCommand = 0x0111;
+    public const int BnClicked = 0;
+
+    [DllImport("user32.dll")]
+    public static extern int GetDlgCtrlID(IntPtr handle);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetParent(IntPtr handle);
+
     [DllImport("user32.dll")]
     public static extern IntPtr GetWindow(IntPtr handle, uint command);
 

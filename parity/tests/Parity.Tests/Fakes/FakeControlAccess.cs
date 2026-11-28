@@ -1,4 +1,5 @@
 using Parity.Capture.Ui;
+using Parity.Cases;
 
 namespace Parity.Tests.Fakes;
 
@@ -7,7 +8,10 @@ internal sealed class FakeControlAccess : IControlAccess
 {
     public Dictionary<string, IValueBox> Boxes { get; } = [];
 
-    public Dictionary<string, Action?> Presses { get; } = [];
+    public Dictionary<string, ControlPress?> Presses { get; } = [];
+
+    /// <summary>The buttons of the message box that is the active window by their role, or none when no message box is.</summary>
+    public Dictionary<MessageBoxButtonRole, Action>? MessageBox { get; set; }
 
     public Dictionary<string, FakeItem> Items { get; } = [];
 
@@ -16,8 +20,8 @@ internal sealed class FakeControlAccess : IControlAccess
     public IValueBox FindValueBox(Func<IntPtr> window, string control) =>
         Boxes.TryGetValue(control, out IValueBox? box) ? box : throw Missing(control);
 
-    public Action? FindPress(Func<IntPtr> window, string control) =>
-        Presses.TryGetValue(control, out Action? press) ? press : throw Missing(control);
+    public ControlPress? FindPress(Func<IntPtr> window, string control) =>
+        Presses.TryGetValue(control, out ControlPress? press) ? press : throw Missing(control);
 
     public ISelectableItem FindItem(Func<IntPtr> window, string control, string item) =>
         Items.TryGetValue($"{control}={item}", out FakeItem? found) ? found : throw Missing(control);
@@ -25,8 +29,15 @@ internal sealed class FakeControlAccess : IControlAccess
     public IContextMenu OpenContextMenu(ActionContext context, string control) =>
         Menus.TryGetValue(control, out FakeMenu? menu) ? menu : throw Missing(control);
 
-    private static InvalidOperationException Missing(string control) =>
-        new($"No enabled control '{control}' is on screen in window 'Fake' after 5 s.");
+    public Action FindMessageBoxButton(IntPtr window, MessageBoxButtonRole button) =>
+        MessageBox is null
+            ? throw new ActionFailedException(ActionFailureKind.NoMessageBox, "The active window 'Fake' is not a message box.")
+            : MessageBox.TryGetValue(button, out Action? press)
+                ? press
+                : throw new ActionFailedException(ActionFailureKind.NotFound, $"The message box 'Fake' has no enabled {button} button.");
+
+    private static ActionFailedException Missing(string control) =>
+        new(ActionFailureKind.NotFound, $"No enabled control '{control}' is on screen in window 'Fake' after 5 s.");
 }
 
 internal sealed class FakeValueBox(string value, Func<string, string>? take = null) : IValueBox
@@ -57,6 +68,10 @@ internal sealed class FakeItem(bool selected, bool selects = true) : ISelectable
         Selections++;
         IsSelected = selects;
     }
+
+    public void Dispose()
+    {
+    }
 }
 
 internal sealed class FakeMenu(params MenuEntry[] entries) : IContextMenu
@@ -66,4 +81,4 @@ internal sealed class FakeMenu(params MenuEntry[] entries) : IContextMenu
     public IReadOnlyList<MenuEntry> Entries { get; } = entries;
 
     public void Close() => Closed = true;
-}
+}
