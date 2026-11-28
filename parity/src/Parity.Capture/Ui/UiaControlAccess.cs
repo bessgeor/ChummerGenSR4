@@ -28,15 +28,27 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
         return new UiaValueBox(element, edit, (ValuePattern)pattern, keyboard, control);
     }
 
-    /// <summary>A radio button is selected; any other control is invoked, or else toggled.</summary>
+    /// <summary>
+    /// A radio button is selected, and whether it is selected is read, through its selection item pattern, or else it is
+    /// invoked and its checked state read from its button window; a radio button that allows neither takes no click. Any
+    /// other control is invoked, or else toggled. An owner-drawn button keeps no checked state in its window, so a click
+    /// on such a radio button, read that way, fails as not selected.
+    /// </summary>
     public ControlPress? FindPress(Func<IntPtr> window, string control)
     {
         AutomationElement element = finder.Find(window, control);
-        if (element.Current.ControlType == ControlType.RadioButton
-            && element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? selection))
+        if (element.Current.ControlType == ControlType.RadioButton)
         {
-            SelectionItemPattern radio = (SelectionItemPattern)selection;
-            return new ControlPress(radio.Select, () => radio.Current.IsSelected);
+            if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? selection))
+            {
+                SelectionItemPattern radio = (SelectionItemPattern)selection;
+                return new ControlPress(radio.Select, () => radio.Current.IsSelected);
+            }
+
+            IntPtr handle = new(element.Current.NativeWindowHandle);
+            return handle != IntPtr.Zero && element.TryGetCurrentPattern(InvokePattern.Pattern, out object? press)
+                ? new ControlPress(((InvokePattern)press).Invoke, () => NativeMethods.SendMessage(handle, NativeMethods.BmGetCheck, IntPtr.Zero, IntPtr.Zero) == new IntPtr(NativeMethods.BstChecked))
+                : null;
         }
 
         if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object? invoke))
@@ -63,7 +75,6 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             && element.TryGetCurrentPattern(ExpandCollapsePattern.Pattern, out object? expandable))
         {
             ExpandCollapsePattern dropDown = (ExpandCollapsePattern)expandable;
-            dropDown.Expand();
             Action close = () =>
             {
                 if (dropDown.Current.ExpandCollapseState != ExpandCollapseState.Collapsed)
@@ -71,7 +82,19 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
                     dropDown.Collapse();
                 }
             };
-            if (SelectableItem(element, item) is { } shown)
+            SelectionItemPattern? shown;
+            try
+            {
+                dropDown.Expand();
+                shown = SelectableItem(element, item);
+            }
+            catch
+            {
+                close();
+                throw;
+            }
+
+            if (shown is not null)
             {
                 return new UiaSelectableItem(shown, close);
             }
@@ -108,8 +131,8 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
     /// Presses a button of a standard message box by sending the dialog the command its button sends, so neither the
     /// pointer nor the keyboard is used. A standard message box is a dialog of the class <c>#32770</c> whose child windows
     /// are only buttons and static texts, one of them the message text with the item ID <c>0xFFFF</c>; Windows gives each
-    /// button the item ID of its role, except the single button of an OK box, which has the ID of Cancel so that Escape
-    /// presses it.
+    /// button the item ID of its role, except the single button of an OK box (besides a Help button), which has the ID of
+    /// Cancel so that Escape presses it.
     /// </summary>
     public Action FindMessageBoxButton(IntPtr window, MessageBoxButtonRole button)
     {
@@ -119,11 +142,12 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
                 ActionFailureKind.NoMessageBox, $"The active window '{WindowText(window)}' is not a message box.");
         }
 
-        (IntPtr handle, int id, _) = buttons.FirstOrDefault(entry => RoleOf(entry.Id, buttons.Count) == button);
+        int answering = buttons.Count(entry => entry.Id != HelpId);
+        (IntPtr handle, int id, _) = buttons.FirstOrDefault(entry => RoleOf(entry.Id, answering) == button);
         if (handle == IntPtr.Zero || !NativeMethods.IsWindowVisible(handle) || !NativeMethods.IsWindowEnabled(handle))
         {
             string shown = string.Join(
-                ", ", buttons.Select(entry => $"'{ControlFinder.WithoutAccelerators(entry.Text)}' ({RoleOf(entry.Id, buttons.Count)?.ToString() ?? $"item {entry.Id}"})"));
+                ", ", buttons.Select(entry => $"'{ControlFinder.WithoutAccelerators(entry.Text)}' ({RoleOf(entry.Id, answering)?.ToString() ?? $"item {entry.Id}"})"));
             throw new ActionFailedException(
                 ActionFailureKind.NotFound,
                 $"The message box '{WindowText(window)}' has no enabled {button} button; it has {(shown.Length == 0 ? "no buttons" : shown)}.");
@@ -171,7 +195,10 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
         return onlyButtonsAndTexts && messageText && found.Count > 0;
     }
 
-    /// <summary>The role of a message box button with the item ID <paramref name="id"/> among <paramref name="count"/> buttons.</summary>
+    /// <summary>The item ID of a message box's Help button, which answers nothing.</summary>
+    private const int HelpId = 9;
+
+    /// <summary>The role of a message box button with the item ID <paramref name="id"/> among <paramref name="count"/> buttons other than Help.</summary>
     private static MessageBoxButtonRole? RoleOf(int id, int count) =>
         count == 1 && id == (int)MessageBoxButtonRole.Cancel
             ? MessageBoxButtonRole.OK
@@ -284,4 +311,4 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
         NativeMethods.GetClassName(window, className, className.Capacity);
         return $"{window} ({className})";
     }
-}
+}

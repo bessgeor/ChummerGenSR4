@@ -99,6 +99,8 @@ internal static class NativeMethods
     public static extern bool IsWindowEnabled(IntPtr handle);
 
     public const int WmCommand = 0x0111;
+    public const int BmGetCheck = 0x00F0;
+    public const int BstChecked = 1;
     public const int BnClicked = 0;
 
     [DllImport("user32.dll")]

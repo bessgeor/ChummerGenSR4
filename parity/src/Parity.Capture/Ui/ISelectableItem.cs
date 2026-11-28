@@ -6,4 +6,4 @@ internal interface ISelectableItem : IDisposable
     bool IsSelected { get; }
 
     void Select();
-}
+}

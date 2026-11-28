@@ -304,4 +304,4 @@ public sealed class ControlActionsTests
 
         public void LeaveWithTab() => inner.LeaveWithTab();
     }
-}
+}

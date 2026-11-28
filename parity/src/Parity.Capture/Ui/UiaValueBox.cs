@@ -17,7 +17,14 @@ internal sealed class UiaValueBox(
 {
     private readonly bool _richEdit = edit.Current.ClassName.Contains("RichEdit", StringComparison.OrdinalIgnoreCase);
 
-    public string Value => _richEdit && pattern.Current.Value.EndsWith('\r') ? pattern.Current.Value[..^1] : pattern.Current.Value;
+    public string Value
+    {
+        get
+        {
+            string value = pattern.Current.Value;
+            return _richEdit && value.EndsWith('\r') ? value[..^1] : value;
+        }
+    }
 
     public void Focus() => control.SetFocus();
 
@@ -37,4 +44,4 @@ internal sealed class UiaValueBox(
             Thread.Sleep(50);
         }
     }
-}
+}

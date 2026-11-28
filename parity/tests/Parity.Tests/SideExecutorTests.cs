@@ -228,6 +228,10 @@ public sealed class SideExecutorTests : IDisposable
         Assert.Equal(ActionFailureKind.WindowGone, FailureClassifier.Classify(new System.Windows.Automation.ElementNotAvailableException()));
         Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new WindowActivationException("lost")));
         Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new InvalidOperationException("other")));
+        Assert.Equal(
+            ActionFailureKind.NoChange,
+            FailureClassifier.Classify(new DialogSafeCaller.KeptCallFailedException("kept", new ActionFailedException(ActionFailureKind.NoChange, "no change"))));
+        Assert.Equal(ActionFailureKind.Timeout, FailureClassifier.Classify(new DialogSafeCaller.KeptCallFailedException("kept", new TimeoutException("late"))));
     }
 
     private SideRun Run(ParityCase parityCase, IReadOnlySet<string>? filter = null) =>

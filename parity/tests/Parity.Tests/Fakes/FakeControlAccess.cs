@@ -81,4 +81,4 @@ internal sealed class FakeMenu(params MenuEntry[] entries) : IContextMenu
     public IReadOnlyList<MenuEntry> Entries { get; } = entries;
 
     public void Close() => Closed = true;
-}
+}

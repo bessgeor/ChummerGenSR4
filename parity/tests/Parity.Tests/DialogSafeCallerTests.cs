@@ -84,7 +84,7 @@ public sealed class DialogSafeCallerTests
 
         active = 1;
         dialogClosed.Set();
-        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => caller.CheckKeptCalls(() => active));
+        DialogSafeCaller.KeptCallFailedException error = Assert.Throws<DialogSafeCaller.KeptCallFailedException>(() => caller.CheckKeptCalls(() => active));
 
         Assert.Equal("contextMenu:treGear=Add as Plugin failed after it had opened a window: InvalidOperationException: element gone", error.Message);
         caller.CheckKeptCalls(() => active);

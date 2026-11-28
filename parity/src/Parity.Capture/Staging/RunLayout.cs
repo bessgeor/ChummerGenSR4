@@ -35,7 +35,7 @@ internal sealed record RunLayout(string RunId, string Root)
     public string CharacterCopy(string caseName, string characterFile) =>
         Path.Combine(Characters, SafeSegment(caseName), characterFile);
 
-    /// <summary>One side's own copy of a fixture, for a case that saves the character.</summary>
+    /// <summary>One side's own copy of a fixture, for a case that acts on the app and so may change the character.</summary>
     public string CharacterCopy(string caseName, string side, string characterFile) =>
         Path.Combine(Characters, SafeSegment(caseName), side, characterFile);
 

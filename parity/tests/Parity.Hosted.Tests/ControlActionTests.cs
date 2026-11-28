@@ -93,11 +93,13 @@ public sealed class ControlActionTests
     public void Click_selects_a_radio_button_that_is_not_selected()
     {
         int changes = 0;
+        int clicks = 0;
         using FormHost host = new(form =>
         {
             RadioButton male = new() { Name = "radMale", Text = "Male", AutoSize = true, Checked = true };
             RadioButton female = new() { Name = "radFemale", Text = "Female", AutoSize = true };
             female.CheckedChanged += (_, _) => changes++;
+            female.Click += (_, _) => clicks++;
             Add(form, male, female);
         });
 
@@ -106,6 +108,7 @@ public sealed class ControlActionTests
         Assert.True(host.Read<RadioButton, bool>("radFemale", radio => radio.Checked));
         Assert.False(host.Read<RadioButton, bool>("radMale", radio => radio.Checked));
         Assert.Equal(1, host.Read(_ => changes));
+        Assert.Equal(1, host.Read(_ => clicks));
     }
 
     [Fact]
@@ -138,7 +141,25 @@ public sealed class ControlActionTests
         };
         control.Name = "lstGear";
         control.Size = new Size(200, 120);
+        int events = 0;
+        switch (control)
+        {
+            case ComboBox combo:
+                combo.SelectedIndexChanged += (_, _) => events++;
+                break;
+            case ListBox box:
+                box.SelectedIndexChanged += (_, _) => events++;
+                break;
+            case ListView view:
+                view.SelectedIndexChanged += (_, _) => events++;
+                break;
+            case TreeView tree:
+                tree.AfterSelect += (_, _) => events++;
+                break;
+        }
+
         using FormHost host = new(form => Add(form, control));
+        host.Read(_ => events = 0);
 
         host.Actions.SelectItem(host.Context, "lstGear", "Armor");
 
@@ -151,6 +172,7 @@ public sealed class ControlActionTests
             _ => null,
         });
         Assert.Equal("Armor", selected);
+        Assert.True(host.Read(_ => events) > 0, "the control raised no selection event");
     }
 
     [Fact]
@@ -292,6 +314,19 @@ public sealed class ControlActionTests
     {
         DialogResult? answer = null;
         using FormHost host = new(form => Add(form, Button("cmdInfo", () => answer = MessageBox.Show(form, "Saved.", "Information"))));
+        host.Actions.Click(host.Context, "cmdInfo");
+
+        host.Actions.AnswerMessageBox(host.Context, MessageBoxButtonRole.OK);
+
+        Assert.Equal(DialogResult.OK, host.Read(_ => answer));
+    }
+
+    [Fact]
+    public void AnswerMessageBox_presses_OK_of_an_information_box_with_a_help_button()
+    {
+        DialogResult? answer = null;
+        using FormHost host = new(form => Add(form, Button("cmdInfo", () => answer = MessageBox.Show(
+            form, "Saved.", "Information", MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, (MessageBoxOptions)0, "parity-help.chm"))));
         host.Actions.Click(host.Context, "cmdInfo");
 
         host.Actions.AnswerMessageBox(host.Context, MessageBoxButtonRole.OK);
