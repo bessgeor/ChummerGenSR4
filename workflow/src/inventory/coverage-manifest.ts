@@ -124,7 +124,7 @@ function actionProofs(caseName: string, matched: readonly Matched[], actions: re
  */
 export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const { inventory, scope } = input;
-  checkScope(scope, inventory, input.scopePath);
+  const reach = checkScope(scope, inventory, input.scopePath);
   const index = new ClassIndex(inventory.classes);
   const cases = runsByCase(input.plan, input.runs);
 
@@ -160,7 +160,9 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const classes: CoverageManifest["classes"] = [];
   for (const item of inventory.classes) {
     const declared = scope.classes[item.name]!;
-    const classDeferral = deferral(scope, item.name, null);
+    const entries = reach.reachable.get(item.name);
+    const classScope = entries === undefined ? declared.scope : "reachable";
+    const classDeferral = entries === undefined ? deferral(scope, item.name, null) : null;
     const classControls = item.controls.map((control): ManifestControl => {
       const base = { id: `${item.name}.${control.name}`, class: item.name, name: control.name, type: control.type };
       if (classDeferral !== null) return { ...base, status: "deferred", reason: classDeferral };
@@ -173,7 +175,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
         id: interaction.id, class: item.name, target: interaction.target, event: interaction.event,
         handler: interaction.handler, handlerFile: interaction.handlerFile, handlerLine: interaction.handlerLine,
       };
-      const why = deferral(scope, item.name, interaction.event);
+      const why = classDeferral ?? scope.deferredEvents[interaction.event] ?? reach.unsafe.get(interaction.id) ?? null;
       if (why !== null) return { ...base, status: "deferred", reason: why };
       const direct = interaction.target !== null && interaction.member === null;
       const proven: ExerciseProof[] = [
@@ -185,7 +187,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     controls.push(...classControls);
     interactions.push(...classInteractions);
     classes.push({
-      name: item.name, scope: declared.scope, reason: declared.reason,
+      name: item.name, scope: classScope, reason: declared.reason, entries: entries === undefined ? [] : [...entries],
       controls: classControls.filter((control) => control.status !== "windowless").length,
       observedControls: classControls.filter((control) => control.status === "observed").length,
       windowlessControls: classControls.filter((control) => control.status === "windowless").length,
@@ -197,7 +199,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
 
   const tupleCount = (status: TupleStatus) => tuples.filter((tuple) => tuple.status === status).length;
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     sourceSha256: inventory.sourceSha256,
     scope: { path: input.scopePath, sha256: scope.sha256 },
     runs: input.runs.map((run) => ({ runId: run.runId, runFolder: run.runFolder, candidateSha256: run.candidateSha256 })),
@@ -205,6 +207,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     totals: {
       classes: classes.length,
       activeClasses: classes.filter((item) => item.scope === "active").length,
+      reachableClasses: classes.filter((item) => item.scope === "reachable").length,
       controls: {
         active: controls.filter((control) => control.status === "observed" || control.status === "unobserved").length,
         observed: controls.filter((control) => control.status === "observed").length,

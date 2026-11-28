@@ -42,7 +42,7 @@
     },
     "frmCreateImprovement": {
       "scope": "deferred",
-      "reason": "A creation dialog, opened by a character form's button or menu item; no case opens it."
+      "reason": "A creation dialog, opened by a character form's button or menu item; reachable from the bindings that open it."
     },
     "frmCreatePACKSKit": {
       "scope": "deferred",
@@ -50,7 +50,7 @@
     },
     "frmCreateSpell": {
       "scope": "deferred",
-      "reason": "A creation dialog, opened by a character form's button or menu item; no case opens it."
+      "reason": "A creation dialog, opened by a character form's button or menu item; reachable from the bindings that open it."
     },
     "frmDiceHits": {
       "scope": "deferred",
@@ -62,7 +62,7 @@
     },
     "frmExpense": {
       "scope": "deferred",
-      "reason": "A dialog opened by a character form's button or menu item; no case opens it."
+      "reason": "A dialog opened by a character form's button or menu item; reachable from the bindings that open it."
     },
     "frmExport": {
       "scope": "deferred",
@@ -86,11 +86,11 @@
     },
     "frmNaturalWeapon": {
       "scope": "deferred",
-      "reason": "A dialog opened by a character form's button or menu item; no case opens it."
+      "reason": "A dialog opened by a character form's button or menu item; reachable from the bindings that open it."
     },
     "frmNotes": {
       "scope": "deferred",
-      "reason": "The notes editor, opened from a Notes menu item or button of a character form or its rows; no case opens it."
+      "reason": "The notes editor, opened from a Notes menu item or button of a character form or its rows; reachable from the bindings that open it."
     },
     "frmOptions": {
       "scope": "deferred",
@@ -102,23 +102,23 @@
     },
     "frmReload": {
       "scope": "deferred",
-      "reason": "The reload dialog, opened by the career form's weapon reload buttons; no case opens it."
+      "reason": "The reload dialog, opened by the career form's weapon reload buttons; reachable from the bindings that open it."
     },
     "frmSelectAdvancedLifestyle": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectArmor": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectArmorMod": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectAttribute": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectBP": {
       "scope": "deferred",
@@ -126,19 +126,19 @@
     },
     "frmSelectCalendarStart": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectContactConnection": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectCritterPower": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectCyberware": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectCyberwareSuite": {
       "scope": "deferred",
@@ -146,7 +146,7 @@
     },
     "frmSelectExoticSkill": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectGear": {
       "scope": "active",
@@ -154,39 +154,39 @@
     },
     "frmSelectItem": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectLifestyle": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectMartialArt": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectMartialArtAdvantage": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectMartialArtManeuver": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectMentorSpirit": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectMetamagic": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectNexus": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectNumber": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectPACKSKit": {
       "scope": "deferred",
@@ -194,19 +194,19 @@
     },
     "frmSelectPower": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectProgram": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectProgramOption": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectQuality": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSetting": {
       "scope": "deferred",
@@ -214,55 +214,55 @@
     },
     "frmSelectSide": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSkill": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSkillCategory": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSkillGroup": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSpell": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectSpellCategory": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectText": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectVehicle": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectVehicleMod": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectWeapon": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectWeaponAccessory": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSelectWeaponCategory": {
       "scope": "deferred",
-      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; no case opens it."
+      "reason": "A selection dialog, opened by a button or menu item, or when an item being added asks for a choice; reachable from the bindings that open it."
     },
     "frmSellItem": {
       "scope": "deferred",
-      "reason": "A dialog opened by a character form's button or menu item; no case opens it."
+      "reason": "A dialog opened by a character form's button or menu item; reachable from the bindings that open it."
     },
     "frmTest": {
       "scope": "deferred",

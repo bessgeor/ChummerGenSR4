@@ -192,6 +192,16 @@ test("baseline documents or a capture environment that changed since the thread 
   strictEqual(moved.capture.calls.length, 0);
 });
 
+test("baseline documents of schema version 1 are a setup error that says to start a new thread", async () => {
+  const repository = await discoveryRepository();
+  const inventory = join(repository.paths.threadFolder(baselineThread), "inventory", "source-inventory.json");
+  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 1 }));
+  const harness = await discoveryHarness(replies(), undefined, { repository });
+  strictEqual(await harness.run(), 3);
+  ok(harness.lines.some((line) => /source-inventory\.json has schema version 1.*start a new thread/.test(line)), harness.lines.join("\n"));
+  strictEqual(harness.agents.calls.length, 0);
+});
+
 test("a registry without entries is never written, and removing it removes both files", async () => {
   const root = (await discoveryRepository()).root;
   throws(() => writeRegistry(registryPaths(root), emptyRegistry({ startupDelaySeconds: 3, settleMilliseconds: 300 })), /never written/);

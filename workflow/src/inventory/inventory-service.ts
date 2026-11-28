@@ -17,6 +17,8 @@ export type InventorySummary = {
   readonly folder: string;
   readonly classes: number;
   readonly activeClasses: number;
+  /** The reachable classes, whose controls and bindings the totals count with the active ones; a summary stored without it has none to report. */
+  readonly reachableClasses?: number;
   readonly controls: { readonly active: number; readonly observed: number };
   readonly interactions: { readonly active: number; readonly exercised: number };
   readonly tuples: { readonly planned: number; readonly observed: number };
@@ -51,7 +53,8 @@ export function inventoryLines(summary: InventorySummary | null | undefined, tri
 }
 
 export function describeInventory(summary: InventorySummary): string {
-  return `Inventory: ${summary.classes} classes (${summary.activeClasses} active), controls observed ${summary.controls.observed}/${summary.controls.active}, `
+  const reachable = summary.reachableClasses === undefined ? "" : `, ${summary.reachableClasses} reachable`;
+  return `Inventory: ${summary.classes} classes (${summary.activeClasses} active${reachable}), controls observed ${summary.controls.observed}/${summary.controls.active}, `
     + `interactions exercised ${summary.interactions.exercised}/${summary.interactions.active}, tuples observed ${summary.tuples.observed}/${summary.tuples.planned}, `
     + `unresolved ${summary.unresolved}; ${summary.folder}`;
 }
@@ -59,7 +62,7 @@ export function describeInventory(summary: InventorySummary): string {
 function summarize(folder: string, manifest: CoverageManifest): InventorySummary {
   const { totals } = manifest;
   return {
-    folder, classes: totals.classes, activeClasses: totals.activeClasses,
+    folder, classes: totals.classes, activeClasses: totals.activeClasses, reachableClasses: totals.reachableClasses,
     controls: { active: totals.controls.active, observed: totals.controls.observed },
     interactions: { active: totals.interactions.active, exercised: totals.interactions.exercised },
     tuples: { planned: totals.tuples.planned, observed: totals.tuples.observed },

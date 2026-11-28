@@ -134,14 +134,14 @@ test("the manifest records tuples, observations, proven tab changes and deferral
   equal(control("frmMain.mnuFile").status, "windowless");
   equal(control("frmSelectGear.cmdOK").status, "deferred");
   deepStrictEqual(result.totals, {
-    classes: 4, activeClasses: 3,
+    classes: 4, activeClasses: 3, reachableClasses: 0,
     controls: { active: 10, observed: 5, windowless: 1, deferred: 1 },
     interactions: { active: 4, exercised: 1, deferred: 3 },
     tuples: { planned: 5, observed: 3, failed: 0, filtered: 0, missing: 0, "not-run": 1, "optional-absent": 0, "skipped-optional": 0, "not-captured": 1 },
     unresolved: 0,
   });
   deepStrictEqual(result.classes.find((item) => item.name === "frmCreate"), {
-    name: "frmCreate", scope: "active", reason: "build form", controls: 8, observedControls: 5, windowlessControls: 0, interactions: 4, exercisedInteractions: 1, deferredInteractions: 1,
+    name: "frmCreate", scope: "active", reason: "build form", entries: [], controls: 8, observedControls: 5, windowlessControls: 0, interactions: 4, exercisedInteractions: 1, deferredInteractions: 1,
   });
 });
 
