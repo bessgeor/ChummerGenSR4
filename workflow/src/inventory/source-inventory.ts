@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SetupError } from "../host/setup-error.js";
 import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
-import { CodeIndex } from "./call-graph.js";
+import { CodeIndex, ownReceivers } from "./call-graph.js";
 import { parseCodeFile, type CodeFile } from "./code-parser.js";
 import { parseDesigner, type DesignerClass } from "./designer-parser.js";
 import type { InventoryClass, SourceInventory } from "./source-inventory-document.js";
@@ -15,7 +15,8 @@ function ordinal(left: string, right: string): number {
 
 /**
  * The context menus a class's code file assigns to tree nodes: `<expression>.ContextMenuStrip = <menu>` with a menu the
- * class declares, unless the expression is one of the class's own controls, whose menu the assignment is.
+ * class declares, unless the expression is the instance itself or one of the class's own controls, whose menu the
+ * assignment is.
  */
 function nodeMenusOf(item: DesignerClass, index: CodeIndex): string[] {
   const declared = new Set(item.controls.map((control) => control.name));
@@ -23,7 +24,7 @@ function nodeMenusOf(item: DesignerClass, index: CodeIndex): string[] {
   for (const facts of index.factsIn(item.name, item.codeFile)) {
     for (const assignment of facts.menuAssignments) {
       if (!declared.has(assignment.menu)) continue;
-      if (assignment.bare && declared.has(assignment.root)) continue;
+      if (assignment.bare && (ownReceivers.has(assignment.root) || declared.has(assignment.root))) continue;
       menus.add(assignment.menu);
     }
   }

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
-import { parseCodeFile, tokenize } from "../src/inventory/code-parser.js";
+import { bodyFacts, parseCodeFile, tokenize } from "../src/inventory/code-parser.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { analyzeReach, isProvable } from "../src/inventory/reach.js";
 import { checkScope, readScope, type Scope } from "../src/inventory/scope.js";
@@ -71,6 +71,7 @@ const sources: Readonly<Record<string, string>> = {
     ["ToolStrip", "tsMain"], ["ToolStripButton", "tsbSave"], ["ToolStripButton", "tsbPrint"], ["MenuStrip", "menuStrip"], ["ToolStripMenuItem", "mnuFileSave"],
     ["ToolStripMenuItem", "mnuFileClose"], ["Button", "cmdKarmaGained"], ["Button", "cmdCheckUpdate"], ["Button", "cmdRefresh"], ["TreeView", "treQualities"],
     ["TreeView", "treGear"], ["ContextMenuStrip", "cmsQuality"], ["ToolStripMenuItem", "tsQualityNotes"], ["ContextMenuStrip", "cmsGear"], ["SaveFileDialog", "dlgSaveFile"],
+    ["Button", "cmdClearSpells"], ["Button", "cmdExport"],
   ], [
     "this.tsMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {", "this.tsbSave,", "this.tsbPrint});",
     "this.menuStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {", "this.mnuFileSave,", "this.mnuFileClose});",
@@ -78,7 +79,8 @@ const sources: Readonly<Record<string, string>> = {
     bind("tsbSave", "Click", "tsbSave_Click"), bind("tsbPrint", "Click", "tsbPrint_Click"), bind("mnuFileSave", "Click", "mnuFileSave_Click"),
     bind("mnuFileClose", "Click", "mnuFileClose_Click"), bind("cmdKarmaGained", "Click", "cmdKarmaGained_Click"),
     bind("cmdCheckUpdate", "Click", "cmdCheckUpdate_Click"), bind("cmdRefresh", "Click", "cmdRefresh_Click"),
-    bind("tsQualityNotes", "Click", "tsQualityNotes_Click"),
+    bind("tsQualityNotes", "Click", "tsQualityNotes_Click"), bind("cmdClearSpells", "Click", "cmdClearSpells_Click"), bind("cmdExport", "Click", "cmdExport_Click"),
+    "this.Controls.Add(this.cmdClearSpells);", "this.Controls.Add(this.cmdExport);",
     "this.Controls.Add(this.tsMain);", "this.Controls.Add(this.menuStrip);", "this.Controls.Add(this.cmdKarmaGained);", "this.Controls.Add(this.cmdCheckUpdate);",
     "this.Controls.Add(this.cmdRefresh);", "this.Controls.Add(this.treQualities);", "this.Controls.Add(this.treGear);", 'this.Name = "frmCareer";',
   ]),
@@ -132,14 +134,34 @@ const sources: Readonly<Record<string, string>> = {
                 frmItemNotes.ShowDialog(this);
         }
 
+        private MainController _objController = new MainController();
+
+        private void cmdClearSpells_Click(object sender, EventArgs e) { ClearSpellTab(); }
+
+        private void ClearSpellTab() { _objController.ClearSpellTab(treGear); }
+
+        private void cmdExport_Click(object sender, EventArgs e) { Exporter objExporter = new Exporter(this); }
+
+        private void AddContact()
+        {
+            ContactControl objContact = new ContactControl();
+            objContact.DeleteContact += objContact_DeleteContact;
+        }
+
+        private void objContact_DeleteContact(object sender) { MessageBox.Show("Delete this contact?"); }
+
         private void RefreshQualities()
         {
             TreeNode objNode = new TreeNode();
             objNode.ContextMenuStrip = cmsQuality;
             treGear.ContextMenuStrip = this.cmsGear;
         }`),
-  "Chummer/frmExpense.Designer.cs": designer("frmExpense", [["Button", "cmdOK"]], [bind("cmdOK", "Click", "cmdOK_Click"), "this.Controls.Add(this.cmdOK);", 'this.Name = "frmExpense";']),
+  "Chummer/frmExpense.Designer.cs": designer("frmExpense", [["Button", "cmdOK"], ["SaveFileDialog", "dlgReceipt"]], [
+    "this.dlgReceipt = new System.Windows.Forms.SaveFileDialog();", bind("cmdOK", "Click", "cmdOK_Click"), "this.Controls.Add(this.cmdOK);", 'this.Name = "frmExpense";',
+  ]),
   "Chummer/frmExpense.cs": form("frmExpense", `
+        public frmExpense() { InitializeComponent(); }
+
         private void cmdOK_Click(object sender, EventArgs e)
         {
             this.DialogResult = DialogResult.OK;
@@ -158,6 +180,42 @@ const sources: Readonly<Record<string, string>> = {
             frmViewer frmViewCharacter = new frmViewer();
             frmViewCharacter.Show();
         }
+    }
+}
+`,
+  "Chummer/ContactControl.Designer.cs": designer("ContactControl", [["Button", "cmdDelete"]], [bind("cmdDelete", "Click", "cmdDelete_Click"), "this.Controls.Add(this.cmdDelete);"]),
+  "Chummer/ContactControl.cs": `using System;
+using System.Windows.Forms;
+
+namespace Chummer
+{
+    public delegate void DeleteContactHandler(object sender);
+
+    public partial class ContactControl : UserControl
+    {
+        public event DeleteContactHandler DeleteContact;
+
+        public ContactControl() { InitializeComponent(); }
+
+        private void cmdDelete_Click(object sender, EventArgs e) { DeleteContact(this); }
+    }
+}
+`,
+  "Chummer/MainController.cs": `namespace Chummer
+{
+    public class MainController
+    {
+        public void ClearSpellTab(TreeView treSpells) { System.Diagnostics.Process.Start("notes.txt"); }
+    }
+}
+`,
+  "Chummer/Exporter.cs": `namespace Chummer
+{
+    public class Exporter
+    {
+        public Exporter(frmCareer frmParent) { Choose(); }
+
+        private void Choose() { SaveFileDialog dlgExport = new SaveFileDialog(); }
     }
 }
 `,
@@ -187,6 +245,7 @@ const fixtureScope: Scope = {
     frmExpense: { scope: "deferred", reason: "The expense dialog, opened by the karma buttons; reachable from the bindings that open it." },
     frmNotes: { scope: "deferred", reason: "The notes editor, opened from a node's Notes menu item; reachable from the bindings that open it." },
     frmAbout: { scope: "deferred", reason: "The About dialog, opened from the Help menu." },
+    ContactControl: { scope: "active", reason: "a contact row" },
   },
   deferredEvents: {},
 };
@@ -219,8 +278,19 @@ test("an effect in another class is followed by the method's name", () => {
   deepStrictEqual(binding("frmCareer.cmdCheckUpdate.Click").effects, ["HttpWebRequest"], "a network request");
 });
 
-test("a call resolves to the calling class's own method of that name first", () => {
+test("a call resolves to the calling class's own method of that name first, a call on another object to every class's", () => {
   deepStrictEqual(binding("frmCareer.cmdRefresh.Click").effects, [], "Updater.Refresh, which creates a WebClient, is not followed");
+  deepStrictEqual(binding("frmCareer.cmdClearSpells.Click").effects, ["Process.Start"], "_objController.ClearSpellTab is MainController's too");
+});
+
+test("creating an object runs its constructors, but not the designer's layout method", () => {
+  deepStrictEqual(binding("frmCareer.cmdExport.Click").effects, ["SaveFileDialog"]);
+  deepStrictEqual(binding("frmCareer.cmdKarmaGained.Click").effects, [], "frmExpense's InitializeComponent creates a SaveFileDialog it never shows");
+});
+
+test("raising an event the app declares runs the methods the code subscribes to it", () => {
+  equal(binding("ContactControl.cmdDelete.Click").prompts, true);
+  deepStrictEqual(binding("ContactControl.cmdDelete.Click").effects, []);
 });
 
 test("closing the main form or a character form is an effect; a dialog closing itself is not", () => {
@@ -248,19 +318,51 @@ test("a menu the code assigns to tree nodes belongs to every tree view of the cl
   ok(!isProvable(career, binding("frmCareer.tsbSave.Click")), "a tool strip button takes no action");
 });
 
-test("a menu assigned in code goes to a class's only tree view", () => {
+test("a menu assigned in code goes to a class's only tree view, and the form's own menu to none", () => {
   const root = mkdtempSync(join(tmpdir(), "inventory-menus-"));
   const files: Record<string, string> = {
-    "Chummer/frmSelectGear.Designer.cs": designer("frmSelectGear", [["TreeView", "treGear"], ["ContextMenuStrip", "cmsGear"], ["ListBox", "lstCategory"]],
+    "Chummer/frmSelectGear.Designer.cs": designer("frmSelectGear", [["TreeView", "treGear"], ["ContextMenuStrip", "cmsGear"], ["ListBox", "lstCategory"], ["ContextMenuStrip", "cmsForm"]],
       ["this.Controls.Add(this.treGear);", "this.Controls.Add(this.lstCategory);"]),
-    "Chummer/frmSelectGear.cs": form("frmSelectGear", "        private void Build(TreeNode nodGear) { nodGear.Nodes[0].ContextMenuStrip = cmsGear; }"),
+    "Chummer/frmSelectGear.cs": form("frmSelectGear", "        private void Build(TreeNode nodGear) { nodGear.Nodes[0].ContextMenuStrip = cmsGear; this.ContextMenuStrip = cmsForm; }"),
   };
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
   const gear = buildSourceInventory(root, Object.keys(files)).classes[0]!;
-  deepStrictEqual(gear.controls.map((item) => [item.name, item.nodeMenus]), [["treGear", ["cmsGear"]], ["cmsGear", []], ["lstCategory", []]]);
+  deepStrictEqual(gear.controls.map((item) => [item.name, item.nodeMenus]), [["treGear", ["cmsGear"]], ["cmsGear", []], ["lstCategory", []], ["cmsForm", []]]);
+});
+
+test("base.Close() closes the form, and an object initializer runs the constructor", () => {
+  const root = mkdtempSync(join(tmpdir(), "inventory-base-"));
+  const files: Record<string, string> = {
+    "Chummer/frmMain.Designer.cs": designer("frmMain", [["Button", "cmdQuit"], ["Button", "cmdReport"], ["Button", "cmdClean"]], [
+      bind("cmdQuit", "Click", "cmdQuit_Click"), bind("cmdReport", "Click", "cmdReport_Click"), bind("cmdClean", "Click", "cmdClean_Click"), "this.IsMdiContainer = true;",
+    ]),
+    "Chummer/frmMain.cs": form("frmMain", `
+        private void cmdQuit_Click(object sender, EventArgs e) { base.Close(); }
+
+        private void cmdReport_Click(object sender, EventArgs e) { Report objReport = new Report { Title = "x" }; }
+
+        private void cmdClean_Click(object sender, EventArgs e) { Dispose(false); }
+
+        protected override void Dispose(bool disposing) { base.Dispose(disposing); }`),
+    "Chummer/Report.cs": `namespace Chummer
+{
+    public class Report
+    {
+        public string Title;
+        public Report() { System.Diagnostics.Process.Start("report.txt"); }
+    }
+}
+`,
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  const effects = Object.fromEntries(buildSourceInventory(root, Object.keys(files)).classes[0]!.interactions.map((item) => [item.target, item.effects]));
+  deepStrictEqual(effects, { cmdQuit: ["Close"], cmdReport: ["Process.Start"], cmdClean: ["Dispose"] }, "cmdClean's Dispose is its own call, not the override's base.Dispose");
 });
 
 test("a dialog a provable, safe binding opens is reachable, and the unsafe bindings are deferred with their reason", () => {
@@ -272,6 +374,8 @@ test("a dialog a provable, safe binding opens is reachable, and the unsafe bindi
     "frmCareer.tsbSave.Click": "unsafe: SaveFileDialog",
     "frmCareer.tsbPrint.Click": "unsafe: frmViewer",
     "frmCareer.cmdCheckUpdate.Click": "unsafe: HttpWebRequest",
+    "frmCareer.cmdClearSpells.Click": "unsafe: Process.Start",
+    "frmCareer.cmdExport.Click": "unsafe: SaveFileDialog",
     "frmMain.mnuExit.Click": "unsafe: Close",
     "frmMain.mnuCloseAll.Click": "unsafe: Close",
     "frmMain.mnuHelpAbout.Click": "unsafe: opens frmAbout",
@@ -330,6 +434,32 @@ test("the code parser reads methods, expression bodies, nested classes and field
     ["Inner", [], []],
   ]);
   deepStrictEqual(file.methods.map((method) => `${method.className}.${method.name}`).sort(), ["Inner.Run", "Outer.Get", "Outer.Twice"]);
+
+  const body = parseCodeFile("Chummer/frmMain.cs", `class frmMain
+{
+    public event EventHandler Opened;
+    private void Open(bool blnCreated)
+    {
+        if (blnCreated) { frmCareer frmCharacter = new frmCareer(); frmCharacter.MdiParent = this; }
+        else { frmCreate frmCharacter = new frmCreate(); frmCharacter.MdiParent = this; }
+        var frmOther = new Chummer.frmSelectGear();
+        var objReader = GetReader();
+        AppArguments.Require<Character>(objReader);
+        frmOther.Shown += new EventHandler(this.Other_Shown);
+        frmOther.FormClosed += Other_Closed;
+        frmOther.Resize += (sender, e) => Layout();
+    }
+}
+`);
+  deepStrictEqual([...body.classes[0]!.events], ["Opened"]);
+  const facts = bodyFacts(body.methods[0]!);
+  deepStrictEqual(Object.fromEntries([...facts.locals].map(([name, local]) => [name, [...local.types].sort()])), {
+    blnCreated: ["bool"], frmCharacter: ["frmCareer", "frmCreate"], frmOther: ["frmSelectGear"], objReader: [],
+  });
+  deepStrictEqual([...facts.mdiParentSet], ["frmCharacter"]);
+  ok(facts.calls.some((call) => call.name === "Require" && call.receiver.join("") === "AppArguments"), "a call with type arguments");
+  deepStrictEqual(facts.calls.filter((call) => call.constructs).map((call) => call.name), ["frmCareer", "frmCreate", "frmSelectGear", "EventHandler"]);
+  deepStrictEqual(facts.subscriptions, [{ event: "Shown", method: "Other_Shown" }, { event: "FormClosed", method: "Other_Closed" }]);
   throws(() => parseCodeFile("Chummer/Broken.cs", "class Broken { void Run() { }"), /Chummer\/Broken\.cs:1: a brace is not closed/);
   throws(() => parseCodeFile("Chummer/Broken.cs", "class Broken { }\n}"), /Broken\.cs:2: a closing brace has no opening brace/);
   throws(() => tokenize("Chummer/Broken.cs", 'string s = "open;\n'), /Broken\.cs:1: a string is not closed on its line/);
@@ -359,6 +489,7 @@ test("the app's own source: effects, prompts, opened dialogs, node menus and the
   ok(find("frmCareer.cmdKarmaGained.Click")?.opens.includes("frmExpense"));
   equal(find("frmCareer.cmdKarmaGained.Click")?.prompts, true);
   ok(find("frmCareer.cmdAddGear.Click")?.opens.includes("frmSelectGear"));
+  equal(find("ContactControl.cmdDelete.Click")?.prompts, true, "its DeleteContact event's subscriber asks for confirmation");
   ok(app.classes.find((item) => item.name === "frmUpdate")!.interactions.some((item) => item.effects.includes("WebClient") || item.effects.includes("HttpWebRequest")));
   const career = app.classes.find((item) => item.name === "frmCareer")!;
   ok(career.controls.find((item) => item.name === "treQualities")?.nodeMenus.includes("cmsQuality"));
@@ -367,6 +498,7 @@ test("the app's own source: effects, prompts, opened dialogs, node menus and the
   const reach = checkScope(readScope(path), app, path);
   ok(reach.reachable.get("frmExpense")?.includes("frmCareer.cmdKarmaGained.Click"));
   ok(reach.reachable.has("frmSelectQuality"));
+  ok(reach.reachable.has("frmDiceRoller"), "a skill row's dice button raises an event the career form answers by opening the dice roller");
   for (const name of ["frmAbout", "frmUpdate", "frmViewer", "frmPrintMultiple", "frmExport", "frmOptions"]) equal(reach.reachable.has(name), false, `${name} stays deferred`);
   ok(reach.unsafe.get("frmCareer.tsbSave.Click")?.startsWith("unsafe: "));
 });

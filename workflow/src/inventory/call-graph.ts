@@ -14,9 +14,17 @@ export const effectOrder: readonly string[] = [
 ];
 const closingCalls: ReadonlySet<string> = new Set(["Close", "Dispose"]);
 const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
+/** Receivers that name the calling instance, whose own methods a call resolves to first. */
+export const ownReceivers: ReadonlySet<string> = new Set(["this", "base"]);
+/** The designer's layout method: it creates the form's controls and components, and showing none of them is an effect. */
+const layoutMethod = "InitializeComponent";
 
 /** What a binding's handler reaches: the form classes it creates, whether it shows a message box, and its effects. */
 export type Reach = { readonly opens: readonly string[]; readonly prompts: boolean; readonly effects: readonly string[] };
+
+function ordinal(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
 /** The methods of the app's sources by name and by class, with what each body does. */
 export class CodeIndex {
@@ -25,19 +33,23 @@ export class CodeIndex {
   private readonly fields = new Map<string, Map<string, string>>();
   private readonly bases = new Map<string, string[]>();
   private readonly facts = new Map<CodeMethod, BodyFacts>();
+  /** The events the app's classes declare, each with the methods the code subscribes to it. */
+  private readonly subscribers = new Map<string, Set<CodeMethod>>();
   /** Classes that set `IsMdiContainer = true`: the main form. */
   readonly mainForms = new Set<string>();
   /** Classes whose instances the code gives an `MdiParent`. */
   readonly mdiChildren = new Set<string>();
-  private readonly reaches = new Map<string, Reach>();
+  private readonly reaches = new Map<ReadonlySet<string>, Map<string, Reach>>();
 
   constructor(readonly files: readonly CodeFile[]) {
+    const events = new Set<string>();
     for (const file of files) {
       for (const item of file.classes) {
         const fields = this.fields.get(item.name) ?? new Map<string, string>();
         for (const [name, type] of item.fields) fields.set(name, type);
         this.fields.set(item.name, fields);
         if (item.bases.length > 0 && !this.bases.has(item.name)) this.bases.set(item.name, [...item.bases]);
+        for (const event of item.events) events.add(event);
       }
       for (const method of file.methods) {
         const named = this.byName.get(method.name) ?? [];
@@ -49,10 +61,17 @@ export class CodeIndex {
         const facts = bodyFacts(method);
         this.facts.set(method, facts);
         if (facts.mdiContainer) this.mainForms.add(method.className);
-        for (const variable of facts.mdiParentSet) {
-          const local = facts.locals.get(variable);
-          if (local !== undefined) this.mdiChildren.add(local.type);
-        }
+        for (const variable of facts.mdiParentSet) for (const type of facts.locals.get(variable)?.types ?? []) this.mdiChildren.add(type);
+      }
+    }
+    for (const [method, facts] of this.facts) {
+      for (const subscription of facts.subscriptions) {
+        if (!events.has(subscription.event)) continue;
+        const own = this.methodsOf(method.className, subscription.method);
+        const targets = own.length > 0 ? own : this.byName.get(subscription.method) ?? [];
+        const known = this.subscribers.get(subscription.event) ?? new Set<CodeMethod>();
+        for (const target of targets) known.add(target);
+        this.subscribers.set(subscription.event, known);
       }
     }
   }
@@ -80,30 +99,42 @@ export class CodeIndex {
     return [...this.facts].filter(([method]) => method.className === className && method.file === file).map(([, facts]) => facts);
   }
 
-  /** A call resolved by name: the calling class's methods of that name, else every class's. */
+  /**
+   * The methods a call may run, resolved by name: a constructor call runs the type's constructors; a call without a
+   * receiver or on `this` or `base` runs the calling class's methods of that name, else every class's; any other call runs
+   * every class's. Raising an event the app declares (`Event(…)` or `Event?.Invoke(…)`) also runs its subscribers.
+   */
   private resolve(caller: CodeMethod, call: Call): readonly CodeMethod[] {
-    const own = this.methodsOf(caller.className, call.name);
-    return own.length > 0 ? own : this.byName.get(call.name) ?? [];
+    if (call.constructs) return this.methodsOf(call.name, call.name);
+    if (call.name === layoutMethod) return [];
+    const own = call.receiver.length === 0 || (call.receiver.length === 1 && ownReceivers.has(call.receiver[0]!)) ? this.methodsOf(caller.className, call.name) : [];
+    const methods = own.length > 0 ? own : this.byName.get(call.name) ?? [];
+    const raised = call.name === "Invoke" && call.receiver.length > 0 ? call.receiver[call.receiver.length - 1]! : call.name;
+    const subscribed = this.subscribers.get(raised);
+    return subscribed === undefined ? methods : [...methods, ...subscribed];
   }
 
   /** Whether a `Close` or `Dispose` call closes the main form, the form of a character (an MDI child) or one of the MDI children. */
   private closesForm(caller: CodeMethod, facts: BodyFacts, call: Call): boolean {
     const receiver = call.receiver;
     const forms = (type: string) => this.mainForms.has(type) || this.mdiChildren.has(type);
-    if (receiver.length === 0 || (receiver.length === 1 && receiver[0] === "this")) return forms(caller.className);
+    // `base.Dispose(disposing)` is a Dispose override passing the call on, so of the calls on `base` only `Close` closes the form.
+    if (receiver.length === 0 || (receiver.length === 1 && (receiver[0] === "this" || (receiver[0] === "base" && call.name === "Close")))) return forms(caller.className);
     if (receiver.some((token) => mdiSources.has(token))) return true;
     if (receiver.length !== 1) return false;
     const local = facts.locals.get(receiver[0]!);
-    return local !== undefined && (local.mdiChild || forms(local.type));
+    return local !== undefined && (local.mdiChild || [...local.types].some(forms));
   }
 
   /**
-   * Follows a handler's calls through every method of the app's sources they resolve to by name, each read once, and
-   * collects the form classes created (among `formClasses`), message boxes and effects of every body reached.
+   * Follows a handler's calls through every method of the app's sources they resolve to (see `resolve`), each read
+   * once, and collects the form classes created (among `formClasses`), message boxes and effects of every body reached.
    */
   reach(className: string, handler: string, formClasses: ReadonlySet<string>): Reach {
+    const cache = this.reaches.get(formClasses) ?? new Map<string, Reach>();
+    this.reaches.set(formClasses, cache);
     const key = `${className}.${handler}`;
-    const known = this.reaches.get(key);
+    const known = cache.get(key);
     if (known !== undefined) return known;
     const start = this.methodsOf(className, handler);
     if (start.length === 0) throw new SetupError(`The code parser found no method ${handler} in the class ${className}.`);
@@ -125,7 +156,7 @@ export class CodeIndex {
       for (const member of effectMembers) if (facts.memberAccesses.has(member)) effects.add(member);
       if (facts.memberAccesses.has("MessageBox.Show")) prompts = true;
       for (const call of facts.calls) {
-        if (closingCalls.has(call.name) && this.closesForm(method, facts, call)) effects.add(call.name);
+        if (!call.constructs && closingCalls.has(call.name) && this.closesForm(method, facts, call)) effects.add(call.name);
         for (const target of this.resolve(method, call)) {
           if (visited.has(target)) continue;
           visited.add(target);
@@ -133,12 +164,8 @@ export class CodeIndex {
         }
       }
     }
-    const result: Reach = {
-      opens: [...opens].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0)),
-      prompts,
-      effects: effectOrder.filter((effect) => effects.has(effect)),
-    };
-    this.reaches.set(key, result);
+    const result: Reach = { opens: [...opens].sort(ordinal), prompts, effects: effectOrder.filter((effect) => effects.has(effect)) };
+    cache.set(key, result);
     return result;
   }
 }

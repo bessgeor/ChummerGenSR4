@@ -132,13 +132,15 @@ export type CodeClass = {
   readonly bases: readonly string[];
   /** Field name to the last segment of its declared type, for example `dlgSaveFile` to `SaveFileDialog`. */
   readonly fields: ReadonlyMap<string, string>;
+  /** The events it declares as fields (`event <Handler> <Name>;`). */
+  readonly events: ReadonlySet<string>;
 };
 
 export type CodeFile = { readonly path: string; readonly tokens: readonly Token[]; readonly classes: readonly CodeClass[]; readonly methods: readonly CodeMethod[] };
 
 type Scope =
   | { readonly kind: "root" | "namespace" | "block" }
-  | { readonly kind: "class"; readonly name: string; readonly bases: string[]; readonly fields: Map<string, string> }
+  | { readonly kind: "class"; readonly name: string; readonly bases: string[]; readonly fields: Map<string, string>; readonly events: Set<string> }
   | { readonly kind: "method"; readonly className: string; readonly name: string; readonly line: number; readonly start: number };
 
 const declarationKeywords: ReadonlySet<string> = new Set(["class", "struct", "interface"]);
@@ -279,8 +281,10 @@ export function parseCodeFile(path: string, text: string): CodeFile {
       const header = tokens.slice(headerStart, index);
       const keyword = header.findIndex((item) => item.kind === "ident" && declarationKeywords.has(item.text));
       if (keyword >= 0 && header[keyword + 1]?.kind === "ident") {
-        const scope = { kind: "class" as const, name: header[keyword + 1]!.text, bases: basesOf(header, keyword + 1), fields: new Map<string, string>() };
-        classes.push({ file: path, name: scope.name, bases: scope.bases, fields: scope.fields });
+        const scope = {
+          kind: "class" as const, name: header[keyword + 1]!.text, bases: basesOf(header, keyword + 1), fields: new Map<string, string>(), events: new Set<string>(),
+        };
+        classes.push({ file: path, name: scope.name, bases: scope.bases, fields: scope.fields, events: scope.events });
         stack.push(scope);
       } else if (header.some((item) => item.text === "namespace")) {
         stack.push({ kind: "namespace" });
@@ -300,7 +304,13 @@ export function parseCodeFile(path: string, text: string): CodeFile {
       continue;
     }
     if (token.text === ";" && memberLevel) {
-      if (top.kind === "class") for (const [name, type] of fieldsOf(tokens.slice(headerStart, index))) top.fields.set(name, type);
+      if (top.kind === "class") {
+        const header = tokens.slice(headerStart, index);
+        for (const [name, type] of fieldsOf(header)) {
+          top.fields.set(name, type);
+          if (header.some((item) => item.text === "event")) top.events.add(name);
+        }
+      }
       headerStart = index + 1;
     }
   }
@@ -308,8 +318,11 @@ export function parseCodeFile(path: string, text: string): CodeFile {
   return { path, tokens, classes, methods };
 }
 
-/** A method call in a body: the method's name and the tokens of the receiver before its dot (empty without one). */
-export type Call = { readonly name: string; readonly receiver: readonly string[]; readonly line: number };
+/**
+ * A method call in a body: the method's name and the tokens of the receiver before its dot (empty without one), or a
+ * `new <Type>(…)` or `new <Type> { … }`, which calls the type's constructors.
+ */
+export type Call = { readonly name: string; readonly receiver: readonly string[]; readonly line: number; readonly constructs: boolean };
 
 /** The receiver chain before the token at `dot` (a `.` or `?.`): identifiers, dots, and bracketed or parenthesized groups. */
 function receiverBefore(tokens: readonly Token[], dot: number, start: number): string[] {
@@ -358,8 +371,11 @@ export type BodyFacts = {
   readonly identifiers: ReadonlySet<string>;
   /** `<name>.<member>` for each member access on an identifier, also inside a qualified name, for example `MessageBox.Show`. */
   readonly memberAccesses: ReadonlySet<string>;
-  /** Local variables and parameters with the type they are declared with and whether they come from the MDI children. */
-  readonly locals: ReadonlyMap<string, { readonly type: string; readonly mdiChild: boolean }>;
+  /**
+   * Local variables and parameters with every type a declaration of that name gives (a `var` takes the type it is
+   * created as) and whether one of them comes from the MDI children.
+   */
+  readonly locals: ReadonlyMap<string, { readonly types: ReadonlySet<string>; readonly mdiChild: boolean }>;
   /** The variables whose `MdiParent` the body sets. */
   readonly mdiParentSet: ReadonlySet<string>;
   /** Whether the body sets `IsMdiContainer` to `true`. */
@@ -369,9 +385,38 @@ export type BodyFacts = {
    * (after `this.`) and whether the expression is that identifier alone.
    */
   readonly menuAssignments: ReadonlyArray<{ readonly root: string; readonly bare: boolean; readonly menu: string; readonly line: number }>;
+  /** The methods the body subscribes to events: `<expression>.<event> += [new <Handler>(][this.]<method>[)]`. */
+  readonly subscriptions: ReadonlyArray<{ readonly event: string; readonly method: string }>;
 };
 
 const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
+
+/** The index after a balanced type argument list that starts at `open` (a `<`), or -1 when it is not one. */
+function afterTypeArguments(tokens: readonly Token[], open: number, end: number): number {
+  let depth = 0;
+  for (let index = open; index < end; index++) {
+    const token = tokens[index]!;
+    if (token.text === "<") depth++;
+    else if (token.text === ">" && --depth === 0) return index + 1;
+    else if (token.kind !== "ident" && token.text !== "." && token.text !== "," && token.text !== "[" && token.text !== "]" && token.text !== "?") return -1;
+  }
+  return -1;
+}
+
+/** The method a subscription at `plus` (a `+=`) names, or null when its right side is not a method group. */
+function subscribed(tokens: readonly Token[], plus: number, end: number): string | null {
+  let index = plus + 1;
+  if (tokens[index]?.text === "new") {
+    index++;
+    while (tokens[index]?.kind === "ident" && tokens[index + 1]?.text === ".") index += 2;
+    if (tokens[index]?.kind !== "ident" || tokens[index + 1]?.text !== "(") return null;
+    index += 2;
+  }
+  if (tokens[index]?.text === "this" && tokens[index + 1]?.text === ".") index += 2;
+  const method = tokens[index];
+  const after = tokens[index + 1]?.text;
+  return index < end && method?.kind === "ident" && (after === ";" || after === ")") ? method.text : null;
+}
 
 /** Reads a method's body; the method's header (from the token after the previous member) gives its parameters. */
 export function bodyFacts(method: CodeMethod): BodyFacts {
@@ -380,9 +425,16 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
   const creates = new Set<string>();
   const identifiers = new Set<string>();
   const memberAccesses = new Set<string>();
-  const locals = new Map<string, { type: string; mdiChild: boolean }>();
+  const locals = new Map<string, { types: Set<string>; mdiChild: boolean }>();
+  const declare = (name: string, type: string | null, mdiChild: boolean) => {
+    const local = locals.get(name) ?? { types: new Set<string>(), mdiChild: false };
+    if (type !== null) local.types.add(type);
+    local.mdiChild ||= mdiChild;
+    locals.set(name, local);
+  };
   const mdiParentSet = new Set<string>();
   const menuAssignments: Array<{ root: string; bare: boolean; menu: string; line: number }> = [];
+  const subscriptions: Array<{ event: string; method: string }> = [];
   let mdiContainer = false;
   // The parameters: the parenthesized list that ends the header before the body.
   let close = start - 1;
@@ -397,13 +449,16 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     for (let index = open + 1; index < close; index++) {
       const token = tokens[index]!;
       const next = tokens[index + 1]?.text;
-      if (token.kind === "ident" && tokens[index - 1]?.kind === "ident" && (next === "," || next === ")" || next === "=")) {
-        locals.set(token.text, { type: tokens[index - 1]!.text, mdiChild: false });
-      }
+      if (token.kind === "ident" && tokens[index - 1]?.kind === "ident" && (next === "," || next === ")" || next === "=")) declare(token.text, tokens[index - 1]!.text, false);
     }
   }
   for (let index = start; index < end; index++) {
     const token = tokens[index]!;
+    if (token.text === "+=" && index > start && tokens[index - 1]!.kind === "ident") {
+      const subscriber = subscribed(tokens, index, end);
+      if (subscriber !== null) subscriptions.push({ event: tokens[index - 1]!.text, method: subscriber });
+      continue;
+    }
     if (token.kind !== "ident") continue;
     identifiers.add(token.text);
     const next = tokens[index + 1];
@@ -414,7 +469,14 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     if (previous?.kind === "ident" && !notCalls.has(previous.text) && (next?.text === "=" || next?.text === ";" || next?.text === "in")) {
       const source = next.text === "=" || next.text === "in" ? tokens.slice(index + 2, index + 5).map((item) => item.text) : [];
       const fromMdi = (source[0] === "this" && source[1] === "." ? source[2] : source[0]) ?? "";
-      locals.set(token.text, { type: previous.text, mdiChild: mdiSources.has(fromMdi) });
+      let type: string | null = previous.text;
+      if (type === "var") {
+        // `var x = new A.B(…)` is a B; any other `var` has no type the parser knows.
+        let created = index + 3;
+        while (tokens[created]?.kind === "ident" && tokens[created + 1]?.text === ".") created += 2;
+        type = next.text === "=" && tokens[index + 2]?.text === "new" && tokens[created]?.kind === "ident" ? tokens[created]!.text : null;
+      }
+      declare(token.text, type, mdiSources.has(fromMdi));
     }
     if (token.text === "MdiParent" && next?.text === "=" && previous?.text === "." && tokens[index - 2]?.kind === "ident" && tokens[index - 3]?.text !== ".") {
       mdiParentSet.add(tokens[index - 2]!.text);
@@ -430,13 +492,18 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
         menuAssignments.push({ root: rest[0] ?? "this", bare: rest.length === 1, menu: menu.text, line: token.line });
       }
     }
+    // The token after the name and its type arguments, if it has any.
+    const open = next?.text === "<" ? afterTypeArguments(tokens, index + 1, end) : index + 1;
     if (isCreated(tokens, index, start)) {
       if (next?.kind !== "punct" || next.text !== ".") creates.add(token.text);
+      // `new Type(…)`, or `new Type { … }`, whose object initializer follows the parameterless constructor.
+      if (tokens[open]?.text === "(" || tokens[open]?.text === "{") calls.push({ name: token.text, receiver: [], line: token.line, constructs: true });
       continue;
     }
-    if (next?.text !== "(" || notCalls.has(token.text)) continue;
+    // A call: `Name(` or, with type arguments, `Name<T>(`.
+    if (open < 0 || tokens[open]?.text !== "(" || notCalls.has(token.text)) continue;
     const receiver = previous !== undefined && (previous.text === "." || previous.text === "?.") ? receiverBefore(tokens, index - 1, start) : [];
-    calls.push({ name: token.text, receiver, line: token.line });
+    calls.push({ name: token.text, receiver, line: token.line, constructs: false });
   }
-  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, menuAssignments };
+  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, menuAssignments, subscriptions };
 }

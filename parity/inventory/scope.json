@@ -58,7 +58,7 @@
     },
     "frmDiceRoller": {
       "scope": "deferred",
-      "reason": "The dice roller, opened from the Tools menu or a skill's dice button in the career form; no case opens it."
+      "reason": "The dice roller, opened from the Tools menu or a skill's dice button in the career form; reachable from the bindings that open it."
     },
     "frmExpense": {
       "scope": "deferred",

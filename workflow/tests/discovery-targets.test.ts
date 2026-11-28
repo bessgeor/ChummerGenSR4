@@ -71,6 +71,17 @@ test("known tab texts are designer texts, Tab_ strings and the baseline's proven
   throws(() => knownTabTexts("frmNone", inventory, manifest, strings), SetupError);
 });
 
+test("a reachable class's designer texts are known labels, a deferred class's are not", () => {
+  const strings = readLanguageStrings(languageRoot([["String_BP", "BP"]]));
+  const named = { ...inventory, classes: inventory.classes.map((item) => (item.name !== "frmSelectGear" ? item : {
+    ...item, controls: item.controls.map((control) => ({ ...control, text: "Add Gear Now" })),
+  })) };
+  const manifest = manifestWith([]);
+  deepStrictEqual(knownLabels(named, manifest, strings).includes("Add Gear Now"), false);
+  const reachable = { ...manifest, classes: manifest.classes.map((item) => (item.name !== "frmSelectGear" ? item : { ...item, scope: "reachable" as const, entries: ["frmCreate.cmdAdd.Click"] })) };
+  deepStrictEqual(knownLabels(named, reachable, strings).includes("Add Gear Now"), true);
+});
+
 test("a missing language file or one without strings is a setup error", () => {
   throws(() => readLanguageStrings(mkdtempSync(join(tmpdir(), "discovery-nolang-"))), (error: Error) => error instanceof SetupError && /does not exist/.test(error.message));
   throws(() => readLanguageStrings(languageRoot([])), (error: Error) => error instanceof SetupError && /holds no string/.test(error.message));
