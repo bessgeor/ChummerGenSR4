@@ -1,8 +1,16 @@
-## ADDED Requirements
+## MODIFIED Requirements
 
-### Requirement: Scenario jobs are scored and certified on yield
-A scenario record SHALL be labelled with its `yield`: the number of controls and bindings its plan's captures proved that no earlier registry entry for the same source hash proved. An abstention, an `invalid-plan` and a `failed-plan` SHALL yield 0. Scenario eval runs SHALL score `yield`, `certify --metric yield --min-pass <rate>` SHALL certify on the share of test items whose yield is above 0, and `npm run eval -- tune` SHALL accept `yield` as the metric of a scenario tuning.
+### Requirement: Rank and scenario jobs are evaluated
+`npm run eval -- freeze --job rank|scenario --name <name>` SHALL write a new dataset version with one item per context of the succeeded `workflow` records of the job kind that have a `discovery` label and whose context folder is still in its discovery thread folder, with copies of the context and the snapshot, verified like other datasets; a scenario item's gold SHALL be its plan's case, selected tab names and acted-on controls when its label is `proven`, else none, and its recorded yield; a rank item's gold SHALL be the targets its threads proved and those whose scenario executed without proof in a thread while no thread proved them; a scenario that did not execute SHALL say nothing about its target. Scenario items SHALL be partitioned by target ID and rank items by context hash, with the seed rules of other datasets. `npm run eval -- run` on such a dataset SHALL stage each item like a discovery job, record it with origin `eval-run`, and score `valid` (rank: the answer passed validation; scenario: its plan passes the plan validator against the context's plan vocabulary, and an abstention has no value), `reached` (rank: true when its highest-scored target that is not `infeasible` is among the gold's proven targets, false when among the unproven ones or when no target is left that is not `infeasible` and the gold has a proven or an unproven target, else null; scenario: true when its plan is valid, uses the gold plan's fixture case, selects every tab name of the gold plan and acts on every control the gold plan acts on, false otherwise, null without gold) and, for scenario runs, `yield`. A scenario sample's yield SHALL be the recorded yield when its plan's actions hash equals the recorded plan's; with `run --capture` it SHALL be the yield of its own plan captured on the desktop lane as discovery captures; otherwise it SHALL have no yield. An abstention and an invalid plan SHALL yield 0. `invalid_output` and `refused` SHALL fail every metric where it has a value. The summary, `--resume`, `compare --metric valid|reached|yield` and `certify --metric valid|reached|yield` SHALL work on these runs as on the others; `certify --metric yield` SHALL use the share of test items whose yield is above 0 and SHALL refuse a run with a sample that has no yield; `compare` without `--metric` SHALL use the first metric of the runs' job kind (`prediction` or `valid`), and a metric the run's job kind does not score SHALL be a setup error. `npm run eval -- tune` SHALL accept `yield` as the metric of a scenario tuning only with `--capture`.
 
-#### Scenario: Yield of a plan that proves only known coverage
-- **WHEN** a captured plan proves only controls that a registry entry for the source hash already proved
-- **THEN** its record's yield is 0 and its target's attempt is `no-new-proof`
+#### Scenario: Scenario item without a proven plan
+- **WHEN** a scenario record labelled `not-proven` is frozen and its item is run
+- **THEN** the sample has a `valid` value and no `reached` value
+
+#### Scenario: Wrong metric
+- **WHEN** `certify --metric rootCause` names a scenario run
+- **THEN** the command exits with 3 and writes no certificate
+
+#### Scenario: A changed plan without a capture
+- **WHEN** a candidate prompt's sample proposes a plan other than the recorded one and the run was started without `--capture`
+- **THEN** the sample has no yield, and `certify --metric yield` on that run exits with 3 and writes no certificate
