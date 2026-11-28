@@ -20,7 +20,7 @@ const passiveActions: readonly string[] = ["wait:", "waitFor:"];
 
 /** Whether an action changes the app other than by selecting a tab: it may change the visible page by itself. */
 function changesTheApp(action: string): boolean {
-  return actingTarget(action) !== null || action.startsWith("contextMenu:") || action === "saveReload";
+  return actingTarget(action) !== null || action.startsWith("contextMenu:") || action.startsWith("answerMessageBox:") || action === "saveReload";
 }
 
 /** A case as planned: its captures in action order. */

@@ -172,6 +172,26 @@ test("a page change without a selectTab between the captures, or a tab control m
   ]);
 });
 
+test("a message box answer between two captures changes the app, so the tab change across it proves nothing", () => {
+  const root = scratch();
+  const run = writeRun(root, "run-1", [{
+    case: "build-a",
+    actions: [
+      { action: "capture:lifestyle", outcome: "performed" },
+      { action: "selectTab:Skills", outcome: "performed" },
+      { action: "answerMessageBox:Yes", outcome: "performed" },
+      { action: "capture:skills", outcome: "performed" },
+    ],
+    captures: [
+      { capture: "lifestyle", outcome: "performed", tree: formTree("Street Gear", "Lifestyle") },
+      { capture: "skills", outcome: "performed", tree: formTree("Skills", null) },
+    ],
+  }]);
+  const result = manifest(plan(["build-a", ["lifestyle", "skills"]]), run);
+
+  deepStrictEqual(result.interactions.filter((item) => item.status === "exercised").map((item) => item.id), []);
+});
+
 /** The inventory with a name box and a gear list on the character form, and the dialog active. */
 const richInventory = {
   ...inventory,
