@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { compareRuns } from "../evals/comparison.js";
-import { agentSettingsOf, loadRunnable, runFolders, startEvalRun, type EvalRunDependencies, type RunSettings, type RunSummary } from "../evals/eval-run.js";
+import { agentSettingsOf, failedCaptureReasons, loadRunnable, requireCaptureReady, runFolders, startEvalRun, type EvalRunDependencies, type RunSettings, type RunSummary } from "../evals/eval-run.js";
 import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
-import { metricsOfJobKind, requireMetric, type Metric } from "../evals/metrics.js";
+import { metricsOfJobKind, requireCapturedYield, requireMetric, type Metric } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
@@ -138,12 +138,19 @@ export async function openHoldout(dependencies: HoldoutDependencies, request: Ho
 
   const metric = request.metric ?? metricsOfJobKind[jobKind][0];
   requireMetric(jobKind, metric);
+  requireCapturedYield(metric, [baseline.settings, measured.settings]);
+  const failed = failedCaptureReasons([join(runs, request.baselineRun), join(runs, request.candidateRun)]);
+  if (failed.length > 0) return { refused: failed };
   const development = comparisonSummary(compareRuns(join(runs, request.baselineRun), join(runs, request.candidateRun), metric, dependencies.now()));
   const hash = measured.settings.dataset.hash;
   const dataset = await loadRunnable(measured.settings.dataset.folder);
   if (dataset.hash !== hash) throw new SetupError(`The dataset ${measured.settings.dataset.folder} is not the one the development runs ran on.`);
   const testItems = [...new Set(dataset.items.filter((item) => item.partition === "test").map((item) => item.partitionKey))].sort();
   if (testItems.length === 0) throw new SetupError(`The dataset ${measured.settings.dataset.folder} has no item in the test partition.`);
+  // A test run that captures must be able to start before its exposure is recorded: an exposure without its run spends the test items.
+  if (measured.settings.capture !== null) {
+    await requireCaptureReady(dependencies, dataset, dataset.items.filter((item) => item.partition === "test").map((item) => item.itemId), measured.settings.capture);
+  }
   const where = `${dataset.name} v${dataset.version}`;
   // The ledger is read, checked and written under its lock with nothing awaited in between: two commands cannot both pass the limit.
   const opening = withLedgerLock(dependencies, (): { refused: string[] } | { unstarted: Exposure } | { recorded: Exposure; count: number } => {
@@ -192,7 +199,7 @@ export async function openHoldout(dependencies: HoldoutDependencies, request: Ho
 function startHoldoutRun(dependencies: HoldoutDependencies, exposure: Exposure, development: RunSettings): Promise<{ folder: string; summary: RunSummary }> {
   return startEvalRun({ ...dependencies, newRunId: () => exposure.testRun }, {
     datasetFolder: development.dataset.folder, partition: "test", repeat: development.repeat, name: `holdout ${exposure.candidate}`,
-    settings: agentSettingsOf(development), tuning: exposure.tuning,
+    settings: agentSettingsOf(development), tuning: exposure.tuning, capture: development.capture,
   });
 }
 

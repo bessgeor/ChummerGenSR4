@@ -19,7 +19,7 @@ Each task names the tasks it builds on as `(after: …)`, by number in this list
 ## 4. Loop and evaluation
 
 - [x] 4.1 (after: 3.2) Make the loop go on while feasible untried targets remain until `--saturation` empty discoveries in a row, and record coverage in `outcome.json` and `loop.json`. Evidence: workflow tests for going on after an empty discovery, converging at saturation, converging with nothing feasible left, a thread without discovery, and the coverage records.
-- [ ] 4.2 (after: 3.2) Label scenario records with `yield`, take an eval sample's yield from its own capture (`run --capture`) or from the record when its plan is unchanged, score acting plans in `valid` and `reached`, certify on `yield` refusing unscored samples, and accept `yield` for tuning with `--capture`. Evidence: workflow tests for each yield source, an unscored sample refused by `certify`, and `reached` for an acting gold plan.
+- [x] 4.2 (after: 3.2) Label scenario records with `yield`, take an eval sample's yield from its own capture (`run --capture`) or from the record when its plan is unchanged, score acting plans in `valid` and `reached`, certify on `yield` refusing unscored samples, and accept `yield` for tuning with `--capture`. Evidence: workflow tests for each yield source, an unscored sample refused by `certify`, and `reached` for an acting gold plan.
 
 ## 5. Docs, verification and archive
 

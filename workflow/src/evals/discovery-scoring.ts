@@ -1,7 +1,7 @@
 import { selectableRankings } from "../discovery/attempts.js";
 import type { RankContext, ScenarioContext } from "../discovery/discovery-context.js";
 import type { RankOutput, ScenarioOutput } from "../discovery/job-schemas.js";
-import { caseFileActions, selectedTabNames, validatePlan } from "../discovery/plan-validator.js";
+import { actedControlNames, caseFileActions, selectedTabNames, validatePlan } from "../discovery/plan-validator.js";
 import type { VocabularyClass } from "../discovery/plan-vocabulary.js";
 import type { DiscoveryDatasetItem } from "./discovery-dataset.js";
 
@@ -27,7 +27,8 @@ export function scoreRank(output: RankOutput, item: DiscoveryDatasetItem, attemp
 
 /**
  * A scenario plan is valid when it passes the plan validator; an abstention has no validity. An answer reaches when its plan is
- * valid, uses the proven plan's fixture case and selects every tab it selected; an abstention on an item with a proven plan does not.
+ * valid, uses the proven plan's fixture case, selects every tab it selected and acts on every control it acted on; an abstention on
+ * an item with a proven plan does not.
  */
 export function scoreScenario(
   output: ScenarioOutput, item: DiscoveryDatasetItem, context: ScenarioContext, labels: readonly string[], vocabulary: readonly VocabularyClass[],
@@ -37,7 +38,11 @@ export function scoreScenario(
   const gold = item.gold?.kind === "scenario" ? item.gold : null;
   if (gold === null) return { valid, reached: null };
   const selected = new Set(plan === null ? [] : selectedTabNames(plan.actions));
-  return { valid, reached: valid === true && plan!.case === gold.case && gold.selectedTabs.every((tab) => selected.has(tab)) };
+  const acted = new Set(plan === null ? [] : actedControlNames(plan.actions));
+  return {
+    valid,
+    reached: valid === true && plan!.case === gold.case && gold.selectedTabs.every((tab) => selected.has(tab)) && (gold.actedControls ?? []).every((control) => acted.has(control)),
+  };
 }
 
 /** A failed job fails both metrics where the item can decide them. */

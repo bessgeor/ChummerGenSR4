@@ -9,9 +9,9 @@ import type { AgentSettings } from "../agents/agent-settings.js";
 import { canonicalJson } from "../diagnosis/context.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { nextRecordId, noLabels, putRecord } from "../evals/eval-record.js";
-import { loadRunnable, readRun } from "../evals/eval-run.js";
+import { failedCaptureReasons, loadRunnable, readRun } from "../evals/eval-run.js";
 import { promptVersions } from "../evals/evaluated-job-kinds.js";
-import { metricsOfJobKind, requireMetric, type Metric } from "../evals/metrics.js";
+import { metricsOfJobKind, requireCapturedYield, requireMetric, type Metric } from "../evals/metrics.js";
 import { removalFailure, type ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
 import { candidatesFolder, listCandidates, storeCandidate, type Candidate } from "./candidates.js";
@@ -110,6 +110,9 @@ async function proposalContext(runsFolder: string, runId: string, metric: Metric
   const measured = settings.tuning === null ? null : requireCurrent(settings.tuning, `Eval run ${runId}`);
   const chosen = metric ?? metricsOfJobKind[settings.jobKind][0];
   requireMetric(settings.jobKind, chosen);
+  requireCapturedYield(chosen, [settings]);
+  const failed = failedCaptureReasons([folder]);
+  if (failed.length > 0) throw new SetupError(`No proposal is made from a run with execution failures: ${failed.join("; ")}; start a new run.`);
   const dataset = await loadRunnable(settings.dataset.folder);
   if (dataset.hash !== settings.dataset.hash) throw new SetupError(`The dataset ${settings.dataset.folder} is not the one eval run ${runId} ran on.`);
   const { samples } = readRun(folder);
@@ -128,7 +131,7 @@ async function proposalContext(runsFolder: string, runId: string, metric: Metric
       prompt: dataset.prompt(first.itemId, { contextFolder: "<working folder>", snapshotFolder: "<source snapshot>" }, measured),
       samples: samples.map((sample) => ({
         item: sample.itemId, repetition: sample.repetition, status: sample.status, message: sample.message, durationMs: sample.durationMs,
-        scores: { prediction: sample.prediction, rootCause: sample.rootCause, valid: sample.valid, reached: sample.reached },
+        scores: { prediction: sample.prediction, rootCause: sample.rootCause, valid: sample.valid, reached: sample.reached, yield: sample.yield },
         answer: sample.output, reference: dataset.reference(sample.itemId),
       })),
       earlierCandidates: earlier.map((candidate) => ({

@@ -16,6 +16,7 @@ import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { resolveAutoTuning } from "../tuning/auto-tuning.js";
 import { tuningCheckpoints } from "../tuning/tuning-runner.js";
+import { captureSettingsOf, hostScenarioCapture } from "./eval-capture-host.js";
 import type { EvalContext } from "./eval-context.js";
 
 /** An evaluation context and the closing of the databases it opened. */
@@ -42,7 +43,10 @@ export function composeEvalContext(repositoryRoot: string, log: (line: string) =
       return checkpointer;
     },
     agents: agentRunners(process.env), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log),
-    createScratchFolder, ...(signal === undefined ? {} : { signal }),
+    createScratchFolder,
+    scenarioCapture: hostScenarioCapture(repositoryRoot, () => loadProfile(process.env), process.env, log),
+    captureSettings: (args) => captureSettingsOf(args, loadProfile(process.env), process.env, repositoryRoot),
+    ...(signal === undefined ? {} : { signal }),
   };
   return {
     context,

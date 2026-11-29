@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import type { PauseGate } from "../loop/loop-control.js";
+import { captureFlags, captureOf, captureValueOptions } from "../evals/capture-option.js";
 import { CommandOptions } from "../evals/command-options.js";
 import { runDependencies, type EvalContext } from "../evals/eval-context.js";
 import { newEvalRunId, summaryLines } from "../evals/eval-run.js";
@@ -32,7 +33,9 @@ export const tuneUsage = `  tune add --file <json>          store a tuning confi
   tune rollback --job <kind> [--reason <text>]
                                   restore the job kind's previous configuration and certificate
   tune cycle --dataset <folder> --min-pass <0-1> [--metric <m>] [--candidates <1-3>] [--repeat <n>] [--max-exposures <1-3>] [--max-mean-cost-usd <usd>]
-                                  development baseline, proposals, holdout and activation in one resumable cycle
+      [--capture [--settings-overlay <dir>] [--canonical-cache <dir> | --live-canonical]]
+                                  development baseline, proposals, holdout and activation in one resumable cycle;
+                                  --capture makes its runs capture scenario plans, and --metric yield needs it
   tune cycle --resume <cycle>     continue a stopped cycle with its stored options
   tune auto [--force]             count the new workflow hypothesis records against the profile's autoTuning.every (default ${autoTuningDefaults.every}); a tuning is
                                   due with that many, or with --force: it freezes the next version of autoTuning.dataset (default ${autoTuningDefaults.dataset})
@@ -116,7 +119,7 @@ const holdout: TuneCommand = async (args, context) => {
   }
   for (const line of summaryLines(outcome.summary)) context.log(line);
   context.log(`Run folder: ${outcome.folder}`);
-  return 0;
+  return outcome.summary.captures.executionFailed.length > 0 ? 2 : 0;
 };
 
 const activateCommand: TuneCommand = async (args, context) => {
@@ -181,14 +184,17 @@ export function cycleStatus(outcome: Cycle["outcome"]): number {
 }
 
 const cycleCommand: TuneCommand = async (args, context) => {
-  const options = CommandOptions.parse("tune cycle", args, ["dataset", "metric", "min-pass", "candidates", "repeat", "max-exposures", "max-mean-cost-usd", "resume"]);
+  const options = CommandOptions.parse("tune cycle", args, ["dataset", "metric", "min-pass", "candidates", "repeat", "max-exposures", "max-mean-cost-usd", "resume", ...captureValueOptions], captureFlags);
   const resumed = options.text("resume");
   requireNoWorktreeTuning(context, "tune cycle");
   const { graph, steps, cycle: dependencies } = tuningGraph(context, "tune cycle");
   let input: TuningStateValue;
   if (resumed !== null) {
-    for (const other of ["dataset", "metric", "min-pass", "candidates", "repeat", "max-exposures", "max-mean-cost-usd"]) {
+    for (const other of ["dataset", "metric", "min-pass", "candidates", "repeat", "max-exposures", "max-mean-cost-usd", ...captureValueOptions]) {
       if (options.text(other) !== null) throw new SetupError(`--resume takes no --${other}: a cycle keeps the options it was started with.`);
+    }
+    for (const other of captureFlags) {
+      if (options.flag(other)) throw new SetupError(`--resume takes no --${other}: a cycle keeps the options it was started with.`);
     }
     const state = readAutoTuning(context.paths.evalsFolder);
     const owner = [...(state.current === null ? [] : [state.current]), ...state.tunings].find((tuning) => tuning.cycle === resumed || autoCycleId(tuning.tuningId) === resumed);
@@ -206,6 +212,7 @@ const cycleCommand: TuneCommand = async (args, context) => {
       minPass: options.number("min-pass", 0, 0, 1), candidates: options.number("candidates", 1, 1, 3, true), repeat: options.number("repeat", 1, 1, 100, true),
       maxExposures: options.number("max-exposures", defaultMaximumExposures, 1, defaultMaximumExposures, true),
       maxMeanCostUsd: options.text("max-mean-cost-usd") === null ? null : options.number("max-mean-cost-usd", 0, Number.MIN_VALUE, Number.MAX_VALUE),
+      capture: captureOf(options, context),
     });
     input = tuningInput(cycleId, { kind: "cycle", options: cycle }, cycle.dataset);
     // Recorded before its thread starts, so the cycle can be resumed from any point.

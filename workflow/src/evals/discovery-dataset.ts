@@ -2,18 +2,27 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { z } from "zod";
 import { canonicalJson } from "../diagnosis/context.js";
-import { DiscoveryContextSchema, discoveryContextHash, requireContextVersion, verifyContextFiles, type RankContext, type ScenarioContext } from "../discovery/discovery-context.js";
+import {
+  DiscoveryContextSchema, discoveryContextHash, requireContextVersion, ScenarioContextSchema, verifyContextFiles, type RankContext, type ScenarioContext,
+} from "../discovery/discovery-context.js";
 import { RankOutputSchema, ScenarioOutputSchema } from "../discovery/job-schemas.js";
-import { selectedTabNames } from "../discovery/plan-validator.js";
+import { actedControlNames, scenarioActions, selectedTabNames } from "../discovery/plan-validator.js";
+import { actionsSha256 } from "../discovery/scenario-cases.js";
 import { SetupError } from "../host/setup-error.js";
-import { fingerprintFolder, sha256Text } from "../steps/fingerprint.js";
+import { fingerprintFolder, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
+import { MeasuredUnderSchema, type MeasuredUnder } from "./capture-conditions.js";
 import { datasetFolders, partitionOf, partitions } from "./dataset.js";
 import type { EvalRecord } from "./eval-record.js";
 import { renameWithRetry } from "../host/rename-with-retry.js";
 
-/** A proven scenario's plan as gold: its fixture case and the tab names it selected. */
-const ScenarioGoldSchema = z.strictObject({ kind: z.literal("scenario"), case: z.string().min(1), selectedTabs: z.array(z.string().min(1)) });
+/**
+ * A proven scenario's plan as gold: its fixture case, the tab names it selected and the controls it acted on; an item frozen before
+ * acting plans were scored has no `actedControls`, which reads as none.
+ */
+const ScenarioGoldSchema = z.strictObject({
+  kind: z.literal("scenario"), case: z.string().min(1), selectedTabs: z.array(z.string().min(1)), actedControls: z.array(z.string().min(1)).optional(),
+});
 /** What a rank's thread found out: the targets it proved, and the ones it ran without proof. */
 const RankGoldSchema = z.strictObject({ kind: z.literal("rank"), proven: z.array(z.string().min(1)), notProven: z.array(z.string().min(1)) });
 
@@ -26,6 +35,21 @@ const ItemSchema = z.strictObject({
   records: z.array(z.string()).min(1),
   gold: z.union([ScenarioGoldSchema, RankGoldSchema]).nullable(),
   partition: z.enum(partitions),
+  /**
+   * A scenario item's recorded plans with the yield their discovery capture labelled them with, by the SHA-256 of their fixture case
+   * and actions; the earliest record of a plan counts. A plan that did not pass validation, one whose capture is `execution-failed`
+   * and one measured otherwise than the item's earliest record has none.
+   */
+  recorded: z.array(z.strictObject({ actionsSha256: z.string().regex(/^[0-9a-f]{64}$/), yield: z.number().int().nonnegative() })).optional(),
+  /**
+   * A scenario item's coverage baseline in `baselines/<digest>/`, the controls and bindings the registry had proved for its source
+   * before its earliest record's thread, and what that record's yield was measured under, as its label states them: what
+   * `run --capture` captures and measures a plan's yield with. Absent when no record's label states them, or the baseline's documents
+   * or the scope were gone or had changed when the item was frozen.
+   */
+  baseline: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  proved: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).optional(),
+  measuredUnder: MeasuredUnderSchema.optional(),
 });
 export type DiscoveryDatasetItem = z.infer<typeof ItemSchema>;
 
@@ -54,9 +78,95 @@ export type DiscoveryFreezeInput = {
   /** A discovery thread's folder. */
   readonly threadFolder: (threadId: string) => string;
   readonly records: readonly EvalRecord[];
+  /** The inventory folder of a workflow thread, a discovery context's baseline. */
+  readonly baselineFolder: (workflowThread: string) => string;
+  /** The scope file whose content a baseline's manifest must record to be frozen with it. */
+  readonly scopeFile: string;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
+
+/** The files of a frozen coverage baseline. */
+const baselineFiles = { inventory: "source-inventory.json", manifest: "coverage-manifest.json", scope: "scope.json" } as const;
+type BaselineFiles = Record<keyof typeof baselineFiles, string>;
+
+/** The files of a frozen coverage baseline folder. */
+export function frozenBaselineFiles(folder: string): BaselineFiles {
+  return { inventory: join(folder, baselineFiles.inventory), manifest: join(folder, baselineFiles.manifest), scope: join(folder, baselineFiles.scope) };
+}
+
+/** The digest of a coverage baseline: the SHA-256 of its three files' hashes. */
+function baselineDigest(files: BaselineFiles): string {
+  return sha256Text(canonicalJson({ inventory: sha256FileSync(files.inventory), manifest: sha256FileSync(files.manifest), scope: sha256FileSync(files.scope) }));
+}
+
+/**
+ * The coverage baseline of a scenario context as the freeze can copy it: the baseline thread's inventory documents and the scope
+ * file, when both documents are the ones the item's yields were measured against and the manifest records the scope file's content;
+ * else null, with the reason logged.
+ */
+function baselineSource(input: DiscoveryFreezeInput, context: ScenarioContext, measured: MeasuredUnder): BaselineFiles | null {
+  const folder = input.baselineFolder(context.baselineThread);
+  const files = { inventory: join(folder, baselineFiles.inventory), manifest: join(folder, baselineFiles.manifest), scope: input.scopeFile };
+  const missing = Object.values(files).filter((path) => !existsSync(path));
+  if (missing.length > 0) {
+    input.log(`Freeze: the baseline of thread ${context.baselineThread} is not frozen, as ${missing.join(", ")} no longer exists; run --capture cannot measure its items.`);
+    return null;
+  }
+  const changed = (["inventory", "manifest"] as const).filter((name) => sha256FileSync(files[name]) !== measured.baseline[name]).map((name) => files[name]);
+  if (changed.length > 0) {
+    input.log(`Freeze: the baseline of thread ${context.baselineThread} is not frozen, as ${changed.join(", ")} changed since discovery measured against it; `
+      + "run --capture cannot measure its items.");
+    return null;
+  }
+  const manifest = readDocument(files.manifest, z.looseObject({ scope: z.looseObject({ sha256: z.string() }) }));
+  if (manifest.scope.sha256 !== sha256FileSync(files.scope)) {
+    input.log(`Freeze: the baseline of thread ${context.baselineThread} is not frozen, as ${input.scopeFile} changed since it; run --capture cannot measure its items.`);
+    return null;
+  }
+  return files;
+}
+
+/** The SHA-256 of a scenario record's fixture case and actions, for a plan that passed validation; null for an abstention and an invalid plan. */
+function recordedPlanSha256(record: EvalRecord): string | null {
+  const outcome = record.labels.discovery?.outcome;
+  if (outcome === "abstained" || outcome === "invalid-plan") return null;
+  const plan = ScenarioOutputSchema.parse(record.output).plan;
+  return plan === null ? null : actionsSha256(plan.case, scenarioActions(plan));
+}
+
+/** What an item's yields are measured against: what its records' labels state about the registry and the capture. */
+type Reference = { readonly proved: NonNullable<DiscoveryDatasetItem["proved"]>; readonly measuredUnder: MeasuredUnder };
+
+function referenceOf(record: EvalRecord): Reference | null {
+  const label = record.labels.discovery;
+  return label === null || label.provedBefore === null || label.measuredUnder === null ? null : { proved: label.provedBefore, measuredUnder: label.measuredUnder };
+}
+
+/**
+ * The plans of a scenario item's records with their labelled yield, the earliest record of each plan counting. A record without a
+ * yield (labelled before yields were recorded, or its capture `execution-failed`) gives none, and neither does one measured otherwise
+ * than the item's reference, whose yield would not be comparable with the others.
+ */
+function recordedYields(records: readonly EvalRecord[], reference: Reference, log: (line: string) => void): NonNullable<DiscoveryDatasetItem["recorded"]> {
+  const recorded: NonNullable<DiscoveryDatasetItem["recorded"]> = [];
+  for (const record of records) {
+    const label = record.labels.discovery;
+    if (label === null || label.yield === null) continue;
+    if (canonicalJson(referenceOf(record)) !== canonicalJson(reference)) {
+      log(`Freeze: the yield of record ${record.recordId} is left out: it was measured otherwise than its item's earliest record.`);
+      continue;
+    }
+    const actions = recordedPlanSha256(record);
+    if (actions !== null && !recorded.some((entry) => entry.actionsSha256 === actions)) recorded.push({ actionsSha256: actions, yield: label.yield });
+  }
+  return recorded;
+}
+
+/** The records of an item from the earliest job on: by start time, then by record ID. */
+function chronological(records: readonly EvalRecord[]): EvalRecord[] {
+  return [...records].sort((left, right) => (left.startedUtc !== right.startedUtc ? (left.startedUtc < right.startedUtc ? -1 : 1) : left.recordId < right.recordId ? -1 : 1));
+}
 
 function readJson(path: string): unknown {
   try {
@@ -88,7 +198,7 @@ function goldOf(record: EvalRecord, scenariosByThread: ReadonlyMap<string, reado
   if (record.jobKind === "scenario") {
     if (record.labels.discovery?.outcome !== "proven") return null;
     const plan = ScenarioOutputSchema.parse(record.output).plan!;
-    return { kind: "scenario", case: plan.case, selectedTabs: selectedTabNames(plan.actions) };
+    return { kind: "scenario", case: plan.case, selectedTabs: selectedTabNames(plan.actions), actedControls: actedControlNames(plan.actions) };
   }
   RankOutputSchema.parse(record.output);
   const scenarios = scenariosByThread.get(record.threadId) ?? [];
@@ -112,8 +222,16 @@ export function discoveryDatasetHash(dataset: Omit<DiscoveryDataset, "datasetHas
 }
 
 /** Verifies a copied context against its hash (and its labels file) and a copied snapshot against its identity. */
-async function verifyCopies(folder: string, jobKind: "rank" | "scenario", item: Pick<DiscoveryDatasetItem, "itemId" | "contextHash" | "sourceIdentity">): Promise<RankContext | ScenarioContext> {
+async function verifyCopies(
+  folder: string, jobKind: "rank" | "scenario", item: Pick<DiscoveryDatasetItem, "itemId" | "contextHash" | "sourceIdentity" | "baseline">,
+): Promise<RankContext | ScenarioContext> {
   const copies = datasetFolders(folder);
+  if (item.baseline !== undefined) {
+    const files = frozenBaselineFiles(copies.baseline(item.baseline));
+    if (Object.values(files).some((path) => !existsSync(path)) || baselineDigest(files) !== item.baseline) {
+      throw new SetupError(`Dataset item ${item.itemId}: its baseline copy ${copies.baseline(item.baseline)} is missing or differs from its digest.`);
+    }
+  }
   const contextFolder = copies.context(item.contextHash);
   if (!existsSync(join(contextFolder, "context.json"))) throw new SetupError(`Dataset item ${item.itemId}: its context copy ${contextFolder} is missing.`);
   requireContextVersion(join(contextFolder, "context.json"), "freeze a new version of the dataset");
@@ -184,7 +302,30 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
     if (!existsSync(copies.source(draft.sourceIdentity))) cpSync(draft.sourceFolder, copies.source(draft.sourceIdentity), { recursive: true });
     const sorted = [...draft.records].sort((left, right) => (left.recordId < right.recordId ? -1 : 1));
     const gold = mergeGold(sorted.map((record) => goldOf(record, scenariosByThread)));
-    items.push({ itemId, key: draft.key, contextHash: draft.contextHash, sourceIdentity: draft.sourceIdentity, records: sorted.map((record) => record.recordId), gold, partition: partitionOf(input.seed, draft.key, input.testPercent) });
+    const item: DiscoveryDatasetItem = {
+      itemId, key: draft.key, contextHash: draft.contextHash, sourceIdentity: draft.sourceIdentity, records: sorted.map((record) => record.recordId), gold,
+      partition: partitionOf(input.seed, draft.key, input.testPercent),
+    };
+    if (input.jobKind === "scenario") {
+      const context = readDocument(join(draft.contextFolder, "context.json"), ScenarioContextSchema);
+      const earliest = chronological(sorted);
+      const reference = earliest.map(referenceOf).find((value) => value !== null) ?? null;
+      if (reference === null) input.log(`Freeze: no record of scenario item ${itemId} states what its yield was measured under; it has no recorded yield and run --capture cannot measure it.`);
+      item.recorded = reference === null ? [] : recordedYields(earliest, reference, input.log);
+      const files = reference === null ? null : baselineSource(input, context, reference.measuredUnder);
+      if (files !== null && reference !== null) {
+        const digest = baselineDigest(files);
+        if (!existsSync(copies.baseline(digest))) {
+          mkdirSync(copies.baseline(digest), { recursive: true });
+          const copied = frozenBaselineFiles(copies.baseline(digest));
+          for (const name of Object.keys(baselineFiles) as (keyof typeof baselineFiles)[]) cpSync(files[name], copied[name]);
+        }
+        item.baseline = digest;
+        item.proved = { controls: [...reference.proved.controls], interactions: [...reference.proved.interactions] };
+        item.measuredUnder = reference.measuredUnder;
+      }
+    }
+    items.push(item);
   }
   for (const item of items) await verifyCopies(partial, input.jobKind, item);
   const content: Omit<DiscoveryDataset, "datasetHash"> = {

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { discoveryPaths } from "../discovery/discovery-paths.js";
+import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { SetupError } from "../host/setup-error.js";
 import { addBenchmarkItem, checkBenchmarkItem, readBenchmark } from "./benchmark.js";
 import { CommandOptions } from "./command-options.js";
@@ -13,6 +14,7 @@ import { metricsOfJobKind } from "./metrics.js";
 import { freezeDataset } from "./dataset.js";
 import { freezeDiscoveryDataset } from "./discovery-dataset.js";
 import { datasetJobKind, readRun, resumeEvalRun, runPartitions, startEvalRun, summaryLines, type StartRun } from "./eval-run.js";
+import { captureFlags, captureOf, captureValueOptions } from "./capture-option.js";
 import { gradeRecords } from "./grader.js";
 import { labelHindsight } from "./hindsight.js";
 import { recordSummary } from "./record-summary.js";
@@ -37,19 +39,22 @@ export const evalUsage = `Usage: npm run eval -- <command> [options]
   freeze --job <hypothesis|challenge|rank|scenario> --name <name> [--seed <text>] [--test-percent <0-100>] [--reason <text>]
                                   freeze the next version of a dataset under out/evals/datasets/<name>/
   run --dataset <folder> [--partition test|development|all] [--repeat <n>] [--name <text>] [--tuning active|none|<candidate>]
+      [--capture [--settings-overlay <dir>] [--canonical-cache <dir> | --live-canonical]]
                                   run the current prompt with the profile's agent choice on a dataset (out/evals/runs/<run>/),
-                                  with the active tuning configuration (default), the code's prompt or a candidate (not on test)
+                                  with the active tuning configuration (default), the code's prompt or a candidate (not on test);
+                                  --capture captures each scenario plan without a recorded yield on the desktop lane
   run --resume <run>              finish a stopped eval run with its stored settings
-  compare --baseline <run> --candidate <run> [--metric prediction|rootCause|valid|reached]  (default: prediction, or valid for rank and scenario runs)
+  compare --baseline <run> --candidate <run> [--metric prediction|rootCause|valid|reached|yield]  (default: prediction, or valid for rank and scenario runs)
                                   paired comparison of two eval runs with a 95% confidence interval
   compare-threads --baseline <threads> --candidate <threads>
                                   paired comparison of finished workflow threads (comma-separated IDs) by cluster:
                                   fix rate and model time, with 95% confidence intervals
-  certify --run <run> --metric prediction|rootCause|valid|reached --min-pass <0-1> [--max-mean-cost-usd <usd>]
+  certify --run <run> --metric prediction|rootCause|valid|reached|yield --min-pass <0-1> [--max-mean-cost-usd <usd>]
                                   certify the run's job kind configuration for unattended runs (npm start or npm run discover -- --unattended)
 ${tuneUsage}
 
-Exit status: 0 done, 1 certificate, holdout or activation refused, 2 a grader or tune job failed, 3 setup error.`;
+Exit status: 0 done, 1 certificate, holdout or activation refused, 2 a grader or tune job failed or a plan's capture is
+execution-failed, 3 setup error.`;
 
 export type { EvalContext } from "./eval-context.js";
 
@@ -147,7 +152,9 @@ async function freezeDiscovery(options: CommandOptions, jobKind: "rank" | "scena
   const { folder, dataset } = await freezeDiscoveryDataset({
     name: options.required("name"), jobKind, seed: options.text("seed") ?? "dataset", testPercent: options.number("test-percent", 50, 0, 100, true),
     reason: options.text("reason"), datasetsFolder: join(context.paths.evalsFolder, "datasets"),
-    threadFolder: (threadId) => discoveryPaths(context.paths.repositoryRoot).thread(threadId).root, records: await listRecords(context.store), now: context.now, log: context.log,
+    threadFolder: (threadId) => discoveryPaths(context.paths.repositoryRoot).thread(threadId).root, records: await listRecords(context.store),
+    baselineFolder: (threadId) => join(context.paths.threadFolder(threadId), "inventory"), scopeFile: join(context.paths.repositoryRoot, defaultScopeFile),
+    now: context.now, log: context.log,
   });
   const count = (partition: string) => dataset.items.filter((item) => item.partition === partition).length;
   context.log(`Dataset ${dataset.name} v${dataset.version} (${jobKind}): ${dataset.items.length} items, ${count("test")} test and ${count("development")} development, `
@@ -162,15 +169,18 @@ function runStart(options: CommandOptions, context: EvalContext): StartRun {
   const jobKind = datasetJobKind(datasetFolder);
   const tuning = selectedTuning(options.text("tuning") ?? "active", jobKind, { tuningFolder: context.tuningFolder(), evalsFolder: context.paths.evalsFolder });
   requireNoHoldoutExposure(tuning, jobKind, partition, context.tuningFolder());
-  return { datasetFolder, partition, repeat: options.number("repeat", 1, 1, 100, true), name: options.text("name"), settings: context.agentSettings(), tuning };
+  return { datasetFolder, partition, repeat: options.number("repeat", 1, 1, 100, true), name: options.text("name"), settings: context.agentSettings(), tuning, capture: captureOf(options, context) };
 }
 
 const run: Command = async (args, context) => {
-  const options = CommandOptions.parse("run", args, ["dataset", "partition", "repeat", "name", "resume", "tuning"]);
+  const options = CommandOptions.parse("run", args, ["dataset", "partition", "repeat", "name", "resume", "tuning", ...captureValueOptions], captureFlags);
   const resumed = options.text("resume");
   if (resumed !== null) {
-    for (const other of ["dataset", "partition", "repeat", "name", "tuning"]) {
+    for (const other of ["dataset", "partition", "repeat", "name", "tuning", ...captureValueOptions]) {
       if (options.text(other) !== null) throw new SetupError(`--resume takes no --${other}: a run keeps the settings it started with.`);
+    }
+    for (const other of captureFlags) {
+      if (options.flag(other)) throw new SetupError(`--resume takes no --${other}: a run keeps the settings it started with.`);
     }
   }
   const { folder, summary } = resumed !== null
@@ -178,7 +188,8 @@ const run: Command = async (args, context) => {
     : await startEvalRun(runDependencies(context), runStart(options, context));
   for (const line of summaryLines(summary)) context.log(line);
   context.log(`Run folder: ${folder}`);
-  return 0;
+  // An execution-failed capture is an execution failure of the run, whatever its answers scored.
+  return summary.captures.executionFailed.length > 0 ? 2 : 0;
 };
 
 const compare: Command = async (args, context) => {

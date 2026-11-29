@@ -222,7 +222,7 @@ export class FakeCapture {
   }
 }
 
-const fingerprints = {
+export const fingerprints = {
   canonicalExecutable: "e", canonicalSupportStat: "s", candidate: "k", overlay: "none", captureTools: "t", compareTools: "t", tessdata: "default",
   canonicalSupport: "s", candidateSource: "x", environment: "v",
 } satisfies InputFingerprints;
@@ -274,7 +274,7 @@ export async function discoveryHarness(
   const graph = runner.graph;
   const settings = resolveAgentSettings({ runBudgetMinutes: options.budgetMinutes ?? 120 });
   const resolveOptions = (args: DiscoverArguments): DiscoveryOptions => ({
-    from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: null, canonicalCache: null, canonicalCacheSource: "off",
+    from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: args.threshold, canonicalCache: null, canonicalCacheSource: "off",
     targets: args.targets, unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
   });
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };

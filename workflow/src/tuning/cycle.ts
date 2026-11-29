@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { compareRuns } from "../evals/comparison.js";
-import { agentSettingsOf, datasetJobKind, resumeEvalRun, runFolders, startEvalRun, type EvalRunDependencies } from "../evals/eval-run.js";
+import { agentSettingsOf, datasetJobKind, failedCaptureReasons, resumeEvalRun, runFolders, startEvalRun, type EvalRunDependencies } from "../evals/eval-run.js";
+import { CaptureSettingsSchema, type CaptureSettings } from "../evals/eval-sample.js";
 import { metrics, metricsOfJobKind, requireMetric, type Metric } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import { readDocument } from "../steps/read-document.js";
@@ -32,6 +33,8 @@ export const CycleSchema = z.strictObject({
   options: z.strictObject({
     dataset: z.string().min(1), metric: z.enum(metrics), minPass: z.number().min(0).max(1), candidates: z.number().int().min(1).max(3),
     repeat: z.number().int().positive(), maxExposures: z.number().int().min(1).max(3), maxMeanCostUsd: z.number().positive().nullable(),
+    /** With `--capture`, how every run of the cycle captures changed scenario plans; null without it, and in a cycle stored before captures existed. */
+    capture: CaptureSettingsSchema.nullable().default(null),
   }),
   jobKind: z.enum(["hypothesis", "challenge", "rank", "scenario"]),
   /** The configuration that was active when the cycle started, `none` for the code's prompt. */
@@ -92,15 +95,18 @@ function thresholds(options: CycleOptions) {
   return { metric: options.metric, minPass: options.minPass, maxMeanCostUsd: options.maxMeanCostUsd };
 }
 
-/** A cycle's options as a command gives them: without a metric, the job kind's first. */
-export type CycleRequest = Omit<CycleOptions, "metric"> & { metric: Metric | null };
+/** A cycle's options as a command gives them: without a metric, the job kind's first; without a capture, none. */
+export type CycleRequest = Omit<CycleOptions, "metric" | "capture"> & { metric: Metric | null; capture?: CaptureSettings | null };
 
 /** The options of a new cycle, with the metric resolved and checked against the dataset's job kind. */
 export function cycleOptions(request: CycleRequest): CycleOptions {
   const jobKind = datasetJobKind(request.dataset);
   const metric = request.metric ?? metricsOfJobKind[jobKind][0];
   requireMetric(jobKind, metric);
-  return { ...request, metric };
+  const capture = request.capture ?? null;
+  if (capture !== null && jobKind !== "scenario") throw new SetupError(`--capture captures scenario plans, and ${request.dataset} is a ${jobKind} dataset.`);
+  if (metric === "yield" && capture === null) throw new SetupError("A cycle tunes on yield only with --capture: a candidate's changed plans have a yield only when its runs capture them.");
+  return { ...request, metric, capture };
 }
 
 /** Records a new cycle with its options and the active configuration; a cycle already recorded under the ID is kept as it is. */
@@ -133,6 +139,15 @@ async function ensureRun(dependencies: CycleDependencies, runId: string, start: 
 function finish(dependencies: CycleDependencies, cycle: Cycle, outcome: Cycle["outcome"], reasons: string[]): Cycle {
   dependencies.run.log(`Tuning cycle ${cycle.cycleId}: ${outcome}${reasons.length === 0 ? "" : `: ${reasons.join("; ")}`}.`);
   return save(dependencies.evalsFolder, { ...cycle, outcome, reasons, finishedUtc: dependencies.run.now().toISOString() });
+}
+
+/**
+ * A cycle's run with an `execution-failed` capture ends the cycle `failed`: an execution failure, apart from what a candidate
+ * scores, which no comparison of the cycle may read past.
+ */
+function endedByCaptureFailures(dependencies: CycleDependencies, cycle: Cycle, runId: string): Cycle {
+  const reasons = failedCaptureReasons([join(dependencies.run.runsFolder, runId)]);
+  return reasons.length === 0 ? cycle : finish(dependencies, cycle, "failed", reasons);
 }
 
 /**
@@ -182,7 +197,7 @@ function onExposureOf(dependencies: CycleDependencies, held: Exposure) {
 function runStart(dependencies: CycleDependencies, cycle: Cycle, partition: "development" | "test", tuning: Tuning | null, name: string, on?: ReturnType<typeof onExposureOf>) {
   return () => ({
     datasetFolder: on?.datasetFolder ?? cycle.options.dataset, partition, repeat: on?.repeat ?? cycle.options.repeat, name,
-    settings: on?.settings ?? runSettings(dependencies, cycle), tuning,
+    settings: on?.settings ?? runSettings(dependencies, cycle), tuning, capture: cycle.options.capture,
   });
 }
 
@@ -198,7 +213,7 @@ export async function cycleBaseline(dependencies: CycleDependencies, cycleId: st
   if (cycle.outcome !== "running") return cycle;
   if (cycle.baseline === null) cycle = save(dependencies.evalsFolder, { ...cycle, baseline: dependencies.newRunId() });
   await ensureRun(dependencies, cycle.baseline!, runStart(dependencies, cycle, "development", activeTuning(dependencies.tuningFolder, cycle.jobKind), `${cycle.cycleId} development baseline`));
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, cycle.baseline!);
 }
 
 /**
@@ -235,6 +250,8 @@ export async function cycleProposal(dependencies: CycleDependencies, cycleId: st
   const run = cycle.proposals[index]!.run!;
   const runs = dependencies.run.runsFolder;
   await ensureRun(dependencies, run, runStart(dependencies, cycle, "development", candidate.tuning, `${cycle.cycleId} development ${candidate.id}`));
+  cycle = endedByCaptureFailures(dependencies, cycle, run);
+  if (cycle.outcome !== "running") return cycle;
   const development = comparisonSummary(compareRuns(join(runs, cycle.baseline!), join(runs, run), options.metric, dependencies.run.now()));
   dependencies.run.log(`Tuning cycle ${cycle.cycleId}: ${candidate.id} on development: mean difference ${development.meanDifference ?? "n/a"} over ${development.pairs} pairs, ${development.verdict}.`);
   update({ development });
@@ -276,7 +293,7 @@ export async function cycleHoldout(dependencies: CycleDependencies, cycleId: str
     const candidate = readCandidate(candidatesFolder(dependencies.evalsFolder), exposure.candidate);
     await ensureRun(dependencies, holdoutRun, runStart(dependencies, cycle, "test", candidate.tuning, `holdout ${candidate.id}`, onExposureOf(dependencies, exposure)));
   }
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, holdoutRun);
 }
 
 /**
@@ -289,7 +306,7 @@ export async function cycleTestBaseline(dependencies: CycleDependencies, cycleId
   if (cycle.testBaseline === null) cycle = save(dependencies.evalsFolder, { ...cycle, testBaseline: dependencies.newRunId() });
   const held = exposureOf(readLedger(dependencies.tuningFolder), cycle.holdout!.run)!;
   await ensureRun(dependencies, cycle.testBaseline!, runStart(dependencies, cycle, "test", activeTuning(dependencies.tuningFolder, cycle.jobKind), `${cycle.cycleId} test baseline`, onExposureOf(dependencies, held)));
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, cycle.testBaseline!);
 }
 
 /** Step 5: the certified activation of the held-out candidate, or its refusal (`rejected`). */

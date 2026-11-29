@@ -112,3 +112,13 @@ function sameFailure(covered: CaseCoverage): FailedPlanAction | null {
 export function isProven(proof: ScenarioProof): boolean {
   return proof.execution === "executed" && proof.proofs.controls.length + proof.proofs.interactions.length > 0;
 }
+
+/**
+ * The controls and bindings a scenario's captures newly proved. A scenario that was not captured, and one whose plan both sides failed
+ * alike, yields 0; a capture that failed in any other way measured nothing, so it has no yield.
+ */
+export function scenarioYield(proof: ScenarioProof | undefined): number | null {
+  if (proof === undefined) return 0;
+  if (proof.execution === "execution-failed") return null;
+  return proof.proofs.controls.length + proof.proofs.interactions.length;
+}

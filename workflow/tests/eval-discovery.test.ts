@@ -41,14 +41,16 @@ async function provenThread(): Promise<Harness> {
 async function freeze(harness: Harness, jobKind: "rank" | "scenario", name = jobKind) {
   return freezeDiscoveryDataset({
     name, jobKind, seed: "s", testPercent: 50, reason: null, datasetsFolder: join(harness.out, "datasets"),
-    threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: await listRecords(harness.store), now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
+    threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: await listRecords(harness.store),
+    baselineFolder: (id) => join(harness.out, "threads", id, "inventory"), scopeFile: join(harness.root, "parity", "inventory", "scope.json"),
+    now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
   });
 }
 
 test("frozen scenario and rank items carry copies of their contexts and gold from the thread's labels", async () => {
   const harness = await provenThread();
   const scenario = await freeze(harness, "scenario");
-  deepStrictEqual(scenario.dataset.items.map((item) => [item.key, item.gold]), [["frmCreate/tabSkills", { kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"] }]]);
+  deepStrictEqual(scenario.dataset.items.map((item) => [item.key, item.gold]), [["frmCreate/tabSkills", { kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"], actedControls: [] }]]);
   const rank = await freeze(harness, "rank");
   deepStrictEqual(rank.dataset.items[0]!.gold, { kind: "rank", proven: ["frmCreate/tabSkills"], notProven: [] });
   equal(rank.dataset.items[0]!.key, rank.dataset.items[0]!.contextHash);
@@ -148,7 +150,7 @@ test("certify and compare take valid and reached for discovery runs and refuse t
   ok("certificate" in outcome, JSON.stringify(outcome));
   equal(JSON.parse(readFileSync(certificatePath(join(root, "certificates"), "scenario"), "utf8")).jobKind, "scenario");
   throws(() => certify(join(root, "runs", "s1"), { metric: "rootCause", minPass: 0.8, maxMeanCostUsd: null }, join(root, "certificates"), new Date()),
-    (error: Error) => error instanceof SetupError && /scores valid and reached, not rootCause/.test(error.message));
+    (error: Error) => error instanceof SetupError && /scores valid, reached and yield, not rootCause/.test(error.message));
   equal(compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "reached", new Date()).verdict, "no-difference");
   throws(() => compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "prediction", new Date()), SetupError);
   const context = evalContext();

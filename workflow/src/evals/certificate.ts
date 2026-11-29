@@ -39,6 +39,16 @@ export function certificatePath(folder: string, jobKind: JobKind): string {
 
 /** Issues a certificate from a complete test-partition run that meets the thresholds, or returns every reason it does not. */
 export function certify(runFolder: string, thresholds: Thresholds, certificatesFolder: string, now: Date): { certificate: Certificate } | { refused: string[] } {
+  const { settings } = readRun(runFolder);
+  requireMetric(settings.jobKind, thresholds.metric);
+  const unscored = unscoredYields(runFolder, thresholds.metric);
+  if (unscored.length > 0) {
+    // In a run with --capture a sample lacks a yield only when its capture is execution-failed, and a resumed run does not capture it again.
+    const remedy = settings.capture === null
+      ? "start a run with --capture, which captures the plans without a recorded yield."
+      : "their captures are execution-failed, which --resume does not repeat; start a new run.";
+    throw new SetupError(`Eval run ${settings.runId} has ${unscored.length} samples without a yield (${unscored.join(", ")}); a yield certificate needs one on every sample: ${remedy}`);
+  }
   const outcome = certificateFor(runFolder, thresholds, now);
   if ("refused" in outcome) return outcome;
   writeCertificate(certificatesFolder, outcome.certificate);
@@ -64,6 +74,15 @@ export function writeCertificate(certificatesFolder: string, certificate: Certif
   writeDocument(certificatePath(certificatesFolder, certificate.jobKind), CertificateSchema.parse(certificate));
 }
 
+/**
+ * The samples of a run without a yield, when the metric is `yield`: a changed plan that was not captured, or one whose capture is
+ * `execution-failed`.
+ * A yield certificate counts every sample, as one without a yield would leave its item out.
+ */
+function unscoredYields(runFolder: string, metric: Metric): string[] {
+  return metric === "yield" ? readRun(runFolder).samples.filter((sample) => sample.yield === null).map((sample) => sample.key) : [];
+}
+
 /** The certificate a complete test-partition run that meets the thresholds earns, or every reason it does not; nothing is written. */
 export function certificateFor(runFolder: string, thresholds: Thresholds, now: Date): { certificate: Certificate } | { refused: string[] } {
   const { settings, samples } = readRun(runFolder);
@@ -72,6 +91,8 @@ export function certificateFor(runFolder: string, thresholds: Thresholds, now: D
   const reasons: string[] = [];
   const missing = missingSamples(settings, samples).length;
   if (missing > 0) reasons.push(`the run is not complete: ${missing} samples are missing`);
+  const unscored = unscoredYields(runFolder, thresholds.metric);
+  if (unscored.length > 0) reasons.push(`${unscored.length} samples have no yield (${unscored.join(", ")}), and a yield certificate needs one on every sample`);
   if (settings.partition !== "test") reasons.push(`the run used the ${settings.partition} partition, not test`);
   const metric = summary.metrics[thresholds.metric];
   if (metric.interval === null) reasons.push(`no sample has a value of ${thresholds.metric}`);
