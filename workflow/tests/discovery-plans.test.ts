@@ -3,10 +3,12 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { discoveryContextHash, sealRankContext, sealScenarioContext, verifyContextFiles } from "../src/discovery/discovery-context.js";
+import { discoveryContextHash, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles } from "../src/discovery/discovery-context.js";
+import { readSealed } from "../src/discovery/discovery-service.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import type { Plan, PlanAction } from "../src/discovery/job-schemas.js";
-import { scenarioActions, validatePlan, type PlanVocabulary } from "../src/discovery/plan-validator.js";
+import { caseFileActions, scenarioActions, validatePlan, type PlanVocabulary } from "../src/discovery/plan-validator.js";
+import { readPlanVocabulary } from "../src/discovery/plan-vocabulary.js";
 import { rankPrompt, scenarioPrompt } from "../src/discovery/prompts.js";
 import { computeTargets } from "../src/discovery/targets.js";
 import { validateRank, validateScenario } from "../src/discovery/validation.js";
@@ -14,14 +16,16 @@ import { SetupError } from "../src/host/setup-error.js";
 import { inventory, manifestWith } from "./discovery-fixtures.js";
 import { archivedFix, fixRecord } from "./fix-fixtures.js";
 
+const form = (name: string, tabTexts: string[]) => ({ name, scope: "active" as const, tabTexts, controls: [], menus: [], bindings: [] });
 const vocabulary: PlanVocabulary = {
   fixtures: [{ case: "build-Alpha", form: "frmCreate" }, { case: "career-Beta", form: "frmCareer" }],
-  tabTexts: { frmCreate: ["Armor", "Street Gear"], frmCareer: ["Calendar"] },
   labels: new Set(["Selected Armor"]),
+  classes: [form("frmCareer", ["Calendar"]), form("frmCreate", ["Armor", "Street Gear"])],
+  caseActions: caseFileActions,
 };
 
 function act(type: PlanAction["type"], fields: Partial<PlanAction> = {}): PlanAction {
-  return { type, name: null, label: null, milliseconds: null, optional: null, ...fields };
+  return { type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields };
 }
 
 const valid: Plan = {
@@ -40,7 +44,9 @@ test("a plan in the vocabulary is valid and becomes case-file actions", () => {
 test("every vocabulary rule gives its own reason", () => {
   const reasons = (plan: Partial<Plan>) => validatePlan({ ...valid, ...plan }, vocabulary);
   deepStrictEqual(reasons({ case: "build-Gamma" }), ["the case 'build-Gamma' is not a fixture case of the case file"]);
-  deepStrictEqual(reasons({ actions: [act("include", { name: "x" }), act("capture", { name: "a" })] }), ["action 1 (include): include is not a plan action; write the actions out"]);
+  deepStrictEqual(reasons({ actions: [act("include", { name: "x" }), act("capture", { name: "a" })] }), [
+    "action 1 (include): include is not a plan action: a plan writes its actions out instead of naming a sequence of the case file",
+  ]);
   deepStrictEqual(reasons({ actions: [act("selectTab", { name: "Lifestyles" }), act("capture", { name: "a" })] }), ["action 1 (selectTab): 'Lifestyles' is not a known tab text of frmCreate"]);
   deepStrictEqual(reasons({ case: "career-Beta", actions: [act("selectTab", { name: "Armor" }), act("capture", { name: "a" })] }), ["action 1 (selectTab): 'Armor' is not a known tab text of frmCareer"]);
   deepStrictEqual(reasons({ actions: [act("selectTab", { name: "Armor", optional: true, label: "x" }), act("capture", { name: "a" })] }), [
@@ -99,7 +105,7 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   const archive = mkdtempSync(join(tmpdir(), "discovery-archive-"));
   const record = fixRecord({ files: ["Chummer/frmCreate.cs"] });
   const fixFolder = archivedFix(archive, record);
-  const base = { baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, targets, fixtures: planned };
+  const base = { baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, targets, fixtures: planned, vocabulary: vocabulary.classes };
   const prior = { name: "2026-10-01-fix-a", folder: fixFolder, record, score: 3, target: armor.id, reasons: ["changes Chummer/frmCreate.cs"] };
   const { context, hash } = await sealRankContext({ ...base, priors: [prior] }, folder);
   strictEqual(context.priors?.[0]?.artifacts.length, 4);
@@ -123,12 +129,24 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   const rank = { score: 0.8, feasibility: "feasible" as const, case: "build-Alpha", reason: "r" };
   const { context, hash } = await sealScenarioContext({
     baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, target: armor, rank, fixtures: planned, labels: ["Selected Armor", "Cost:"],
+    vocabulary: vocabulary.classes,
   }, folder);
   deepStrictEqual(JSON.parse(readFileSync(join(folder, "labels.json"), "utf8")), ["Selected Armor", "Cost:"]);
   deepStrictEqual([context.labels.path, context.labels.count], ["labels.json", 2]);
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.selectedTabs, context.fixtures[0]!.actions?.length], ["fixtures/build-Alpha.chum", ["Skills"], 3]);
   match(readFileSync(join(folder, "fixtures", "build-Alpha.chum"), "utf8"), /Karma/);
   verifyContextFiles(folder, context);
+  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [2, "vocabulary.json", 2]);
+  deepStrictEqual(readPlanVocabulary(folder, context), vocabulary.classes);
+  const sealedVocabulary = readFileSync(join(folder, "vocabulary.json"), "utf8");
+  writeFileSync(join(folder, "vocabulary.json"), "[]");
+  throws(() => readPlanVocabulary(folder, context), (error: Error) => error instanceof SetupError && /changed after its context was sealed/.test(error.message));
+  throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /vocabulary\.json.*changed after it was sealed/.test(error.message));
+  writeFileSync(join(folder, "vocabulary.json"), sealedVocabulary);
+  deepStrictEqual(readSealed(folder, hash, ScenarioContextSchema), context);
+  writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 1 }));
+  throws(() => readSealed(folder, hash, ScenarioContextSchema),
+    (error: Error) => error instanceof SetupError && /sealed with schema version 1, but this checkout reads version 2; start a new discovery thread/.test(error.message));
   writeFileSync(join(folder, "fixtures", "build-Alpha.chum"), "<character/>");
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /changed after it was sealed/.test(error.message));
   strictEqual(hash, discoveryContextHash(context));

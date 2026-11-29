@@ -1,6 +1,7 @@
 import type { ScenarioContext } from "../discovery/discovery-context.js";
 import type { RankOutput, ScenarioOutput } from "../discovery/job-schemas.js";
-import { selectedTabNames, validatePlan } from "../discovery/plan-validator.js";
+import { caseFileActions, selectedTabNames, validatePlan } from "../discovery/plan-validator.js";
+import type { VocabularyClass } from "../discovery/plan-vocabulary.js";
 import { selectableRankings } from "../discovery/validation.js";
 import type { DiscoveryDatasetItem } from "./discovery-dataset.js";
 
@@ -28,9 +29,11 @@ export function scoreRank(output: RankOutput, item: DiscoveryDatasetItem): Disco
  * A scenario plan is valid when it passes the plan validator; an abstention has no validity. An answer reaches when its plan is
  * valid, uses the proven plan's fixture case and selects every tab it selected; an abstention on an item with a proven plan does not.
  */
-export function scoreScenario(output: ScenarioOutput, item: DiscoveryDatasetItem, context: ScenarioContext, labels: readonly string[]): DiscoveryScores {
+export function scoreScenario(
+  output: ScenarioOutput, item: DiscoveryDatasetItem, context: ScenarioContext, labels: readonly string[], vocabulary: readonly VocabularyClass[],
+): DiscoveryScores {
   const plan = output.plan;
-  const valid = plan === null ? null : validatePlan(plan, { fixtures: context.fixtures, tabTexts: context.tabTexts, labels: new Set(labels) }).length === 0;
+  const valid = plan === null ? null : validatePlan(plan, { fixtures: context.fixtures, labels: new Set(labels), classes: vocabulary, caseActions: caseFileActions }).length === 0;
   const gold = item.gold?.kind === "scenario" ? item.gold : null;
   if (gold === null) return { valid, reached: null };
   const selected = new Set(plan === null ? [] : selectedTabNames(plan.actions));

@@ -14,7 +14,7 @@ import { baselineThread, discoveryHarness, discoveryRepository, fixtureCase, thr
 
 const skills = "frmCreate/tabSkills";
 const selection = "frmCreate.tabCharacterTabs#selection";
-const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, ...fields });
+const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan = (tab = "Skills"): Plan => ({
   case: fixtureCase, expect: [],
   actions: [act("capture", { name: "common" }), act("selectTab", { name: tab }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })] as Plan["actions"],
@@ -75,6 +75,17 @@ test("an invalid plan never reaches the lane and the rank is untested", async ()
   deepStrictEqual([harness.capture.calls.length, document.run], [0, null]);
   deepStrictEqual((await getRecord(harness.store, "rank", document.rank.record!)).labels.discovery?.outcome, "untested");
   strictEqual(existsSync(registryPaths(harness.root).registry), false);
+});
+
+test("an answer whose plan includes a sequence is a valid answer and an invalid plan", async () => {
+  const included = { ...plan(), actions: [act("include", { name: "common" }), ...plan().actions] as Plan["actions"] };
+  const harness = await discoveryHarness(replies(() => ({ answer: { outcome: "plan", reason: "r", plan: included } })));
+  strictEqual(await harness.run({ targets: 1 }), 0, harness.lines.join("\n"));
+  const document = documentOf(harness.out, harness.lines);
+  deepStrictEqual([document.scenarios[0]!.status, document.scenarios[0]!.outcome, document.scenarios[0]!.validation], [
+    "done", "invalid-plan", ["action 1 (include): include is not a plan action: a plan writes its actions out instead of naming a sequence of the case file"],
+  ]);
+  strictEqual(harness.capture.calls.length, 0);
 });
 
 test("an abstention is labelled and changes nothing", async () => {

@@ -21,7 +21,7 @@ import { discoveryHarness, FakeAgents, fixtureCase, threadOf, type Harness, type
 import { evalContext } from "./eval-fixtures.js";
 import { writeRun } from "./eval-threads.js";
 
-const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, ...fields });
+const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan = (tab = "Skills") => ({
   case: fixtureCase, expect: [], actions: [act("capture", { name: "common" }), act("selectTab", { name: tab }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })],
 });
@@ -109,14 +109,15 @@ test("scenario answers are valid when the plan passes the validator and reach wh
   const context = {
     fixtures: [{ case: fixtureCase, mode: "build", form: "frmCreate", file: "Alpha.chum", selectedTabs: [], captures: ["common"] }], tabTexts: { frmCreate: ["Skills", "Common"] },
   } as unknown as ScenarioContext;
+  const vocabulary = [{ name: "frmCreate", scope: "active" as const, tabTexts: ["Skills", "Common"], controls: [], menus: [], bindings: [] }];
   const gold = item({ kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"] });
   const answer = (tab: string) => ({ outcome: "plan" as const, reason: "r", plan: plan(tab) as never });
-  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, ["Karma"]), { valid: true, reached: true });
-  deepStrictEqual(scoreScenario(answer("Common"), gold, context, ["Karma"]), { valid: true, reached: false });
-  deepStrictEqual(scoreScenario(answer("Skills"), item({ kind: "scenario", case: "career-Other", selectedTabs: [] }), context, ["Karma"]), { valid: true, reached: false });
-  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, []), { valid: false, reached: false });
-  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, item(null), context, []), { valid: null, reached: null });
-  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, gold, context, []), { valid: null, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, ["Karma"], vocabulary), { valid: true, reached: true });
+  deepStrictEqual(scoreScenario(answer("Common"), gold, context, ["Karma"], vocabulary), { valid: true, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), item({ kind: "scenario", case: "career-Other", selectedTabs: [] }), context, ["Karma"], vocabulary), { valid: true, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, [], vocabulary), { valid: false, reached: false });
+  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, item(null), context, [], vocabulary), { valid: null, reached: null });
+  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, gold, context, [], vocabulary), { valid: null, reached: false });
 });
 
 test("an eval run on a scenario dataset scores valid and reached and records its samples as eval-run records", async () => {

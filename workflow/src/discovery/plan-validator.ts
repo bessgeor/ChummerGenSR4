@@ -1,57 +1,271 @@
+import { CaseActionTypeSchema } from "../../../contracts/generated/typescript/parity-cases.js";
 import { scenarioPattern } from "../cases/case-plan.js";
 import type { ContextFixture } from "./discovery-context.js";
-import type { Plan, PlanAction } from "./job-schemas.js";
+import { planActionTypes, planExclusions, type Plan, type PlanAction, type PlanActionType } from "./job-schemas.js";
+import { actingTypes, type VocabularyBinding, type VocabularyClass, type VocabularyControl } from "./plan-vocabulary.js";
 import type { ScenarioAction } from "./registry-document.js";
 
 export const maximumActions = 24;
 export const maximumCaptures = 4;
 export const maximumWaitMilliseconds = 10_000;
+/** The longest text a `setValue` value or a `selectItem` item may have. */
+export const maximumTextLength = 200;
 /** Capture names follow the rule of scenario names: lower-case letters, digits and dashes. */
 const captureName = scenarioPattern;
 
-/** What a plan may name: the fixture cases, the tab texts by form class and the `waitFor` labels. */
+/** The actions of the case file schema the capture runner reads. */
+export const caseFileActions: ReadonlySet<string> = new Set(CaseActionTypeSchema.options);
+
+/**
+ * What a plan may name: the fixture cases, the `waitFor` labels, the controls, menus, tabs and bindings of each class it may act
+ * in, and the case file actions the capture runner performs (`caseFileActions`), without which a plan action cannot run.
+ */
 export type PlanVocabulary = {
   readonly fixtures: readonly Pick<ContextFixture, "case" | "form">[];
-  readonly tabTexts: Readonly<Record<string, readonly string[]>>;
   readonly labels: ReadonlySet<string>;
+  readonly classes: readonly VocabularyClass[];
+  readonly caseActions: ReadonlySet<string>;
 };
 
-/** The fields each action type takes; every other field must be null. */
-const fields: Readonly<Record<PlanAction["type"], readonly ("name" | "label" | "milliseconds")[]>> = {
-  selectTab: ["name"], waitFor: ["label"], wait: ["milliseconds"], capture: ["name"], include: [],
+/** The fields a plan action may hold; each action type takes some of them and every other must be null. */
+export const planFields = ["name", "label", "milliseconds", "control", "value", "item", "button"] as const;
+type PlanField = (typeof planFields)[number];
+
+/**
+ * The window a plan acts in at one point: the classes it may be, since a binding's code may open one of several forms, and
+ * whether the binding that opened it can show a message box once it closes.
+ */
+type Window = { readonly classes: readonly VocabularyClass[]; readonly openerPrompts: boolean };
+
+/** What validating a plan's actions has found so far. */
+type PlanState = {
+  /** The windows a plan has entered, the case's form first. */
+  stack: Window[];
+  /** Whether the actions since the last acting action may leave a message box open for `answerMessageBox`. */
+  messageBox: boolean;
 };
 
-function actionReasons(action: PlanAction, index: number, form: string | null, vocabulary: PlanVocabulary): string[] {
-  const where = `action ${index + 1} (${action.type})`;
-  if (action.type === "include") return [`${where}: include is not a plan action; write the actions out`];
+type Rule = (action: PlanAction, where: string, state: PlanState, vocabulary: PlanVocabulary) => string[];
+
+/** One plan action: the fields it takes, its rule in the window the plan acts in, and the case-file action it becomes. */
+type PlanActionEntry = {
+  readonly fields: readonly PlanField[];
+  readonly rule: Rule;
+  readonly caseAction: (action: PlanAction) => ScenarioAction;
+};
+
+/** The events of a control that takes the focus, as `setValue` and `contextMenu` give it. */
+const focusEvents: readonly string[] = ["Enter", "GotFocus"];
+
+/** The events an acting action may raise on a control, which decide the forms it opens, its message boxes and whether it is unsafe. */
+const raisedEvents: Readonly<Record<"setValue" | "click" | "selectItem", readonly string[]>> = {
+  // A value typed into the focused control and left with Tab.
+  setValue: [...focusEvents, "TextChanged", "ValueChanged", "SelectedIndexChanged", "SelectedValueChanged", "KeyDown", "KeyPress", "KeyUp", "Leave", "Validating", "Validated", "LostFocus"],
+  click: ["Click", "CheckedChanged", "CheckStateChanged"],
+  // A combo box that does not show its items while closed is opened to find the item and closed again.
+  selectItem: ["DropDown", "DropDownClosed", "SelectedIndexChanged", "SelectedValueChanged", "BeforeSelect", "AfterSelect", "ItemSelectionChanged", "TextChanged"],
+};
+
+function top(state: PlanState): Window {
+  return state.stack[state.stack.length - 1]!;
+}
+
+function names(window: Window): string {
+  return window.classes.map((item) => item.name).join(" or ");
+}
+
+/** A menu or control text as UI Automation names it: accelerator ampersands removed, `&&` kept as one `&`. */
+export function withoutAccelerators(text: string): string {
+  return text.replaceAll("&&", "\u0001").replaceAll("&", "").replaceAll("\u0001", "&");
+}
+
+function textReasons(where: string, field: "value" | "item", text: string | null): string[] {
+  if (text === null) return [];
+  if (text.length === 0) return [`${where}: the ${field} is empty`];
+  return text.length > maximumTextLength ? [`${where}: the ${field} has ${text.length} characters, at most ${maximumTextLength} allowed`] : [];
+}
+
+/**
+ * The bindings an acting action raises and the classes of the current window it applies in, or the reasons it applies in
+ * none: the control must be one of the class's whose type takes the action.
+ */
+function resolveControl(action: PlanAction, where: string, window: Window): { classes: VocabularyClass[]; raised: VocabularyBinding[]; controls: VocabularyControl[] } | { reasons: string[] } {
+  const name = action.control!;
+  const found = window.classes.flatMap((item) => {
+    const control = item.controls.find((entry) => entry.name === name);
+    return control === undefined ? [] : [{ item, control }];
+  });
+  if (found.length === 0) return { reasons: [`${where}: ${names(window)} has no control '${name}'`] };
   const reasons: string[] = [];
-  for (const field of ["name", "label", "milliseconds"] as const) {
-    const wanted = fields[action.type].includes(field);
+  const fitting: { item: VocabularyClass; control: VocabularyControl; raised: VocabularyBinding[] }[] = [];
+  for (const { item, control } of found) {
+    const why = takes(action, control, item);
+    if (typeof why === "string") reasons.push(`${where}: ${control.name} of ${item.name} ${why}`);
+    else fitting.push({ item, control, raised: why });
+  }
+  if (fitting.length === 0) return { reasons };
+  return { classes: fitting.map((entry) => entry.item), raised: fitting.flatMap((entry) => entry.raised), controls: fitting.map((entry) => entry.control) };
+}
+
+/** The bindings an action raises on a control that takes it, or why the control does not take it. */
+function takes(action: PlanAction, control: VocabularyControl, item: VocabularyClass): VocabularyBinding[] | string {
+  if (action.type === "contextMenu") {
+    if (control.menus.length === 0) return "has no context menu";
+    const wanted = action.item ?? "";
+    const menus = item.menus.filter((menu) => control.menus.includes(menu.name));
+    const items = menus.flatMap((menu) => menu.items.filter((entry) => entry.text !== null && withoutAccelerators(entry.text) === wanted).map((entry) => ({ menu, entry })));
+    if (items.length === 0) {
+      return `has no context menu item '${wanted}' (${menus.map((menu) => menu.name).join(", ")}); name an item by its text without accelerator ampersands`;
+    }
+    const raised = new Set([
+      ...focusEvents.map((event) => `${control.name}\n${event}`), ...menus.map((menu) => `${menu.name}\nOpening`), ...items.map(({ entry }) => `${entry.name}\nClick`),
+    ]);
+    return item.bindings.filter((binding) => raised.has(`${binding.control}\n${binding.event}`));
+  }
+  const type = action.type as keyof typeof actingTypes;
+  if (!(actingTypes[type] as readonly string[]).includes(control.type)) return `is a ${control.type}, which does not take ${type}`;
+  if (type === "setValue" && control.type === "ComboBox" && control.dropDownStyle === "DropDownList") {
+    return "is a ComboBox with DropDownStyle DropDownList, which does not take setValue";
+  }
+  return item.bindings.filter((binding) => binding.control === control.name && raisedEvents[type].includes(binding.event));
+}
+
+/** The rule of `setValue`, `click`, `selectItem` and `contextMenu`: a control of the window that takes the action, no unsafe binding raised, and the window it leaves. */
+const acting: Rule = (action, where, state, vocabulary) => {
+  const reasons = action.type === "setValue" ? textReasons(where, "value", action.value) : action.type === "click" ? [] : textReasons(where, "item", action.item);
+  if (action.control === null || (action.type !== "click" && (action.type === "setValue" ? action.value : action.item) === null)) return reasons;
+  const resolved = resolveControl(action, where, top(state));
+  if ("reasons" in resolved) return [...reasons, ...resolved.reasons];
+  const unsafe = resolved.raised.filter((binding) => binding.unsafe !== null);
+  if (unsafe.length > 0) return [...reasons, ...unsafe.map((binding) => `${where}: it raises the unsafe binding ${binding.id} (${binding.unsafe})`)];
+  if (reasons.length > 0) return reasons;
+  state.stack[state.stack.length - 1] = { ...top(state), classes: resolved.classes };
+  const prompts = resolved.raised.some((binding) => binding.prompts);
+  state.messageBox = prompts;
+  const closes = action.type === "click"
+    && (resolved.controls.some((control) => control.dialogResult !== null && control.dialogResult !== "None") || resolved.raised.some((binding) => binding.closes));
+  if (closes) {
+    if (state.stack.length === 1) return [`${where}: ${action.control} closes ${names(top(state))}, the case's form`];
+    // The code that opened the dialog goes on once it closes, and may show a message box then.
+    state.messageBox ||= state.stack.pop()!.openerPrompts;
+    return [];
+  }
+  const known = new Map(vocabulary.classes.map((item) => [item.name, item]));
+  const opened = [...new Set(resolved.raised.flatMap((binding) => binding.opens))].sort().flatMap((name) => known.get(name) ?? []);
+  if (opened.length > 0) state.stack.push({ classes: opened, openerPrompts: prompts });
+  return [];
+};
+
+/** Every plan action, with its fields, its rule and its case-file action. */
+export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
+  selectTab: {
+    fields: ["name"],
+    rule: (action, where, state) => {
+      if (action.name === null) return [];
+      const window = top(state);
+      const showing = window.classes.filter((item) => item.tabTexts.includes(action.name!));
+      if (showing.length === 0) return [`${where}: '${action.name}' is not a known tab text of ${names(window)}`];
+      state.stack[state.stack.length - 1] = { ...window, classes: showing };
+      state.messageBox = false;
+      return [];
+    },
+    caseAction: (action) => ({ type: "selectTab", name: action.name! }),
+  },
+  waitFor: {
+    fields: ["label"],
+    rule: (action, where, _state, vocabulary) => (action.label !== null && !vocabulary.labels.has(action.label) ? [`${where}: '${action.label}' is not a known label`] : []),
+    caseAction: (action) => ({ type: "waitFor", label: action.label! }),
+  },
+  wait: {
+    fields: ["milliseconds"],
+    rule: (action, where) => (action.milliseconds !== null
+      && (!Number.isInteger(action.milliseconds) || action.milliseconds < 0 || action.milliseconds > maximumWaitMilliseconds)
+      ? [`${where}: ${action.milliseconds} ms is not a whole number from 0 to ${maximumWaitMilliseconds}`] : []),
+    caseAction: (action) => ({ type: "wait", milliseconds: action.milliseconds! }),
+  },
+  capture: {
+    fields: ["name"],
+    rule: (action, where) => (action.name !== null && !captureName.test(action.name)
+      ? [`${where}: the capture name '${action.name}' is not lower-case letters, digits and dashes`] : []),
+    caseAction: (action) => ({ type: "capture", name: action.name! }),
+  },
+  setValue: { fields: ["control", "value"], rule: acting, caseAction: (action) => ({ type: "setValue", control: action.control!, value: action.value! }) },
+  click: { fields: ["control"], rule: acting, caseAction: (action) => ({ type: "click", control: action.control! }) },
+  selectItem: { fields: ["control", "item"], rule: acting, caseAction: (action) => ({ type: "selectItem", control: action.control!, item: action.item! }) },
+  contextMenu: { fields: ["control", "item"], rule: acting, caseAction: (action) => ({ type: "contextMenu", control: action.control!, item: action.item! }) },
+  answerMessageBox: {
+    fields: ["button"],
+    rule: (_action, where, state) => (state.messageBox ? [] : [`${where}: no acting action before it since the last tab selection can show a message box`]),
+    caseAction: (action) => ({ type: "answerMessageBox", button: action.button! }),
+  },
+  saveReload: {
+    fields: [],
+    rule: (_action, where, state) => {
+      if (state.stack.length > 1) return [`${where}: it saves and reopens the character from its form, but the plan acts in ${names(top(state))}`];
+      state.messageBox = false;
+      return [];
+    },
+    caseAction: () => ({ type: "saveReload" }),
+  },
+};
+
+/**
+ * Every way the plan actions and the exclusions fall out of step with the case file schema's actions: a schema action in neither,
+ * one in both, an exclusion without its reason, or a plan action without its fields, rule or case-file action.
+ */
+export function vocabularyGaps(schemaActions: readonly string[]): string[] {
+  const listed = new Set<string>(planActionTypes);
+  const excluded = new Map<string, string>(Object.entries(planExclusions));
+  const gaps: string[] = [];
+  for (const action of schemaActions) {
+    if (!listed.has(action) && !excluded.has(action)) gaps.push(`the case file action '${action}' is neither a plan action nor excluded with a reason`);
+    if (listed.has(action) && excluded.has(action)) gaps.push(`the case file action '${action}' is both a plan action and excluded`);
+  }
+  for (const [action, reason] of excluded) if (reason.trim().length === 0) gaps.push(`the exclusion of '${action}' has no reason`);
+  for (const action of planActionTypes) {
+    const entry = (planActions as Partial<Record<string, PlanActionEntry>>)[action];
+    if (entry === undefined || !Array.isArray(entry.fields) || typeof entry.rule !== "function" || typeof entry.caseAction !== "function") {
+      gaps.push(`the plan action '${action}' has no fields, rule or case-file action`);
+    }
+  }
+  return gaps;
+}
+
+function isPlanAction(type: PlanAction["type"]): type is PlanActionType {
+  return (planActionTypes as readonly string[]).includes(type);
+}
+
+function actionReasons(action: PlanAction, index: number, state: PlanState, vocabulary: PlanVocabulary): string[] {
+  const where = `action ${index + 1} (${action.type})`;
+  if (!isPlanAction(action.type)) return [`${where}: ${action.type} is not a plan action: ${planExclusions[action.type]}`];
+  if (!vocabulary.caseActions.has(action.type)) return [`${where}: the capture runner's case file schema has no ${action.type} action`];
+  const entry = planActions[action.type];
+  const reasons: string[] = [];
+  for (const field of planFields) {
+    const wanted = entry.fields.includes(field);
     if (wanted && action[field] === null) reasons.push(`${where}: it needs ${field}`);
     if (!wanted && action[field] !== null) reasons.push(`${where}: it takes no ${field}`);
   }
   if (action.optional !== null) reasons.push(`${where}: optional is not allowed in a plan`);
-  if (action.type === "selectTab" && action.name !== null && form !== null && !(vocabulary.tabTexts[form] ?? []).includes(action.name)) {
-    reasons.push(`${where}: '${action.name}' is not a known tab text of ${form}`);
-  }
-  if (action.type === "waitFor" && action.label !== null && !vocabulary.labels.has(action.label)) reasons.push(`${where}: '${action.label}' is not a known label`);
-  if (action.type === "wait" && action.milliseconds !== null
-    && (!Number.isInteger(action.milliseconds) || action.milliseconds < 0 || action.milliseconds > maximumWaitMilliseconds)) {
-    reasons.push(`${where}: ${action.milliseconds} ms is not a whole number from 0 to ${maximumWaitMilliseconds}`);
-  }
-  if (action.type === "capture" && action.name !== null && !captureName.test(action.name)) {
-    reasons.push(`${where}: the capture name '${action.name}' is not lower-case letters, digits and dashes`);
-  }
-  return reasons;
+  return [...reasons, ...entry.rule(action, where, state, vocabulary)];
 }
 
-/** Every reason a plan breaks the action vocabulary; empty for a valid plan, which alone may use the desktop lane. */
+/**
+ * Every reason a plan breaks the action vocabulary; empty for a valid plan, which alone may use the desktop lane. Each action
+ * is checked in the window the plan acts in at that point: the case's form, a form an acting action's binding opens, and
+ * back in the form before it after a click that closes its dialog.
+ */
 export function validatePlan(plan: Plan, vocabulary: PlanVocabulary): string[] {
   const reasons: string[] = [];
   const fixture = vocabulary.fixtures.find((item) => item.case === plan.case);
   if (fixture === undefined) reasons.push(`the case '${plan.case}' is not a fixture case of the case file`);
   if (plan.actions.length > maximumActions) reasons.push(`${plan.actions.length} actions, at most ${maximumActions} allowed`);
-  plan.actions.forEach((action, index) => reasons.push(...actionReasons(action, index, fixture?.form ?? null, vocabulary)));
+  const form = fixture === undefined ? undefined : vocabulary.classes.find((item) => item.name === fixture.form);
+  if (fixture !== undefined && form === undefined) reasons.push(`the case's form ${fixture.form} is not a class of the plan vocabulary`);
+  if (form !== undefined) {
+    const state: PlanState = { stack: [{ classes: [form], openerPrompts: false }], messageBox: false };
+    plan.actions.forEach((action, index) => reasons.push(...actionReasons(action, index, state, vocabulary)));
+  }
   const captures = plan.actions.filter((action) => action.type === "capture").map((action) => action.name ?? "");
   if (captures.length < 1 || captures.length > maximumCaptures) reasons.push(`${captures.length} captures, expected 1 to ${maximumCaptures}`);
   const repeated = [...new Set(captures.filter((name, index) => captures.indexOf(name) !== index))];
@@ -68,12 +282,7 @@ export function selectedTabNames(actions: readonly { readonly type: string; read
 /** A valid plan's actions as a case file states them. */
 export function scenarioActions(plan: Plan): ScenarioAction[] {
   return plan.actions.map((action): ScenarioAction => {
-    switch (action.type) {
-      case "selectTab": return { type: "selectTab", name: action.name! };
-      case "waitFor": return { type: "waitFor", label: action.label! };
-      case "wait": return { type: "wait", milliseconds: action.milliseconds! };
-      case "capture": return { type: "capture", name: action.name! };
-      default: throw new Error(`An ${action.type} action is not part of a valid plan.`);
-    }
+    if (!isPlanAction(action.type)) throw new Error(`An ${action.type} action is not part of a valid plan.`);
+    return planActions[action.type].caseAction(action);
   });
 }

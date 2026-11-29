@@ -15,6 +15,14 @@ export type ScenarioEntry = {
 
 export type CaseTimings = { readonly startupDelaySeconds: number; readonly settleMilliseconds: number };
 
+/**
+ * A case file of scenarios: its characters hold the scenarios' own actions. The capture runner and the workflow's case file
+ * reader check it against the case file schema when they read it.
+ */
+export type ScenarioCaseFile = Omit<ParityCases, "characters"> & {
+  characters: { path: string; mode: "build" | "career"; scenario: string; actions: ScenarioAction[] }[];
+};
+
 /** SHA-256 of the canonical JSON of a scenario's fixture case and actions: two scenarios with the same are duplicates. */
 export function actionsSha256(fixtureCase: string, actions: readonly ScenarioAction[]): string {
   return sha256Text(canonicalJson({ case: fixtureCase, actions }));
@@ -35,7 +43,7 @@ export function fixtureReference(folder: string, fixturePath: string): string {
 }
 
 /** A case file holding the entries with their own actions, no mode actions and no sequences. */
-export function scenarioCaseFile(timings: CaseTimings, entries: readonly { path: string; mode: "build" | "career"; scenario: string; actions: readonly ScenarioAction[] }[]): ParityCases {
+export function scenarioCaseFile(timings: CaseTimings, entries: readonly { path: string; mode: "build" | "career"; scenario: string; actions: readonly ScenarioAction[] }[]): ScenarioCaseFile {
   return {
     startupDelaySeconds: timings.startupDelaySeconds, settleMilliseconds: timings.settleMilliseconds, sequences: {}, buildActions: [], careerActions: [],
     characters: entries.map((entry) => ({ path: entry.path, mode: entry.mode, scenario: entry.scenario, actions: entry.actions.map((action) => ({ ...action })) })),

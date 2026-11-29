@@ -19,7 +19,7 @@ import { sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import {
-  contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
+  contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, requireContextVersion, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
   type RankContext, type ScenarioContext,
 } from "./discovery-context.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
@@ -28,7 +28,8 @@ import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateVa
 import { dispatchedTuningOf, tunedPromptVersion } from "../tuning/tuning.js";
 import { RankOutputSchema, rankPromptVersion, ScenarioOutputSchema, scenarioPromptVersion, type RankOutput, type ScenarioOutput } from "./job-schemas.js";
 import { knownLabels, knownTabTexts, readLanguageStrings } from "./known-texts.js";
-import { scenarioActions, validatePlan } from "./plan-validator.js";
+import { buildPlanVocabulary, readPlanVocabulary } from "./plan-vocabulary.js";
+import { caseFileActions, scenarioActions, validatePlan } from "./plan-validator.js";
 import { classFiles, rankPriors } from "./priors.js";
 import { rankPrompt, scenarioPrompt } from "./prompts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
@@ -65,11 +66,11 @@ export type Baseline = { readonly inventory: SourceInventory; readonly manifest:
 /** The SHA-256 of the baseline's two documents, which every later read must find unchanged. */
 export type BaselineDigest = { readonly inventory: string; readonly manifest: string };
 
-/** A baseline document of an older schema version gets an error that says how to replace it, not a list of every field that differs. */
+/** A baseline document of another schema version gets an error that says how to replace it, not a list of every field that differs. */
 function requireReadableVersion(path: string, current: number): void {
   const found = readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion;
-  if (found >= current) return;
-  throw new SetupError(`${path} has schema version ${found}, which discovery does not read; start a new thread: run npm start, whose inventory writes version ${current}, and discover from it.`);
+  if (found === current) return;
+  throw new SetupError(`${path} has schema version ${found}, which discovery does not read; start a new thread: run npm start of this checkout, whose inventory writes version ${current}, and discover from it.`);
 }
 
 /**
@@ -169,6 +170,7 @@ export class DiscoveryService {
     })), fixes);
     const sealed = await sealRankContext({
       baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(cases, baseline, snapshot.folder),
+      vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
       source: contextSource(snapshot, candidateSha256), targets: targets.targets, fixtures: cases, priors,
     }, folders.rank);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
@@ -208,8 +210,10 @@ export class DiscoveryService {
     const targets = readDocument(prepared.targetsPath, TargetsDocumentSchema) as TargetsDocument;
     const baseline = readBaseline(prepared.baselineFolder, this.dependencies.repositoryRoot, prepared.baselineDigest);
     const cases = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
-    const labels = knownLabels(baseline.inventory, baseline.manifest, readLanguageStrings(prepared.snapshot.folder));
+    const strings = readLanguageStrings(prepared.snapshot.folder);
+    const labels = knownLabels(baseline.inventory, baseline.manifest, strings);
     const texts = tabTexts(cases, baseline, prepared.snapshot.folder);
+    const vocabulary = buildPlanVocabulary(baseline.inventory, baseline.manifest, strings);
     const scenarios: Record<string, ScenarioJob> = {};
     for (const [position, ranking] of chosen.entries()) {
       const target = targets.targets.find((item) => item.id === ranking.targetId)!;
@@ -218,7 +222,7 @@ export class DiscoveryService {
         baselineThread: state.options.from, sourceSha256: prepared.sourceSha256, tabTexts: texts,
         source: { folder: "../source", identity: prepared.snapshot.identity, commit: prepared.snapshot.commit, candidate: prepared.candidateSha256 },
         target, rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
-        fixtures: cases, labels,
+        fixtures: cases, labels, vocabulary,
       }, folder);
       scenarios[target.id] = {
         ...pendingJob<ScenarioOutput>(), targetId: target.id, index: position + 1, contextFolder: folder, contextHash: sealed.hash, ranking,
@@ -259,7 +263,7 @@ export class DiscoveryService {
       if (job.status !== "done" || plan == null) continue;
       const context = readSealed(job.contextFolder, job.contextHash, ScenarioContextSchema);
       const labels = new Set(readLabels(job.contextFolder, context));
-      const reasons = validatePlan(plan, { fixtures: context.fixtures, tabTexts: context.tabTexts, labels });
+      const reasons = validatePlan(plan, { fixtures: context.fixtures, labels, classes: readPlanVocabulary(job.contextFolder, context), caseActions: caseFileActions });
       if (reasons.length > 0) {
         this.dependencies.log(`scenario ${job.targetId}: invalid plan: ${reasons.join("; ")}.`);
         updates[job.targetId] = { targetId: job.targetId, validation: reasons };
@@ -276,6 +280,7 @@ export class DiscoveryService {
 
 /** A sealed context, read again; one that changed since it was sealed is a setup error. */
 export function readSealed<T extends RankContext | ScenarioContext>(folder: string, hash: string, schema: z.ZodType<T>): T {
+  requireContextVersion(join(folder, "context.json"), "start a new discovery thread");
   const context = readDocument(join(folder, "context.json"), schema);
   if (discoveryContextHash(context) !== hash) throw new SetupError(`The context in ${folder} changed after it was sealed.`);
   verifyContextFiles(folder, context);
