@@ -21,7 +21,7 @@ import { discoveryHarness, FakeAgents, fixtureCase, threadOf, type Harness, type
 import { evalContext } from "./eval-fixtures.js";
 import { writeRun } from "./eval-threads.js";
 
-const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, ...fields });
+const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan = (tab = "Skills") => ({
   case: fixtureCase, expect: [], actions: [act("capture", { name: "common" }), act("selectTab", { name: tab }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })],
 });
@@ -109,14 +109,15 @@ test("scenario answers are valid when the plan passes the validator and reach wh
   const context = {
     fixtures: [{ case: fixtureCase, mode: "build", form: "frmCreate", file: "Alpha.chum", selectedTabs: [], captures: ["common"] }], tabTexts: { frmCreate: ["Skills", "Common"] },
   } as unknown as ScenarioContext;
+  const vocabulary = [{ name: "frmCreate", scope: "active" as const, tabTexts: ["Skills", "Common"], controls: [], menus: [], bindings: [] }];
   const gold = item({ kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"] });
   const answer = (tab: string) => ({ outcome: "plan" as const, reason: "r", plan: plan(tab) as never });
-  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, ["Karma"]), { valid: true, reached: true });
-  deepStrictEqual(scoreScenario(answer("Common"), gold, context, ["Karma"]), { valid: true, reached: false });
-  deepStrictEqual(scoreScenario(answer("Skills"), item({ kind: "scenario", case: "career-Other", selectedTabs: [] }), context, ["Karma"]), { valid: true, reached: false });
-  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, []), { valid: false, reached: false });
-  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, item(null), context, []), { valid: null, reached: null });
-  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, gold, context, []), { valid: null, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, ["Karma"], vocabulary), { valid: true, reached: true });
+  deepStrictEqual(scoreScenario(answer("Common"), gold, context, ["Karma"], vocabulary), { valid: true, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), item({ kind: "scenario", case: "career-Other", selectedTabs: [] }), context, ["Karma"], vocabulary), { valid: true, reached: false });
+  deepStrictEqual(scoreScenario(answer("Skills"), gold, context, [], vocabulary), { valid: false, reached: false });
+  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, item(null), context, [], vocabulary), { valid: null, reached: null });
+  deepStrictEqual(scoreScenario({ outcome: "abstain", reason: "r", plan: null }, gold, context, [], vocabulary), { valid: null, reached: false });
 });
 
 test("an eval run on a scenario dataset scores valid and reached and records its samples as eval-run records", async () => {
@@ -131,7 +132,7 @@ test("an eval run on a scenario dataset scores valid and reached and records its
   deepStrictEqual([summary.jobKind, summary.samples, summary.metrics.valid.passes, summary.metrics.reached.passes, summary.metrics.prediction.count], ["scenario", 2, 1, 1, 0]);
   const printed = summaryLines(summary);
   ok(printed.some((line) => line.startsWith("  valid: 1/1 items")) && printed.some((line) => line.startsWith("  reached: 1/1 items")), printed.join("\n"));
-  match(agents.calls[0]!.prompt, /^PROMPT_VERSION=scenario-v1/);
+  match(agents.calls[0]!.prompt, /^PROMPT_VERSION=scenario-v2/);
   const records = (await listRecords(harness.store)).filter((record) => record.origin === "eval-run");
   deepStrictEqual(records.map((record) => [record.jobKind, record.subject.kind]), [["scenario", "discovery-target"], ["scenario", "discovery-target"]]);
   ok(threadOf(harness.lines).startsWith("disc-"));
@@ -139,8 +140,8 @@ test("an eval run on a scenario dataset scores valid and reached and records its
 
 test("certify and compare take valid and reached for discovery runs and refuse the diagnosis metrics", async () => {
   const root = mkdtempSync(join(tmpdir(), "eval-discovery-"));
-  writeRun(join(root, "runs", "s1"), { jobKind: "scenario", promptVersion: "scenario-v1" }, Array.from({ length: 20 }, () => true));
-  writeRun(join(root, "runs", "s2"), { jobKind: "scenario", promptVersion: "scenario-v1" }, Array.from({ length: 20 }, () => true));
+  writeRun(join(root, "runs", "s1"), { jobKind: "scenario", promptVersion: "scenario-v2" }, Array.from({ length: 20 }, () => true));
+  writeRun(join(root, "runs", "s2"), { jobKind: "scenario", promptVersion: "scenario-v2" }, Array.from({ length: 20 }, () => true));
   const outcome = certify(join(root, "runs", "s1"), { metric: "valid", minPass: 0.8, maxMeanCostUsd: null }, join(root, "certificates"), new Date());
   ok("certificate" in outcome, JSON.stringify(outcome));
   equal(JSON.parse(readFileSync(certificatePath(join(root, "certificates"), "scenario"), "utf8")).jobKind, "scenario");
@@ -149,7 +150,7 @@ test("certify and compare take valid and reached for discovery runs and refuse t
   equal(compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "reached", new Date()).verdict, "no-difference");
   throws(() => compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "prediction", new Date()), SetupError);
   const context = evalContext();
-  for (const name of ["s1", "s2"]) writeRun(join(context.paths.evalsFolder, "runs", name), { jobKind: "scenario", promptVersion: "scenario-v1" }, [true, false, true]);
+  for (const name of ["s1", "s2"]) writeRun(join(context.paths.evalsFolder, "runs", name), { jobKind: "scenario", promptVersion: "scenario-v2" }, [true, false, true]);
   equal(await runEvalCommand(["compare", "--baseline", "s1", "--candidate", "s2"], context), 0);
   ok(context.lines.some((line) => line.includes("(scenario, test), metric valid:")), context.lines.join("\n"));
   const settings = resolveAgentSettings(undefined);

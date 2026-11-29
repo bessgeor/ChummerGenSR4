@@ -1,14 +1,21 @@
 import { z } from "zod";
 import { scenarioPattern } from "../cases/case-plan.js";
+import { messageBoxButtons } from "./job-schemas.js";
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
-/** The actions a scenario may hold: the case-file actions without `include` and `optional`. */
+/** The actions a scenario may hold: the plan actions as the case file states them, without `optional`. */
 export const ScenarioActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("selectTab"), name: z.string().min(1) }),
   z.strictObject({ type: z.literal("waitFor"), label: z.string().min(1) }),
   z.strictObject({ type: z.literal("wait"), milliseconds: z.number().int().min(0) }),
   z.strictObject({ type: z.literal("capture"), name: z.string().min(1) }),
+  z.strictObject({ type: z.literal("setValue"), control: z.string().min(1), value: z.string().min(1) }),
+  z.strictObject({ type: z.literal("click"), control: z.string().min(1) }),
+  z.strictObject({ type: z.literal("selectItem"), control: z.string().min(1), item: z.string().min(1) }),
+  z.strictObject({ type: z.literal("contextMenu"), control: z.string().min(1), item: z.string().min(1) }),
+  z.strictObject({ type: z.literal("answerMessageBox"), button: z.enum(messageBoxButtons) }),
+  z.strictObject({ type: z.literal("saveReload") }),
 ]);
 export type ScenarioAction = z.infer<typeof ScenarioActionSchema>;
 

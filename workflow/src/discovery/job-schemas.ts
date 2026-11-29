@@ -1,10 +1,17 @@
 import { z } from "zod";
 
-export const rankPromptVersion = "rank-v2";
-export const scenarioPromptVersion = "scenario-v1";
+export const rankPromptVersion = "rank-v3";
+export const scenarioPromptVersion = "scenario-v2";
 
 export const feasibilities = ["feasible", "uncertain", "infeasible"] as const;
-export const planActionTypes = ["selectTab", "waitFor", "wait", "capture", "include"] as const;
+/** The case-file actions a plan may use; `planActions` in the plan validator gives each its fields, its rule and its case-file action. */
+export const planActionTypes = ["selectTab", "waitFor", "wait", "capture", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload"] as const;
+/** The case-file actions a plan may not use, each with its reason. */
+export const planExclusions = { include: "a plan writes its actions out instead of naming a sequence of the case file" } as const satisfies Record<string, string>;
+/** The roles of the message box buttons `answerMessageBox` presses. */
+export const messageBoxButtons = ["OK", "Cancel", "Yes", "No", "Abort", "Retry", "Ignore"] as const;
+/** The action types an answer may state: the plan actions and the exclusions, which the plan validator rejects with their reason. */
+const answerActionTypes = [...planActionTypes, ...Object.keys(planExclusions) as (keyof typeof planExclusions)[]] as const;
 
 /*
  * As with the diagnosis jobs, the schemas carry types, enums and nullability only: both structured-output
@@ -25,11 +32,18 @@ export const RankOutputSchema = z.strictObject({ rankings: z.array(RankingSchema
 
 /** A case-file action as a plan states it; the plan validator decides which fields each type takes. */
 export const PlanActionSchema = z.strictObject({
-  type: z.enum(planActionTypes),
+  type: z.enum(answerActionTypes),
   name: z.string().nullable(),
   label: z.string().nullable(),
   milliseconds: z.number().nullable(),
   optional: z.boolean().nullable(),
+  /** The control's WinForms name. */
+  control: z.string().nullable(),
+  /** The text `setValue` gives the control. */
+  value: z.string().nullable(),
+  /** The list, drop-down, tree or context menu item, without accelerator ampersands. */
+  item: z.string().nullable(),
+  button: z.enum(messageBoxButtons).nullable(),
 });
 
 export const PlanSchema = z.strictObject({
@@ -49,5 +63,6 @@ export const ScenarioOutputSchema = z.strictObject({
 export type Ranking = z.infer<typeof RankingSchema>;
 export type RankOutput = z.infer<typeof RankOutputSchema>;
 export type PlanAction = z.infer<typeof PlanActionSchema>;
+export type PlanActionType = (typeof planActionTypes)[number];
 export type Plan = z.infer<typeof PlanSchema>;
 export type ScenarioOutput = z.infer<typeof ScenarioOutputSchema>;

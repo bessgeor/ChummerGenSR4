@@ -1,5 +1,6 @@
 import type { RankContext, ScenarioContext } from "../discovery/discovery-context.js";
 import { readLabels } from "../discovery/discovery-context.js";
+import { readPlanVocabulary } from "../discovery/plan-vocabulary.js";
 import { RankOutputSchema, ScenarioOutputSchema, type RankOutput, type ScenarioOutput } from "../discovery/job-schemas.js";
 import { rankPrompt, scenarioPrompt } from "../discovery/prompts.js";
 import { validateRank, validateScenario } from "../discovery/validation.js";
@@ -39,9 +40,10 @@ export function runDiscoverySample(context: SampleContext, item: DiscoveryDatase
     return runEvalSample(context, job, repetition);
   }
   const labels = readLabels(copies.context(item.contextHash), frozen);
+  const vocabulary = readPlanVocabulary(copies.context(item.contextHash), frozen);
   const job: EvalJob<ScenarioOutput> = {
     ...common, subject: { kind: "discovery-target", id: item.key }, prompt: (paths) => discoveryPrompt(frozen, paths, context.settings.tuning), schema: ScenarioOutputSchema,
-    validate: (output) => validateScenario(output, frozen), score: (output) => scores(scoreScenario(output, item, frozen, labels)),
+    validate: (output) => validateScenario(output, frozen), score: (output) => scores(scoreScenario(output, item, frozen, labels, vocabulary)),
   };
   return runEvalSample(context, job, repetition);
 }

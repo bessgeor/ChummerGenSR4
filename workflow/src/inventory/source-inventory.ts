@@ -40,7 +40,7 @@ function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySe
     controls: item.controls.map((control) => ({ ...control, formsType: formsTypes.get(control.name)!, nodeMenus: formsTypes.get(control.name) === "TreeView" ? nodeMenus : [] })),
     interactions: item.interactions.map((interaction) => {
       const reach = index.reach(item.name, interaction.handler, formClasses);
-      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts, effects: [...reach.effects] };
+      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts, effects: [...reach.effects], closes: reach.closes };
     }),
   };
 }
@@ -82,7 +82,7 @@ export function buildSourceInventory(root: string, sourcePaths: readonly string[
   const classes = designers.map((item) => complete(item, index, formClasses)).sort((left, right) => ordinal(left.name, right.name));
   const hashed = [...texts].filter(([, text]) => text !== null).map(([path, text]) => `${path}\t${sha256Text(text!)}`);
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     sourceSha256: sha256Lines(hashed.sort(ordinal)),
     classes,
     totals: {

@@ -1,6 +1,6 @@
 import { dirname, join, resolve } from "node:path";
 import type { ParityCases } from "../../../contracts/generated/typescript/parity-cases.js";
-import { readRegistry, registryPaths, renderCaseFile, type RegistryPaths } from "../discovery/registry.js";
+import { readRegistry, registryPaths, type RegistryPaths } from "../discovery/registry.js";
 import { fixtureReference } from "../discovery/scenario-cases.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Arguments } from "../options/arguments.js";
@@ -35,8 +35,8 @@ export function composeSuite(fixtureFile: string, registry: RegistryPaths, suite
   const admitted = readRegistry(registry);
   if (admitted === null) return suite;
 
-  // readRegistry has checked that the case file is this rendering.
-  const discovered = renderCaseFile(admitted);
+  // readRegistry has checked that the case file is the registry's rendering; reading it checks it against the case file schema.
+  const discovered = readCaseFile(registry.caseFile);
   if (discovered.startupDelaySeconds !== fixture.startupDelaySeconds || discovered.settleMilliseconds !== fixture.settleMilliseconds) {
     throw new SetupError(`${registry.caseFile} has a startup delay of ${discovered.startupDelaySeconds} s and a settle time of ${discovered.settleMilliseconds} ms, `
       + `but ${fixtureFile} has ${fixture.startupDelaySeconds} s and ${fixture.settleMilliseconds} ms: its scenarios would be replayed under timings they were not proven with.`);

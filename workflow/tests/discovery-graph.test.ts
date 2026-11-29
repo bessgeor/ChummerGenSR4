@@ -14,7 +14,7 @@ import { baselineThread, discoveryHarness, discoveryRepository, fixtureCase, thr
 
 const skills = "frmCreate/tabSkills";
 const selection = "frmCreate.tabCharacterTabs#selection";
-const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, ...fields });
+const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan = (tab = "Skills"): Plan => ({
   case: fixtureCase, expect: [],
   actions: [act("capture", { name: "common" }), act("selectTab", { name: tab }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })] as Plan["actions"],
@@ -55,8 +55,8 @@ test("a proven scenario is admitted with its proofs, its records are labelled an
   deepStrictEqual((await getRecord(harness.store, "rank", document.rank.record!)).labels.discovery?.outcome, "proven");
   ok(harness.lines.some((line) => line.startsWith(`Scenario ${skills}: proven; case build-Alpha@`)), harness.lines.join("\n"));
   ok(harness.lines.some((line) => line.startsWith("Discovery: 2 targets, 1 selected, rank done; 1 proven; capture run")), harness.lines.join("\n"));
-  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v2/);
-  match(harness.agents.calls[1]!.prompt, /^PROMPT_VERSION=scenario-v1/);
+  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v3/);
+  match(harness.agents.calls[1]!.prompt, /^PROMPT_VERSION=scenario-v2/);
 });
 
 test("two plans with the same fixture case and actions run side by side and the second is a duplicate", async () => {
@@ -75,6 +75,17 @@ test("an invalid plan never reaches the lane and the rank is untested", async ()
   deepStrictEqual([harness.capture.calls.length, document.run], [0, null]);
   deepStrictEqual((await getRecord(harness.store, "rank", document.rank.record!)).labels.discovery?.outcome, "untested");
   strictEqual(existsSync(registryPaths(harness.root).registry), false);
+});
+
+test("an answer whose plan includes a sequence is a valid answer and an invalid plan", async () => {
+  const included = { ...plan(), actions: [act("include", { name: "common" }), ...plan().actions] as Plan["actions"] };
+  const harness = await discoveryHarness(replies(() => ({ answer: { outcome: "plan", reason: "r", plan: included } })));
+  strictEqual(await harness.run({ targets: 1 }), 0, harness.lines.join("\n"));
+  const document = documentOf(harness.out, harness.lines);
+  deepStrictEqual([document.scenarios[0]!.status, document.scenarios[0]!.outcome, document.scenarios[0]!.validation], [
+    "done", "invalid-plan", ["action 1 (include): include is not a plan action: a plan writes its actions out instead of naming a sequence of the case file"],
+  ]);
+  strictEqual(harness.capture.calls.length, 0);
 });
 
 test("an abstention is labelled and changes nothing", async () => {
@@ -192,13 +203,13 @@ test("baseline documents or a capture environment that changed since the thread 
   strictEqual(moved.capture.calls.length, 0);
 });
 
-test("baseline documents of schema version 1 are a setup error that says to start a new thread", async () => {
+test("a baseline inventory of an older schema version is a setup error that says to start a new thread", async () => {
   const repository = await discoveryRepository();
   const inventory = join(repository.paths.threadFolder(baselineThread), "inventory", "source-inventory.json");
-  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 1 }));
+  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 2 }));
   const harness = await discoveryHarness(replies(), undefined, { repository });
   strictEqual(await harness.run(), 3);
-  ok(harness.lines.some((line) => /source-inventory\.json has schema version 1.*start a new thread/.test(line)), harness.lines.join("\n"));
+  ok(harness.lines.some((line) => /source-inventory\.json has schema version 2.*start a new thread.*writes version 3/.test(line)), harness.lines.join("\n"));
   strictEqual(harness.agents.calls.length, 0);
 });
 

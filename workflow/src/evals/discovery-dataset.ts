@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { z } from "zod";
 import { canonicalJson } from "../diagnosis/context.js";
-import { DiscoveryContextSchema, discoveryContextHash, verifyContextFiles, type RankContext, type ScenarioContext } from "../discovery/discovery-context.js";
+import { DiscoveryContextSchema, discoveryContextHash, requireContextVersion, verifyContextFiles, type RankContext, type ScenarioContext } from "../discovery/discovery-context.js";
 import { RankOutputSchema, ScenarioOutputSchema } from "../discovery/job-schemas.js";
 import { selectedTabNames } from "../discovery/plan-validator.js";
 import { SetupError } from "../host/setup-error.js";
@@ -116,6 +116,7 @@ async function verifyCopies(folder: string, jobKind: "rank" | "scenario", item: 
   const copies = datasetFolders(folder);
   const contextFolder = copies.context(item.contextHash);
   if (!existsSync(join(contextFolder, "context.json"))) throw new SetupError(`Dataset item ${item.itemId}: its context copy ${contextFolder} is missing.`);
+  requireContextVersion(join(contextFolder, "context.json"), "freeze a new version of the dataset");
   const context = readDocument(join(contextFolder, "context.json"), DiscoveryContextSchema);
   if (context.kind !== jobKind || discoveryContextHash(context) !== item.contextHash) throw new SetupError(`Dataset item ${item.itemId}: its context copy ${contextFolder} differs from its hash.`);
   verifyContextFiles(contextFolder, context);
