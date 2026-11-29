@@ -155,7 +155,7 @@ export class DiscoveryService {
     const proved = provedFor(registry, manifest.sourceSha256);
     const targets = computeTargets({ baselineThread: options.from, inventory: baseline.inventory, manifest, provedControls: proved.controls, provedInteractions: proved.interactions });
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
-    log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.reduce((sum, item) => sum + item.count, 0)} bindings out of the actions' reach.`);
+    log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
     const prepared = {
       baselineFolder, baselineDigest: baseline.digest, sourceSha256: manifest.sourceSha256, candidateSha256, candidateSource, caseFileSha256, fingerprints, targetsPath: folders.targets, targets: targets.targets.length,
       registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest),
