@@ -9,8 +9,8 @@ import { SetupError } from "../host/setup-error.js";
 import { noLabels, putRecord, type EvalRecord } from "./eval-record.js";
 import { nextAttempt, type Sample, type SampleContext } from "./eval-sample.js";
 
-/** A sample's metric values; the ones its job kind does not score are null. */
-export type SampleScores = Pick<Sample, "prediction" | "rootCause" | "valid" | "reached">;
+/** A sample's metric values and where its yield came from; the ones its job kind does not score are null. */
+export type SampleScores = Pick<Sample, "prediction" | "rootCause" | "valid" | "reached" | "yield" | "yieldFrom" | "captureRun">;
 
 /** One eval sample's job: the item's copies, how to prompt, check and score the answer, and what a failed job scores. */
 export type EvalJob<T> = {

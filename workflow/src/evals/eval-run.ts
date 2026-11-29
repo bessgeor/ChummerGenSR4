@@ -15,13 +15,14 @@ import { writeDocument } from "../steps/write-document.js";
 import { requireCurrent, tunedPromptVersion, tuningId, type Tuning } from "../tuning/tuning.js";
 import { datasetFolders, loadDataset, type DatasetItem, type Partition } from "./dataset.js";
 import { loadDiscoveryDataset } from "./discovery-dataset.js";
+import { requireCaptureBaselines } from "./scenario-yield.js";
 import { discoveryPrompt, runDiscoverySample } from "./discovery-eval-run.js";
 import { runEvalSample, verdictText, type EvalJob, type SampleScores } from "./eval-job.js";
 import {
-  evaluatedJobKinds, promptVersions, RunSettingsSchema, SampleSchema, type EvalRunDependencies, type EvaluatedJobKind, type RunPartition, type RunSettings, type Sample,
-  type SampleContext,
+  evaluatedJobKinds, promptVersions, RunSettingsSchema, SampleSchema, type CaptureSettings, type EvalRunDependencies, type EvaluatedJobKind, type RunPartition, type RunSettings,
+  type Sample, type SampleContext,
 } from "./eval-sample.js";
-import { metrics, metricsOfJobKind, type Metric } from "./metrics.js";
+import { metrics, metricsOfJobKind, metricValue, type Metric } from "./metrics.js";
 import { failedScores, scoreChallenge, scoreHypothesis, type Scores } from "./scoring.js";
 import { wilsonInterval } from "./statistics.js";
 
@@ -81,7 +82,7 @@ function metric(samples: readonly Sample[], value: (sample: Sample) => boolean |
 export function summarize(runId: string, jobKind: RunSettings["jobKind"], samples: readonly Sample[], finished: Date): RunSummary {
   return {
     runId, jobKind, samples: samples.length,
-    metrics: Object.fromEntries(metrics.map((name) => [name, metric(samples, (sample) => sample[name])])) as Record<Metric, MetricSummary>,
+    metrics: Object.fromEntries(metrics.map((name) => [name, metric(samples, (sample) => metricValue(sample, name))])) as Record<Metric, MetricSummary>,
     failures: { invalid_output: samples.filter((sample) => sample.status === "invalid_output").length, refused: samples.filter((sample) => sample.status === "refused").length },
     modelMs: samples.reduce((sum, sample) => sum + sample.durationMs, 0),
     costUsd: samples.reduce((sum, sample) => sum + (sample.costUsd ?? 0), 0),
@@ -122,10 +123,12 @@ export type RunnableDataset = {
   /** The prompt with the item's compiled folders, as a job sees it in the given folders. */
   readonly prompt: (itemId: string, folders: Pick<PromptPaths, "contextFolder" | "snapshotFolder">, tuning: Tuning | null) => string;
   readonly reference: (itemId: string) => unknown;
+  /** Fails unless a run with `--capture` can capture the items' plans. */
+  readonly requireCapture: (itemIds: readonly string[]) => void;
 };
 
 function diagnosisScores(value: Scores): SampleScores {
-  return { prediction: value.prediction, rootCause: value.rootCause, valid: null, reached: null };
+  return { prediction: value.prediction, rootCause: value.rootCause, valid: null, reached: null, yield: null, yieldFrom: null, captureRun: null };
 }
 
 /** The prompt of a hypothesis or challenge item's job with a configuration: the one the job is sent and the one a dataset shows. */
@@ -169,6 +172,10 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
       run: (context, itemId, repetition) => runDiscoverySample(context, item(itemId), contexts.get(itemId)!, repetition),
       prompt: (itemId, folders, tuning) => discoveryPrompt(contexts.get(itemId)!, { ...folders, compiledFolders: compiledFoldersIn(datasetFolders(folder).source(item(itemId).sourceIdentity)) }, tuning),
       reference: (itemId) => ({ gold: item(itemId).gold }),
+      requireCapture: (itemIds) => {
+        if (dataset.jobKind !== "scenario") throw new SetupError(`--capture captures scenario plans, and ${folder} is a ${dataset.jobKind} dataset.`);
+        requireCaptureBaselines(itemIds.map(item), folder);
+      },
     };
   }
   const { dataset, manifests } = await loadDataset(folder);
@@ -182,6 +189,9 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
       return diagnosisPrompt(dataset.jobKind, manifests.get(itemId)!, item(itemId), paths, tuning);
     },
     reference: (itemId) => ({ observations: item(itemId).observations, gold: item(itemId).gold }),
+    requireCapture: () => {
+      throw new SetupError(`--capture captures scenario plans, and ${folder} is a ${dataset.jobKind} dataset.`);
+    },
   };
 }
 
@@ -189,6 +199,8 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
 export type StartRun = {
   readonly datasetFolder: string; readonly partition: RunPartition; readonly repeat: number; readonly name: string | null; readonly settings: AgentSettings;
   readonly tuning: Tuning | null;
+  /** With `--capture`, how changed scenario plans are captured; null or absent without it. */
+  readonly capture?: CaptureSettings | null;
 };
 
 /** The job kind of a dataset folder, read before the dataset is loaded. */
@@ -205,6 +217,7 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
   }
   const items = dataset.items.filter((item) => start.partition === "all" || item.partition === start.partition);
   if (items.length === 0) throw new SetupError(`The dataset ${start.datasetFolder} has no item in the ${start.partition} partition.`);
+  if ((start.capture ?? null) !== null) requireCaptureHost(dependencies, dataset, items.map((item) => item.itemId));
   const runId = dependencies.newRunId();
   const folder = join(dependencies.runsFolder, runId);
   const settings = RunSettingsSchema.parse({
@@ -212,11 +225,17 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
     jobKind: dataset.jobKind, partition: start.partition, repeat: start.repeat, choice: start.settings.jobs[dataset.jobKind],
     promptVersion: tunedPromptVersion(promptVersions[dataset.jobKind], start.tuning), tuning: start.tuning, modelPool: start.settings.modelPool, executables: start.settings.executables,
     samples: items.flatMap((item) => Array.from({ length: start.repeat }, (_, index) => `${item.itemId}-${index + 1}`)),
-    startedUtc: dependencies.now().toISOString(),
+    startedUtc: dependencies.now().toISOString(), capture: start.capture ?? null,
   });
   mkdirSync(runFolders(folder).samples, { recursive: true });
   writeDocument(runFolders(folder).settings, settings);
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
+}
+
+/** Fails unless a run with `--capture` has the desktop capture and a scenario dataset whose items can be captured. */
+function requireCaptureHost(dependencies: EvalRunDependencies, dataset: RunnableDataset, itemIds: readonly string[]): void {
+  dataset.requireCapture(itemIds);
+  if (dependencies.scenarioCapture === undefined) throw new SetupError("--capture needs the desktop capture, which this command does not have.");
 }
 
 /** Continues a run with its stored settings: only the samples without a file run. */
@@ -231,6 +250,7 @@ export async function resumeEvalRun(dependencies: EvalRunDependencies, runId: st
   }
   const dataset = await loadRunnable(settings.dataset.folder);
   if (dataset.hash !== settings.dataset.hash) throw new SetupError(`The dataset ${settings.dataset.folder} is not the one eval run ${runId} started with.`);
+  if (settings.capture !== null) requireCaptureHost(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))]);
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
 }
 
@@ -268,7 +288,7 @@ async function runSamples(dependencies: EvalRunDependencies, folder: string, set
   return summary;
 }
 
-const metricNames: Readonly<Record<Metric, string>> = { prediction: "prediction", rootCause: "root cause", valid: "valid", reached: "reached" };
+const metricNames: Readonly<Record<Metric, string>> = { prediction: "prediction", rootCause: "root cause", valid: "valid", reached: "reached", yield: "yield above 0" };
 
 /** Summary lines of a finished run: the metrics its job kind scores. */
 export function summaryLines(summary: RunSummary): string[] {

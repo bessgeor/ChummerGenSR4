@@ -8,7 +8,9 @@ import type { BranchGit } from "../git/branch-git.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import type { WorkflowPaths } from "../paths.js";
 import type { AutoTuningSettings } from "../tuning/auto-tuning.js";
+import type { CaptureArguments } from "./eval-capture-host.js";
 import { newEvalRunId, type EvalRunDependencies } from "./eval-run.js";
+import type { CaptureSettings, ScenarioCaptureHost } from "./eval-sample.js";
 
 /** What the evaluation commands use; the composition root makes the real ones. */
 export type EvalContext = {
@@ -32,6 +34,10 @@ export type EvalContext = {
   readonly agents: AgentRunners;
   readonly quota: QuotaWaiter;
   readonly createScratchFolder: (prefix: string) => ScratchFolder;
+  /** The desktop capture of `run --capture`; a context without it refuses the option. */
+  readonly scenarioCapture?: ScenarioCaptureHost;
+  /** The capture settings `--capture` resolves with the local profile's defaults. */
+  readonly captureSettings?: (args: CaptureArguments) => CaptureSettings;
   readonly signal?: AbortSignal;
 };
 
@@ -41,6 +47,7 @@ export function runDependencies(context: EvalContext): EvalRunDependencies {
     store: context.store, agents: context.agents, quota: context.quota, runsFolder: join(context.paths.evalsFolder, "runs"),
     createScratchFolder: context.createScratchFolder, now: context.now, log: context.log,
     newRunId: () => newEvalRunId(context.now()),
+    ...(context.scenarioCapture === undefined ? {} : { scenarioCapture: context.scenarioCapture }),
     ...(context.signal === undefined ? {} : { signal: context.signal }),
   };
 }

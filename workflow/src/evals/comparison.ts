@@ -1,6 +1,6 @@
 import { SetupError } from "../host/setup-error.js";
 import { itemShares, missingSamples, readRun, type RunSettings, type Sample } from "./eval-run.js";
-import { requireMetric, type Metric } from "./metrics.js";
+import { metricValue, requireMetric, type Metric } from "./metrics.js";
 import { mean, pairedStatistics, type Interval } from "./statistics.js";
 
 export { metrics, type Metric } from "./metrics.js";
@@ -62,7 +62,7 @@ function configuration(settings: RunSettings): Record<string, string> {
 function valuedRepetitions(samples: readonly Sample[], metric: Metric): Map<string, number> {
   const counts = new Map<string, number>();
   for (const sample of samples) {
-    if (sample[metric] !== null) counts.set(sample.itemId, (counts.get(sample.itemId) ?? 0) + 1);
+    if (metricValue(sample, metric) !== null) counts.set(sample.itemId, (counts.get(sample.itemId) ?? 0) + 1);
   }
   return counts;
 }
@@ -82,8 +82,8 @@ export function compareRuns(baselineFolder: string, candidateFolder: string, met
   const pairs = baseline.settings.samples.map((key) => ({ baseline: baseline.samples.get(key)!, candidate: candidate.samples.get(key)! }));
   // The unit of a pair is an item: its repetitions are not independent samples, so each side gives the share of them that pass.
   const shares = {
-    baseline: itemShares([...baseline.samples.values()], (sample) => sample[metric]),
-    candidate: itemShares([...candidate.samples.values()], (sample) => sample[metric]),
+    baseline: itemShares([...baseline.samples.values()], (sample) => metricValue(sample, metric)),
+    candidate: itemShares([...candidate.samples.values()], (sample) => metricValue(sample, metric)),
   };
   const valued = [...shares.baseline].filter(([itemId]) => shares.candidate.has(itemId)).map(([itemId, share]) => ({ baseline: share, candidate: shares.candidate.get(itemId)! }));
   const valuedBaseline = valuedRepetitions([...baseline.samples.values()], metric);

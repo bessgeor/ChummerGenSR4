@@ -275,6 +275,14 @@ export function selectedTabNames(actions: readonly { readonly type: string; read
   return [...new Set(actions.filter((action) => action.type === "selectTab").map((action) => action.name ?? ""))];
 }
 
+/** The actions that act on a control by its name. */
+const controlActions: ReadonlySet<string> = new Set(["setValue", "click", "selectItem", "contextMenu"]);
+
+/** The controls some actions act on (`setValue`, `click`, `selectItem`, `contextMenu`), in order, each once. */
+export function actedControlNames(actions: readonly { readonly type: string; readonly control?: string | null | undefined }[]): string[] {
+  return [...new Set(actions.filter((action) => controlActions.has(action.type) && typeof action.control === "string").map((action) => action.control!))];
+}
+
 /** A valid plan's actions as a case file states them. */
 export function scenarioActions(plan: Plan): ScenarioAction[] {
   return plan.actions.map((action): ScenarioAction => {

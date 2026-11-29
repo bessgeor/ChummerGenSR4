@@ -68,6 +68,12 @@ export function writeCertificate(certificatesFolder: string, certificate: Certif
 export function certificateFor(runFolder: string, thresholds: Thresholds, now: Date): { certificate: Certificate } | { refused: string[] } {
   const { settings, samples } = readRun(runFolder);
   requireMetric(settings.jobKind, thresholds.metric);
+  // A yield certificate counts every sample: one without a yield (a changed plan that was not captured, or a capture that failed) would leave its item out.
+  const unscored = thresholds.metric === "yield" ? samples.filter((sample) => sample.yield === null).map((sample) => sample.key) : [];
+  if (unscored.length > 0) {
+    throw new SetupError(`Eval run ${settings.runId} has ${unscored.length} samples without a yield (${unscored.join(", ")}); a yield certificate needs one on every sample: `
+      + "start a run with --capture, which captures the plans without a recorded yield.");
+  }
   const summary = summarize(settings.runId, settings.jobKind, samples, now);
   const reasons: string[] = [];
   const missing = missingSamples(settings, samples).length;

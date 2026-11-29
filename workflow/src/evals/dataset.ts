@@ -63,7 +63,11 @@ export type Dataset = z.infer<typeof DatasetSchema>;
 
 /** Where a dataset version keeps its copies of the contexts and snapshots. */
 export function datasetFolders(folder: string) {
-  return { context: (hash: string) => join(folder, "contexts", hash), source: (identity: string) => join(folder, "sources", identity) };
+  return {
+    context: (hash: string) => join(folder, "contexts", hash), source: (identity: string) => join(folder, "sources", identity),
+    /** A scenario item's coverage baseline: the inventory, coverage manifest and scope its proofs are measured against. */
+    baseline: (digest: string) => join(folder, "baselines", digest),
+  };
 }
 
 /** `test` or `development` from the seed and the cluster alone, so one discrepancy never lies in both. */

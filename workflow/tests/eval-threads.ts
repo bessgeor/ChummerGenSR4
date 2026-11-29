@@ -53,7 +53,7 @@ export async function twoThreads(options: { priors?: boolean; spots?: Spot[] } =
   return { root, store, input, lines, threads: [first.threadId(), second.threadId()] };
 }
 
-/** A run folder with the given settings and `repeat` samples per value (the value of both metrics of its job kind; null: no gold). */
+/** A run folder with the given settings and `repeat` samples per value (the value of every metric of its job kind; null: no gold). */
 export function writeRun(folder: string, settings: Partial<RunSettings>, values: readonly (boolean | null)[], repeat = 1): void {
   mkdirSync(runFolders(folder).samples, { recursive: true });
   const repetitions = Array.from({ length: repeat }, (_, index) => index + 1);
@@ -61,7 +61,7 @@ export function writeRun(folder: string, settings: Partial<RunSettings>, values:
   const full: RunSettings = {
     schemaVersion: 1, runId: folder.split(/[\\/]/).pop()!, name: null, dataset: { folder: "d", name: "d", version: 1, hash: "h" }, jobKind: "hypothesis", partition: "test",
     repeat, choice: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 }, promptVersion: "hypothesis-v2", tuning: null, modelPool: 2,
-    executables: { claude: "claude", codex: null }, samples: keys, startedUtc: "t", ...settings,
+    executables: { claude: "claude", codex: null }, samples: keys, startedUtc: "t", capture: null, ...settings,
   };
   writeFileSync(runFolders(folder).settings, JSON.stringify(full));
   values.forEach((value, index) => {
@@ -72,6 +72,8 @@ export function writeRun(folder: string, settings: Partial<RunSettings>, values:
         ...(full.jobKind === "rank" || full.jobKind === "scenario"
           ? { prediction: null, rootCause: null, valid: value ?? false, reached: value }
           : { prediction: value ?? false, rootCause: value, valid: null, reached: null }),
+        // A scenario sample yields 1 where the value passes, 0 where it fails and nothing where it has none.
+        ...(full.jobKind === "scenario" && value !== null ? { yield: value ? 1 : 0, yieldFrom: "record" as const } : { yield: null, yieldFrom: null }), captureRun: null,
         durationMs: 1000 * (index + 1), costUsd: index === 0 ? null : 0.1,
       };
       writeFileSync(runFolders(folder).sample(key), JSON.stringify(sample));

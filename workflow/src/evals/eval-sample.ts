@@ -13,6 +13,13 @@ export type RunPartition = (typeof runPartitions)[number];
 
 export { evaluatedJobKinds, promptVersions, type EvaluatedJobKind } from "./evaluated-job-kinds.js";
 
+/** How an eval run captures a scenario sample's plan. */
+export const CaptureSettingsSchema = z.strictObject({
+  caseFile: z.string().min(1), settingsOverlay: z.string().nullable(), canonicalCache: z.string().nullable(),
+  canonicalCacheSource: z.enum(["option", "environment", "profile", "default", "off"]),
+});
+export type CaptureSettings = z.infer<typeof CaptureSettingsSchema>;
+
 const ChoiceSchema = z.strictObject({ provider: z.enum(providers), model: z.string().nullable(), effort: z.enum(efforts), timeoutMinutes: z.number().positive() });
 
 /** What an eval run was started with; a resumed run keeps it. */
@@ -33,11 +40,16 @@ export const RunSettingsSchema = z.strictObject({
   /** Every sample the run has to finish: `<item>-<repetition>`. */
   samples: z.array(z.string()).min(1),
   startedUtc: z.string(),
+  /**
+   * With `--capture`, how a scenario sample's changed plan is captured on the desktop lane: the case file whose timings its case
+   * gets, the settings overlay and the canonical cache; null without it, and in a run stored before captures existed.
+   */
+  capture: CaptureSettingsSchema.nullable().default(null),
 });
 export type RunSettings = z.infer<typeof RunSettingsSchema>;
 
 /**
- * One finished sample. A diagnosis sample has `prediction` and `rootCause`, a discovery sample `valid` and `reached`;
+ * One finished sample. A diagnosis sample has `prediction` and `rootCause`, a discovery sample `valid` and `reached`, a scenario sample also `yield`;
  * the metrics a job kind does not score are null, and a sample stored before discovery existed reads them as null.
  */
 export const SampleSchema = z.strictObject({
@@ -46,10 +58,30 @@ export const SampleSchema = z.strictObject({
   status: z.enum(["succeeded", "invalid_output", "refused"]), message: z.string().nullable(), output: z.unknown().nullable(),
   prediction: z.boolean().nullable(), rootCause: z.boolean().nullable(),
   valid: z.boolean().nullable().default(null), reached: z.boolean().nullable().default(null),
+  /**
+   * A scenario sample's yield: the controls and bindings its plan proved; null for the other job kinds and for a scenario sample
+   * without one (a changed plan not captured, or a capture that failed).
+   */
+  yield: z.number().int().nonnegative().nullable().default(null),
+  /**
+   * Where the yield came from: `record` (the plan equals a recorded one), `capture` (the run captured the plan), `answer` (an
+   * abstention, an invalid plan or a failed job, which yield 0); null without a yield.
+   */
+  yieldFrom: z.enum(["record", "capture", "answer"]).nullable().default(null),
+  /** The capture run of the sample's plan when the run captured it, also one that did not execute. */
+  captureRun: z.string().nullable().default(null),
   durationMs: z.number().int().nonnegative(),
   costUsd: z.number().nonnegative().nullable(),
 });
 export type Sample = z.infer<typeof SampleSchema>;
+
+/** The desktop work of an eval run with `--capture`: the built candidate and a capture run with UI trees. */
+export type ScenarioCaptureHost = {
+  /** The SHA-256 the candidate's build recorded, or undefined without one. */
+  readonly candidateSha256: () => string | undefined;
+  /** Runs the capture runner on the desktop lane, with UI trees, for the named cases of the case file; the capture tools are built first. */
+  readonly capture: (settings: CaptureSettings, caseFile: string, cases: readonly string[], signal?: AbortSignal) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string }>;
+};
 
 export type EvalRunDependencies = {
   readonly store: BaseStore;
@@ -60,6 +92,8 @@ export type EvalRunDependencies = {
   readonly now: () => Date;
   readonly log: (line: string) => void;
   readonly newRunId: () => string;
+  /** The desktop capture of scenario plans; only a run with `--capture` uses it. */
+  readonly scenarioCapture?: ScenarioCaptureHost;
   readonly signal?: AbortSignal;
 };
 
