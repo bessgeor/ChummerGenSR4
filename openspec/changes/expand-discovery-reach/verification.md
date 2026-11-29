@@ -1426,6 +1426,48 @@ Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration:
 (exit 0)
 ```
 
+### Corrections after review
+
+Reviews found statements in the docs that the code does not bear out, and cases they left out. `AGENTS.md` and `README.md` now say:
+
+- Rich scenarios: none answers a message box; `rich-scenarios.json` uses `setValue`, `click`, `selectItem`, `contextMenu` and `saveReload`.
+- Loop: `converged` also for a thread that changed nothing and did not discover, or whose discovery ranked none of its targets; `limit` also when the discovery's untried targets would have started another thread. A discovery's untried targets are those the rank did not call `infeasible`.
+- Plans: any case file action but `include`; only a top-level item of a context menu is provable or accepted; `saveReload` in a dialog and a click that closes the case's form are invalid; which actions and events the unsafe check covers; which action an `answerMessageBox` follows; capture names.
+- Discovery results: a `failed-plan` can have a `finding` that is not admitted and leaves the exit status; only scenarios that ran completely are kept; `discovery.json` may list a covered target by its attempts too; closing a character window or the app is an effect.
+- Evaluation: `reached` of a rank answer takes the target selection would take first; what `run --capture` needs; an abstention and an invalid plan yield 0.
+
+The `agent-evaluation` spec delta contradicted the code: it scored a rank answer's `reached` by the highest-scored target that is not `infeasible`, while `scoreRank` and its test (`reached` takes the target selection would take first with the context's attempts) take untried targets before tried ones. Its clause now says what the code does; `npm run openspec:validate` passes with it (`Totals: 19 passed, 0 failed (19 items)`, exit 0).
+
+### Commands after the corrections
+
+Run with the corrected `AGENTS.md` and `README.md` committed (7241c0b7 before any rebase; no source change).
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test
+# tests 808
+# pass 808
+# fail 0
+(exit 0)
+
+npm run contracts:check
+Generated contracts are up to date (14 files).
+(exit 0)
+
+npm run openspec:validate
+(exit 0)
+
+npm run parity:test (on an unlocked interactive desktop, no capture run active)
+Passed!  - Failed:     0, Passed:   338, Skipped:     0, Total:   338, Duration: 10 s - Parity.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 27 s - Parity.Hosted.Tests.dll (net10.0)
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe (after the parity tests)
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
 ### Unverified
 
 - This task changes only documentation; no live discovery or loop run was made for it, so the documented live behaviour (agents proposing acting plans, the captures proving new bindings and dialogs, a loop converging at saturation) rests on the fixture tests of the earlier tasks.
