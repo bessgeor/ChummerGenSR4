@@ -1339,3 +1339,135 @@ sha256sum bin/ChummerGenSR4.exe
 ### Unverified
 
 - No live run: no plan was captured on the desktop lane by `run --capture`, so building the capture tools, reading the capture inputs and capturing through the host have run only against fakes, and no agent answered a scenario prompt in an eval run.
+
+## 5.1 Docs of the actions, validation, targets, reachable and unsafe classes, attempts, saturation and yield
+
+`AGENTS.md` and `README.md` now describe what this change delivers:
+
+- Interaction inventory: the tree views' code-assigned context menus; each binding's followed calls with `opens`, `prompts` and `effects`; `reachable` classes and their entries, the refused generic deferral, and `unsafe: <effect>` and `unsafe: opens <class>` deferrals; the events each action proves by control type, the menu proof of `contextMenu`, and that `answerMessageBox` and `saveReload` prove no binding.
+- Interaction discovery: targets from the active and reachable classes, handler targets of provable bindings, out-of-reach counts by event and control type, covered targets; the rank's attempts and the selection of untried targets first; the plan actions kept in step with the case file schema with `include` as an exclusion; the validation of acting actions by WinForms type, context menu items without `&`, the window a plan acts in through dialogs, message box answers and unsafe bindings; `failed-plan` against `execution-failed`; `parity/discovery/attempts.json`; the `failed-plan` label and the coverage in `discovery.json`.
+- Loop: `--saturation`, going on after an empty discovery while feasible untried targets remain, converging, and `coverage` in `outcome.json` and each iteration of `loop.json`.
+- Evaluation and tuning: the scenario gold's acted-on controls and yield, the yield and what it is measured under, its sources (the record for an unchanged plan, `run --capture` otherwise), the execution failures of eval captures, `reached` for acting plans, `certify --metric yield`, and `tune cycle --capture`.
+
+The documented behaviour was checked against the code it describes (`workflow/src/inventory/reach.ts`, `call-graph.ts`, `workflow/src/discovery/plan-validator.ts`, `plan-vocabulary.ts`, `job-schemas.ts`, `known-texts.ts`, `attempts.ts`, `attempts-document.ts`, `discovery-document.ts`, `workflow/src/loop/coverage-record.ts`, `workflow/src/loop-driver/loop-graph.ts`, `loop-arguments.ts`, `workflow/src/evals/eval-commands.ts` and `workflow/src/tuning/tune-commands.ts`) and against the change's spec deltas.
+
+### Commands
+
+The first test run failed because the worktree had no installed packages; `npm ci` installed them, and the later runs pass.
+
+```
+npm run workflow:test, run 1 (before npm ci)
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'tsx' imported from <checkout>\\ (path shortened)
+not ok 1 - workflow\\tests\\agents.test.ts
+  failureType: 'testCodeFailure'
+  exitCode: 1
+(every test file failed the same way)
+# tests 79
+# pass 0
+# fail 79
+(exit 1)
+
+npm run workflow:typecheck, run 1 (before npm ci)
+error TS2688: Cannot find type definition file for 'node'.
+(exit 2)
+
+npm ci
+(exit 0)
+
+npm run workflow:typecheck
+(exit 0)
+
+npm run contracts:check
+Generated contracts are up to date (14 files).
+(exit 0)
+
+npm run workflow:test, run 2
+# tests 808
+# pass 808
+# fail 0
+(exit 0)
+
+npm run parity:test (on an unlocked interactive desktop, no capture run active)
+Passed!  - Failed:     0, Passed:   338, Skipped:     0, Total:   338, Duration: 11 s - Parity.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 27 s - Parity.Hosted.Tests.dll (net10.0)
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+(exit 0)
+```
+
+After a wording correction of the docs (no source change), on the final docs commit:
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test, run 3
+# tests 808
+# pass 808
+# fail 0
+(exit 0)
+
+npm run contracts:check
+Generated contracts are up to date (14 files).
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+
+npm run parity:test, run 2
+Passed!  - Failed:     0, Passed:   338, Skipped:     0, Total:   338, Duration: 10 s - Parity.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 27 s - Parity.Hosted.Tests.dll (net10.0)
+(exit 0)
+```
+
+### Corrections after review
+
+Reviews found statements in the docs that the code does not bear out, and cases they left out. `AGENTS.md` and `README.md` now say:
+
+- Rich scenarios: none answers a message box; `rich-scenarios.json` uses `setValue`, `click`, `selectItem`, `contextMenu` and `saveReload`.
+- Loop: `converged` also for a thread that changed nothing and did not discover, or whose discovery ranked none of its targets; `limit` also when the discovery's untried targets would have started another thread. A discovery's untried targets are those the rank did not call `infeasible`.
+- Plans: any case file action but `include`; only a top-level item of a context menu is provable or accepted; `saveReload` in a dialog and a click that closes the case's form are invalid; which actions and events the unsafe check covers; which action an `answerMessageBox` follows; capture names.
+- Discovery results: a `failed-plan` can have a `finding` that is not admitted and leaves the exit status; only scenarios that ran completely are kept; `discovery.json` may list a covered target by its attempts too; closing a character window or the app is an effect.
+- Evaluation: `reached` of a rank answer takes the target selection would take first; what `run --capture` needs; an abstention and an invalid plan yield 0.
+
+The `agent-evaluation` spec delta contradicted the code: it scored a rank answer's `reached` by the highest-scored target that is not `infeasible`, while `scoreRank` and its test (`reached` takes the target selection would take first with the context's attempts) take untried targets before tried ones. Its clause now says what the code does; `npm run openspec:validate` passes with it (`Totals: 19 passed, 0 failed (19 items)`, exit 0).
+
+### Commands after the corrections
+
+Run with the corrected `AGENTS.md` and `README.md` committed (7241c0b7 before any rebase; no source change).
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test
+# tests 808
+# pass 808
+# fail 0
+(exit 0)
+
+npm run contracts:check
+Generated contracts are up to date (14 files).
+(exit 0)
+
+npm run openspec:validate
+(exit 0)
+
+npm run parity:test (on an unlocked interactive desktop, no capture run active)
+Passed!  - Failed:     0, Passed:   338, Skipped:     0, Total:   338, Duration: 10 s - Parity.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 27 s - Parity.Hosted.Tests.dll (net10.0)
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe (after the parity tests)
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+### Unverified
+
+- This task changes only documentation; no live discovery or loop run was made for it, so the documented live behaviour (agents proposing acting plans, the captures proving new bindings and dialogs, a loop converging at saturation) rests on the fixture tests of the earlier tasks.
