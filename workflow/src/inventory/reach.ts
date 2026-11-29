@@ -1,3 +1,4 @@
+import { isWindowless } from "./tree-matching.js";
 import type { InventoryClass, InventoryControl, InventoryInteraction, SourceInventory } from "./source-inventory-document.js";
 
 /** The events of a tab control that a `selectTab` raises. */
@@ -19,20 +20,31 @@ const eventsByType: Readonly<Record<string, readonly string[]>> = {
   TabControl: [...tabEvents],
 };
 
-/** The context menus a control of the class can open: its designer menu and, for a tree view, the menus of its nodes. */
+/** The context menus a control can open: its designer menu and, for a tree view, the menus its class's code gives its nodes. */
+export function menusOf(control: InventoryControl): string[] {
+  return [...new Set([...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus])];
+}
+
+/** The context menus a control of the class can open. */
 function openableMenus(item: InventoryClass): ReadonlySet<string> {
-  return new Set(item.controls.flatMap((control) => [...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus]));
+  return new Set(item.controls.flatMap(menusOf));
+}
+
+/** A WinForms text as UI Automation names it: `&` marks an accelerator and `&&` is a literal ampersand. */
+export function withoutAccelerators(text: string): string {
+  return text.replace(/&(&?)/g, "$1");
 }
 
 /**
- * Whether an action of the case file can raise a binding: its event is one an action raises on its control's WinForms
- * type, or it is the `Opening` of a context menu a control of its class opens, or the `Click` of an item of such a menu.
+ * Whether an action of the case file can raise a binding: its control is a window and its event is one an action raises
+ * on the control's WinForms type, or it is the `Opening` of a context menu a control of its class opens, or the `Click`
+ * of an item of such a menu.
  */
 export function isProvable(item: InventoryClass, interaction: InventoryInteraction): boolean {
   if (interaction.target === null || interaction.member !== null) return false;
   const control: InventoryControl | undefined = item.controls.find((entry) => entry.name === interaction.target);
   if (control === undefined) return false;
-  if (eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
+  if (!isWindowless(control.type) && eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
   const menus = openableMenus(item);
   if (control.formsType === "ContextMenuStrip") return interaction.event === "Opening" && menus.has(control.name);
   return interaction.event === "Click" && control.parent !== null && menus.has(control.parent);

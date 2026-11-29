@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
+import { menusOf } from "../inventory/reach.js";
 import type { InventoryClass, SourceInventory } from "../inventory/source-inventory-document.js";
 import { sha256FileSync } from "../steps/fingerprint.js";
 import { knownTabTexts, type LanguageString } from "./known-texts.js";
@@ -65,7 +66,7 @@ function ordinal(left: string, right: string): number {
 function classVocabulary(item: InventoryClass, scope: "active" | "reachable", tabTexts: string[], unsafe: ReadonlyMap<string, string>): VocabularyClass {
   const controls = item.controls.map((control): VocabularyControl => ({
     name: control.name, type: control.formsType, text: control.text,
-    menus: [...new Set([...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus])].sort(ordinal),
+    menus: menusOf(control).sort(ordinal),
     dropDownStyle: control.dropDownStyle, dialogResult: control.dialogResult,
   }));
   const menuNames = [...new Set(controls.flatMap((control) => control.menus))].sort(ordinal);
