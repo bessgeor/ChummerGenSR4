@@ -1155,3 +1155,56 @@ Further tests:
 ### Unverified
 
 - No live discovery ran: no capture showed a plan failing the same way on both sides, and no agent answered the `rank-v4` or `scenario-v3` prompt.
+
+## 4.1 Saturation and coverage records
+
+Branch `expand-discovery-reach-t4.1`. Fixture tests only; no loop, workflow thread or discovery ran live, and no capture ran.
+
+### Commands
+
+```
+npm ci
+(exit 0)
+
+npm run workflow:typecheck
+> tsc -p workflow
+(exit 0)
+
+npm run workflow:test
+# tests 789
+# pass 789
+# fail 0
+# cancelled 0
+# skipped 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+Failed runs on earlier states of the source:
+
+- `node --import tsx --test` of `discovery-graph`, `discovery-attempts`, `thread-discovery` and `loop-driver` (78 tests, 76 passed, 2 failed). `a proven scenario is admitted with its proofs, its records are labelled and coverage grows only by what its trees showed` and `targets the registry proved for this source are covered, and a thread without targets runs no job`, both `AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal`: the covered targets were `['frmCreate.tabCharacterTabs#selection', 'frmCreate/tabSkills']` and the tests expected `['frmCreate/tabSkills']`. The scenario also proves the selection binding, so the tests' expectation was wrong.
+- `npm run workflow:test` (789 tests, 788 passed, 1 failed). `a clean scope discovers in thread disc-<thread> from its own inventory, records what it found and concludes without diagnosis`, `Expected values to be strictly deep-equal`: the coverage had `covered: null` and `tried: ['frmCreate/tabSkills']` where `covered: ['frmCreate/tabSkills']` and `tried: []` were expected. The test's discovery document listed its covered targets under `attempts` instead of `coverage.coveredTargets`.
+
+### Evidence by the task's line (`workflow/tests/loop-driver.test.ts` unless noted)
+
+| Evidence | Test and what it shows |
+|---|---|
+| Going on after an empty discovery | `an empty discovery that leaves feasible untried targets starts the next thread, and the second in a row ends the loop converged at saturation`: the first thread's discovery admits nothing and leaves two feasible untried targets, and the loop starts a second thread with the reason `the discovery of thread wf-1 admitted nothing and 2 feasible untried targets remain; 1 of --saturation 2 discoveries in a row admitted nothing` |
+| Converging at saturation | the same test: the second empty discovery in a row ends the loop `converged` with exit status 0 (`2 of --saturation 2 discoveries in a row admitted nothing, though 1 feasible untried target remains`), and the last iteration's coverage lists the feasible untried target. `--saturation sets the row, which only an admitted scenario ends: a thread that did not discover is passed over`: with `--saturation 3`, an admitted scenario ends the row; a thread that merged a fix and did not discover, and a tuning that activated a configuration, each start the next thread without ending it, and the third empty discovery after the admitted scenario ends the loop `converged` after 6 threads |
+| Converging with nothing feasible left | `a discovery that leaves no feasible untried target, or ranked none, ends the loop converged`: one thread, `the discovery of thread wf-1 left no feasible untried target`; a discovery that had targets and did not rank them converges with `did not rank its targets, so none is known to be feasible` |
+| A thread without discovery | `a thread that did not discover and changed nothing ends the loop converged, and --max-runs ends a loop with untried targets left`: the reason is `thread wf-1 did not discover`; `a fix, then nothing new: …` ends so as well. In the saturation test the thread that merged a fix and did not discover starts the next thread for its merge only. `--max-runs 1` ends a loop `limit` although feasible untried targets remain |
+| The coverage records | `workflow/tests/loop-service.test.ts`: `outcome.json records the thread's coverage: its inventory's counts, with its discovery's proofs, bindings out of reach and targets` (controls, bindings, active, reachable and deferred classes, the proved counts, out-of-reach counts by event and type, the four target lists; without discovery the inventory's counts alone; an older inventory leaves reachable and deferred null; no inventory, no record). `workflow/tests/thread-discovery.test.ts`: `a discovery's coverage is read from its document: …` (proved counts from the coverage before and after, covered targets listed as covered only, only the covered ones when the discovery found no target, null when it did not rank them). `workflow/tests/graph.test.ts`: `a clean scope discovers in thread disc-<thread> …` (the thread's state holds the discovery's coverage, and the conclusion gets it with the inventory). `workflow/tests/discovery-graph.test.ts`: `a proven scenario is admitted …` (`discovery.json` holds the targets document's out-of-reach counts, and as covered both the target the scenario aimed at and the selection target it proved as well); `targets the registry proved for this source are covered, …` (a thread with no target left lists them as covered). `a thread's summary reads its outcome.json: …` (each `loop.json` iteration's summary takes the coverage of `outcome.json`, and whether the thread discovered) |
+
+Further tests:
+
+- `npm run loop takes npm start's options except --only, --max-runs and --saturation as positive integers, …`: `--saturation` defaults to 2 and is recorded in `loop.json`'s options; a missing, zero, fractional or option-like value, and `--saturation` beside `--stop`, are setup errors.
+- `workflow/tests/discovery-attempts.test.ts`: `a scenario admitted for its difference alone is an admitted attempt and covers no target`.
+
+### Unverified
+
+- No loop ran live: no thread's discovery was followed by another thread for its untried targets, and no `loop.json` or `outcome.json` with coverage was written by a real run.
