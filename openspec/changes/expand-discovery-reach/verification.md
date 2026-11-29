@@ -1229,7 +1229,7 @@ npm run workflow:test, run 1 (before the review fixes)
 # fail 0
 (exit 0)
 
-npm run workflow:test, run 2 (final source)
+npm run workflow:test, run 2
 # tests 792
 # pass 792
 # fail 0
@@ -1242,7 +1242,7 @@ sha256sum bin/ChummerGenSR4.exe
 9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
 ```
 
-Run 2 is on the branch's final source; the review fixes came between the two runs.
+The review fixes came between the two runs.
 
 ### Evidence by the task's line (`workflow/tests/eval-yield.test.ts` unless noted)
 
@@ -1282,7 +1282,7 @@ npm run workflow:test, run 3
 # fail 0
 (exit 0)
 
-npm run workflow:test, run 4 (final source)
+npm run workflow:test, run 4
 # tests 801
 # pass 801
 # fail 0
@@ -1309,6 +1309,27 @@ Both failures were mistakes in the new test code and were corrected before run 3
 | A failed tool build is not kept; each capture reads the inputs and runs before the next reading or capture | `a command's captures build the tools again after a failed build, and take turns with their check of the inputs` |
 | An `execution-failed` capture is recorded with its failures, named by the summary and `compare`, gives `run` exit status 2, and `certify --metric yield` says to start a new run | `a captured plan both sides failed the same way yields 0; one the candidate alone failed has no yield`, `an execution-failed capture makes run exit 2 and is named by the summary, compare and certify` |
 | A tuning cycle ends `failed` (exit status 2) at its development baseline, candidate development run, holdout run or test baseline; `tune holdout` exits 2; `tune propose`, `holdout` and `activate` refuse such a run | `a tuning cycle with an execution-failed capture ends failed with exit status 2`, `a tuning cycle ends failed at whichever of its runs has an execution-failed capture`, `tune holdout exits 2 for an execution-failed capture, ...`, `holdout and activation refuse a yield decision on runs with an execution-failed capture` |
+
+### With the saturation and coverage records
+
+The runs above preceded the commits of 4.1 on the base branch. The branch was then rebased onto them; the only conflicts were in `tasks.md` and this file, and no source file needed a change. On the rebased source:
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test, run 5 (final source)
+# tests 808
+# pass 808
+# fail 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
 
 ### Known limitations
 
