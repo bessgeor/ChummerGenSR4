@@ -400,3 +400,544 @@ The scope file as it is on `master` fails the check. `git show master:parity/inv
 ### Unverified
 
 - No capture run read the new manifest: whether the reachable dialogs' controls are observed when a plan opens them is not shown here.
+
+## 3.1 Plan actions, their validation and the prompts
+
+Fixture-tested scope only: this task has no live run. Nothing below is live capture evidence, and the canonical executable was not launched.
+
+### Commands
+
+- `npm run workflow:typecheck`: exit 0, no output from `tsc`.
+- `npm run openspec:validate`: exit 0, `Totals: 19 passed, 0 failed (19 items)`.
+- The workflow tests, eight runs before the branch was rebased onto `master` with 1.1, and the runs after it below. Runs 1 to 4 and run 7 used `npm run workflow:test`. While they ran, another process on the machine held almost all of its commit memory (3 082 MB free of 117 546 MB), and `git` and test processes failed to start. Runs 5, 6 and 8 ran the same test files two at a time: `node --import tsx --test --test-concurrency=2 "workflow/tests/**/*.test.ts"`.
+  - Run 1 failed: `# tests 595`, `# pass 514`, `# fail 81`. Its log has `fatal: not enough memory for initialization` 25 times and `spawnSync git UNKNOWN` 5 times. Some test files ended with exit codes 2147483651, 3221226505, 134 and 1. The first failures:
+
+    ```
+    not ok 26 - no check capture runs when no cluster has predictions; diagnosis.json is still written
+      location: 'workflow\\tests\\check.test.ts:1:9113'
+      error: |-
+        Expected values to be strictly equal:
+
+        3 !== 1
+    not ok 10 - workflow\\tests\\diagnosis-graph.test.ts
+      exitCode: 2147483651
+      error: 'test failed'
+    ```
+
+    Every failing test of the run:
+
+    ```
+    no check capture runs when no cluster has predictions; diagnosis.json is still written
+    workflow\\tests\\diagnosis-graph.test.ts
+    the repair starts from the confirmed hypothesis when the first was refuted
+    an abstaining hypothesis gets no challenge and no label; the other decides the cluster
+    a cluster whose every hypothesis abstained is abstained and not checked
+    a failed hypothesis fails its cluster: the other hypothesis is not challenged
+    a run killed during a hypothesis's challenge resumes it alone, and the labels stay per hypothesis
+    a record a killed run stored before its hypothesis was checkpointed gets the label of the hypothesis it names
+    two plans with the same fixture case and actions run side by side and the second is a duplicate
+    a rank answer that leaves a target out fails the rank job and no scenario job runs
+    a usage limit is waited out and the job runs again with both attempts recorded
+    start runs a new thread to its conclusion and refuses an ID that already has a thread
+    gold comes from the earliest covering benchmark item, else from a correct review verdict
+    a benchmark item gives gold only to records whose snapshot is its base
+    versions are added, never changed, and a changed copy is refused on load
+    a freeze announces the version it chose under a lock, so no other freeze of the name takes that version meanwhile
+    a scenario that did not execute gives its rank no gold about its target
+    an eval run on a scenario dataset scores valid and reached and records its samples as eval-run records
+    a usage limit waits and grades again; infra and a changed context are setup errors
+    a record whose context is gone is logged and left ungraded, and the others are graded
+    a challenge that names no hypothesis is not graded
+    workflow\\tests\\eval-labels.test.ts
+    an eval run scores every sample of the partition, records each job and writes a summary
+    a stopped run resumes only its missing samples with the settings it started with
+    a resumed run keeps the records of its earlier attempts, an infra failure included
+    the real CLI creates, validates and archives a fix change in a staging root
+    the CLI's archived validation fails on an archived fix change with an open task and names the change
+    a thread with fix changes ranks the repository's archived fixes into the hypothesis and records its prompt version
+    with fix changes the fix commit holds the archived fix change beside Chummer/, and the working tree stays as it was
+    without fix changes the fix commit holds Chummer/ only
+    a promotion resumed after its commit takes the commit and archives nothing again
+    a passed attempt without its draft cannot be promoted with fix changes
+    each commit is rebased onto the branch's tip and merged with a merge commit, and the checked-out branch is fast-forwarded
+    a commit that does not rebase cleanly is not merged, nor any after it
+    a rebase that fails without a conflict is an error, not a conflict, and leaves no rebase behind
+    a branch no worktree has checked out is moved by compare-and-swap, and one that moved meanwhile is a setup error
+    a fast-forward git refuses for local changes is a setup error naming the integration branch, and the branch stays
+    the checked-out branch's files are written with the repository's line-ending settings when it is fast-forwarded
+    headBranch names the checked-out branch, or none when HEAD is detached
+    a worktree is found by its folder whether the folder is named by its long or its 8.3 short name
+    a worktree git refuses to remove and that stays registered is an error with git's message, and one whose folder could be deleted is not
+    fixes made on a source that held uncommitted edits are not merged into a branch that lacks the edits, and are once it has them
+    children report their status with prefixed output, on either resource
+    workflow\\tests\\inventory-command.test.ts
+    workflow\\tests\\inventory-scope.test.ts
+    workflow\\tests\\inventory-source.test.ts
+    workflow\\tests\\loop-activity.test.ts
+    workflow\\tests\\loop-driver.test.ts
+    a cluster rejected at its narrow check gets a second attempt that sees the first, and is fixed by it
+    a cluster whose widening was rejected gets a next attempt, and both widenings are kept
+    a next attempt stops with a setup error when an earlier attempt's archive lost its patch
+    a second attempt is widened on the source promoted in the first round
+    an execution failure, the attempt limit and the spent budget end a cluster's attempts
+    a next attempt refused at the run budget keeps the rejection it followed
+    every run that triaged concludes, whichever stage ends it
+    a run killed during a next attempt resumes it without repeating the first
+    a thread stored without the attempt limit and its start concludes with one attempt and no elapsed time
+    a loop paused while hypothesis jobs run: the jobs finish and are recorded, the next node is interrupted, and the challenges start after the unpause
+    a thread run without a loop records no pause and its elapsed time is the whole time
+    after diagnosis, each confirmed cluster gets one attempt, side by side, and repair.json and the report list them
+    refuted clusters get no attempt
+    --no-repair and --only end the run before repair
+    a rejected attempt leaves the exit status to the compare; a failed repair job or a lost narrow check makes it 2
+    a usage limit in a repair job waits and the attempt runs again
+    a run killed during a narrow check resumes with a new attempt and does not diagnose again
+    workflow\\tests\\repair-patch.test.ts
+    prepare starts a repair for each confirmed cluster only
+    a passed attempt edits only its own worktree, is built and checked narrowly, archived, and its record labelled
+    each stage rejects an attempt with its reason, and the steps after it do not run
+    two passed tries of different sizes: the smaller is selected, and the archive holds both in try-<k>/
+    the evidence route serves only the crops the manifest lists
+    workflow\\tests\\suite.test.ts
+    workflow\\tests\\thread-comparison.test.ts
+    workflow\\tests\\tuning-auto.test.ts
+    a cycle activates a candidate that beat the active configuration on development and is not worse on the holdout
+    a cycle stopped after its activation and resumed after a rollback does not activate again
+    diagnosis prompts and records the hypothesis with its active configuration and the challenge with the code's prompt
+    a thread whose stored configuration went stale stops at its job with a setup error
+    workflow\\tests\\tuning-holdout.test.ts
+    workflow\\tests\\widening-branch.test.ts
+    workflow\\tests\\widening-graph.test.ts
+    ```
+  - Run 2 failed: `# tests 746`, `# pass 741`, `# fail 5`. One failure came from this change: the source inventory test expected the designer controls without the two new fields.
+
+    ```
+    not ok 346 - a designer file gives its controls, containment, strings and bindings with their handlers
+      location: 'workflow\\tests\\inventory-source.test.ts:50:372'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          {
+            contextMenu: 'cmsSkill',
+        +   dialogResult: null,
+        +   dropDownStyle: null,
+            line: 29,
+            name: 'cmdAdd',
+            parent: 'panSkills',
+            tag: 'Button_AddSkill',
+            text: 'Add "Skill"',
+    ```
+
+    The expectation was updated. The other four failed because `git` could not start:
+
+    ```
+    not ok 116 - a thread stopped by a setup error resumes without running its finished jobs again
+      error: 'Command failed: git -C <temp>\\discovery-repo-t7WY7M init -q'
+    not ok 229 - a rebase that fails without a conflict is an error, not a conflict, and leaves no rebase behind
+        SetupError: git --git-dir=<temp>/workflow-integration-f7pXUU/.git rev-parse 34997c8b832448bc77bf8141cdad82b54ec151a8^ failed: fatal: not enough memory for initialization
+    not ok 557 - the flow after a verdict skips records the page cannot show
+      error: |-
+        Expected values to be strictly equal:
+
+        3 !== 1
+    not ok 558 - a verdict is stored with the reviewer and leads to the next queued record; an invalid verdict and an unknown record write nothing
+      error: 'Command failed: git -C <temp>\\workflow-snapshot-uie2J0 init -q'
+    ```
+  - Run 3 failed: `npm` exited with 127 after the test `an unreadable or invalid case file is a setup error` (`ok 19`). The log stops there and has no totals.
+  - Run 4 failed: `# tests 372`, `# pass 295`, `# fail 77`. Its log has `fatal: not enough memory for initialization` 19 times, `spawnSync git ENOMEM` once and `spawnSync git UNKNOWN` twice. Some test files ended with exit codes 2147483651, 3221226505 and 134. For example:
+
+    ```
+    not ok 62 - the snapshot copies the working tree's source and data without history, ignored or deleted files
+      location: 'workflow\\tests\\context.test.ts:1:917'
+      error: |-
+        git rev-parse HEAD failed: Command failed: git -C <temp>\workflow-snapshot-2CuFyK rev-parse HEAD
+        fatal: not enough memory for initialization
+    ```
+
+    Every failing test of the run:
+
+    ```
+    two clusters are checked in one capture with the union of cases and captures; records get the label
+    a check run with execution failures leaves predictions not observed, is reported apart and gives status 2
+    no check capture runs when no cluster has predictions; diagnosis.json is still written
+    a failed cluster makes the exit status 2 and is reported with its failure
+    a reader with a second saver reads a checkpoint database while a graph writes it, without an error and with every write committed
+    workflow\\tests\\compose-workflow.test.ts
+    the snapshot copies the working tree's source and data without history, ignored or deleted files
+    the compiled-source identity of the working tree equals the snapshot's; a data or language file does not change it, a source file does
+    the class library under Core/ is compiled source: the snapshot copies it and an edit changes the compiled identity
+    the candidate build records the compiled source it started from, only when it ran and succeeded
+    hypotheses fan out per cluster, and challenges start once every hypothesis finished
+    an abstaining cluster gets no challenge
+    two hypotheses run side by side, each is challenged and judged; one confirmed makes the cluster confirmed
+    every hypothesis refuted refutes the cluster
+    the repair starts from the confirmed hypothesis when the first was refuted
+    workflow\\tests\\discovery-graph.test.ts
+    start runs a new thread to its conclusion and refuses an ID that already has a thread
+    resume continues an unfinished thread without running its finished jobs again and refuses a finished or absent thread
+    read returns a finished thread's conclusion without running anything and refuses an absent thread
+    workflow\\tests\\eval-certificate.test.ts
+    workflow\\tests\\eval-dataset.test.ts
+    workflow\\tests\\eval-discovery.test.ts
+    workflow\\tests\\eval-grader.test.ts
+    workflow\\tests\\eval-labels.test.ts
+    an eval run scores every sample of the partition, records each job and writes a summary
+    a context frozen from a thread with fix changes is run without its priors, so the run measures the prompt version it records
+    a stopped run resumes only its missing samples with the settings it started with
+    a resumed run keeps the records of its earlier attempts, an infra failure included
+    a scratch copy that cannot be removed fails the sample after its record is stored
+    a run whose sample names an item the dataset lacks fails with a setup error
+    the real CLI creates, validates and archives a fix change in a staging root
+    the CLI's archived validation fails on an archived fix change with an open task and names the change
+    workflow\\tests\\fix-priors.test.ts
+    workflow\\tests\\fix-promotion.test.ts
+    each commit is rebased onto the branch's tip and merged with a merge commit, and the checked-out branch is fast-forwarded
+    a commit that does not rebase cleanly is not merged, nor any after it
+    a rebase that fails without a conflict is an error, not a conflict, and leaves no rebase behind
+    a branch no worktree has checked out is moved by compare-and-swap, and one that moved meanwhile is a setup error
+    a fast-forward git refuses for local changes is a setup error naming the integration branch, and the branch stays
+    the checked-out branch's files are written with the repository's line-ending settings when it is fast-forwarded
+    workflow\\tests\\graph-ended.test.ts
+    workflow\\tests\\graph.test.ts
+    children report their status with prefixed output, on either resource
+    workflow\\tests\\inventory-call-graph.test.ts
+    workflow\\tests\\inventory-command.test.ts
+    workflow\\tests\\inventory-manifest.test.ts
+    workflow\\tests\\inventory-scope.test.ts
+    workflow\\tests\\inventory-source.test.ts
+    a desktop request waits for the session's desktop lock; a query does not
+    stopping the run cancels the request: the agent kills it and stops the apps started from the working folder
+    workflow\\tests\\lanes.test.ts
+    workflow\\tests\\loop-control.test.ts
+    workflow\\tests\\loop-driver.test.ts
+    a cluster rejected at its narrow check gets a second attempt that sees the first, and is fixed by it
+    workflow\\tests\\loop-pause-workflow.test.ts
+    refuted clusters get no attempt
+    workflow\\tests\\repair-patch.test.ts
+    workflow\\tests\\repair-planned.test.ts
+    workflow\\tests\\repair-service.test.ts
+    workflow\\tests\\repair-tries.test.ts
+    workflow\\tests\\review-page.test.ts
+    workflow\\tests\\rider-dispatch.test.ts
+    workflow\\tests\\steps.test.ts
+    workflow\\tests\\suite.test.ts
+    workflow\\tests\\thread-traces.test.ts
+    workflow\\tests\\triage.test.ts
+    workflow\\tests\\tuning-auto.test.ts
+    workflow\\tests\\tuning-cycle.test.ts
+    workflow\\tests\\tuning-dispatch.test.ts
+    workflow\\tests\\tuning-graph.test.ts
+    workflow\\tests\\tuning-prompts.test.ts
+    a proposal sees only the development run's samples and stores its candidate with its record
+    a proposal from a test-partition run is a setup error and runs no job
+    tune add stores a person's configuration once and refuses anything but a configuration
+    workflow\\tests\\tuning-worktree.test.ts
+    workflow\\tests\\widening-attribution.test.ts
+    workflow\\tests\\widening-graph.test.ts
+    ```
+  - Run 5, with the prompts, passed: `# tests 755`, `# pass 755`, `# fail 0`.
+  - Run 6, after the review fixes, passed: `# tests 757`, `# pass 757`, `# fail 0`.
+  - Run 7, after the changes for focus and check state events, context menu item texts and a conditional `DialogResult`, failed: `# tests 285`, `# pass 202`, `# fail 83`. Another process again held almost all of the commit memory (2 221 MB free of 117 546 MB after the run). Its log has `fatal: not enough memory for initialization` 13 times and `spawnSync git UNKNOWN` 10 times, and test files ended with exit codes 1, 134, 2147483651, 3221225725, 3221225773, 3221226505. For example:
+
+    ```
+    not ok 50 - the snapshot copies the working tree's source and data without history, ignored or deleted files
+      location: 'workflow\\tests\\context.test.ts:1:917'
+      error: 'Command failed: git -C <temp>\\workflow-snapshot-cMLWj8 init -q'
+    ```
+
+    Every failing test of the run:
+
+    ```
+    workflow\\tests\\check.test.ts
+    workflow\\tests\\checkpoint-database.test.ts
+    workflow\\tests\\checkpointed-thread.test.ts
+    workflow\\tests\\compose-workflow.test.ts
+    the snapshot copies the working tree's source and data without history, ignored or deleted files
+    the compiled-source identity of the working tree equals the snapshot's; a data or language file does not change it, a source file does
+    the class library under Core/ is compiled source: the snapshot copies it and an edit changes the compiled identity
+    the candidate build records the compiled source it started from, only when it ran and succeeded
+    hypotheses fan out per cluster, and challenges start once every hypothesis finished
+    two hypotheses run side by side, each is challenged and judged; one confirmed makes the cluster confirmed
+    every hypothesis refuted refutes the cluster
+    workflow\\tests\\discovery-graph.test.ts
+    workflow\\tests\\discovery-plans.test.ts
+    workflow\\tests\\discovery-runner.test.ts
+    workflow\\tests\\discovery-targets.test.ts
+    workflow\\tests\\eval-certificate.test.ts
+    workflow\\tests\\eval-dataset.test.ts
+    workflow\\tests\\eval-discovery.test.ts
+    the grader grades every answer in a scratch copy of its context and stores the score and its own record
+    a score outside 0 to 1 is invalid output: recorded, no label, exit status 2
+    a usage limit waits and grades again; infra and a changed context are setup errors
+    a record whose context is gone is logged and left ungraded, and the others are graded
+    workflow\\tests\\eval-labels.test.ts
+    workflow\\tests\\eval-run.test.ts
+    workflow\\tests\\fix-changes.test.ts
+    workflow\\tests\\fix-priors.test.ts
+    workflow\\tests\\fix-promotion.test.ts
+    each commit is rebased onto the branch's tip and merged with a merge commit, and the checked-out branch is fast-forwarded
+    a commit that does not rebase cleanly is not merged, nor any after it
+    a rebase that fails without a conflict is an error, not a conflict, and leaves no rebase behind
+    a branch no worktree has checked out is moved by compare-and-swap, and one that moved meanwhile is a setup error
+    a fast-forward git refuses for local changes is a setup error naming the integration branch, and the branch stays
+    the checked-out branch's files are written with the repository's line-ending settings when it is fast-forwarded
+    headBranch names the checked-out branch, or none when HEAD is detached
+    a worktree is found by its folder whether the folder is named by its long or its 8.3 short name
+    a worktree git refuses to remove and that stays registered is an error with git's message, and one whose folder could be deleted is not
+    fixes made on a source that held uncommitted edits are not merged into a branch that lacks the edits, and are once it has them
+    a fix whose change the branch has already gets a merge commit of its own, and is not merged twice
+    a resumed merge checks the source edits against the last fix merged before, which may have changed an edited file itself
+    a fix the branch holds in its history already still gets a merge commit with two parents that records it
+    workflow\\tests\\graph-ended.test.ts
+    workflow\\tests\\graph.test.ts
+    workflow\\tests\\inventory-call-graph.test.ts
+    workflow\\tests\\inventory-command.test.ts
+    workflow\\tests\\inventory-manifest.test.ts
+    workflow\\tests\\inventory-scope.test.ts
+    workflow\\tests\\inventory-service.test.ts
+    workflow\\tests\\inventory-source.test.ts
+    a desktop request waits for the session's desktop lock; a query does not
+    stopping the run cancels the request: the agent kills it and stops the apps started from the working folder
+    workflow\\tests\\lanes.test.ts
+    workflow\\tests\\loop-activity.test.ts
+    workflow\\tests\\loop-graph.test.ts
+    workflow\\tests\\loop-rules.test.ts
+    workflow\\tests\\loop-service.test.ts
+    workflow\\tests\\options.test.ts
+    workflow\\tests\\rename-with-retry.test.ts
+    workflow\\tests\\repair-graph.test.ts
+    workflow\\tests\\repair-patch.test.ts
+    workflow\\tests\\repair-planned.test.ts
+    workflow\\tests\\repair-service.test.ts
+    workflow\\tests\\repair-tries.test.ts
+    workflow\\tests\\review-page.test.ts
+    workflow\\tests\\rider-dispatch.test.ts
+    workflow\\tests\\steps.test.ts
+    workflow\\tests\\suite.test.ts
+    workflow\\tests\\thread-discovery.test.ts
+    workflow\\tests\\thread-traces.test.ts
+    workflow\\tests\\triage.test.ts
+    workflow\\tests\\tuning-auto.test.ts
+    workflow\\tests\\tuning-cycle.test.ts
+    workflow\\tests\\tuning-dispatch.test.ts
+    workflow\\tests\\tuning-eval-run.test.ts
+    workflow\\tests\\tuning-graph.test.ts
+    workflow\\tests\\tuning-holdout.test.ts
+    workflow\\tests\\tuning-prompts.test.ts
+    workflow\\tests\\tuning-propose.test.ts
+    workflow\\tests\\tuning-worktree.test.ts
+    workflow\\tests\\validation.test.ts
+    workflow\\tests\\widening-attribution.test.ts
+    workflow\\tests\\widening-branch.test.ts
+    workflow\\tests\\widening-graph.test.ts
+    workflow\\tests\\widening-tries.test.ts
+    ```
+  - Run 8, of the same source as run 7, passed: `# tests 758`, `# pass 758`, `# fail 0`.
+- After the rebase onto `master` with 1.1 (the capture runner and case file schema then have `answerMessageBox` and radio buttons), and with `selectItem` also raising `DropDown` and `DropDownClosed`:
+  - `npm run workflow:typecheck`: exit 0.
+  - Run 9, `node --import tsx --test --test-concurrency=1 "workflow/tests/**/*.test.ts"`, failed: `# tests 759`, `# pass 743`, `# fail 16`. The other process still held almost all of the commit memory (between 164 MB and 1 287 MB free of 117 546 MB around the run), and the log has `fatal: not enough memory for initialization` 13 times. For example:
+
+    ```
+    not ok 693 - a tuning stopped during its holdout run in a worktree resumes there and merges
+      SetupError: git --git-dir=<temp>/workflow-tuning-repo-20tkkJ/.git worktree add --quiet --force --no-checkout -B tuning/tc-20261002T090000Z-1447fe84 <temp>\workflow-tuning-repo-20tkkJ\out\evals\tuning\cycles\tc-20261002T090000Z-1447fe84\worktree 6c4d6de124f8a9cb59d378268d0943f102a290e7 failed: fatal: not enough memory for initialization
+    not ok 735 - passed attempts are widened one after the other through the levels and promoted as commits on the accepted branch
+      3 !== 1
+    ```
+
+    Every failing test of the run:
+
+    ```
+    a tuning stopped during its holdout run in a worktree resumes there and merges
+    a commit whose message a hook rewrote without the trailer is a setup error, and nothing is merged
+    a merge commit whose message a hook rewrote without the trailer is a setup error, and the branch does not move
+    a staged rename in the tuning folder is reported with the full paths of both files
+    tracked tuning files that an ignore pattern matches are not refused: git stages changes to tracked files
+    an automatic tuning with both folders outside the repository uses them in place and commits nothing
+    folders that lie outside the repository by name but link to folders inside it are inside: the cycle works in a worktree and merges
+    with only the tuning folder inside the repository, the certificate is written in place and the tuning files are merged
+    passed attempts are widened one after the other through the levels and promoted as commits on the accepted branch
+    a run killed during a level stops inside the widen stage and resumes there
+    a run killed after the promotion's commit resumes without a second commit
+    candidate runs with execution failures are no baseline, while valid ones are
+    a widened source that stages the accepted tree is rejected at stage promote and the next cluster is widened
+    a rollback does not need the accepted branch, which a user may have deleted
+    level and baseline captures stop when an input of the thread changed since it started
+    a level run that covered a case that was not selected is a setup error
+    ```
+  - Run 10, of the same command and source as run 9, failed: `# tests 759`, `# pass 758`, `# fail 1`. Its log has no memory message. The failure:
+
+    ```
+    not ok 749 - a widened source that stages the accepted tree is rejected at stage promote and the next cluster is widened
+      location: 'workflow\\tests\\widening-graph.test.ts:4:14711'
+      Expected values to be strictly equal:
+      3 !== 1
+      at workflow\tests\widening-graph.test.ts:345:3
+    ```
+
+  - Run 11, that test file alone (`node --import tsx --test --test-concurrency=1 workflow/tests/widening-graph.test.ts`), passed: `# tests 18`, `# pass 18`, `# fail 0`.
+  - Run 12, `node --import tsx --test --test-concurrency=1 "workflow/tests/**/*.test.ts"` again, failed: `# tests 702`, `# pass 593`, `# fail 109`. Its log has `fatal: not enough memory for initialization` 58 times. For example:
+
+    ```
+    error: 'git --git-dir=<temp>/workflow-integration-3JOvBN/.git for-each-ref --format=%(objectname) refs/heads/main failed: fatal: not enough memory for initialization'
+    ```
+
+    Every failing test of the run:
+
+    ```
+    two clusters are checked in one capture with the union of cases and captures; records get the label
+    a check run with execution failures leaves predictions not observed, is reported apart and gives status 2
+    no check capture runs when no cluster has predictions; diagnosis.json is still written
+    a failed cluster makes the exit status 2 and is reported with its failure
+    a reader with a second saver reads a checkpoint database while a graph writes it, without an error and with every write committed
+    a challenge that names no hypothesis is not graded
+    benchmark add writes a replayable item from git and the thread's triage
+    a patch does not depend on the machine's diff configuration
+    benchmark add refuses an unknown cluster, commit or mechanism, a merge and an empty patch, and writes nothing
+    benchmark check names an item whose patch git no longer gives or whose commit is missing
+    hindsight grades the answers before the earliest fix of their cluster, and nothing after it
+    hindsight leaves an answer ungraded when its snapshot is not the fix's parent in the files the fix touches
+    a challenge record names the hypothesis it challenged; a record without one has none
+    an eval run scores every sample of the partition, records each job and writes a summary
+    a context frozen from a thread with fix changes is run without its priors, so the run measures the prompt version it records
+    a stopped run resumes only its missing samples with the settings it started with
+    a resumed run keeps the records of its earlier attempts, an infra failure included
+    a scratch copy that cannot be removed fails the sample after its record is stored
+    a run whose sample names an item the dataset lacks fails with a setup error
+    a challenge run scores the challenger's verdict on each item's hypothesis
+    a thread with fix changes ranks the repository's archived fixes into the hypothesis and records its prompt version
+    with fix changes the fix commit holds the archived fix change beside Chummer/, and the working tree stays as it was
+    without fix changes the fix commit holds Chummer/ only
+    a promotion resumed after its commit takes the commit and archives nothing again
+    fixes made on a source that held uncommitted edits are not merged into a branch that lacks the edits, and are once it has them
+    a fix whose change the branch has already gets a merge commit of its own, and is not merged twice
+    a resumed merge checks the source edits against the last fix merged before, which may have changed an edited file itself
+    a fix the branch holds in its history already still gets a merge commit with two parents that records it
+    a source that captured a checkout git converts holds no edit, and its fixes are merged as the branch's own commits hold their files
+    a converted source's real edit still keeps its fixes from a branch that lacks it
+    a source's edits are read against the commit it was captured on, so a file the branch changed meanwhile is no edit
+    a converted fix follows a file the branch renamed while the thread ran
+    a converted fix that conflicts leaves its branch at the fix commit
+    replayed files are named literally, staged whatever core.safecrlf says, and keep the fix's file modes
+    a temporary folder that cannot be removed is named and keeps neither the merge worktree nor the result
+    workflow\\tests\\graph-ended.test.ts
+    workflow\\tests\\graph.test.ts
+    apps that run from a folder are stopped and others are left alone
+    workflow\\tests\\inventory-call-graph.test.ts
+    a run's observations count once its candidate is the one built from the recorded source
+    with runs an unrecorded or changed source is a setup error; without runs no build is needed
+    a loop's tuning gets a line per task of the tuning graph, and loop.json lists the threads and the tuning in order with their reasons
+    a cluster whose widening was rejected gets a next attempt, and both widenings are kept
+    a second attempt is widened on the source promoted in the first round
+    an execution failure, the attempt limit and the spent budget end a cluster's attempts
+    a next attempt refused at the run budget keeps the rejection it followed
+    a fix that does not rebase onto the moved branch is not merged, nor the fix promoted after it
+    a branch that moves while the fixes are merged is a setup error naming the integration branch, and the resumed thread merges onto its new tip
+    a fast-forward refused for a local edit of a merged file is a setup error, and once the edit is committed the resumed thread merges each fix once
+    a widening worktree that cannot be removed at conclude is a setup error before the merges, and the resumed thread removes it and merges
+    a branch no worktree has checked out when the thread concludes is advanced by a ref update, and the checkout stays as it is
+    a thread that repairs and widens refuses a detached HEAD before the build and stores nothing; one without widening records it
+    a loop paused while hypothesis jobs run: the jobs finish and are recorded, the next node is interrupted, and the challenges start after the unpause
+    a thread with a 60 min run budget paused for 90 min between two jobs: the second job starts, and only the jobs' model time is charged
+    a thread run without a loop records no pause and its elapsed time is the whole time
+    after diagnosis, each confirmed cluster gets one attempt, side by side, and repair.json and the report list them
+    refuted clusters get no attempt
+    --no-repair and --only end the run before repair
+    a rejected attempt leaves the exit status to the compare; a failed repair job or a lost narrow check makes it 2
+    a usage limit in a repair job waits and the attempt runs again
+    a run killed during a narrow check resumes with a new attempt and does not diagnose again
+    the workspace is a copy of the context and a worktree on the attempt's branch in a scratch folder
+    the patch lists added, modified and deleted files with a diff that parses like a benchmark patch
+    an unchanged worktree makes no commit and an empty patch, ignored files are no change, and a NUL byte marks a file as binary
+    a change of only a file's mode is a patch with no content change that the guard rejects
+    independent subtasks run together, a blocked one starts on their changes, and the joined patch is built, checked, archived and drafted
+    a subtask that changed a file of another it does not wait for rejects the attempt at stage patch before a build
+    independent subtasks that add a file and a file inside the same path reject the attempt at stage patch before a build
+    a join is written into a worktree with a folder replaced by a file and a file by a folder
+    a subtask that also changed a link or a submodule it did not report is rejected at stage patch, not joined without it
+    a subtask whose changes differ from its answer, that declines or that fails ends the attempt, and no later wave starts
+    a subtask that commits in its worktree itself ends the run as infra, and nothing is joined or built
+    a plan that declines or breaks the rules rejects the attempt at stage model without a subtask
+    a usage limit in a subtask parks the attempt with its records; the next one is numbered after it
+    a subtask the spent budget does not let start leaves the cluster out of budget, with the jobs so far archived and labelled
+    a failed subtask is the attempt's end even when the spent budget kept another of its wave from starting
+    an interrupted planned attempt's stored plan and subtask records are listed, and the next attempt is numbered after it
+    the joined answer lists what the joined source changes, and a later subtask is told of every change it starts on
+    a deadline that passed after the plan rejects the attempt at stage deadline before a subtask starts
+    a subtask's worktree git cannot remove and that stays registered ends the run
+    each try of a planned attempt plans and implements in its own worktrees, and the selected try's draft is the attempt's
+    prepare starts a repair for each confirmed cluster only
+    a passed attempt edits only its own worktree, is built and checked narrowly, archived, and its record labelled
+    each stage rejects an attempt with its reason, and the steps after it do not run
+    a build still running at the deadline is stopped and rejects the attempt; a stopped run stays a setup error
+    the model job's time limit is the smaller of its own and the deadline
+    a build or check that fails with a setup error ends the run; the record stays without a label and nothing is archived
+    a usage limit marks the attempt as waiting without an archive; the next attempt takes the next record
+    an interrupted attempt's stored record is listed and the next attempt gets the next number
+    an existing archive of the same attempt is a setup error
+    a spent run budget starts no repair job
+    a job that changes its context copy or its worktree's git state, or adds to the scratch folder, ends the run as infra before any commit or build
+    a job that changes nothing, or writes only ignored files, makes no attempt commit and is rejected at stage patch
+    an edit outside Chummer/ and Core/ is committed on the attempt's branch and rejected by the guard
+    two attempts side by side work in their own worktrees on their own branches
+    the attempt's worktree holds the snapshot's uncommitted edits, and the repository's status does not change
+    a thread without repair settings is refused
+    a worktree git cannot remove and that stays registered ends the run after the attempt is archived, and a failing attempt keeps its own error
+    an earlier attempt whose try lost its patch is a setup error before any try's workspace exists
+    a try is built and checked as soon as its own jobs end, while a sibling's job still runs
+    the tries share the attempt's deadline: a try that waited for its place gets what is left, not a fresh deadline
+    a try whose place came after the attempt's deadline does not start, and a try past it is rejected before its build
+    workflow\\tests\\review-page.test.ts
+    diagnosis prompts and records the hypothesis with its active configuration and the challenge with the code's prompt
+    a thread whose stored configuration went stale stops at its job with a setup error
+    discovery prompts and records the scenario job with its active configuration
+    a run of a configuration stores it, prompts and records with its version, and resumes with it
+    a run stored without a configuration is read as one of the code's prompt
+    eval run takes the active configuration by default, the code's prompt with none, and a candidate only on development
+    ```
+  - Run 13, `npm run workflow:test` of the same source, after the other process's memory was free again, passed: `# tests 759`, `# pass 759`, `# fail 0`.
+
+### Evidence by the task's line (`workflow/tests/discovery-plan-actions.test.ts` unless noted)
+
+| Evidence | Test |
+|---|---|
+| The vocabulary check fails on an unlisted schema action | `every case file schema action is a plan action or an exclusion with a reason`: the actions of `contracts/schemas/parity-cases.schema.json` give no gap. With `dragDrop` added, it reports `the case file action 'dragDrop' is neither a plan action nor excluded with a reason` |
+| An `include` answer is `invalid-plan` | `an include answers the schema and is an invalid plan, not an invalid answer`. In `workflow/tests/discovery-graph.test.ts`, `an answer whose plan includes a sequence is a valid answer and an invalid plan`: the job is `done`, the scenario is `invalid-plan`, and nothing is captured |
+| Each action on a right and a wrong type | `each acting action takes the types the runner acts on and no other`. Accepted: `click` on a Button, CheckBox and RadioButton; `setValue` on a TextBox, NumericUpDown and editable ComboBox; `selectItem` on a ComboBox, ListBox, ListView and TreeView; `contextMenu` on a TreeView with a node menu. Rejected: `click` on a Label and a ToolStripButton; `setValue` on a ListBox and a DropDownList ComboBox; `selectItem` on a TextBox; `contextMenu` on a ListBox; an unknown control; and a button whose binding is unsafe. `each acting action needs its own fields and bounded texts` covers the fields |
+| `SplitButton` | `a SplitButton is a button: its WinForms base type takes click`. The vocabulary is built from an inventory whose `Chummer.SplitButton` has the WinForms type `Button` |
+| `&Sell Item` | `a context menu item is named by its text without accelerator ampersands`: `Sell Item` is valid, `&Sell Item` is not, and `&Notes && Tags` is named `Notes & Tags` |
+| A plan that adds gear and returns to the form | `a plan that adds gear acts in the dialog the button opens and returns to the form after its OK`: `cboCategory` is checked in `frmSelectGear`, and `Street Gear` in `frmCreate`. It also covers a designer `DialogResult` (Cancel), a tab and a `saveReload` while the dialog is open, and a control of the dialog after the dialog closed |
+| A karma plan answering its confirmation | `a karma plan answers the confirmation its button shows`; `a karma plan through the expense dialog answers the confirmation its opener shows once the dialog closes` |
+
+Further tests:
+
+- `a plan action the capture runner's case file schema lacks makes the plan invalid`.
+- `an action raises its control's focus, check state and drop-down events, so an unsafe binding on one makes the plan invalid`; `each acting action needs its own fields and bounded texts` covers an empty and an overlong `contextMenu` item, and `a SplitButton is a button: …` a button's designer context menu as built from an inventory.
+- `workflow/tests/inventory-call-graph.test.ts`: `a dialog's buttons close it by their designer DialogResult or by a handler that sets DialogResult or calls Close`, which includes a handler whose conditional value may be `DialogResult.OK` or `DialogResult.None`. In `the app's own source: …`, the app's own `frmSelectGear.cmdOK.Click` closes its dialog.
+- `workflow/tests/discovery-plans.test.ts`: the sealed `vocabulary.json` with its hash, a context of schema version 1, and the prompt versions `rank-v3` and `scenario-v2` with the new actions.
+- `workflow/tests/discovery-graph.test.ts`: `a baseline inventory of an older schema version is a setup error that says to start a new thread`.
+
+### The app's own source
+
+A script run with `npx tsx` built the source inventory of the working tree (after the rebase), its coverage manifest without runs (with the committed `parity/inventory/scope.json`) and the plan vocabulary, and validated plans with the actions of the case file schema. It also validated a click on the first button it found with an unsafe `Click` binding. Output:
+
+```
+classes 52 with tab texts 2
+gear []
+karma []
+label ["action 1 (click): lblBOD of frmCareer is a Label, which does not take click"]
+unsafe button ["frmCareer","cmdAddMugshot","unsafe: OpenFileDialog"]
+unsafe plan ["action 1 (click): it raises the unsafe binding frmCareer.cmdAddMugshot.Click (unsafe: OpenFileDialog)"]
+```
+
+The plans:
+
+- `gear`, on a build case: `click cmdAddGear`, `selectItem cboCategory Commlink`, `click cmdOK`, `selectTab Street Gear` and a capture.
+- `karma`, on a career case: `click cmdImproveBOD`, `answerMessageBox Yes` and a capture.
+- `label`: a click on `lblBOD`.
+
+### Unverified
+
+- The inventory records that a binding can show a message box, not how many nor whether before or after a form it opens, so a plan may pass validation with an `answerMessageBox` that finds no message box when it runs.
+- No capture ran an acting plan.
+- No agent answered the new prompts.
