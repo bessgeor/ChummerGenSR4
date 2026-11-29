@@ -19,8 +19,11 @@ export const ownReceivers: ReadonlySet<string> = new Set(["this", "base"]);
 /** The designer's layout method: it creates the form's controls and components, and showing none of them is an effect. */
 const layoutMethod = "InitializeComponent";
 
-/** What a binding's handler reaches: the form classes it creates, whether it shows a message box, and its effects. */
-export type Reach = { readonly opens: readonly string[]; readonly prompts: boolean; readonly effects: readonly string[] };
+/**
+ * What a binding's handler reaches: the form classes it creates, whether it shows a message box, its effects, and whether
+ * it closes its own form.
+ */
+export type Reach = { readonly opens: readonly string[]; readonly prompts: boolean; readonly effects: readonly string[]; readonly closes: boolean };
 
 function ordinal(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -127,8 +130,33 @@ export class CodeIndex {
   }
 
   /**
+   * Whether a handler closes the instance it runs on: it, or a method of its class it calls without a receiver or on `this`
+   * or `base`, sets the instance's `DialogResult` or calls `Close()` on it.
+   */
+  private closesItself(className: string, handler: string): boolean {
+    const own = (call: Call) => !call.constructs && (call.receiver.length === 0 || (call.receiver.length === 1 && ownReceivers.has(call.receiver[0]!)));
+    const queue = [...this.methodsOf(className, handler)];
+    const visited = new Set<CodeMethod>(queue);
+    for (let next = 0; next < queue.length; next++) {
+      const facts = this.facts.get(queue[next]!)!;
+      if (facts.setsDialogResult) return true;
+      for (const call of facts.calls.filter(own)) {
+        if (call.name === "Close") return true;
+        if (call.name === layoutMethod) continue;
+        for (const target of this.methodsOf(className, call.name)) {
+          if (visited.has(target)) continue;
+          visited.add(target);
+          queue.push(target);
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
    * Follows a handler's calls through every method of the app's sources they resolve to (see `resolve`), each read
-   * once, and collects the form classes created (among `formClasses`), message boxes and effects of every body reached.
+   * once, and collects the form classes created (among `formClasses`), message boxes and effects of every body reached; and
+   * whether the handler closes its own form (see `closesItself`).
    */
   reach(className: string, handler: string, formClasses: ReadonlySet<string>): Reach {
     const cache = this.reaches.get(formClasses) ?? new Map<string, Reach>();
@@ -164,7 +192,9 @@ export class CodeIndex {
         }
       }
     }
-    const result: Reach = { opens: [...opens].sort(ordinal), prompts, effects: effectOrder.filter((effect) => effects.has(effect)) };
+    const result: Reach = {
+      opens: [...opens].sort(ordinal), prompts, effects: effectOrder.filter((effect) => effects.has(effect)), closes: this.closesItself(className, handler),
+    };
     cache.set(key, result);
     return result;
   }

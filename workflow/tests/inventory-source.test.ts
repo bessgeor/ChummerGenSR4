@@ -79,7 +79,7 @@ test("a designer file gives its controls, containment, strings and bindings with
   deepStrictEqual([parsed.name, parsed.namespace, parsed.baseType, parsed.instanceName], ["frmSample", "Chummer", "Form", "frmSample"]);
   const control = (name: string) => parsed.controls.find((item) => item.name === name);
   deepStrictEqual(control("cmdAdd"), {
-    name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "panSkills", line: 29, text: "Add \"Skill\"", tag: "Button_AddSkill", contextMenu: "cmsSkill",
+    name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "panSkills", line: 29, text: "Add \"Skill\"", tag: "Button_AddSkill", contextMenu: "cmsSkill", dialogResult: null, dropDownStyle: null,
   });
   deepStrictEqual(["panSkills", "tsNotes", "tsDelete", "cboList", "splitMain"].map((name) => control(name)?.parent), ["splitMain", "cmsSkill", "cmsSkill", null, "(self)"]);
   deepStrictEqual(parsed.interactions.map((item) => [item.id, item.target, item.member, item.event, item.handler, item.handlerLine, item.designerLine]), [

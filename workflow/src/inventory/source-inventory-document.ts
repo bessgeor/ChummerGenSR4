@@ -15,6 +15,10 @@ export const InventoryControlSchema = z.strictObject({
   tag: z.string().nullable(),
   /** The context menu its designer assigns to it. */
   contextMenu: z.string().min(1).nullable(),
+  /** The `DialogResult` its designer gives it (`OK`, `Cancel`, …), which closes its dialog when it is clicked; null when none. */
+  dialogResult: z.string().min(1).nullable(),
+  /** The `DropDownStyle` its designer gives it (`DropDown`, `DropDownList` or `Simple`); null when none. */
+  dropDownStyle: z.string().min(1).nullable(),
   /** The WinForms type it is: its declared type, or for a type the app's sources declare, the first base outside them. */
   formsType: z.string().min(1),
   /**
@@ -44,6 +48,8 @@ export const InventoryInteractionSchema = z.strictObject({
   prompts: z.boolean(),
   /** The effects of that code that leave the forms under test (file and folder dialogs, processes, printing, network, closing a form). */
   effects: z.array(z.string().min(1)),
+  /** Whether the handler closes its own form: it or a method of its class it calls on its instance sets `DialogResult` or calls `Close()`. */
+  closes: z.boolean(),
 });
 export type InventoryInteraction = z.infer<typeof InventoryInteractionSchema>;
 
@@ -62,7 +68,7 @@ export type InventoryClass = z.infer<typeof InventoryClassSchema>;
 
 /** `source-inventory.json`: every WinForms class of the compiled source with its controls and event bindings. */
 export const SourceInventorySchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   /** SHA-256 over the lines `path<TAB>SHA-256` of every C# file read (designer, code and the rest of the app's sources), sorted by path. */
   sourceSha256: sha256,
   classes: z.array(InventoryClassSchema),

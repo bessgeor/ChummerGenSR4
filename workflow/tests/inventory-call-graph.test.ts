@@ -365,6 +365,47 @@ test("base.Close() closes the form, and an object initializer runs the construct
   deepStrictEqual(effects, { cmdQuit: ["Close"], cmdReport: ["Process.Start"], cmdClean: ["Dispose"] }, "cmdClean's Dispose is its own call, not the override's base.Dispose");
 });
 
+test("a dialog's buttons close it by their designer DialogResult or by a handler that sets DialogResult or calls Close", () => {
+  const root = mkdtempSync(join(tmpdir(), "inventory-closes-"));
+  const files: Record<string, string> = {
+    "Chummer/frmSelectGear.Designer.cs": designer("frmSelectGear", [["Button", "cmdOK"], ["Button", "cmdCancel"], ["Button", "cmdClose"], ["Button", "cmdFilter"], ["ComboBox", "cboCategory"], ["ComboBox", "cboName"], ["Button", "cmdAccept"]], [
+      bind("cmdOK", "Click", "cmdOK_Click"), bind("cmdClose", "Click", "cmdClose_Click"), bind("cmdFilter", "Click", "cmdFilter_Click"), bind("cmdAccept", "Click", "cmdAccept_Click"),
+      "this.cmdCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;", "this.cboCategory.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;",
+      'this.Name = "frmSelectGear";',
+    ]),
+    "Chummer/frmSelectGear.cs": form("frmSelectGear", `
+        private frmSelectGear _frmChild;
+
+        private void cmdOK_Click(object sender, EventArgs e) { AcceptForm(); }
+
+        private void AcceptForm() { DialogResult = DialogResult.OK; }
+
+        private void cmdClose_Click(object sender, EventArgs e) { this.Close(); }
+
+        private void cmdAccept_Click(object sender, EventArgs e) { DialogResult = cboName.Text != "" ? DialogResult.OK : DialogResult.None; }
+
+        private void cmdFilter_Click(object sender, EventArgs e)
+        {
+            if (_frmChild.DialogResult == DialogResult.OK) _frmChild.DialogResult = DialogResult.None;
+            _frmChild.Close();
+            frmSelectGear frmOther = new frmSelectGear() { DialogResult = DialogResult.OK };
+            DialogResult = System.Windows.Forms.DialogResult.None;
+        }`),
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  const dialog = buildSourceInventory(root, Object.keys(files)).classes[0]!;
+  deepStrictEqual(Object.fromEntries(dialog.interactions.map((item) => [item.target, item.closes])), { cmdOK: true, cmdClose: true, cmdFilter: false, cmdAccept: true },
+    "setting or closing another form's instance, an object initializer's DialogResult or DialogResult.None does not close this one");
+  deepStrictEqual(dialog.controls.map((item) => [item.name, item.dialogResult, item.dropDownStyle]), [
+    ["cmdOK", null, null], ["cmdCancel", "Cancel", null], ["cmdClose", null, null], ["cmdFilter", null, null], ["cboCategory", null, "DropDownList"], ["cboName", null, null], ["cmdAccept", null, null],
+  ]);
+  equal(binding("frmExpense.cmdOK.Click").closes, true);
+  equal(binding("frmCareer.cmdKarmaGained.Click").closes, false, "comparing the dialog it opens with DialogResult closes nothing");
+});
+
 test("a dialog a provable, safe binding opens is reachable, and the unsafe bindings are deferred with their reason", () => {
   const reach = analyzeReach(inventory, fixtureScope.classes, fixtureScope.deferredEvents);
   deepStrictEqual([...reach.reachable], [["frmExpense", ["frmCareer.cmdKarmaGained.Click"]], ["frmNotes", ["frmCareer.tsQualityNotes.Click"]]]);
@@ -493,6 +534,9 @@ test("the app's own source: effects, prompts, opened dialogs, node menus and the
   ok(app.classes.find((item) => item.name === "frmUpdate")!.interactions.some((item) => item.effects.includes("WebClient") || item.effects.includes("HttpWebRequest")));
   const career = app.classes.find((item) => item.name === "frmCareer")!;
   ok(career.controls.find((item) => item.name === "treQualities")?.nodeMenus.includes("cmsQuality"));
+  equal(find("frmSelectGear.cmdOK.Click")?.closes, true, "its AcceptForm sets the dialog's DialogResult");
+  equal(find("frmCareer.cmdAddGear.Click")?.closes, false);
+  equal(app.classes.find((item) => item.name === "frmSelectGear")!.controls.find((item) => item.name === "cmdCancel")?.dialogResult, "Cancel");
 
   const path = join(repositoryRoot, "parity", "inventory", "scope.json");
   const reach = checkScope(readScope(path), app, path);

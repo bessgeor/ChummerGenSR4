@@ -65,10 +65,11 @@ export type Baseline = { readonly inventory: SourceInventory; readonly manifest:
 /** The SHA-256 of the baseline's two documents, which every later read must find unchanged. */
 export type BaselineDigest = { readonly inventory: string; readonly manifest: string };
 
-/** A baseline document of schema version 1 gets an error that says how to replace it, not a list of every field that differs. */
-function requireReadableVersion(path: string): void {
-  if (readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion !== 1) return;
-  throw new SetupError(`${path} has schema version 1, which discovery does not read; start a new thread: run npm start, whose inventory writes version 2, and discover from it.`);
+/** A baseline document of an older schema version gets an error that says how to replace it, not a list of every field that differs. */
+function requireReadableVersion(path: string, current: number): void {
+  const found = readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion;
+  if (found >= current) return;
+  throw new SetupError(`${path} has schema version ${found}, which discovery does not read; start a new thread: run npm start, whose inventory writes version ${current}, and discover from it.`);
 }
 
 /**
@@ -83,7 +84,8 @@ export function readBaseline(folder: string, repositoryRoot: string, digest?: Ba
   if (digest !== undefined && (found.inventory !== digest.inventory || found.manifest !== digest.manifest)) {
     throw new SetupError(`The baseline documents in ${folder} changed since the thread started; start a new thread.`);
   }
-  for (const file of ["source-inventory.json", "coverage-manifest.json"]) requireReadableVersion(join(folder, file));
+  requireReadableVersion(join(folder, "source-inventory.json"), SourceInventorySchema.shape.schemaVersion.value);
+  requireReadableVersion(join(folder, "coverage-manifest.json"), CoverageManifestSchema.shape.schemaVersion.value);
   const baseline = {
     inventory: readDocument(join(folder, "source-inventory.json"), SourceInventorySchema),
     manifest: readDocument(join(folder, "coverage-manifest.json"), CoverageManifestSchema),

@@ -9,7 +9,7 @@ import { inventory as baseInventory, scope } from "./inventory-fixtures.js";
 export { scope };
 
 function control(name: string, type: string, parent: string | null, text: string | null = null): InventoryControl {
-  return { name, type, parent, line: 1, text, tag: null, contextMenu: null, formsType: type.slice(type.lastIndexOf(".") + 1), nodeMenus: [] };
+  return { name, type, parent, line: 1, text, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: type.slice(type.lastIndexOf(".") + 1), nodeMenus: [] };
 }
 
 /** The inventory fixture with two detail labels on the armor page and a label beside the character tabs. */

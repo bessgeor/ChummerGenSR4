@@ -363,6 +363,28 @@ function isCreated(tokens: readonly Token[], index: number, start: number): bool
   return before >= start && tokens[before]!.text === "new";
 }
 
+/** Whether the token at `index` lies in the object initializer of a `new T { … }` or `new T(…) { … }`, whose members are the new object's. */
+function inObjectInitializer(tokens: readonly Token[], index: number, start: number): boolean {
+  let depth = 0;
+  let open = index - 1;
+  for (; open >= start; open--) {
+    const text = tokens[open]!.text;
+    if (text === "}") depth++;
+    else if (text === "{" && depth-- === 0) break;
+  }
+  if (open < start) return false;
+  let before = open - 1;
+  if (tokens[before]?.text === ")") {
+    let parentheses = 0;
+    for (; before >= start; before--) {
+      if (tokens[before]!.text === ")") parentheses++;
+      else if (tokens[before]!.text === "(" && --parentheses === 0) break;
+    }
+    before--;
+  }
+  return before >= start && tokens[before]!.kind === "ident" && isCreated(tokens, before, start);
+}
+
 /** What a method body does that the inventory follows: the calls, the types it creates, and every identifier it names. */
 export type BodyFacts = {
   readonly calls: readonly Call[];
@@ -380,6 +402,11 @@ export type BodyFacts = {
   readonly mdiParentSet: ReadonlySet<string>;
   /** Whether the body sets `IsMdiContainer` to `true`. */
   readonly mdiContainer: boolean;
+  /**
+   * Whether the body sets its own instance's `DialogResult` (`DialogResult = …` or `this.DialogResult = …`) to a value other than
+   * `DialogResult.None`, which closes a modal dialog; a member of an object initializer is the new object's.
+   */
+  readonly setsDialogResult: boolean;
   /**
    * The right-hand identifiers of `<expression>.ContextMenuStrip = [this.]<name>`, with the expression's root identifier
    * (after `this.`) and whether the expression is that identifier alone.
@@ -436,6 +463,7 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
   const menuAssignments: Array<{ root: string; bare: boolean; menu: string; line: number }> = [];
   const subscriptions: Array<{ event: string; method: string }> = [];
   let mdiContainer = false;
+  let setsDialogResult = false;
   // The parameters: the parenthesized list that ends the header before the body.
   let close = start - 1;
   while (close >= 0 && tokens[close]!.text !== ")" && tokens[close]!.text !== ";" && tokens[close]!.text !== "}") close--;
@@ -482,6 +510,16 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
       mdiParentSet.add(tokens[index - 2]!.text);
     }
     if (token.text === "IsMdiContainer" && next?.text === "=" && tokens[index + 2]?.text === "true") mdiContainer = true;
+    if (token.text === "DialogResult" && next?.text === "=") {
+      const own = previous?.text !== "." && previous?.text !== "?."
+        ? !inObjectInitializer(tokens, index, start)
+        : tokens[index - 2]?.text === "this" && tokens[index - 3]?.text !== ".";
+      let last = index + 2;
+      while (last < end && tokens[last]!.text !== ";" && tokens[last]!.text !== "," && tokens[last]!.text !== "}") last++;
+      // Only a value that is `DialogResult.None` itself, qualified or not; a conditional may set another result.
+      const none = /^(\w+\.)*DialogResult\.None$/.test(tokens.slice(index + 2, last).map((item) => item.text).join(""));
+      if (own && !none) setsDialogResult = true;
+    }
     if (token.text === "ContextMenuStrip" && next?.text === "=" && previous?.text === ".") {
       let value = index + 2;
       if (tokens[value]?.text === "this" && tokens[value + 1]?.text === ".") value += 2;
@@ -505,5 +543,5 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     const receiver = previous !== undefined && (previous.text === "." || previous.text === "?.") ? receiverBefore(tokens, index - 1, start) : [];
     calls.push({ name: token.text, receiver, line: token.line, constructs: false });
   }
-  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, menuAssignments, subscriptions };
+  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions };
 }

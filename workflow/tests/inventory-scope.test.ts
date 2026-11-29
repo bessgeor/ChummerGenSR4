@@ -17,13 +17,13 @@ function inventoryClass(name: string, events: readonly string[]): InventoryClass
     name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls: [],
     interactions: events.map((event, index) => ({
       id: `${name}.(self).${event}`, target: null, member: null, event, handlerType: "System.EventHandler", handler: `${name}_${event}`,
-      handlerFile: `Chummer/${name}.cs`, handlerLine: index + 1, designerLine: index + 1, opens: [], prompts: false, effects: [],
+      handlerFile: `Chummer/${name}.cs`, handlerLine: index + 1, designerLine: index + 1, opens: [], prompts: false, effects: [], closes: false,
     })),
   };
 }
 
 const inventory: SourceInventory = {
-  schemaVersion: 2, sourceSha256: "0".repeat(64),
+  schemaVersion: 3, sourceSha256: "0".repeat(64),
   classes: [inventoryClass("frmCreate", ["Load", "Click"]), inventoryClass("frmSelectGear", ["Click"])],
   totals: { classes: 2, controls: 0, interactions: 3 },
 };

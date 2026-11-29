@@ -197,10 +197,10 @@ const richInventory = {
   ...inventory,
   classes: inventory.classes.map((item) => item.name !== "frmCreate" ? item : {
     ...item,
-    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, formsType: "TextBox", nodeMenus: [] }],
+    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: "TextBox", nodeMenus: [] }],
     interactions: [...item.interactions, ...["TextChanged", "Leave"].map((event, offset) => ({
       id: `frmCreate.txtName.${event}`, target: "txtName", member: null, event, handlerType: "System.EventHandler",
-      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: false, effects: [],
+      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: false, effects: [], closes: false,
     }))],
   }),
 };
@@ -271,7 +271,7 @@ test("a control two classes of the capture declare proves nothing, and an acting
     ...richInventory,
     classes: richInventory.classes.map((item) => item.name !== "SkillControl" ? item : {
       ...item,
-      controls: [...item.controls, { name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "(self)", line: 1, text: null, tag: null, contextMenu: null, formsType: "Button", nodeMenus: [] }],
+      controls: [...item.controls, { name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "(self)", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: "Button", nodeMenus: [] }],
     }),
   };
   const run = writeRun(root, "run-1", [{

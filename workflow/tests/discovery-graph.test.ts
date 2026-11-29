@@ -192,13 +192,13 @@ test("baseline documents or a capture environment that changed since the thread 
   strictEqual(moved.capture.calls.length, 0);
 });
 
-test("baseline documents of schema version 1 are a setup error that says to start a new thread", async () => {
+test("a baseline inventory of an older schema version is a setup error that says to start a new thread", async () => {
   const repository = await discoveryRepository();
   const inventory = join(repository.paths.threadFolder(baselineThread), "inventory", "source-inventory.json");
-  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 1 }));
+  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 2 }));
   const harness = await discoveryHarness(replies(), undefined, { repository });
   strictEqual(await harness.run(), 3);
-  ok(harness.lines.some((line) => /source-inventory\.json has schema version 1.*start a new thread/.test(line)), harness.lines.join("\n"));
+  ok(harness.lines.some((line) => /source-inventory\.json has schema version 2.*start a new thread.*writes version 3/.test(line)), harness.lines.join("\n"));
   strictEqual(harness.agents.calls.length, 0);
 });
 
