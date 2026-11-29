@@ -6,6 +6,7 @@ import type { ComposedWorkflow } from "../src/compose-workflow.js";
 import { acquireExclusiveLock } from "../src/host/exclusive-lock.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { ClusterEnd } from "../src/loop/disposition.js";
+import type { CoverageRecord } from "../src/loop/coverage-record.js";
 import type { MergeDocument, MergedFix, OutcomeDocument } from "../src/loop/outcome.js";
 import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { parseLoopArguments } from "../src/loop-driver/loop-arguments.js";
@@ -186,14 +187,14 @@ test("a fix, then nothing new: two threads and converged with exit status 0", as
   const loop = fakeLoop([{ status: 1, summary: { fixed: ["d-1"], merged: ["d-1"], sourceChanged: true } }, { status: 0, summary: { outcome: "verified_for_scope" } }], [notDue, notDue]);
   equal(await loop.run([]), 0, loop.lines.join("\n"));
   const document = loop.document();
-  deepStrictEqual([document.loopId, document.status, document.options], [loopId, "converged", { arguments: [], maxRuns: null }]);
+  deepStrictEqual([document.loopId, document.status, document.options], [loopId, "converged", { arguments: [], maxRuns: null, saturation: 2 }]);
   deepStrictEqual(document.iterations.map((iteration) => [iteration.thread, iteration.exitStatus, iteration.summary?.merged, iteration.tuning]), [
     ["wf-1", 1, ["d-1"], { kind: "not_due", count: 0, every: 12 }],
     ["wf-2", 0, [], { kind: "not_due", count: 0, every: 12 }],
   ]);
   deepStrictEqual(document.iterations.map((iteration) => iteration.decision), [
     { next: "thread", reasons: ["thread wf-1 merged d-1"] },
-    { next: "converged", reasons: ["the thread and the tuning after it changed nothing"] },
+    { next: "converged", reasons: ["the thread and the tuning after it changed nothing", "thread wf-2 did not discover"] },
   ]);
   equal(loop.tuneCalls.length, 2);
   ok(loop.lines.includes(`Loop ${loopId} converged after 2 threads: exit 0.`), loop.lines.join("\n"));
@@ -266,6 +267,77 @@ test("a merged fix, an admitted scenario and an activated tuning each start the 
   deepStrictEqual(document.iterations.map((iteration) => iteration.tuning?.kind === "tuning" ? [iteration.tuning.outcome, iteration.tuning.exitStatus] : null), [null, ["rejected", 1], ["activated", 0], null]);
 });
 
+/** A thread's coverage whose discovery left these feasible untried targets. */
+function coverage(feasibleUntried: string[]): CoverageRecord {
+  return {
+    controls: { active: 10, observed: 4 }, interactions: { active: 8, exercised: 2 }, classes: { active: 3, reachable: 1, deferred: 2 }, proved: { controls: 0, interactions: 0 },
+    outOfReach: { total: 5, events: [{ event: "Click", count: 5 }], types: [{ type: "System.Windows.Forms.Label", count: 5 }] },
+    targets: { feasibleUntried, tried: ["frmCreate#cmdA_Click"], infeasible: ["frmCreate#cmdB_Click"], covered: [] },
+  };
+}
+
+/** A thread whose discovery admitted nothing and left these feasible untried targets. */
+const emptyDiscovery = (feasibleUntried: string[]): ThreadScript => ({ status: 0, summary: { outcome: "verified_for_scope", discovered: true, coverage: coverage(feasibleUntried) } });
+
+test("an empty discovery that leaves feasible untried targets starts the next thread, and the second in a row ends the loop converged at saturation", async () => {
+  const loop = fakeLoop([emptyDiscovery(["frmCareer#cmdKarma_Click", "frmCreate#cmdC_Click"]), emptyDiscovery(["frmCreate#cmdC_Click"])], [notDue, notDue]);
+  equal(await loop.run([]), 0, loop.lines.join("\n"));
+  const document = loop.document();
+  deepStrictEqual([document.status, loop.runs.length, decisions(document)], ["converged", 2, ["thread", "converged"]]);
+  deepStrictEqual(document.iterations.map((iteration) => iteration.decision!.reasons), [
+    ["the discovery of thread wf-1 admitted nothing and 2 feasible untried targets remain; 1 of --saturation 2 discoveries in a row admitted nothing"],
+    ["the thread and the tuning after it changed nothing", "2 of --saturation 2 discoveries in a row admitted nothing, though 1 feasible untried target remains"],
+  ]);
+  // The last iteration records the feasible untried targets left at saturation.
+  deepStrictEqual(document.iterations.at(-1)!.summary!.coverage, coverage(["frmCreate#cmdC_Click"]));
+  ok(loop.lines.includes(`Loop ${loopId} converged after 2 threads: exit 0.`), loop.lines.join("\n"));
+});
+
+test("a discovery that leaves no feasible untried target, or ranked none, ends the loop converged", async () => {
+  const none = fakeLoop([emptyDiscovery([])], [notDue]);
+  equal(await none.run([]), 0, none.lines.join("\n"));
+  deepStrictEqual([none.document().status, none.runs.length], ["converged", 1]);
+  deepStrictEqual(none.document().iterations[0]!.decision!.reasons, ["the thread and the tuning after it changed nothing", "the discovery of thread wf-1 left no feasible untried target"]);
+  const unranked = fakeLoop([{ status: 0, summary: { discovered: true, coverage: { ...coverage([]), targets: null } } }], [notDue]);
+  equal(await unranked.run([]), 0, unranked.lines.join("\n"));
+  deepStrictEqual(unranked.document().iterations[0]!.decision!.reasons, [
+    "the thread and the tuning after it changed nothing", "the discovery of thread wf-1 did not rank its targets, so none is known to be feasible",
+  ]);
+});
+
+test("--saturation sets the row, which only an admitted scenario ends: a thread that did not discover is passed over", async () => {
+  const loop = fakeLoop([
+    emptyDiscovery(["t1", "t2"]),
+    { status: 0, summary: { discovered: true, admitted: ["build-a@s1"], coverage: coverage(["t2"]) } },
+    emptyDiscovery(["t2", "t3"]),
+    // Merged a fix, so it did not discover: it counts toward neither.
+    { status: 1, summary: { fixed: ["d-1"], merged: ["d-1"], sourceChanged: true } },
+    // The tuning after it activates a configuration; its discovery admitted nothing all the same.
+    emptyDiscovery(["t3", "t4"]),
+    emptyDiscovery(["t3"]),
+  ], [notDue, notDue, notDue, notDue, tuned("activated"), notDue]);
+  equal(await loop.run(["--saturation", "3"]), 0, loop.lines.join("\n"));
+  const document = loop.document();
+  deepStrictEqual([document.status, document.options.saturation, loop.runs.length, decisions(document).at(-1)], ["converged", 3, 6, "converged"]);
+  deepStrictEqual(document.iterations.map((iteration) => iteration.decision!.reasons.at(-1)), [
+    "the discovery of thread wf-1 admitted nothing and 2 feasible untried targets remain; 1 of --saturation 3 discoveries in a row admitted nothing",
+    "thread wf-2 admitted build-a@s1",
+    "the discovery of thread wf-3 admitted nothing and 2 feasible untried targets remain; 1 of --saturation 3 discoveries in a row admitted nothing",
+    "thread wf-4 merged d-1",
+    "tuning tune-1 activated a configuration",
+    "3 of --saturation 3 discoveries in a row admitted nothing, though 1 feasible untried target remains",
+  ]);
+});
+
+test("a thread that did not discover and changed nothing ends the loop converged, and --max-runs ends a loop with untried targets left", async () => {
+  const quiet = fakeLoop([{ status: 1, summary: { coverage: { ...coverage([]), outOfReach: null, targets: null } } }], [notDue]);
+  equal(await quiet.run([]), 0, quiet.lines.join("\n"));
+  deepStrictEqual(quiet.document().iterations[0]!.decision!.reasons, ["the thread and the tuning after it changed nothing", "thread wf-1 did not discover"]);
+  const limited = fakeLoop([emptyDiscovery(["t1"])], [notDue]);
+  equal(await limited.run(["--max-runs", "1"]), 0, limited.lines.join("\n"));
+  deepStrictEqual([limited.document().status, limited.document().iterations[0]!.decision!.reasons.at(-1)], ["limit", "1 of --max-runs 1 threads ran"]);
+});
+
 test("every thread is started with the loop's options under the ID recorded before it starts, and every tuning is recorded before it runs", async () => {
   const options = ["--case", "a,b", "--no-ocr", "--settings-overlay", "o", "--fix-changes"];
   const loop = fakeLoop([{ status: 0, summary: { merged: ["d-1"], sourceChanged: true } }, { status: 1, summary: { admitted: ["c"] } }, { status: 0 }], [tuned("no_improvement", 1), notDue, tuned("rejected", 2)]);
@@ -276,7 +348,7 @@ test("every thread is started with the loop's options under the ID recorded befo
     { threadId: "wf-3", kind: "start", args: expected, recorded: true },
   ]);
   deepStrictEqual(loop.tuningStarts, [{ recorded: true }, { recorded: true }]);
-  deepStrictEqual(loop.document().options, { arguments: options, maxRuns: 3 });
+  deepStrictEqual(loop.document().options, { arguments: options, maxRuns: 3, saturation: 2 });
   // The third thread changed nothing: converged before the limit.
   equal(loop.document().status, "converged");
 });
@@ -638,7 +710,7 @@ test("the loop is checkpointed under its ID in out/loop/checkpoints.sqlite and r
   }
 });
 
-test("npm run loop takes npm start's options except --only, and --max-runs as a positive integer, or --resume or --stop with a loop ID alone", () => {
+test("npm run loop takes npm start's options except --only, --max-runs and --saturation as positive integers, or --resume or --stop with a loop ID alone", () => {
   deepStrictEqual(parseLoopArguments(["--case", "a", "--help"]), { kind: "help" });
   deepStrictEqual(parseLoopArguments(["--resume", loopId]), { kind: "resume", loopId });
   deepStrictEqual(parseLoopArguments(["--stop", loopId]), { kind: "stop", loopId });
@@ -646,12 +718,14 @@ test("npm run loop takes npm start's options except --only, and --max-runs as a 
   const command = startOf(["--case", "a", "--max-runs", "2", "--no-repair"]);
   deepStrictEqual([command.options, command.maxRuns, command.arguments], [["--case", "a", "--no-repair"], 2, argumentsOf(["--case", "a", "--no-repair"])]);
   equal(startOf([]).maxRuns, null);
+  deepStrictEqual([startOf([]).saturation, startOf(["--saturation", "3", "--no-ocr"]).saturation, startOf(["--saturation", "3", "--no-ocr"]).options], [2, 3, ["--no-ocr"]]);
   deepStrictEqual(startOf(["--case", "constructor,toString"]).arguments.cases, ["constructor", "toString"]);
   for (const args of [["--only", "capture"], ["--resume", "wf-1"], ["--resume"], ["--resume", "--case"], ["--resume", loopId, "--case", "a"], ["--stop", "loop-../x"],
     ["--stop", loopId, "--max-runs", "2"], ["--max-runs"], ["--max-runs", "0"], ["--max-runs", "-1"], ["--max-runs", "1.5"], ["--max-runs", "x"],
-    ["--max-runs", "--case"], ["--bogus"], ["--case"], ["--canonical-exe", "x"], ["--live-canonical", "--canonical-cache", "c"]]) {
+    ["--max-runs", "--case"], ["--saturation"], ["--saturation", "0"], ["--saturation", "1.5"], ["--saturation", "--case"], ["--stop", loopId, "--saturation", "2"], ["--bogus"], ["--case"], ["--canonical-exe", "x"], ["--live-canonical", "--canonical-cache", "c"]]) {
     throws(() => parseLoopArguments(args), SetupError, args.join(" "));
   }
+  throws(() => parseLoopArguments(["--saturation", "0"]), (error: Error) => error.message === "--saturation must be a positive integer, got '0'.");
   throws(() => parseLoopArguments(["--bogus"]), (error: Error) => error.message === "Unknown option '--bogus'. See npm run loop -- --help.");
   throws(() => parseLoopArguments(["--only", "capture"]), (error: Error) => error.message === "npm run loop does not take --only: every thread of a loop runs the whole workflow.");
 });
@@ -674,11 +748,12 @@ function outcomeDocument(threadId: string, clusters: ClusterEnd[], merge: Pick<M
     merge: merge === null ? null : { branch: "master", integrationBranch: null, skipped: null, ...merge },
     measures: { clusters: clusters.length, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 },
     discovery: admitted === null ? null : { threadId: `disc-${threadId}`, exitStatus: 0, admitted, differing: [], documentPath: "discovery.json" },
+    coverage: null,
     concludedUtc: "2026-10-29T09:00:00.000Z",
   };
 }
 
-test("a thread's summary reads its outcome.json: its fixed and merged clusters, whether the merges changed the branch's tree, and the cases its discovery admitted", () => {
+test("a thread's summary reads its outcome.json: its fixed and merged clusters, whether the merges changed the branch's tree, whether it discovered, the cases its discovery admitted and its coverage", () => {
   const folder = join(scratch("workflow-loop-"), "wf-1");
   const trees: Record<string, string> = { b0: "t0", b1: "t1", b2: "t0" };
   const treeOf = (commit: string) => trees[commit]!;
@@ -687,13 +762,23 @@ test("a thread's summary reads its outcome.json: its fixed and merged clusters, 
   const fixes = [fix("d-1", "merged", "m1"), fix("d-2", "merged", "m2"), fix("d-3", "conflict", null)];
   writeOutcome(folder, outcomeDocument("wf-1", clusters, { before: "b0", after: "b1", fixes }, ["build-a@s1"]));
   deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
-    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: true, admitted: ["build-a@s1"],
+    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: true, admitted: ["build-a@s1"], discovered: true, coverage: null,
   });
   // Merge commits that left the tree as it was (the branch had the changes already) changed nothing.
   writeOutcome(folder, outcomeDocument("wf-1", clusters, { before: "b0", after: "b2", fixes }, []));
-  deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), { outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: false, admitted: [] });
+  deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
+    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: false, admitted: [], discovered: true, coverage: null,
+  });
   writeOutcome(folder, outcomeDocument("wf-1", [], null, null));
-  deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), { outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [] });
+  deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
+    outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [], discovered: false, coverage: null,
+  });
+  // The coverage outcome.json records; an outcome written before it was recorded has none.
+  writeOutcome(folder, { ...outcomeDocument("wf-1", [], null, []), coverage: coverage(["frmCareer#cmdKarma_Click"]) });
+  deepStrictEqual([readThreadSummary("wf-1", folder, treeOf).discovered, readThreadSummary("wf-1", folder, treeOf).coverage], [true, coverage(["frmCareer#cmdKarma_Click"])]);
+  const { coverage: _none, ...older } = outcomeDocument("wf-1", [], null, null);
+  writeOutcome(folder, older as OutcomeDocument);
+  equal(readThreadSummary("wf-1", folder, treeOf).coverage, null);
 });
 
 test("on this machine's steps, threads start through the composed workflow with a given ID and the automatic tuning runs in process", async () => {

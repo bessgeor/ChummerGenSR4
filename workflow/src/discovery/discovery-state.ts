@@ -2,6 +2,7 @@ import { Annotation } from "@langchain/langgraph";
 import type { AgentFailureKind } from "../agents/agent-job.js";
 import type { AgentSettings } from "../agents/agent-settings.js";
 import type { JobAnswer, QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
+import type { OutOfReach } from "../loop/coverage-record.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
@@ -58,6 +59,13 @@ export type Prepared = {
   readonly rankContext: { readonly folder: string; readonly hash: string } | null;
   readonly registryEntries: number;
   readonly coverageBefore: Coverage;
+  /** The targets document's bindings out of reach; absent in a thread prepared before they were recorded. */
+  readonly outOfReach?: OutOfReach;
+  /**
+   * The baseline's targets the registry had proved in full for this source, which the targets document leaves out; absent in
+   * a thread prepared before they were recorded.
+   */
+  readonly coveredTargets?: readonly string[];
 };
 
 export type Coverage = { readonly controls: { readonly active: number; readonly observed: number }; readonly interactions: { readonly active: number; readonly exercised: number } };
@@ -117,6 +125,11 @@ export type Registered = {
    * were recorded.
    */
   readonly attempts?: { readonly path: string; readonly feasibleUntried: readonly string[]; readonly tried: readonly string[]; readonly infeasible: readonly string[] };
+  /**
+   * The baseline's targets the registry has proved in full for this source after this step, those of `Prepared` among them;
+   * absent in a thread prepared or registered before they were recorded.
+   */
+  readonly coveredTargets?: readonly string[];
 };
 
 /** The thread's document and exit status, once it concluded. */

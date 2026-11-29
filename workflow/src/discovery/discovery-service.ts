@@ -35,7 +35,7 @@ import { classFiles, rankPriors } from "./priors.js";
 import { rankPrompt, scenarioPrompt } from "./prompts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
 import { scenarioName } from "./scenario-cases.js";
-import { computeTargets, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
+import { computeTargets, isCovered, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
 import { validateRank, validateScenario } from "./validation.js";
 
 export type DiscoveryDependencies = {
@@ -155,12 +155,16 @@ export class DiscoveryService {
     const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
     const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     const proved = provedFor(registry, manifest.sourceSha256);
-    const targets = computeTargets({ baselineThread: options.from, inventory: baseline.inventory, manifest, provedControls: proved.controls, provedInteractions: proved.interactions });
+    const targetInput = { baselineThread: options.from, inventory: baseline.inventory, manifest };
+    const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions });
+    // The baseline's targets that the registry's proofs for this source leave nothing of, which the targets document drops.
+    const coveredTargets = computeTargets({ ...targetInput, provedControls: new Set(), provedInteractions: new Set() }).targets
+      .filter((target) => isCovered(target, proved)).map((target) => target.id);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
     log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
     const prepared = {
       baselineFolder, baselineDigest: baseline.digest, sourceSha256: manifest.sourceSha256, candidateSha256, candidateSource, caseFileSha256, fingerprints, targetsPath: folders.targets, targets: targets.targets.length,
-      registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest),
+      registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest), outOfReach: targets.outOfReach, coveredTargets,
     };
     if (targets.targets.length === 0) return { ...prepared, snapshot: null, rankContext: null };
     const snapshot = await createSourceSnapshot(root, folders.source, git);

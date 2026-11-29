@@ -1,6 +1,7 @@
 import type { Pause, PauseGate } from "../loop/loop-control.js";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
+import { CoverageRecordSchema, OutOfReachSchema, type DiscoveryCoverage, type TargetCoverage } from "../loop/coverage-record.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
@@ -17,6 +18,8 @@ export type ThreadDiscovery = {
   readonly differing: readonly string[];
   /** The discovery thread's `discovery.json`. */
   readonly documentPath: string;
+  /** What the discovery adds to the thread's coverage; null when it read no coverage, absent in a thread stored before it was recorded. */
+  readonly coverage?: DiscoveryCoverage | null;
 };
 
 /** What the thread's discovery adds to its exit status: its status (0, 1 or 2; a setup error is thrown, never concluded), or 0 without discovery. */
@@ -56,6 +59,14 @@ export function threadDiscoveryOptions(workflowThread: string, options: RunOptio
 /** The fields of `discovery.json` a workflow thread records. */
 const DiscoveryResultSchema = z.looseObject({
   registry: z.looseObject({ admitted: z.array(z.string()) }),
+  targets: z.looseObject({ count: z.number().int().nonnegative() }),
+  coverage: z.looseObject({
+    before: z.looseObject({ controls: CoverageRecordSchema.shape.controls, interactions: CoverageRecordSchema.shape.interactions }).nullable(),
+    after: z.looseObject({ controls: CoverageRecordSchema.shape.controls, interactions: CoverageRecordSchema.shape.interactions }).nullable(),
+    outOfReach: OutOfReachSchema.nullable().optional(),
+    coveredTargets: z.array(z.string()).nullable().optional(),
+  }),
+  attempts: z.looseObject({ feasibleUntried: z.array(z.string()), tried: z.array(z.string()), infeasible: z.array(z.string()) }).nullable().optional(),
   scenarios: z.array(z.looseObject({
     case: z.string().nullable(),
     admission: z.string().nullable(),
@@ -63,12 +74,33 @@ const DiscoveryResultSchema = z.looseObject({
   })),
 });
 
+/**
+ * The targets the registry covers and the rank's others by attempt, each in one list (see `TargetCoverageSchema`); no
+ * others when the discovery found no target, null when it had targets and no register step recorded their attempts.
+ */
+function targetCoverage(document: z.infer<typeof DiscoveryResultSchema>): TargetCoverage | null {
+  const attempts = document.attempts ?? null;
+  if (attempts === null && document.targets.count > 0) return null;
+  const covered = document.coverage.coveredTargets ?? null;
+  const uncovered = (targets: readonly string[]) => targets.filter((target) => covered === null || !covered.includes(target));
+  return {
+    feasibleUntried: uncovered(attempts?.feasibleUntried ?? []), tried: uncovered(attempts?.tried ?? []), infeasible: uncovered(attempts?.infeasible ?? []),
+    covered: covered === null ? null : [...covered],
+  };
+}
+
 /** What a concluded discovery thread found, read from its `discovery.json`; a document that cannot be read or an exit status other than 0, 1 or 2 is a setup error. */
 export function readThreadDiscovery(threadId: string, concluded: Concluded): ThreadDiscovery {
   if (![0, 1, 2].includes(concluded.exitStatus)) throw new SetupError(`Discovery thread ${threadId} concluded with exit status ${concluded.exitStatus}; a conclusion has 0, 1 or 2.`);
   const document = readDocument(concluded.path, DiscoveryResultSchema);
   const differing = document.scenarios.flatMap((item) => (item.case !== null && item.admission === "admitted" && item.visual?.outcome === "finding" ? [item.case] : []));
-  return { threadId, exitStatus: concluded.exitStatus, admitted: document.registry.admitted, differing, documentPath: concluded.path };
+  const { before, after } = document.coverage;
+  const coverage: DiscoveryCoverage | null = before === null || after === null ? null : {
+    proved: { controls: after.controls.observed - before.controls.observed, interactions: after.interactions.exercised - before.interactions.exercised },
+    outOfReach: document.coverage.outOfReach ?? null,
+    targets: targetCoverage(document),
+  };
+  return { threadId, exitStatus: concluded.exitStatus, admitted: document.registry.admitted, differing, documentPath: concluded.path, coverage };
 }
 
 /** The discovery of the graph's `discovery` stage. */

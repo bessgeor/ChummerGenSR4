@@ -166,7 +166,7 @@ class FakeLoop implements LoopSteps {
     const document: OutcomeDocument = {
       threadId: input.threadId, outcome: "verified_for_scope", scope: { cases: input.plan.map((item) => item.name), captures: null },
       problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null, merge: null,
-      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: input.discovery,
+      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: input.discovery, coverage: null,
       concludedUtc: "2026-10-01T12:00:00Z",
     };
     return { document, path: "outcome.json" };
@@ -748,6 +748,13 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
       { case: "build-x@s1", admission: "admitted", outcome: "finding" }, { case: "build-y@s2", admission: "admitted", outcome: "clear" },
       { case: "build-z@s3", admission: "duplicate", outcome: "finding" }, { case: null, admission: null, outcome: null },
     ],
+    coverage: {
+      before: { controls: { active: 10, observed: 3 }, interactions: { active: 8, exercised: 1 } },
+      after: { controls: { active: 10, observed: 5 }, interactions: { active: 8, exercised: 2 } },
+      outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
+      coveredTargets: ["frmCreate/tabSkills"],
+    },
+    attempts: { path: "attempts.json", feasibleUntried: ["frmCreate#cmdC_Click"], tried: ["frmCreate/tabSkills"], infeasible: [] },
   };
   const run = harness(["a", "b"], new FakeSteps(), new MemorySaver(), undefined, setup);
   equal(await run.startRun(), 1, run.lines.join("\n"));
@@ -763,8 +770,16 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
   deepStrictEqual(state.threadDiscovery, {
     threadId: discoveryThread, exitStatus: 1, admitted: ["build-x@s1", "build-y@s2"], differing: ["build-x@s1"],
     documentPath: join(setup.root, "discovery", discoveryThread, "discovery.json"),
+    coverage: {
+      proved: { controls: 2, interactions: 1 },
+      outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
+      targets: { feasibleUntried: ["frmCreate#cmdC_Click"], tried: [], infeasible: [], covered: ["frmCreate/tabSkills"] },
+    },
   });
   ok(state.outcome !== null);
+  // The conclusion gets the inventory the coverage record counts classes from.
+  deepStrictEqual([run.loop.inputs[0]!.inventory, run.loop.inputs[0]!.discovery], [state.inventorySummary, state.threadDiscovery]);
+  ok(state.inventorySummary != null);
   const started = run.lines.indexOf(`Discovery thread ${discoveryThread}: baseline ${threadId}, 2 targets at most.`);
   const { documentPath } = state.threadDiscovery!;
   deepStrictEqual(run.lines.slice(started + 1, started + 4), [

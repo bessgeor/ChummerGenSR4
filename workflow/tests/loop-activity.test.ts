@@ -112,7 +112,7 @@ class Conclude implements ConcludeSteps {
     const document: OutcomeDocument = {
       threadId: input.threadId, outcome: "verified_for_scope", scope: { cases: input.plan.map((item) => item.name), captures: null },
       problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null, merge: null,
-      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: null,
+      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: null, coverage: null,
       concludedUtc: now().toISOString(),
     };
     const path = join(this.threadFolder(input.threadId), "outcome.json");

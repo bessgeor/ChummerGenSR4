@@ -78,7 +78,7 @@ A deferred class that a target binding of an active or reachable class opens is 
 
 ### Saturation
 
-After a thread, the loop goes on when it merged a fix, admitted a scenario or activated a tuning, or when its discovery left feasible untried targets and fewer than `--saturation` discoveries in a row admitted nothing. A thread that did not discover counts toward neither. `converged` otherwise. `outcome.json` and each iteration of `loop.json` record `coverage`: the manifest totals, out-of-reach counts by event and type, reachable and deferred classes, and targets that are feasible untried, tried, infeasible and covered.
+After a thread, the loop goes on when it merged a fix, admitted a scenario or activated a tuning, or when its discovery left feasible untried targets and fewer than `--saturation` discoveries in a row admitted nothing. A thread that did not discover counts toward neither. A discovery that had targets and ranked none leaves none known to be feasible, and the decision says so. `converged` otherwise. `outcome.json` and each iteration of `loop.json` record `coverage`: the manifest totals, out-of-reach counts by event and type, reachable and deferred classes, and targets that are feasible untried, tried, infeasible and covered. A target is covered when the registry has proved all of it for the source hash, whichever scenario did, and is then in no other list.
 
 ### Yield
 

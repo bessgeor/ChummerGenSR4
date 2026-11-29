@@ -4,7 +4,7 @@ import type { ThreadProgress } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Arguments } from "../options/arguments.js";
 import type { AutoTuningResult, AutoTuningStart } from "../tuning/tune-commands.js";
-import type { Decision, Iteration, LoopDocument, LoopProgress, ThreadSummary } from "./loop-document.js";
+import { defaultSaturation, type Decision, type Iteration, type LoopDocument, type LoopProgress, type ThreadSummary } from "./loop-document.js";
 
 /** The exit status of a workflow thread stopped by a setup error or an interruption. */
 const threadSetupErrorStatus = 3;
@@ -93,8 +93,43 @@ export function changes(iteration: Iteration): string[] {
 }
 
 /**
+ * How many discoveries in a row, up to the current iteration's, admitted nothing. A thread that did not discover is passed
+ * over, whatever it changed.
+ */
+export function emptyDiscoveries(document: LoopProgress): number {
+  let count = 0;
+  for (const { summary } of [...document.iterations].reverse()) {
+    if (summary?.discovered !== true) continue;
+    if (summary.admitted.length > 0) break;
+    count++;
+  }
+  return count;
+}
+
+/**
+ * For an iteration that changed nothing, whether its discovery leaves work for the next thread: it discovered, left
+ * feasible untried targets, and fewer than `--saturation` discoveries in a row admitted nothing. A thread that did not
+ * discover counts toward neither. The reason says which.
+ */
+export function saturation(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } {
+  const iteration = current(document);
+  const summary = iteration.summary;
+  if (summary?.discovered !== true) return { goOn: false, reason: `thread ${iteration.thread} did not discover` };
+  const untried = summary.coverage?.targets?.feasibleUntried.length ?? null;
+  if (untried === null) return { goOn: false, reason: `the discovery of thread ${iteration.thread} did not rank its targets, so none is known to be feasible` };
+  if (untried === 0) return { goOn: false, reason: `the discovery of thread ${iteration.thread} left no feasible untried target` };
+  const limit = document.options.saturation ?? defaultSaturation;
+  const empty = emptyDiscoveries(document);
+  const row = `${empty} of --saturation ${limit} discoveries in a row admitted nothing`;
+  const remain = `${untried} feasible untried ${untried === 1 ? "target remains" : "targets remain"}`;
+  if (empty >= limit) return { goOn: false, reason: `${row}, though ${remain}` };
+  return { goOn: true, reason: `the discovery of thread ${iteration.thread} admitted nothing and ${remain}; ${row}` };
+}
+
+/**
  * After the tuning: `failed` when the tuning's job failed (exit status 2), whatever the thread changed; else the next
- * thread when the iteration changed something and the limit is not reached.
+ * thread when the iteration changed something, or its discovery left feasible untried targets before saturation (see
+ * `saturation`), and the limit is not reached; else `converged`.
  */
 export function decide(document: LoopProgress): Decision {
   const iteration = current(document);
@@ -102,11 +137,15 @@ export function decide(document: LoopProgress): Decision {
   if (tuning?.kind === "tuning" && tuning.outcome === "failed") {
     return { next: "failed", reasons: [`tuning ${tuning.tuningId} failed with exit status ${tuning.exitStatus ?? "none"}: its execution failures need a person`] };
   }
-  const changed = changes(iteration);
-  if (changed.length === 0) return { next: "converged", reasons: ["the thread and the tuning after it changed nothing"] };
+  let reasons = changes(iteration);
+  if (reasons.length === 0) {
+    const discovery = saturation(document);
+    if (!discovery.goOn) return { next: "converged", reasons: ["the thread and the tuning after it changed nothing", discovery.reason] };
+    reasons = [discovery.reason];
+  }
   const runs = document.options.maxRuns;
-  if (runs !== null && document.iterations.length >= runs) return { next: "limit", reasons: [...changed, `${runs} of --max-runs ${runs} threads ran`] };
-  return { next: "thread", reasons: changed };
+  if (runs !== null && document.iterations.length >= runs) return { next: "limit", reasons: [...reasons, `${runs} of --max-runs ${runs} threads ran`] };
+  return { next: "thread", reasons };
 }
 
 /**

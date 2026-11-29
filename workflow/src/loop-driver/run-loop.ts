@@ -220,7 +220,7 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
       release = acquireExclusiveLock(dependencies.paths.lock(newId), `Loop ${newId} is running in another process`);
       loopId = newId;
       const document: LoopProgress = {
-        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns }, status: "running", iterations: [],
+        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation }, status: "running", iterations: [],
       };
       log(`Loop ${loopId}: ${dependencies.paths.document(loopId)}`);
       log(`Resume it after an interruption with: npm run loop -- --resume ${loopId}; stop it with: npm run loop -- --stop ${loopId}`);

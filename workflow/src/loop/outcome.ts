@@ -1,4 +1,5 @@
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
+import type { CoverageRecord } from "./coverage-record.js";
 import type { ClusterEnd } from "./disposition.js";
 
 export const threadOutcomes = ["verified_for_scope", "findings_remaining", "budget_exhausted"] as const;
@@ -66,6 +67,8 @@ export type OutcomeDocument = {
   readonly measures: LoopMeasures;
   /** The thread's discovery, or null when it did not discover; it does not change the outcome. */
   readonly discovery: ThreadDiscovery | null;
+  /** The thread's coverage from its inventory and its discovery; null when no inventory ran. */
+  readonly coverage: CoverageRecord | null;
   readonly concludedUtc: string;
 };
 

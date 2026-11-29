@@ -85,6 +85,19 @@ test("a failed plan reports the difference of a capture before its failed action
   ok(harness.lines.some((line) => line.includes("execution failed-plan; both sides failed action 1 selectTab:Skills (no-change); visual finding (common)")), harness.lines.join("\n"));
 });
 
+test("a scenario admitted for its difference alone is an admitted attempt and covers no target", async () => {
+  // The fake marks the rows it is told: a first thread names the generated case.
+  const probe = await discoveryHarness(replies(), commonOnly);
+  await probe.run({ targets: 1 });
+  const caseName = documentOf(probe.out, probe.lines).scenarios[0]!.case!;
+  const harness = await discoveryHarness(replies(), commonOnly, { capture: { differing: [`${caseName}/skills`] } });
+  strictEqual(await harness.run({ targets: 1 }), 1, harness.lines.join("\n"));
+  const document = documentOf(harness.out, harness.lines);
+  deepStrictEqual([document.scenarios[0]!.outcome, document.scenarios[0]!.admission], ["not-proven", "admitted"]);
+  deepStrictEqual(attemptsOf(harness.root), { [skills]: [["admitted", threadOf(harness.lines)]] });
+  deepStrictEqual([document.attempts!.tried, document.coverage.coveredTargets], [[skills], []]);
+});
+
 test("a failure of the candidate alone stays an execution failure with exit status 2, also beside a failed plan", async () => {
   const candidateOnly = await discoveryHarness(replies(), undefined, { capture: { sideFailures: (name) => (onSkills(name) ? { candidate: { index: 1, kind: "no-change" } } : undefined) } });
   strictEqual(await candidateOnly.run({ targets: 1 }), 2, candidateOnly.lines.join("\n"));
