@@ -119,7 +119,7 @@ const holdout: TuneCommand = async (args, context) => {
   }
   for (const line of summaryLines(outcome.summary)) context.log(line);
   context.log(`Run folder: ${outcome.folder}`);
-  return 0;
+  return outcome.summary.captures.executionFailed.length > 0 ? 2 : 0;
 };
 
 const activateCommand: TuneCommand = async (args, context) => {

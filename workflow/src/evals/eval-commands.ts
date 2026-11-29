@@ -53,7 +53,8 @@ export const evalUsage = `Usage: npm run eval -- <command> [options]
                                   certify the run's job kind configuration for unattended runs (npm start or npm run discover -- --unattended)
 ${tuneUsage}
 
-Exit status: 0 done, 1 certificate, holdout or activation refused, 2 a grader or tune job failed, 3 setup error.`;
+Exit status: 0 done, 1 certificate, holdout or activation refused, 2 a grader or tune job failed or a plan's capture is
+execution-failed, 3 setup error.`;
 
 export type { EvalContext } from "./eval-context.js";
 
@@ -187,7 +188,8 @@ const run: Command = async (args, context) => {
     : await startEvalRun(runDependencies(context), runStart(options, context));
   for (const line of summaryLines(summary)) context.log(line);
   context.log(`Run folder: ${folder}`);
-  return 0;
+  // An execution-failed capture is an execution failure of the run, whatever its answers scored.
+  return summary.captures.executionFailed.length > 0 ? 2 : 0;
 };
 
 const compare: Command = async (args, context) => {

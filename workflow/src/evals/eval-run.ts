@@ -15,12 +15,13 @@ import { writeDocument } from "../steps/write-document.js";
 import { requireCurrent, tunedPromptVersion, tuningId, type Tuning } from "../tuning/tuning.js";
 import { datasetFolders, loadDataset, type DatasetItem, type Partition } from "./dataset.js";
 import { loadDiscoveryDataset } from "./discovery-dataset.js";
-import { requireCaptureBaselines, requireSealedCandidate } from "./scenario-yield.js";
+import { requireCaptureBaselines, requireMeasuredInputs, requireSealedCandidate } from "./scenario-yield.js";
+import type { CaptureInputs } from "./capture-conditions.js";
 import type { ScenarioContext } from "../discovery/discovery-context.js";
 import { discoveryPrompt, runDiscoverySample } from "./discovery-eval-run.js";
 import { runEvalSample, verdictText, type EvalJob, type SampleScores } from "./eval-job.js";
 import {
-  evaluatedJobKinds, promptVersions, RunSettingsSchema, SampleSchema, type CaptureSettings, type EvalRunDependencies, type EvaluatedJobKind, type RunPartition, type RunSettings,
+  evaluatedJobKinds, failedCaptures, promptVersions, RunSettingsSchema, SampleSchema, type CaptureSettings, type EvalRunDependencies, type EvaluatedJobKind, type RunPartition, type RunSettings,
   type Sample, type SampleContext,
 } from "./eval-sample.js";
 import { metrics, metricsOfJobKind, metricValue, type Metric } from "./metrics.js";
@@ -41,6 +42,8 @@ export type RunSummary = {
   /** Every metric; those the job kind does not score have no items. */
   readonly metrics: Readonly<Record<Metric, MetricSummary>>;
   readonly failures: { readonly invalid_output: number; readonly refused: number };
+  /** The execution outcomes of the plans the run captured; `executionFailed` names the samples whose capture is `execution-failed`. */
+  readonly captures: { readonly executed: number; readonly failedPlan: number; readonly executionFailed: readonly string[] };
   readonly modelMs: number;
   readonly costUsd: number;
   readonly unknownCosts: number;
@@ -85,6 +88,11 @@ export function summarize(runId: string, jobKind: RunSettings["jobKind"], sample
     runId, jobKind, samples: samples.length,
     metrics: Object.fromEntries(metrics.map((name) => [name, metric(samples, (sample) => metricValue(sample, name))])) as Record<Metric, MetricSummary>,
     failures: { invalid_output: samples.filter((sample) => sample.status === "invalid_output").length, refused: samples.filter((sample) => sample.status === "refused").length },
+    captures: {
+      executed: samples.filter((sample) => sample.capture?.execution === "executed").length,
+      failedPlan: samples.filter((sample) => sample.capture?.execution === "failed-plan").length,
+      executionFailed: failedCaptures(samples),
+    },
     modelMs: samples.reduce((sum, sample) => sum + sample.durationMs, 0),
     costUsd: samples.reduce((sum, sample) => sum + (sample.costUsd ?? 0), 0),
     unknownCosts: samples.filter((sample) => sample.costUsd === null).length,
@@ -100,6 +108,18 @@ export function readRun(folder: string): { settings: RunSettings; samples: Sampl
     ? readdirSync(paths.samples).filter((name) => name.endsWith(".json")).sort().map((name) => readDocument(join(paths.samples, name), SampleSchema))
     : [];
   return { settings, samples };
+}
+
+/**
+ * Why runs may not decide a tuning for their captures: a sample whose capture is `execution-failed` has no yield, so its item would
+ * drop out of a comparison of yields as if it had never been asked.
+ */
+export function failedCaptureReasons(runFolderList: readonly string[]): string[] {
+  return runFolderList.flatMap((folder) => {
+    const { settings, samples } = readRun(folder);
+    const failed = failedCaptures(samples);
+    return failed.length === 0 ? [] : [`eval run ${settings.runId} has ${failed.length} samples whose capture is execution-failed (${failed.join(", ")}); start a new run`];
+  });
 }
 
 /** The planned samples of a run that have not finished: a run with none missing is complete. */
@@ -126,10 +146,12 @@ export type RunnableDataset = {
   readonly reference: (itemId: string) => unknown;
   /** Fails unless a run with `--capture` can capture the items' plans on the built candidate (its SHA-256, or undefined without a build). */
   readonly requireCapture: (itemIds: readonly string[], builtCandidate: string | undefined) => void;
+  /** Fails unless the capture inputs are those the items' yields were measured under; asked after `requireCapture` passed. */
+  readonly requireCaptureInputs: (itemIds: readonly string[], inputs: CaptureInputs) => void;
 };
 
 function diagnosisScores(value: Scores): SampleScores {
-  return { prediction: value.prediction, rootCause: value.rootCause, valid: null, reached: null, yield: null, yieldFrom: null, captureRun: null };
+  return { prediction: value.prediction, rootCause: value.rootCause, valid: null, reached: null, yield: null, yieldFrom: null, capture: null };
 }
 
 /** The prompt of a hypothesis or challenge item's job with a configuration: the one the job is sent and the one a dataset shows. */
@@ -178,6 +200,7 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
         requireCaptureBaselines(itemIds.map(item), folder);
         requireSealedCandidate(itemIds.map((itemId) => ({ itemId, context: contexts.get(itemId) as ScenarioContext })), builtCandidate);
       },
+      requireCaptureInputs: (itemIds, inputs) => requireMeasuredInputs(itemIds.map(item), inputs),
     };
   }
   const { dataset, manifests } = await loadDataset(folder);
@@ -192,6 +215,9 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
     },
     reference: (itemId) => ({ observations: item(itemId).observations, gold: item(itemId).gold }),
     requireCapture: () => {
+      throw new SetupError(`--capture captures scenario plans, and ${folder} is a ${dataset.jobKind} dataset.`);
+    },
+    requireCaptureInputs: () => {
       throw new SetupError(`--capture captures scenario plans, and ${folder} is a ${dataset.jobKind} dataset.`);
     },
   };
@@ -219,7 +245,7 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
   }
   const items = dataset.items.filter((item) => start.partition === "all" || item.partition === start.partition);
   if (items.length === 0) throw new SetupError(`The dataset ${start.datasetFolder} has no item in the ${start.partition} partition.`);
-  if ((start.capture ?? null) !== null) requireCaptureReady(dependencies, dataset, items.map((item) => item.itemId));
+  if ((start.capture ?? null) !== null) await requireCaptureReady(dependencies, dataset, items.map((item) => item.itemId), start.capture!);
   const runId = dependencies.newRunId();
   const folder = join(dependencies.runsFolder, runId);
   const settings = RunSettingsSchema.parse({
@@ -235,12 +261,17 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
 }
 
 /**
- * Fails unless a run with `--capture` has the desktop capture and a scenario dataset whose items can be captured on the built
- * candidate; checked before any job starts, and before a holdout records its exposure.
+ * Fails unless a run with `--capture` has the desktop capture, a scenario dataset whose items can be captured on the built candidate,
+ * capture tools that build and the capture inputs the items' yields were measured under; checked before any job starts, and before
+ * a holdout records its exposure.
  */
-export function requireCaptureReady(dependencies: Pick<EvalRunDependencies, "scenarioCapture">, dataset: RunnableDataset, itemIds: readonly string[]): void {
-  if (dependencies.scenarioCapture === undefined) throw new SetupError("--capture needs the desktop capture, which this command does not have.");
-  dataset.requireCapture(itemIds, dependencies.scenarioCapture.candidateSha256());
+export async function requireCaptureReady(
+  dependencies: Pick<EvalRunDependencies, "scenarioCapture" | "signal">, dataset: RunnableDataset, itemIds: readonly string[], capture: CaptureSettings,
+): Promise<void> {
+  const host = dependencies.scenarioCapture;
+  if (host === undefined) throw new SetupError("--capture needs the desktop capture, which this command does not have.");
+  dataset.requireCapture(itemIds, host.candidateSha256());
+  dataset.requireCaptureInputs(itemIds, await host.inputs(capture, dependencies.signal));
 }
 
 /** Continues a run with its stored settings: only the samples without a file run. */
@@ -255,7 +286,9 @@ export async function resumeEvalRun(dependencies: EvalRunDependencies, runId: st
   }
   const dataset = await loadRunnable(settings.dataset.folder);
   if (dataset.hash !== settings.dataset.hash) throw new SetupError(`The dataset ${settings.dataset.folder} is not the one eval run ${runId} started with.`);
-  if (settings.capture !== null) requireCaptureReady(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))]);
+  if (settings.capture !== null) {
+    await requireCaptureReady(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))], settings.capture);
+  }
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
 }
 
@@ -295,6 +328,16 @@ async function runSamples(dependencies: EvalRunDependencies, folder: string, set
 
 const metricNames: Readonly<Record<Metric, string>> = { prediction: "prediction", rootCause: "root cause", valid: "valid", reached: "reached", yield: "yield above 0" };
 
+/** The captured plans' execution outcomes, apart from the metrics; nothing for a run that captured none. */
+function captureLines(captures: RunSummary["captures"]): string[] {
+  const failed = captures.executionFailed;
+  if (captures.executed + captures.failedPlan + failed.length === 0) return [];
+  return [
+    `  captures: ${captures.executed} executed, ${captures.failedPlan} failed-plan, ${failed.length} execution-failed`
+      + (failed.length === 0 ? "" : ` (execution failures, no yield: ${failed.join(", ")})`),
+  ];
+}
+
 /** Summary lines of a finished run: the metrics its job kind scores. */
 export function summaryLines(summary: RunSummary): string[] {
   const line = (name: string, value: MetricSummary) => `  ${name}: ${Number.isInteger(value.passes) ? value.passes : value.passes.toFixed(2)}/${value.count} items`
@@ -302,6 +345,7 @@ export function summaryLines(summary: RunSummary): string[] {
   return [
     `Eval run ${summary.runId}: ${summary.samples} samples.`,
     ...metricsOfJobKind[summary.jobKind].map((name) => line(metricNames[name], summary.metrics[name])),
+    ...captureLines(summary.captures),
     `  failures: invalid_output ${summary.failures.invalid_output}, refused ${summary.failures.refused}; model time ${(summary.modelMs / 1000).toFixed(1)} s; `
       + `cost ${summary.costUsd.toFixed(4)} USD (${summary.unknownCosts} samples without a reported cost)`,
   ];

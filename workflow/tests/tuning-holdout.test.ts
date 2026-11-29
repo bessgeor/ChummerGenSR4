@@ -267,9 +267,9 @@ test("a holdout whose runs capture checks that its test run can capture before i
   // Development runs stored with capture settings: their test run would capture, which a diagnosis dataset cannot.
   for (const run of [baseline, candidate]) {
     const path = join(context.paths.evalsFolder, "runs", run, "run.json");
-    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), capture: { caseFile: "c", settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" } }));
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), capture: { settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" } }));
   }
-  await rejects(openHoldout({ ...runDependencies({ ...context, scenarioCapture: { candidateSha256: () => "c", capture: async () => { throw new Error("no capture"); } } }), evalsFolder: context.paths.evalsFolder, tuningFolder: context.tuningFolder() }, {
+  await rejects(openHoldout({ ...runDependencies({ ...context, scenarioCapture: { candidateSha256: () => "c", inputs: async () => { throw new Error("no inputs"); }, capture: async () => { throw new Error("no capture"); } } }), evalsFolder: context.paths.evalsFolder, tuningFolder: context.tuningFolder() }, {
     candidate: tuningId(allRight), baselineRun: baseline, candidateRun: candidate, metric: null, maxExposures: 3,
   }), (error: Error) => error instanceof SetupError && /--capture captures scenario plans/.test(error.message));
   equal(readLedger(context.tuningFolder()).exposures.length, 0);

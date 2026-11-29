@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { compareRuns } from "../evals/comparison.js";
-import { agentSettingsOf, datasetJobKind, resumeEvalRun, runFolders, startEvalRun, type EvalRunDependencies } from "../evals/eval-run.js";
+import { agentSettingsOf, datasetJobKind, failedCaptureReasons, resumeEvalRun, runFolders, startEvalRun, type EvalRunDependencies } from "../evals/eval-run.js";
 import { CaptureSettingsSchema, type CaptureSettings } from "../evals/eval-sample.js";
 import { metrics, metricsOfJobKind, requireMetric, type Metric } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
@@ -142,6 +142,15 @@ function finish(dependencies: CycleDependencies, cycle: Cycle, outcome: Cycle["o
 }
 
 /**
+ * A cycle's run with an `execution-failed` capture ends the cycle `failed`: an execution failure, apart from what a candidate
+ * scores, which no comparison of the cycle may read past.
+ */
+function endedByCaptureFailures(dependencies: CycleDependencies, cycle: Cycle, runId: string): Cycle {
+  const reasons = failedCaptureReasons([join(dependencies.run.runsFolder, runId)]);
+  return reasons.length === 0 ? cycle : finish(dependencies, cycle, "failed", reasons);
+}
+
+/**
  * Before a stopped cycle continues: a cycle stopped after its activation was written, before it was recorded, finds the
  * activation by its holdout run, also when it has been rolled back or replaced since, and is finished `activated`: it is
  * never activated a second time. A cycle that is not running, or not stopped so, is returned as it is.
@@ -204,7 +213,7 @@ export async function cycleBaseline(dependencies: CycleDependencies, cycleId: st
   if (cycle.outcome !== "running") return cycle;
   if (cycle.baseline === null) cycle = save(dependencies.evalsFolder, { ...cycle, baseline: dependencies.newRunId() });
   await ensureRun(dependencies, cycle.baseline!, runStart(dependencies, cycle, "development", activeTuning(dependencies.tuningFolder, cycle.jobKind), `${cycle.cycleId} development baseline`));
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, cycle.baseline!);
 }
 
 /**
@@ -241,6 +250,8 @@ export async function cycleProposal(dependencies: CycleDependencies, cycleId: st
   const run = cycle.proposals[index]!.run!;
   const runs = dependencies.run.runsFolder;
   await ensureRun(dependencies, run, runStart(dependencies, cycle, "development", candidate.tuning, `${cycle.cycleId} development ${candidate.id}`));
+  cycle = endedByCaptureFailures(dependencies, cycle, run);
+  if (cycle.outcome !== "running") return cycle;
   const development = comparisonSummary(compareRuns(join(runs, cycle.baseline!), join(runs, run), options.metric, dependencies.run.now()));
   dependencies.run.log(`Tuning cycle ${cycle.cycleId}: ${candidate.id} on development: mean difference ${development.meanDifference ?? "n/a"} over ${development.pairs} pairs, ${development.verdict}.`);
   update({ development });
@@ -282,7 +293,7 @@ export async function cycleHoldout(dependencies: CycleDependencies, cycleId: str
     const candidate = readCandidate(candidatesFolder(dependencies.evalsFolder), exposure.candidate);
     await ensureRun(dependencies, holdoutRun, runStart(dependencies, cycle, "test", candidate.tuning, `holdout ${candidate.id}`, onExposureOf(dependencies, exposure)));
   }
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, holdoutRun);
 }
 
 /**
@@ -295,7 +306,7 @@ export async function cycleTestBaseline(dependencies: CycleDependencies, cycleId
   if (cycle.testBaseline === null) cycle = save(dependencies.evalsFolder, { ...cycle, testBaseline: dependencies.newRunId() });
   const held = exposureOf(readLedger(dependencies.tuningFolder), cycle.holdout!.run)!;
   await ensureRun(dependencies, cycle.testBaseline!, runStart(dependencies, cycle, "test", activeTuning(dependencies.tuningFolder, cycle.jobKind), `${cycle.cycleId} test baseline`, onExposureOf(dependencies, held)));
-  return cycle;
+  return endedByCaptureFailures(dependencies, cycle, cycle.testBaseline!);
 }
 
 /** Step 5: the certified activation of the held-out candidate, or its refusal (`rejected`). */

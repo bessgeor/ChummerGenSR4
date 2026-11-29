@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -12,20 +12,28 @@ import type { PlanAction } from "../src/discovery/job-schemas.js";
 import type { VocabularyClass } from "../src/discovery/plan-vocabulary.js";
 import { readRegistry, registryPaths } from "../src/discovery/registry.js";
 import { certificatePath, certificateFor, certify } from "../src/evals/certificate.js";
-import { compareRuns } from "../src/evals/comparison.js";
+import { captureInputsOf, type CaptureInputs } from "../src/evals/capture-conditions.js";
+import { comparisonLines, compareRuns } from "../src/evals/comparison.js";
 import { freezeDiscoveryDataset, type DiscoveryDatasetItem } from "../src/evals/discovery-dataset.js";
 import { scoreScenario } from "../src/evals/discovery-scoring.js";
+import { scenarioCaptureHost, type CaptureDesktop } from "../src/evals/eval-capture-host.js";
 import { runEvalCommand } from "../src/evals/eval-commands.js";
-import { listRecords } from "../src/evals/eval-record.js";
-import { startEvalRun, type EvalRunDependencies } from "../src/evals/eval-run.js";
-import type { CaptureSettings, ScenarioCaptureHost } from "../src/evals/eval-sample.js";
+import { runDependencies } from "../src/evals/eval-context.js";
+import { listRecords, type EvalRecord } from "../src/evals/eval-record.js";
+import { resumeEvalRun, startEvalRun, type EvalRunDependencies } from "../src/evals/eval-run.js";
+import type { CaptureSettings, ScenarioCaptureHost, ScenarioCaptureRequest } from "../src/evals/eval-sample.js";
 import { requireCapturedYield } from "../src/evals/metrics.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { sha256FileSync } from "../src/steps/fingerprint.js";
+import { activate } from "../src/tuning/activation.js";
+import { candidatesFolder, storeCandidate } from "../src/tuning/candidates.js";
 import { cycleOptions } from "../src/tuning/cycle.js";
-import { candidateSha256, discoveryHarness, FakeAgents, FakeCapture, fixtureCase, formTree, threadOf, type Harness, type Reply } from "./discovery-harness.js";
+import { openHoldout, readLedger } from "../src/tuning/holdout.js";
+import { baselineThread, candidateSha256, discoveryHarness, FakeAgents, FakeCapture, fingerprints, fixtureCase, formTree, threadOf, type Harness, type Reply } from "./discovery-harness.js";
 import { evalContext } from "./eval-fixtures.js";
 import { writeRun } from "./eval-threads.js";
+import { tuning } from "./tuning-fixtures.js";
 
 const act = (type: PlanAction["type"], fields: Partial<PlanAction> = {}): PlanAction => ({
   type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields,
@@ -43,19 +51,19 @@ const rankAnswer = { rankings: [
 ] };
 
 /** A finished discovery thread whose one scenario was proven. */
-async function provenThread(): Promise<Harness> {
+async function provenThread(threshold: number | null = null): Promise<Harness> {
   const harness = await discoveryHarness((job: AgentJob<unknown>): Reply => ({ answer: job.kind === "rank" ? rankAnswer : answer(recordedActions) }));
-  equal(await harness.run({ targets: 1 }), 0, harness.lines.join("\n"));
+  equal(await harness.run({ targets: 1, threshold }), 0, harness.lines.join("\n"));
   return harness;
 }
 
-/** Freezes the thread's scenario records into one test item. */
-async function freeze(harness: Harness, name = "yield") {
+/** Freezes the thread's scenario records into one item, in the test partition unless said otherwise. */
+async function freeze(harness: Harness, name = "yield", options: { testPercent?: number; records?: EvalRecord[]; log?: (line: string) => void } = {}) {
   return freezeDiscoveryDataset({
-    name, jobKind: "scenario", seed: "s", testPercent: 100, reason: null, datasetsFolder: join(harness.out, "datasets"),
-    threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: await listRecords(harness.store),
+    name, jobKind: "scenario", seed: "s", testPercent: options.testPercent ?? 100, reason: null, datasetsFolder: join(harness.out, "datasets"),
+    threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: options.records ?? await listRecords(harness.store),
     baselineFolder: (id) => join(harness.out, "threads", id, "inventory"), scopeFile: join(harness.root, "parity", "inventory", "scope.json"),
-    now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
+    now: () => new Date("2026-10-03T13:00:00Z"), log: options.log ?? (() => undefined),
   });
 }
 
@@ -64,20 +72,35 @@ function captureOut(): string {
   return mkdtempSync(join(tmpdir(), "eval-capture-"));
 }
 
-/** A fake desktop capture over the harness's fake capture runner. */
-function captureHost(capture: FakeCapture, built: string | undefined = candidateSha256): ScenarioCaptureHost & { calls: string[] } {
-  const calls: string[] = [];
+/** The capture inputs of the harness's discovery threads. */
+const measuredInputs = captureInputsOf(fingerprints);
+
+/** A fake desktop capture over the harness's fake capture runner, which sees the inputs `current` gives each time it is asked. */
+function captureHost(
+  capture: FakeCapture, built: string | undefined = candidateSha256, current: () => CaptureInputs = () => measuredInputs,
+): ScenarioCaptureHost & { requests: ScenarioCaptureRequest[] } {
+  const requests: ScenarioCaptureRequest[] = [];
   return {
-    calls, candidateSha256: () => built,
-    capture: (_settings, caseFile, cases) => {
-      calls.push(caseFile);
-      return capture.run(caseFile, cases);
+    requests, candidateSha256: () => built, inputs: async () => current(),
+    capture: async (request) => {
+      request.check(current());
+      requests.push(request);
+      return capture.run(request.caseFile, request.cases);
     },
   };
 }
 
-function captureSettings(harness: Harness): CaptureSettings {
-  return { caseFile: join(harness.root, "parity", "cases", "characters.json"), settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" };
+const captureSettings: CaptureSettings = { settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" };
+
+/** A fake capture whose trees show the pages the plans select. */
+function pages(options: ConstructorParameters<typeof FakeCapture>[2] = {}): FakeCapture {
+  return new FakeCapture(captureOut(), (_, capture) => formTree(capture === "common" ? "Common" : "Skills"), options);
+}
+
+/** An evaluation context of the harness's records whose agents answer scenario jobs with the changed plan and whose captures run on `host`. */
+function evalCaptureContext(harness: Harness, host: ScenarioCaptureHost) {
+  const agents = new FakeAgents(() => ({ answer: answer(changedActions) }));
+  return evalContext({ store: harness.store, agents: () => agents, scenarioCapture: host, captureSettings: () => captureSettings });
 }
 
 function dependencies(harness: Harness, runsFolder: string, runId: string, host?: ScenarioCaptureHost): EvalRunDependencies & { lines: string[] } {
@@ -122,11 +145,87 @@ test("a scenario record is labelled with the coverage its capture newly proved, 
   deepStrictEqual([label.outcome, label.yield], ["abstained", 0]);
 });
 
-test("a frozen scenario item keeps its recorded plan's yield, the acted-on controls of its gold, and its coverage baseline", async () => {
+test("a scenario whose capture fails otherwise than its plan is labelled with no yield, one both sides failed alike with 0", async () => {
+  const label = async (sides: readonly ("canonical" | "candidate")[]) => {
+    const harness = await discoveryHarness((job: AgentJob<unknown>): Reply => ({ answer: job.kind === "rank" ? rankAnswer : answer(recordedActions) }), undefined,
+      { capture: { sideFailures: () => Object.fromEntries(sides.map((side) => [side, { index: 1, kind: "not-found" as const }])) } });
+    await harness.run({ targets: 1 });
+    const scenario = (await listRecords(harness.store)).find((record) => record.jobKind === "scenario")!.labels.discovery!;
+    return [scenario.outcome, scenario.yield];
+  };
+  deepStrictEqual(await label(["candidate"]), ["execution-failed", null]);
+  deepStrictEqual(await label(["canonical", "candidate"]), ["failed-plan", 0]);
+});
+
+test("the freeze leaves out a baseline rewritten since discovery measured against it, and yields measured otherwise", async () => {
   const harness = await provenThread();
+  const [scenario, ...others] = (await listRecords(harness.store)).sort((left) => (left.jobKind === "scenario" ? -1 : 1));
+  const label = scenario!.labels.discovery!;
+  // A later record of the same context with another plan, measured with another overlay.
+  const later: EvalRecord = {
+    ...scenario!, recordId: `${scenario!.recordId}-later`, startedUtc: "2027-01-01T00:00:00Z", output: answer(changedActions),
+    labels: { ...scenario!.labels, discovery: { ...label, measuredUnder: { ...label.measuredUnder!, inputs: { ...label.measuredUnder!.inputs, overlay: "other" } } } },
+  };
+  const lines: string[] = [];
+  const mixed = await freeze(harness, "mixed", { records: [scenario!, later, ...others], log: (line) => lines.push(line) });
+  deepStrictEqual([mixed.dataset.items[0]!.recorded!.length, mixed.dataset.items[0]!.measuredUnder], [1, label.measuredUnder]);
+  match(lines.join("\n"), /the yield of record \S+-later is left out: it was measured otherwise/);
+  appendFileSync(join(harness.out, "threads", baselineThread, "inventory", "coverage-manifest.json"), "\n");
+  const rewritten = await freeze(harness, "rewritten", { log: (line) => lines.push(line) });
+  const item = rewritten.dataset.items[0]!;
+  deepStrictEqual([item.baseline, item.measuredUnder, item.recorded!.length], [undefined, undefined, 1]);
+  match(lines.join("\n"), /is not frozen, as .*coverage-manifest\.json changed since discovery measured against it/);
+});
+
+test("a command's captures build the tools again after a failed build, and take turns with their check of the inputs", async () => {
+  const events: string[] = [];
+  let builds = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const desktop: CaptureDesktop = {
+    candidateSha256: () => candidateSha256,
+    buildTools: async () => {
+      if (++builds === 1) throw new SetupError("a locked file");
+    },
+    inputs: async () => { events.push("inputs"); return measuredInputs; },
+    run: async (_, cases) => {
+      events.push(`run ${cases[0]}`);
+      if (cases[0] === "first") await held;
+      events.push(`end ${cases[0]}`);
+      return { status: 0, runFolder: cases[0]! };
+    },
+  };
+  const host = scenarioCaptureHost(captureOut(), desktop);
+  await rejects(host.inputs(captureSettings), /a locked file/);
+  deepStrictEqual(await host.inputs(captureSettings), measuredInputs);
+  equal(builds, 2);
+  events.length = 0;
+  const request = (name: string): ScenarioCaptureRequest => ({ settings: captureSettings, caseFile: "c", cases: [name], threshold: null, check: () => { events.push(`check ${name}`); } });
+  const first = host.capture(request("first"));
+  const second = host.capture(request("second"));
+  const reading = host.inputs(captureSettings);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  deepStrictEqual(events, ["inputs", "check first", "run first"]);
+  release();
+  await Promise.all([first, second, reading]);
+  deepStrictEqual(events, ["inputs", "check first", "run first", "end first", "inputs", "check second", "run second", "end second", "inputs"]);
+  // A capture whose check throws does not run, and the next one does.
+  await rejects(host.capture({ ...request("refused"), check: () => { throw new SetupError("changed"); } }), /changed/);
+  await host.capture(request("third"));
+  ok(!events.includes("run refused") && events.includes("run third"));
+  equal(builds, 2);
+});
+
+test("a frozen scenario item keeps its recorded plan's yield, the acted-on controls of its gold, and its coverage baseline", async () => {
+  const harness = await provenThread(0.01);
   const { folder, dataset } = await freeze(harness);
   const item = dataset.items[0]!;
   const entry = readRegistry(registryPaths(harness.root))!.entries[0]!;
+  const baselineOf = (file: string) => sha256FileSync(join(harness.out, "threads", baselineThread, "inventory", file));
+  deepStrictEqual(item.measuredUnder, {
+    baseline: { inventory: baselineOf("source-inventory.json"), manifest: baselineOf("coverage-manifest.json") }, inputs: measuredInputs,
+    startupDelaySeconds: 3, settleMilliseconds: 300, threshold: 0.01,
+  });
   deepStrictEqual(item.gold, { kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"], actedControls: [] });
   deepStrictEqual(item.recorded, [{ actionsSha256: entry.actionsSha256, yield: entry.proofs.controls.length + entry.proofs.interactions.length }]);
   // The registry's only entry is the thread's own admission, which was no proof before it.
@@ -150,7 +249,7 @@ test("a sample takes its yield from the record when its plan is unchanged, has n
   const recorded = dataset.items[0]!.recorded![0]!.yield;
   const invalid = answer([act("selectTab", { name: "Nowhere" }), act("capture", { name: "x" })]);
   const { summary, samples } = await evalRun(harness, folder, join(harness.out, "runs-eval"), "er-yield", [answer(recordedActions), answer(changedActions), answer(null), invalid]);
-  deepStrictEqual(samples.map((sample) => [sample.yield, sample.yieldFrom, sample.captureRun]), [[recorded, "record", null], [null, null, null], [0, "answer", null], [0, "answer", null]]);
+  deepStrictEqual(samples.map((sample) => [sample.yield, sample.yieldFrom, sample.capture]), [[recorded, "record", null], [null, null, null], [0, "answer", null], [0, "answer", null]]);
   // One item with three values: one of them above 0.
   deepStrictEqual([summary.metrics.yield.count, summary.metrics.yield.passes], [1, 1 / 3]);
 });
@@ -176,18 +275,22 @@ test("run --capture captures a changed plan on the built candidate and takes its
   const harness = await provenThread();
   const { folder, dataset } = await freeze(harness);
   const recorded = dataset.items[0]!.recorded![0]!.yield;
-  const fake = new FakeCapture(captureOut(), (_, capture) => formTree(capture === "common" ? "Common" : "Skills"));
-  const host = captureHost(fake);
+  const host = captureHost(pages());
   const runs = join(harness.out, "runs-eval");
-  const { samples, summary, lines } = await evalRun(harness, folder, runs, "er-capture", [answer(changedActions), answer(recordedActions)], { capture: captureSettings(harness), host });
+  const { samples, summary, lines } = await evalRun(harness, folder, runs, "er-capture", [answer(changedActions), answer(recordedActions)], { capture: captureSettings, host });
   // The changed plan is captured; the unchanged one keeps the record's yield and is not captured again.
-  equal(host.calls.length, 1);
-  deepStrictEqual(samples.map((sample) => [sample.yield, sample.yieldFrom, sample.captureRun !== null]), [[recorded, "capture", true], [recorded, "record", false]]);
-  ok(host.calls[0]!.startsWith(join(runs, "er-capture", "captures")), host.calls[0]);
+  equal(host.requests.length, 1);
+  deepStrictEqual(samples.map((sample) => [sample.yield, sample.yieldFrom, sample.capture?.execution ?? null]), [[recorded, "capture", "executed"], [recorded, "record", null]]);
+  const { caseFile, threshold } = host.requests[0]!;
+  ok(caseFile.startsWith(join(runs, "er-capture", "captures")), caseFile);
+  // The capture has the timings and the threshold the item's records were measured with.
+  const generated = JSON.parse(readFileSync(caseFile, "utf8"));
+  deepStrictEqual([generated.startupDelaySeconds, generated.settleMilliseconds, threshold], [3, 300, dataset.items[0]!.measuredUnder!.threshold]);
   match(lines.join("\n"), /captured in .* \(executed\), yield \d+/);
   deepStrictEqual([summary.metrics.yield.count, summary.metrics.yield.passes], [1, 1]);
+  deepStrictEqual(summary.captures, { executed: 1, failedPlan: 0, executionFailed: [] });
   const stored = JSON.parse(readFileSync(join(runs, "er-capture", "run.json"), "utf8"));
-  deepStrictEqual(stored.capture, captureSettings(harness));
+  deepStrictEqual(stored.capture, captureSettings);
   ok("certificate" in certificateFor(join(runs, "er-capture"), { metric: "yield", minPass: 0, maxMeanCostUsd: null }, new Date()));
 });
 
@@ -197,12 +300,102 @@ test("a captured plan both sides failed the same way yields 0; one the candidate
   const tree = (_: string, capture: string) => formTree(capture === "common" ? "Common" : "Skills");
   const runs = join(harness.out, "runs-eval");
   const both = new FakeCapture(captureOut(), tree, { sideFailures: () => ({ canonical: { index: 1, kind: "not-found" }, candidate: { index: 1, kind: "not-found" } }) });
-  const plan = await evalRun(harness, folder, runs, "er-failed-plan", [answer(changedActions)], { capture: captureSettings(harness), host: captureHost(both) });
-  deepStrictEqual([plan.samples[0].yield, plan.samples[0].yieldFrom], [0, "capture"]);
+  const plan = await evalRun(harness, folder, runs, "er-failed-plan", [answer(changedActions)], { capture: captureSettings, host: captureHost(both) });
+  deepStrictEqual([plan.samples[0].yield, plan.samples[0].yieldFrom, plan.samples[0].capture.execution], [0, "capture", "failed-plan"]);
+  deepStrictEqual(plan.summary.captures, { executed: 0, failedPlan: 1, executionFailed: [] });
   const candidate = new FakeCapture(captureOut(), tree, { sideFailures: () => ({ candidate: { index: 1, kind: "timeout" } }) });
-  const failed = await evalRun(harness, folder, runs, "er-candidate-failed", [answer(changedActions)], { capture: captureSettings(harness), host: captureHost(candidate) });
-  deepStrictEqual([failed.samples[0].yield, failed.samples[0].yieldFrom, failed.samples[0].captureRun !== null], [null, null, true]);
-  match(failed.lines.join("\n"), /did not execute \(execution-failed\), so the sample has no yield/);
+  const failed = await evalRun(harness, folder, runs, "er-candidate-failed", [answer(changedActions)], { capture: captureSettings, host: captureHost(candidate) });
+  deepStrictEqual([failed.samples[0].yield, failed.samples[0].yieldFrom, failed.samples[0].capture.execution], [null, null, "execution-failed"]);
+  match(failed.samples[0].capture.failures.join("\n"), /candidate: 1 .*\(timeout\): timeout on candidate/);
+  match(failed.lines.join("\n"), /execution failure: the capture .* is execution-failed, so the sample has no yield: candidate: 1 /);
+  deepStrictEqual(failed.summary.captures, { executed: 0, failedPlan: 0, executionFailed: [`${itemOf(folder)}-1`] });
+});
+
+test("an execution-failed capture makes run exit 2 and is named by the summary, compare and certify", async () => {
+  const harness = await provenThread();
+  const { folder } = await freeze(harness);
+  const context = evalCaptureContext(harness, captureHost(pages({ sideFailures: () => ({ candidate: { index: 1, kind: "timeout" } }) })));
+  equal(await runEvalCommand(["run", "--dataset", folder, "--capture"], context), 2, context.lines.join("\n"));
+  const key = `${itemOf(folder)}-1`;
+  match(context.lines.join("\n"), new RegExp(`captures: 0 executed, 0 failed-plan, 1 execution-failed \\(execution failures, no yield: ${key}\\)`));
+  const runs = join(context.paths.evalsFolder, "runs");
+  const [runId] = readdirSync(runs);
+  // A resumed run keeps the sample and its failure, and its status.
+  equal(await runEvalCommand(["run", "--resume", runId!], context), 2);
+  await rejects(runEvalCommand(["certify", "--run", runId!, "--metric", "yield", "--min-pass", "0"], context),
+    (error: Error) => error instanceof SetupError && /captures are execution-failed, which --resume does not repeat; start a new run/.test(error.message) && !/with --capture/.test(error.message));
+  const comparison = compareRuns(join(runs, runId!), join(runs, runId!), "yield", new Date());
+  deepStrictEqual(comparison.captureFailures, { baseline: [key], candidate: [key] });
+  match(comparisonLines(comparison).join("\n"), new RegExp(`execution failures \\(capture execution-failed\\): baseline ${key}; candidate ${key}`));
+});
+
+test("a tuning cycle with an execution-failed capture ends failed with exit status 2", async () => {
+  const harness = await provenThread();
+  const { folder } = await freeze(harness, "development", { testPercent: 0 });
+  const context = evalCaptureContext(harness, captureHost(pages({ sideFailures: () => ({ candidate: { index: 1, kind: "timeout" } }) })));
+  equal(await runEvalCommand(["tune", "cycle", "--dataset", folder, "--metric", "yield", "--min-pass", "0", "--capture"], context), 2, context.lines.join("\n"));
+  const cycles = join(context.paths.evalsFolder, "tuning", "cycles");
+  const cycle = JSON.parse(readFileSync(join(cycles, readdirSync(cycles)[0]!, "cycle.json"), "utf8"));
+  // No proposal reads the run: the cycle ends at its baseline.
+  deepStrictEqual([cycle.outcome, cycle.proposals], ["failed", []]);
+  match(cycle.reasons.join("\n"), /eval run \S+ has 1 samples whose capture is execution-failed/);
+});
+
+test("holdout and activation refuse a yield decision on runs with an execution-failed capture", async () => {
+  const context = evalContext();
+  const runs = join(context.paths.evalsFolder, "runs");
+  const configuration = tuning();
+  const candidate = storeCandidate(candidatesFolder(context.paths.evalsFolder), {
+    tuning: configuration, origin: "added", record: null, fromRun: null, datasetHash: null, rationale: null, createdUtc: "t",
+  }).candidate.id;
+  /** A development run of the scenario job whose first sample's capture is execution-failed in the baseline. */
+  const write = (runId: string, tuned: boolean, failed: boolean, partition: "development" | "test") => {
+    writeRun(join(runs, runId), {
+      jobKind: "scenario", partition, capture: captureSettings, tuning: tuned ? configuration : null, promptVersion: tuned ? `scenario-v3+${candidate}` : "scenario-v3",
+    }, [failed ? null : false, true]);
+    if (!failed) return;
+    const path = join(runs, runId, "samples", "i0-1.json");
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), capture: { runFolder: "r", execution: "execution-failed", failures: ["candidate: 1"] } }));
+  };
+  write("base", false, true, "development");
+  write("cand", true, false, "development");
+  const opened = await openHoldout(
+    { ...runDependencies(context), evalsFolder: context.paths.evalsFolder, tuningFolder: context.tuningFolder() },
+    { candidate, baselineRun: "base", candidateRun: "cand", metric: "yield", maxExposures: 3 },
+  );
+  ok("refused" in opened && opened.refused.some((reason) => /eval run base has 1 samples whose capture is execution-failed/.test(reason)), JSON.stringify(opened));
+  equal(readLedger(context.tuningFolder()).exposures.length, 0);
+  write("test-base", false, true, "test");
+  write("test-cand", true, false, "test");
+  const activation = activate(
+    { evalsFolder: context.paths.evalsFolder, tuningFolder: context.tuningFolder(), certificatesFolder: context.certificatesFolder() },
+    { run: "test-cand", baseline: "test-base", thresholds: { metric: "yield", minPass: 0, maxMeanCostUsd: null } }, new Date(),
+  );
+  ok("refused" in activation && activation.refused.some((reason) => /eval run test-base has 1 samples whose capture is execution-failed/.test(reason)), JSON.stringify(activation));
+});
+
+test("run --capture captures only under the inputs the item's yields were measured under, checked before the jobs and before each capture", async () => {
+  const harness = await provenThread();
+  const { folder } = await freeze(harness);
+  const runs = join(harness.out, "runs-eval");
+  const fake = pages();
+  const otherOverlay = { ...measuredInputs, overlay: "other", environment: "other" };
+  await rejects(evalRun(harness, folder, runs, "er-overlay", [answer(changedActions)], { capture: captureSettings, host: captureHost(fake, candidateSha256, () => otherOverlay) }),
+    (error: Error) => error instanceof SetupError && /differ from those the yields of 1 dataset items were measured under \(\w+: environment, overlay\)/.test(error.message));
+  equal(existsSync(join(runs, "er-overlay")), false);
+  // The inputs change after the run's first check: the capture does not run.
+  let readings = 0;
+  const changing = captureHost(fake, candidateSha256, () => (readings++ === 0 ? measuredInputs : { ...measuredInputs, captureTools: "rebuilt" }));
+  await rejects(evalRun(harness, folder, runs, "er-changed", [answer(changedActions)], { capture: captureSettings, host: changing }),
+    (error: Error) => error instanceof SetupError && /\w+: captureTools\)/.test(error.message));
+  equal(fake.calls.length, 0);
+  // A resumed run checks them again before it starts, and captures once they are the measured ones.
+  const resume = (host: ScenarioCaptureHost) => resumeEvalRun(
+    { ...dependencies(harness, runs, "er-changed", host), agents: () => new FakeAgents(() => ({ answer: answer(changedActions) })) }, "er-changed");
+  await rejects(resume(captureHost(fake, candidateSha256, () => otherOverlay)), (error: Error) => error instanceof SetupError && /environment, overlay\)/.test(error.message));
+  equal(fake.calls.length, 0);
+  const { summary } = await resume(captureHost(fake));
+  deepStrictEqual([fake.calls.length, summary.captures.executed], [1, 1]);
 });
 
 test("run --capture refuses another candidate than the sealed one, a dataset without baselines and a run without the desktop capture", async () => {
@@ -210,11 +403,11 @@ test("run --capture refuses another candidate than the sealed one, a dataset wit
   const { folder } = await freeze(harness);
   const runs = join(harness.out, "runs-eval");
   const fake = new FakeCapture(captureOut(), (_, capture) => formTree(capture === "common" ? "Common" : "Skills"));
-  await rejects(evalRun(harness, folder, runs, "er-other", [answer(changedActions)], { capture: captureSettings(harness), host: captureHost(fake, "d".repeat(64)) }),
+  await rejects(evalRun(harness, folder, runs, "er-other", [answer(changedActions)], { capture: captureSettings, host: captureHost(fake, "d".repeat(64)) }),
     (error: Error) => error instanceof SetupError && /is not the one 1 dataset items were sealed for/.test(error.message));
   // Checked before any job: the refused run started none.
   equal(existsSync(join(runs, "er-other")), false);
-  await rejects(evalRun(harness, folder, runs, "er-no-host", [answer(changedActions)], { capture: captureSettings(harness) }),
+  await rejects(evalRun(harness, folder, runs, "er-no-host", [answer(changedActions)], { capture: captureSettings }),
     (error: Error) => error instanceof SetupError && /needs the desktop capture/.test(error.message));
   const bare = await provenThread();
   const { folder: withoutBaseline } = await freezeDiscoveryDataset({
@@ -222,7 +415,7 @@ test("run --capture refuses another candidate than the sealed one, a dataset wit
     threadFolder: (id) => discoveryPaths(bare.out).thread(id).root, records: await listRecords(bare.store), baselineFolder: (id) => join(bare.out, "missing", id),
     scopeFile: join(bare.root, "parity", "inventory", "scope.json"), now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
   });
-  await rejects(evalRun(bare, withoutBaseline, runs, "er-bare", [answer(changedActions)], { capture: captureSettings(bare), host: captureHost(fake) }),
+  await rejects(evalRun(bare, withoutBaseline, runs, "er-bare", [answer(changedActions)], { capture: captureSettings, host: captureHost(fake) }),
     (error: Error) => error instanceof SetupError && /coverage baseline frozen with each item/.test(error.message));
   equal(fake.calls.length, 0);
   ok(threadOf(harness.lines).startsWith("disc-"));
@@ -259,13 +452,13 @@ test("yield is compared like the other metrics, and tuning on it needs runs and 
     (error: Error) => error instanceof SetupError && /scores valid, reached and yield, not rootCause/.test(error.message));
   throws(() => requireCapturedYield("yield", [{ runId: "y1", capture: null }]), (error: Error) => error instanceof SetupError && /needs runs made with --capture/.test(error.message));
   requireCapturedYield("valid", [{ runId: "y1", capture: null }]);
-  requireCapturedYield("yield", [{ runId: "y1", capture: { caseFile: "c" } }]);
+  requireCapturedYield("yield", [{ runId: "y1", capture: captureSettings }]);
   const dataset = join(root, "dataset");
   mkdirSync(dataset);
   writeFileSync(join(dataset, "dataset.json"), JSON.stringify({ jobKind: "scenario" }));
   const request = { dataset, metric: "yield" as const, minPass: 0.5, candidates: 1, repeat: 1, maxExposures: 3, maxMeanCostUsd: null };
   throws(() => cycleOptions(request), (error: Error) => error instanceof SetupError && /yield only with --capture/.test(error.message));
-  const capture: CaptureSettings = { caseFile: "c", settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" };
+  const capture = captureSettings;
   deepStrictEqual(cycleOptions({ ...request, capture }).capture, capture);
   equal(cycleOptions({ ...request, metric: "valid" }).capture, null);
   writeFileSync(join(dataset, "dataset.json"), JSON.stringify({ jobKind: "rank" }));

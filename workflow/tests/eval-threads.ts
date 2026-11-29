@@ -73,7 +73,7 @@ export function writeRun(folder: string, settings: Partial<RunSettings>, values:
           ? { prediction: null, rootCause: null, valid: value ?? false, reached: value }
           : { prediction: value ?? false, rootCause: value, valid: null, reached: null }),
         // A scenario sample yields 1 where the value passes, 0 where it fails and nothing where it has none.
-        ...(full.jobKind === "scenario" && value !== null ? { yield: value ? 1 : 0, yieldFrom: "record" as const } : { yield: null, yieldFrom: null }), captureRun: null,
+        ...(full.jobKind === "scenario" && value !== null ? { yield: value ? 1 : 0, yieldFrom: "record" as const } : { yield: null, yieldFrom: null }), capture: null,
         durationMs: 1000 * (index + 1), costUsd: index === 0 ? null : 0.1,
       };
       writeFileSync(runFolders(folder).sample(key), JSON.stringify(sample));

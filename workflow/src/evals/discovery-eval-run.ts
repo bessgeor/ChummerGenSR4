@@ -15,11 +15,11 @@ import { runEvalSample, verdictText, type EvalJob, type SampleScores } from "./e
 import type { Sample, SampleContext } from "./eval-sample.js";
 import { captureYield, recordedYield } from "./scenario-yield.js";
 
-type YieldScores = Pick<SampleScores, "yield" | "yieldFrom" | "captureRun">;
+type YieldScores = Pick<SampleScores, "yield" | "yieldFrom" | "capture">;
 
-const noYield: YieldScores = { yield: null, yieldFrom: null, captureRun: null };
+const noYield: YieldScores = { yield: null, yieldFrom: null, capture: null };
 /** What an abstention, an invalid plan and a failed job yield. */
-const answerYield: YieldScores = { yield: 0, yieldFrom: "answer", captureRun: null };
+const answerYield: YieldScores = { yield: 0, yieldFrom: "answer", capture: null };
 
 function scores(value: DiscoveryScores, yieldScores: YieldScores = noYield): SampleScores {
   return { prediction: null, rootCause: null, valid: value.valid, reached: value.reached, ...yieldScores };
@@ -45,7 +45,7 @@ export function discoveryPrompt(frozen: RankContext | ScenarioContext, paths: Pr
 function answerYieldOf(output: ScenarioOutput, valid: boolean | null, item: DiscoveryDatasetItem): YieldScores {
   if (output.plan === null || valid !== true) return answerYield;
   const recorded = recordedYield(output.plan, item);
-  return recorded === null ? noYield : { yield: recorded, yieldFrom: "record", captureRun: null };
+  return recorded === null ? noYield : { yield: recorded, yieldFrom: "record", capture: null };
 }
 
 /**
@@ -88,8 +88,9 @@ export async function runDiscoverySample(context: SampleContext, item: Discovery
     folder: join(dependencies.runsFolder, settings.runId, "captures", sample.recordId.split("/").slice(1).join("-")),
   });
   const label = `${settings.jobKind} ${item.itemId}#${repetition}`;
+  const { runFolder, execution, failures } = captured;
   dependencies.log(captured.yield === null
-    ? `${label}: the capture ${captured.runFolder} did not execute (${captured.execution}), so the sample has no yield.`
-    : `${label}: captured in ${captured.runFolder} (${captured.execution}), yield ${captured.yield}.`);
-  return { ...sample, yield: captured.yield, yieldFrom: captured.yield === null ? null : "capture", captureRun: captured.runFolder };
+    ? `${label}: execution failure: the capture ${runFolder} is ${execution}, so the sample has no yield: ${failures.join("; ")}`
+    : `${label}: captured in ${runFolder} (${execution}), yield ${captured.yield}.`);
+  return { ...sample, yield: captured.yield, yieldFrom: captured.yield === null ? null : "capture", capture: { runFolder, execution, failures: [...failures] } };
 }
