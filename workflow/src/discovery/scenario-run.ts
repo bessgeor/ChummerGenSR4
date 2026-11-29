@@ -41,12 +41,12 @@ export function validScenarios(state: Pick<DiscoveryStateValue, "scenarios">): S
 }
 
 /** The label outcome of a scenario job that answered, or null for one that failed or never ran. */
-export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): DiscoveryOutcome | null {
+export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): Exclude<DiscoveryOutcome, "untested"> | null {
   if (job.status !== "done" || job.answer === null) return null;
   if (job.answer.output.outcome === "abstain") return "abstained";
   if (job.validation !== null && job.validation.length > 0) return "invalid-plan";
   if (proof === undefined) return null;
-  if (proof.execution === "execution-failed") return "execution-failed";
+  if (proof.execution !== "executed") return proof.execution;
   return isProven(proof) ? "proven" : "not-proven";
 }
 
@@ -148,7 +148,7 @@ export class ScenarioRun {
       const outcome = scenarioOutcome(job, proof);
       if (outcome === null) continue;
       outcomes.push(outcome);
-      const differing = proof?.visual === null || proof?.visual === undefined ? null : proof.visual.differing.length;
+      const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
       await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, labelledUtc } });
     }
     if (state.rankJob.answer === null) return;

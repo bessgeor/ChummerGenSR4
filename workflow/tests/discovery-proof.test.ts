@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { CaptureResults } from "../../contracts/generated/typescript/parity-capture-results.js";
-import type { ExecutionCoverage } from "../../contracts/generated/typescript/parity-execution-coverage.js";
+import type { ExecutionCoverage, FailureKind } from "../../contracts/generated/typescript/parity-execution-coverage.js";
 import { isProven, proveScenarios } from "../src/discovery/proof.js";
 import type { RegistryEntry } from "../src/discovery/registry-document.js";
 import { admit, emptyRegistry, provedFor, readRegistry, registryPaths, renderCaseFile, writeRegistry } from "../src/discovery/registry.js";
@@ -20,21 +20,43 @@ const armorCase = "build-Alpha@armor";
 const tabsCase = "build-Alpha@tabs";
 
 /** A scenario run: the trees and coverage of `writeRun`, every side clean unless `failed` names the case, and result rows. */
-function scenarioRun(cases: readonly CaseSpec[], options: { failed?: string; differing?: readonly string[]; invalidReasons?: readonly string[] } = {}): string {
+type SideFailure = { readonly index: number; readonly kind: FailureKind; /** Actions not run after it; by default every action after it. */ readonly notRun?: number };
+
+function scenarioRun(cases: readonly CaseSpec[], options: {
+  failed?: string; differing?: readonly string[]; invalidReasons?: readonly string[];
+  /** By case, each side's one failure. */
+  sides?: Readonly<Record<string, Partial<Record<"canonical" | "candidate", SideFailure>>>>;
+  /** By case, the candidate's startup failure as the runner words it: that side performed nothing. */
+  startup?: Readonly<Record<string, string>>;
+} = {}): string {
   const folder = writeRun(scratch(), "20261003T120000Z-0000aaaa", cases);
   const coverage = JSON.parse(readFileSync(join(folder, "coverage.json"), "utf8")) as ExecutionCoverage;
   for (const item of coverage.cases) {
-    item.sides = item.sides.map((side) => ({
-      ...side, contiguous: true, notRun: 0,
-      failures: item.case === options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Selected Armor", reason: "TimeoutException: timed out", kind: "timeout" }] : [],
-    }));
+    item.plannedActions = cases.find((spec) => spec.case === item.case)!.actions.length;
+    item.sides = item.sides.map((side) => {
+      const failed = options.sides?.[item.case]?.[side.side];
+      if (failed !== undefined) {
+        const action = cases.find((spec) => spec.case === item.case)!.actions[failed.index]!.action;
+        return { ...side, contiguous: true, notRun: failed.notRun ?? item.plannedActions - failed.index - 1, failures: [{ index: failed.index, action, reason: failed.kind, kind: failed.kind }] };
+      }
+      const startup = side.side === "candidate" ? options.startup?.[item.case] : undefined;
+      if (startup !== undefined) return { ...side, contiguous: true, notRun: item.plannedActions, startupFailure: startup, failures: [] };
+      return {
+        ...side, contiguous: true, notRun: 0,
+        failures: item.case === options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Selected Armor", reason: "TimeoutException: timed out", kind: "timeout" as const }] : [],
+      };
+    });
   }
   coverage.invalidReasons = [...(options.invalidReasons ?? [])];
   coverage.valid = coverage.invalidReasons.length === 0;
   writeFileSync(join(folder, "coverage.json"), JSON.stringify(coverage));
   const results: CaptureResults = {
     runId: "20261003T120000Z-0000aaaa", threshold: 0.00004,
-    results: cases.flatMap((item) => item.captures.map((capture) => {
+    // The runner has a row for a capture both sides performed: none after a side's failure.
+    results: cases.flatMap((item) => item.captures.filter((capture) => {
+      const failures = [...Object.values(options.sides?.[item.case] ?? {}).map((failure) => failure.index), ...(item.case === options.failed ? [1] : []), ...(options.startup?.[item.case] === undefined ? [] : [0])];
+      return item.actions.findIndex((action) => action.action === `capture:${capture.capture}`) < Math.min(item.actions.length, ...failures);
+    }).map((capture) => {
       const differs = options.differing?.includes(`${item.case}/${capture.capture}`) ?? false;
       return {
         case: item.case, characterFile: "Alpha.chum", mode: "build" as const, capture: capture.capture, passed: !differs,
@@ -71,7 +93,7 @@ function prove(runFolder: string, proved: { controls?: string[]; interactions?: 
 test("a scenario proves the controls its trees show that the baseline left unobserved, and a selection by the exercise rule", () => {
   const [armor, tabs] = prove(scenarioRun([armorSpec, tabsSpec]));
   deepStrictEqual(armor, {
-    case: armorCase, execution: "executed", failures: [], visual: { outcome: "clear", differing: [] },
+    case: armorCase, execution: "executed", failures: [], failedAction: null, visual: { outcome: "clear", differing: [] },
     proofs: { controls: ["frmCreate.tabArmor", "frmCreate.lblArmorCost"], interactions: [] },
   });
   deepStrictEqual(tabs!.proofs, { controls: ["frmCreate.tabLifestyle", "frmCreate.tabArmor"], interactions: ["frmCreate.tabStreetGearTabs.SelectedIndexChanged"] });
@@ -84,18 +106,59 @@ test("what the registry proved is no proof again, and a clean scenario without p
   strictEqual(isProven(armor!), false);
 });
 
-test("a failed action makes the scenario execution-failed without proof or visual outcome; a differing row is a finding", () => {
+test("a failed action makes the scenario execution-failed without proof; a differing row is a finding", () => {
   const [armor, tabs] = prove(scenarioRun([armorSpec, tabsSpec], { failed: armorCase, differing: [`${tabsCase}/armor`] }));
   deepStrictEqual(armor, {
-    case: armorCase, execution: "execution-failed", failures: ["candidate: 1 waitFor:Selected Armor: TimeoutException: timed out"], visual: null, proofs: { controls: [], interactions: [] },
+    case: armorCase, execution: "execution-failed", failures: ["candidate: 1 waitFor:Selected Armor (timeout): TimeoutException: timed out"], failedAction: null, visual: null,
+    proofs: { controls: [], interactions: [] },
   });
   strictEqual(isProven(armor!), false);
   deepStrictEqual(tabs!.visual, { outcome: "finding", differing: ["armor"] });
 });
 
+test("both sides failing the same action with the same kind is a failed plan; any other pair of failures is an execution failure", () => {
+  const both = { canonical: { index: 1, kind: "no-change" as const }, candidate: { index: 1, kind: "no-change" as const } };
+  const [armor, tabs] = prove(scenarioRun([armorSpec, tabsSpec], { sides: { [armorCase]: both }, invalidReasons: [`failure:${armorCase}/canonical`, `failure:${armorCase}/candidate`] }));
+  deepStrictEqual([armor!.execution, armor!.failedAction, armor!.visual, armor!.proofs], [
+    "failed-plan", { index: 1, action: "selectTab:Armor", kind: "no-change" }, null, { controls: [], interactions: [] },
+  ]);
+  deepStrictEqual(armor!.failures, [
+    "canonical: 1 selectTab:Armor (no-change): no-change", "canonical: 1 actions not run", "candidate: 1 selectTab:Armor (no-change): no-change", "candidate: 1 actions not run",
+  ]);
+  strictEqual([isProven(armor!), tabs!.execution].join(), "false,executed");
+  const executionFailed = (sides: Partial<Record<"canonical" | "candidate", SideFailure>>, invalidReasons: string[] = []) =>
+    prove(scenarioRun([armorSpec, tabsSpec], { sides: { [armorCase]: sides }, invalidReasons }))[0]!;
+  const otherKind = executionFailed({ ...both, candidate: { index: 1, kind: "not-found" } });
+  const otherAction = executionFailed({ ...both, candidate: { index: 0, kind: "no-change" } });
+  const candidateOnly = executionFailed({ candidate: both.candidate });
+  const ranOn = executionFailed({ ...both, candidate: { index: 1, kind: "no-change", notRun: 0 } });
+  const audited = executionFailed(both, [`capture-without-file:${armorCase}/canonical`]);
+  deepStrictEqual([otherKind, otherAction, candidateOnly, ranOn, audited].map((proof) => [proof.execution, proof.failedAction]), Array.from({ length: 5 }, () => ["execution-failed", null]));
+});
+
+test("a plan that did not execute keeps the visual outcome of the captures it performed before it stopped", () => {
+  const both = { canonical: { index: 1, kind: "no-change" as const }, candidate: { index: 1, kind: "no-change" as const } };
+  const differing = [`${tabsCase}/lifestyle`];
+  const tabs = (options: Parameters<typeof scenarioRun>[1]) => prove(scenarioRun([armorSpec, tabsSpec], options))[1]!;
+  const failedPlan = tabs({ sides: { [tabsCase]: both }, differing });
+  deepStrictEqual([failedPlan.execution, failedPlan.visual], ["failed-plan", { outcome: "finding", differing: ["lifestyle"] }]);
+  deepStrictEqual(tabs({ sides: { [tabsCase]: both } }).visual, { outcome: "clear", differing: [] });
+  const candidateOnly = tabs({ sides: { [tabsCase]: { candidate: both.candidate } }, differing });
+  deepStrictEqual([candidateOnly.execution, candidateOnly.visual], ["execution-failed", { outcome: "finding", differing: ["lifestyle"] }]);
+  // Nothing was compared: no capture came before the failure.
+  const first = { canonical: { index: 0, kind: "timeout" as const }, candidate: { index: 0, kind: "timeout" as const } };
+  deepStrictEqual([tabs({ sides: { [tabsCase]: first } }).execution, tabs({ sides: { [tabsCase]: first } }).visual], ["failed-plan", null]);
+});
+
+test("a startup failure is reported in the runner's words", () => {
+  const startup = "startup: FileNotFoundException: no app";
+  const [armor] = prove(scenarioRun([armorSpec, tabsSpec], { startup: { [armorCase]: startup }, invalidReasons: [`failure:${armorCase}/candidate`] }));
+  deepStrictEqual([armor!.execution, armor!.failures, armor!.visual], ["execution-failed", [`candidate: ${startup}`, "candidate: 3 actions not run"], null]);
+});
+
 test("a capture the auditor found without its file makes the scenario execution-failed", () => {
   const [armor, tabs] = prove(scenarioRun([armorSpec, tabsSpec], { invalidReasons: [`capture-without-file:${armorCase}/canonical`] }));
-  deepStrictEqual([armor!.execution, armor!.failures, armor!.visual], ["execution-failed", [`coverage: capture-without-file:${armorCase}/canonical`], null]);
+  deepStrictEqual([armor!.execution, armor!.failures, armor!.visual], ["execution-failed", [`coverage: capture-without-file:${armorCase}/canonical`], { outcome: "clear", differing: [] }]);
   strictEqual(tabs!.execution, "executed");
 });
 

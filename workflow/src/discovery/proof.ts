@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
-import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
+import { ExecutionCoverageSchema, type CaseCoverage, type FailureKind } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
 import { SetupError } from "../host/setup-error.js";
 import { buildCoverageManifest, type PlannedCaptures } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
@@ -9,13 +9,25 @@ import type { Scope } from "../inventory/scope.js";
 import type { SourceInventory } from "../inventory/source-inventory-document.js";
 import { readDocument } from "../steps/read-document.js";
 
+/** The action both sides of a `failed-plan` scenario failed, with the kind both recorded. */
+export type FailedPlanAction = { readonly index: number; readonly action: string; readonly kind: FailureKind };
+
 /** What one scenario's run showed: whether every action ran, how it looked, and the coverage its trees proved. */
 export type ScenarioProof = {
   readonly case: string;
-  readonly execution: "executed" | "execution-failed";
+  /**
+   * `executed` when every action ran on both sides; `failed-plan` when both sides failed the same action with the same kind and
+   * the run shows nothing else wrong with the case; `execution-failed` otherwise.
+   */
+  readonly execution: "executed" | "failed-plan" | "execution-failed";
   /** Each side's failures and actions not run, as `side: index action: reason`; empty when it executed. */
   readonly failures: readonly string[];
-  /** Null when it did not execute: then no row is judged. */
+  /** The action both sides failed, for a `failed-plan`; null otherwise. */
+  readonly failedAction: FailedPlanAction | null;
+  /**
+   * From the case's result rows, whether or not it executed; null for a plan that did not execute and has no row, as nothing of
+   * it was compared.
+   */
   readonly visual: { readonly outcome: "clear" | "finding"; readonly differing: readonly string[] } | null;
   readonly proofs: { readonly controls: readonly string[]; readonly interactions: readonly string[] };
 };
@@ -49,25 +61,51 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
     const covered = coverage.cases.find((item) => item.case === scenario.name);
     if (covered === undefined) throw new SetupError(`The scenario run ${input.runFolder} has no coverage of ${scenario.name}.`);
     const failures = covered.sides.flatMap((side) => [
-      ...side.failures.map((failure) => `${side.side}: ${failure.index} ${failure.action}: ${failure.reason}`),
+      // The runner's startup failure says that it is one.
+      ...(side.startupFailure === undefined ? [] : [`${side.side}: ${side.startupFailure}`]),
+      ...side.failures.map((failure) => `${side.side}: ${failure.index} ${failure.action} (${failure.kind}): ${failure.reason}`),
       ...(side.notRun > 0 ? [`${side.side}: ${side.notRun} actions not run`] : []),
       ...(side.contiguous ? [] : [`${side.side}: the recorded actions are not contiguous`]),
     ]);
     // The auditor also calls a run invalid for a capture without its file and a file without its capture, which no side field shows.
     const audited = coverage.invalidReasons.filter((reason) => reason.slice(0, reason.indexOf(":")) !== "failure" && reason.slice(reason.indexOf(":") + 1, reason.lastIndexOf("/")) === scenario.name);
     failures.push(...audited.map((reason) => `coverage: ${reason}`));
-    if (failures.length > 0) return { case: scenario.name, execution: "execution-failed", failures, visual: null, proofs: { controls: [], interactions: [] } };
+    // The runner compares the captures both sides performed, so a plan that failed later can still show a difference.
     const rows = results.results.filter((row) => row.case === scenario.name);
     const differing = rows.filter((row) => !row.passed).map((row) => row.capture);
+    const visual: ScenarioProof["visual"] = { outcome: differing.length === 0 ? "clear" : "finding", differing };
+    if (failures.length > 0) {
+      const failedAction = audited.length === 0 ? sameFailure(covered) : null;
+      return {
+        case: scenario.name, execution: failedAction === null ? "execution-failed" : "failed-plan", failures, failedAction, visual: rows.length === 0 ? null : visual,
+        proofs: { controls: [], interactions: [] },
+      };
+    }
     const controls = manifest.controls.filter((control) => control.status === "observed" && control.seenIn.some((seen) => seen.case === scenario.name)
       && before.controls.get(control.id) === "unobserved" && !input.provedControls.has(control.id)).map((control) => control.id);
     const interactions = manifest.interactions.filter((interaction) => interaction.status === "exercised" && interaction.proofs.some((proof) => proof.case === scenario.name)
       && before.interactions.get(interaction.id) === "unexercised" && !input.provedInteractions.has(interaction.id)).map((interaction) => interaction.id);
-    return {
-      case: scenario.name, execution: "executed", failures: [], visual: { outcome: differing.length === 0 ? "clear" : "finding", differing }, proofs: { controls, interactions },
-    };
+    return { case: scenario.name, execution: "executed", failures: [], failedAction: null, visual, proofs: { controls, interactions } };
   });
   return { manifest, proofs };
+}
+
+/**
+ * The action both sides failed when the plan itself is at fault: each side ran from its first action in order, failed exactly one
+ * action, with the same index and kind on both, and ran nothing after it. Any other failure, one side's alone above all, is no plan
+ * failure: it may be a regression of the candidate.
+ */
+function sameFailure(covered: CaseCoverage): FailedPlanAction | null {
+  const sides = ["canonical", "candidate"].map((name) => covered.sides.find((side) => side.side === name));
+  if (sides.some((side) => side === undefined) || covered.sides.length !== 2) return null;
+  const failed = sides.map((side) => {
+    if (side!.startupFailure !== undefined || !side!.contiguous || side!.failures.length !== 1) return null;
+    const failure = side!.failures[0]!;
+    return side!.notRun === covered.plannedActions - failure.index - 1 ? failure : null;
+  });
+  const [canonical, candidate] = failed;
+  if (canonical == null || candidate == null || canonical.index !== candidate.index || canonical.kind !== candidate.kind || canonical.action !== candidate.action) return null;
+  return { index: candidate.index, action: candidate.action, kind: candidate.kind };
 }
 
 /** Whether a scenario proved coverage: it executed and its trees showed something the baseline and the registry did not. */

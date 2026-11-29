@@ -20,6 +20,8 @@ type ScenarioReport = {
   readonly case: string | null;
   readonly execution: ScenarioProof["execution"] | null;
   readonly failures: readonly string[];
+  /** The action both sides failed the same way, for a `failed-plan`. */
+  readonly failedAction: ScenarioProof["failedAction"];
   readonly visual: ScenarioProof["visual"];
   readonly proofs: ScenarioProof["proofs"] | null;
   readonly admission: "admitted" | "duplicate" | "not-admitted" | null;
@@ -50,7 +52,7 @@ function scenarioReport(job: ScenarioJob, state: DiscoveryStateValue): ScenarioR
   return {
     targetId: job.targetId, index: job.index, status: job.status, records: job.records, record: job.answer?.recordId ?? null, failure: job.failure,
     outcome: scenarioOutcome(job, proof), reason: job.answer?.output.reason ?? null, plan: job.answer?.output.plan ?? null, validation: job.validation, case: job.case,
-    execution: proof?.execution ?? null, failures: proof?.failures ?? [], visual: proof?.visual ?? null, proofs: proof?.proofs ?? null, admission,
+    execution: proof?.execution ?? null, failures: proof?.failures ?? [], failedAction: proof?.failedAction ?? null, visual: proof?.visual ?? null, proofs: proof?.proofs ?? null, admission,
   };
 }
 
@@ -79,13 +81,29 @@ export function discoveryDocument(state: DiscoveryStateValue, finished: Date): D
   };
 }
 
+/** The case an invalid coverage reason (`<code>:<case>/<side>`) names. */
+function reasonCase(reason: string): string {
+  return reason.slice(reason.indexOf(":") + 1, reason.lastIndexOf("/"));
+}
+
 /**
- * 2 when the capture run had status 2 or invalid coverage or a job failed with `invalid_output` or `refused`; else 1 when an
- * admitted scenario differs; else 0.
+ * Whether the capture run failed for more than `failed-plan` scenarios: status 2 or invalid coverage, unless its coverage names
+ * an invalid reason and every one of them is a case of a `failed-plan` scenario.
+ */
+function runFailed(document: DiscoveryDocument): boolean {
+  const { run } = document;
+  if (run === null || (run.status !== 2 && run.coverageValid)) return false;
+  const failedPlans = new Set(document.scenarios.filter((item) => item.execution === "failed-plan").map((item) => item.case));
+  return run.invalidReasons.length === 0 || run.invalidReasons.some((reason) => !failedPlans.has(reasonCase(reason)));
+}
+
+/**
+ * 2 when the capture run had status 2 or invalid coverage for anything but `failed-plan` scenarios, or a job failed with
+ * `invalid_output` or `refused`; else 1 when an admitted scenario differs; else 0.
  */
 export function discoveryExitStatus(document: DiscoveryDocument): number {
   const jobFailed = document.rank.status === "failed" || document.scenarios.some((item) => item.status === "failed");
-  if (jobFailed || (document.run !== null && (document.run.status === 2 || !document.run.coverageValid))) return 2;
+  if (jobFailed || runFailed(document)) return 2;
   return document.scenarios.some((item) => item.admission === "admitted" && item.visual?.outcome === "finding") ? 1 : 0;
 }
 
@@ -95,6 +113,7 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     if (item.case !== null) parts.push(`case ${item.case}`);
     if (item.validation !== null && item.validation.length > 0) parts.push(`${item.validation.length} validation reasons`);
     if (item.execution !== null) parts.push(`execution ${item.execution}`);
+    if (item.failedAction !== null) parts.push(`both sides failed action ${item.failedAction.index} ${item.failedAction.action} (${item.failedAction.kind})`);
     if (item.visual !== null) parts.push(`visual ${item.visual.outcome}${item.visual.differing.length > 0 ? ` (${item.visual.differing.join(", ")})` : ""}`);
     if (item.proofs !== null) parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length} bindings`);
     if (item.admission !== null) parts.push(item.admission);
