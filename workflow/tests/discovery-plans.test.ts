@@ -117,7 +117,7 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   strictEqual(without.context.priors, undefined);
   strictEqual(existsSync(join(folder, "priors")), false);
   notStrictEqual(without.hash, hash);
-  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v2\n/);
+  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v3\n/);
   match(rankPrompt(context, paths), new RegExp(`in the order of targets\\[\\]: ${targets.length} entries`));
   match(rankPrompt(context, paths), /PRIOR FIXES/);
   strictEqual(rankPrompt(without.context, paths).includes("PRIOR FIXES"), false);
@@ -151,6 +151,8 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /changed after it was sealed/.test(error.message));
   strictEqual(hash, discoveryContextHash(context));
   const prompt = scenarioPrompt(context, { ...paths, contextFolder: "C:/scratch/scenario-1" });
-  match(prompt, /^PROMPT_VERSION=scenario-v1\n/);
+  match(prompt, /^PROMPT_VERSION=scenario-v2\n/);
   match(prompt, /at most 24 actions/);
+  for (const action of ["setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload", "vocabulary.json", "include is not allowed"]) match(prompt, new RegExp(action));
+  match(rankPrompt({ ...context, kind: "rank", targets: [armor] } as never, paths), /vocabulary\.json marks/);
 });
