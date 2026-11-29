@@ -134,6 +134,28 @@ test("a karma button's click is a target of its handler, with every control that
   });
 });
 
+test("a drop-down list's text change is out of reach, since it takes no setValue; an editable combo box's is a target", () => {
+  const combos: InventoryClass = {
+    ...career,
+    controls: [formControl("cboList", "ComboBox", "(self)", { dropDownStyle: "DropDownList" }), formControl("cboName", "ComboBox", "(self)")],
+    interactions: [
+      binding("frmCareer", "cboList", "TextChanged", "cboList_TextChanged"),
+      binding("frmCareer", "cboList", "SelectedIndexChanged", "cboList_SelectedIndexChanged"),
+      binding("frmCareer", "cboName", "TextChanged", "cboName_TextChanged"),
+    ],
+  };
+  const comboInventory: SourceInventory = { ...inventory, classes: [...inventory.classes, combos] };
+  const manifest = buildCoverageManifest({
+    inventory: comboInventory, scope: { ...scope, classes: { ...scope.classes, frmCareer: { scope: "active", reason: "career form" } } }, scopePath: scope.path, plan: [], runs: [],
+  });
+  const document = computeTargets({ baselineThread: "wf-1", inventory: comboInventory, manifest, provedControls: none, provedInteractions: none });
+  deepStrictEqual(
+    document.targets.filter((target) => target.kind === "handler" && target.class === "frmCareer").map((target) => target.id),
+    ["frmCareer#cboList_SelectedIndexChanged", "frmCareer#cboName_TextChanged"],
+  );
+  deepStrictEqual(document.outOfReach, { total: 1, events: [{ event: "TextChanged", count: 1 }], types: [{ type: "ComboBox", count: 1 }] });
+});
+
 test("a node menu's item and opening are targets on the pages every tree that opens the menu shares; a designer menu's on its control's page", () => {
   const targets = careerTargets().targets;
   const sell = targets.find((target) => target.id === "frmCareer#tsGearSell_Click")!;

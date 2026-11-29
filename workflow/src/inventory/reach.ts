@@ -62,14 +62,15 @@ function menuProofs(item: InventoryClass): { readonly menus: ReadonlySet<string>
 /**
  * Whether an action of the case file can prove a binding: its control is a window and its event is one an action raises
  * on the control's WinForms type, or it is the `Click` of a menu item that a `contextMenu` on a control of its class
- * names (see `menuItemsByText`), or the `Opening` of a menu with such an item. The inventory does not record a combo
- * box's `DropDownStyle`, so every combo box counts as one whose text a `setValue` can edit.
+ * names (see `menuItemsByText`), or the `Opening` of a menu with such an item. Only a `setValue` proves a combo box's
+ * `TextChanged`, and a combo box with the `DropDownStyle` `DropDownList` does not take it.
  */
 export function isProvable(item: InventoryClass, interaction: InventoryInteraction): boolean {
   if (interaction.target === null || interaction.member !== null) return false;
   const control: InventoryControl | undefined = item.controls.find((entry) => entry.name === interaction.target);
   if (control === undefined) return false;
-  if (!isWindowless(control.type) && eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
+  const listText = control.formsType === "ComboBox" && control.dropDownStyle === "DropDownList" && interaction.event === "TextChanged";
+  if (!listText && !isWindowless(control.type) && eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
   if (control.formsType === "ContextMenuStrip") return interaction.event === "Opening" && menuProofs(item).menus.has(control.name);
   return interaction.event === "Click" && menuProofs(item).items.has(control.name);
 }
