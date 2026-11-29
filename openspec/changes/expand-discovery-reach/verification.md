@@ -1208,3 +1208,60 @@ Further tests:
 ### Unverified
 
 - No loop ran live: no thread's discovery was followed by another thread for its untried targets, and no `loop.json` or `outcome.json` with coverage was written by a real run.
+
+## 4.2 Yield labels, yield sources, certification on yield and reach of acting plans
+
+Branch `expand-discovery-reach-t4.2`. Fixture tests only; no capture ran, no agent answered a prompt, and `bin/ChummerGenSR4.exe` was not launched.
+
+### Commands
+
+```
+npm ci
+(exit 0)
+
+npm run workflow:typecheck
+> tsc -p workflow
+(exit 0)
+
+npm run workflow:test, run 1 (before the review fixes)
+# tests 791
+# pass 791
+# fail 0
+(exit 0)
+
+npm run workflow:test, run 2 (final source)
+# tests 792
+# pass 792
+# fail 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+Run 2 is on the branch's final source; the review fixes came between the two runs.
+
+### Evidence by the task's line (`workflow/tests/eval-yield.test.ts` unless noted)
+
+| Evidence | Test and what it shows |
+|---|---|
+| Scenario records labelled with `yield` | `a scenario record is labelled with the coverage its capture newly proved, a rank record with no yield`: a proven scenario's `discovery` label has the yield of its registry entry's proofs (controls plus bindings) and states what the registry had proved before its thread (nothing); an abstention is labelled with yield 0; a rank record has neither |
+| Yield from the record when the plan is unchanged | `a sample takes its yield from the record when its plan is unchanged, has none for a changed plan, and yields 0 for an abstention or an invalid plan`: the recorded plan's sample has the record's yield from `record`, a changed plan (a wait added) has none, an abstention and an invalid plan yield 0 from `answer`; the summary counts the item once with a pass share of 1/3. `a frozen scenario item keeps its recorded plan's yield, the acted-on controls of its gold, and its coverage baseline` shows what the freeze keeps, and an item frozen without its baseline thread's inventory has no baseline |
+| Yield from its own capture (`run --capture`) | `run --capture captures a changed plan on the built candidate and takes its yield from that capture`: only the changed plan is captured, in the run's `captures/` folder, its yield comes from `capture` and equals what the recorded plan proved; the unchanged plan keeps the record's yield; the run stores its capture settings and certifies on `yield`. `a captured plan both sides failed the same way yields 0; one the candidate alone failed has no yield`. `run --capture refuses another candidate than the sealed one, a dataset without baselines and a run without the desktop capture`, each before any job starts |
+| An unscored sample refused by `certify` | `certify --metric yield refuses a run with a sample without a yield and writes no certificate; activation is refused for it`: `certify` and `npm run eval -- certify --metric yield` end with a setup error (exit status 3) naming the sample, and no certificate is written; the same run certifies on `valid`; an activation gets the rule as a refusal reason |
+| `reached` for an acting gold plan | `reached needs every control the gold plan acted on, as well as its case and tabs`: a plan that clicks the gold plan's `cmdAddGear` reaches, one that only selects its tab does not; a gold frozen before acted-on controls were kept reaches without them |
+| `yield` for tuning only with `--capture` | `yield is compared like the other metrics, and tuning on it needs runs and cycles with --capture`: `compare --metric yield` pairs the runs; `tune cycle --metric yield` without `--capture` is a setup error, and `--capture` only on a scenario dataset; `requireCapturedYield`, which holdout, activation and proposal call, refuses yield on a run made without `--capture`; `--live-canonical` without `--capture` and `--resume` with `--capture` are setup errors. `workflow/tests/tuning-holdout.test.ts`: `a holdout whose runs capture checks that its test run can capture before it records the exposure` |
+
+Further: `workflow/tests/eval-discovery.test.ts` checks the gold's `actedControls` and the metric list in the setup error of a metric the job kind does not score.
+
+### Known limitations
+
+- A capture made by `run --capture` uses the run's own capture settings (the fixture case file's timings, the profile's or the given overlay and canonical cache), not those of the discovery thread whose record it is compared with, and it does not check the capture environment fingerprint against that thread's. A plan whose recorded and captured yields were measured under different settings counts in the same metric.
+- A sample whose capture did not execute keeps no yield; `run --resume` does not capture it again, so a yield certificate needs a new run.
+
+### Unverified
+
+- No live run: no plan was captured on the desktop lane by `run --capture`, and no agent answered a scenario prompt in an eval run.
