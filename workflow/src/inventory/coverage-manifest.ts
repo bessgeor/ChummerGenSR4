@@ -1,7 +1,7 @@
 import { SetupError } from "../host/setup-error.js";
 import type { ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, TabProof, TupleStatus } from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
-import { menusOf, withoutAccelerators } from "./reach.js";
+import { menuItemsByText } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "./source-inventory-document.js";
 import { ClassIndex, isWindowless, matchTree, type TreeMatch } from "./tree-matching.js";
@@ -107,18 +107,15 @@ function actingTarget(action: string): { readonly type: string; readonly control
 
 /**
  * The binding keys `<Class>.<control>\n<event>` an acting action proves on a control of a class. A `contextMenu` proves
- * the `Opening` of each context menu of the control with an item of the invoked text (compared without accelerator
- * ampersands) and the `Click` of each such item, and nothing of the control itself.
+ * the `Click` of the one item of the control's context menus with the invoked text and the `Opening` of that item's menu
+ * (see `menuItemsByText`), and nothing of the control itself.
  */
 function provedKeys(item: InventoryClass, control: InventoryControl, type: string, text: string | null): string[] {
   if (type !== "contextMenu") {
     return actionEvents(type as "setValue" | "click" | "selectItem", control.formsType).map((event) => `${item.name}.${control.name}\n${event}`);
   }
-  if (text === null) return [];
-  return menusOf(control).flatMap((menu) => {
-    const items = item.controls.filter((entry) => entry.parent === menu && entry.text !== null && withoutAccelerators(entry.text) === text);
-    return items.length === 0 ? [] : [`${item.name}.${menu}\nOpening`, ...items.map((entry) => `${item.name}.${entry.name}\nClick`)];
-  });
+  const found = text === null ? undefined : menuItemsByText(item, control).get(text);
+  return found === undefined ? [] : [`${item.name}.${found.menu}\nOpening`, `${item.name}.${found.item}\nClick`];
 }
 
 /**

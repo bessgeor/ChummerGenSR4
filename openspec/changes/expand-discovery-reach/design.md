@@ -46,7 +46,7 @@ A hosted parity test runs each pair on a test form, so the table and the runner 
 
 ### Context menus
 
-The inventory reads designer lines `this.X.ContextMenuStrip = this.Y` and code-file assignments `<expr>.ContextMenuStrip = <strip>`; a code assignment in a class with one `TreeView` belongs to it, otherwise to every `TreeView` of the class. A `contextMenu` item is valid when, without `&`, it is the text of an item of one of the control's menus; if that text names an item in more than one of them, the plan is valid but proves only the item's `Click` for the items with that text that the menu shown in the tree held.
+The inventory reads designer lines `this.X.ContextMenuStrip = this.Y` and code-file assignments `<expr>.ContextMenuStrip = <strip>`; a code assignment in a class with one `TreeView` belongs to it, otherwise to every `TreeView` of the class. A `contextMenu` item is valid when, without `&`, it is the text of an item of one of the control's menus; if more than one item of those menus has that text, the plan is valid but proves nothing, since the performed action does not record which menu opened.
 
 ### The window a plan acts in
 
@@ -54,11 +54,11 @@ The validator keeps a stack, starting with the fixture's form. An acting action 
 
 ### Proof keys
 
-`actionEvents` becomes type-dependent: `click` raises `Click` and, on check boxes and radio buttons, `CheckedChanged`; `setValue` raises `TextChanged` and `ValueChanged`; `selectItem` raises `SelectedIndexChanged`, `SelectedValueChanged` and `AfterSelect`. A `contextMenu` proves `<Class>.<strip>.Opening` for each strip of the control whose items include the invoked text, and `<Class>.<item>.Click` for the invoked item; it proves nothing on the control. `answerMessageBox` and `saveReload` prove no binding.
+`actionEvents` becomes type-dependent: `click` raises `Click` and, on check boxes and radio buttons, `CheckedChanged`; `setValue` raises `TextChanged` and `ValueChanged`; `selectItem` raises `SelectedIndexChanged`, `SelectedValueChanged` and `AfterSelect`. A `contextMenu` whose text exactly one item of the control's menus has proves `<Class>.<item>.Click` for that item and `<Class>.<strip>.Opening` for its strip; otherwise it proves nothing, and it never proves a binding of the control. `answerMessageBox` and `saveReload` prove no binding.
 
 ### Targets and out of reach
 
-A binding is a target when either its control is a window (not windowless) and its type takes an action that raises its event, or its control is an item of a context menu of a control that takes `contextMenu`, or it is that menu's `Opening`. Targets are grouped per handler (`<Class>#<handler>`). Everything else that is unexercised is out of reach, counted by event and by control type, so the counts say what a new action would unlock.
+A binding is a target when either its control is a window (not windowless) and its type takes an action that raises its event, or its control is an item of a context menu of a control that takes `contextMenu` and no other item of that control's menus has its text, or it is the `Opening` of a menu with such an item. Targets are grouped per handler (`<Class>#<handler>`). Everything else that is unexercised is out of reach, counted by event and by control type, so the counts say what a new action would unlock.
 
 ### Call graph, opened forms and effects
 
