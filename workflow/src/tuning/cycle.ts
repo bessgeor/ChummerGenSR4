@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { compareRuns } from "../evals/comparison.js";
 import { agentSettingsOf, datasetJobKind, resumeEvalRun, runFolders, startEvalRun, type EvalRunDependencies } from "../evals/eval-run.js";
+import { CaptureSettingsSchema, type CaptureSettings } from "../evals/eval-sample.js";
 import { metrics, metricsOfJobKind, requireMetric, type Metric } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import { readDocument } from "../steps/read-document.js";
@@ -32,6 +33,8 @@ export const CycleSchema = z.strictObject({
   options: z.strictObject({
     dataset: z.string().min(1), metric: z.enum(metrics), minPass: z.number().min(0).max(1), candidates: z.number().int().min(1).max(3),
     repeat: z.number().int().positive(), maxExposures: z.number().int().min(1).max(3), maxMeanCostUsd: z.number().positive().nullable(),
+    /** With `--capture`, how every run of the cycle captures changed scenario plans; null without it, and in a cycle stored before captures existed. */
+    capture: CaptureSettingsSchema.nullable().default(null),
   }),
   jobKind: z.enum(["hypothesis", "challenge", "rank", "scenario"]),
   /** The configuration that was active when the cycle started, `none` for the code's prompt. */
@@ -92,15 +95,17 @@ function thresholds(options: CycleOptions) {
   return { metric: options.metric, minPass: options.minPass, maxMeanCostUsd: options.maxMeanCostUsd };
 }
 
-/** A cycle's options as a command gives them: without a metric, the job kind's first. */
-export type CycleRequest = Omit<CycleOptions, "metric"> & { metric: Metric | null };
+/** A cycle's options as a command gives them: without a metric, the job kind's first; without a capture, none. */
+export type CycleRequest = Omit<CycleOptions, "metric" | "capture"> & { metric: Metric | null; capture?: CaptureSettings | null };
 
 /** The options of a new cycle, with the metric resolved and checked against the dataset's job kind. */
 export function cycleOptions(request: CycleRequest): CycleOptions {
   const jobKind = datasetJobKind(request.dataset);
   const metric = request.metric ?? metricsOfJobKind[jobKind][0];
   requireMetric(jobKind, metric);
-  return { ...request, metric };
+  const capture = request.capture ?? null;
+  if (metric === "yield" && capture === null) throw new SetupError("A cycle tunes on yield only with --capture: a candidate's changed plans have a yield only when its runs capture them.");
+  return { ...request, metric, capture };
 }
 
 /** Records a new cycle with its options and the active configuration; a cycle already recorded under the ID is kept as it is. */
@@ -182,7 +187,7 @@ function onExposureOf(dependencies: CycleDependencies, held: Exposure) {
 function runStart(dependencies: CycleDependencies, cycle: Cycle, partition: "development" | "test", tuning: Tuning | null, name: string, on?: ReturnType<typeof onExposureOf>) {
   return () => ({
     datasetFolder: on?.datasetFolder ?? cycle.options.dataset, partition, repeat: on?.repeat ?? cycle.options.repeat, name,
-    settings: on?.settings ?? runSettings(dependencies, cycle), tuning,
+    settings: on?.settings ?? runSettings(dependencies, cycle), tuning, capture: cycle.options.capture,
   });
 }
 

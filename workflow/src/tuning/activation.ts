@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { certificateFor, certificatePath, readCertificate, writeCertificate, type Certificate, type Thresholds } from "../evals/certificate.js";
 import { compareRuns } from "../evals/comparison.js";
 import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
+import { requireCapturedYield } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import { readActiveFile, writeActiveFile, type ActiveFile, type ComparisonSummary, type Entry } from "./active-configuration.js";
 import { comparisonSummary, runState } from "./development.js";
@@ -70,6 +71,7 @@ function activateLocked(folders: ActivationFolders, request: ActivationRequest, 
   const active = activeOf(folders.tuningFolder, jobKind);
   if (measuredOf(baseline.settings) !== active) reasons.push(`the baseline run measured ${measuredOf(baseline.settings)}, but ${active} is active`);
   if (active === measuredOf(candidate.settings)) reasons.push(`${active} is already active`);
+  requireCapturedYield(request.thresholds.metric, [candidate.settings, baseline.settings]);
   const pairing = pairingProblems(baseline.settings, candidate.settings, "test");
   reasons.push(...pairing);
   let comparison: ComparisonSummary | null = null;
