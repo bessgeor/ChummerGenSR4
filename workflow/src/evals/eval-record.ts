@@ -2,6 +2,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import { efforts, failureKinds, jobKinds, providers } from "../agents/agent-job.js";
 import { SetupError } from "../host/setup-error.js";
+import { MeasuredUnderSchema } from "./capture-conditions.js";
 
 export const checkLabels = ["confirmed", "refuted", "undecided"] as const;
 export type CheckLabel = (typeof checkLabels)[number];
@@ -48,8 +49,9 @@ const DiscoveryLabelSchema = z.strictObject({
   /** The scenario's captures that differed beyond the threshold, when it executed; null otherwise and for a rank job. */
   differing: z.number().int().nonnegative().nullable(),
   /**
-   * A scenario's yield: the controls and bindings its captures proved that no registry entry for the source proved before, 0 when it
-   * did not execute or proved nothing; null for a rank job, and in a record labelled before yields were recorded.
+   * A scenario's yield: the controls and bindings its captures proved that no registry entry for the source proved before; 0 when
+   * nothing of it was captured, when both sides failed its plan alike or when it proved nothing. Null for a capture that failed in any
+   * other way (`execution-failed`), for a rank job and in a record labelled before yields were recorded.
    */
   yield: z.number().int().nonnegative().nullable().default(null),
   /**
@@ -57,6 +59,8 @@ const DiscoveryLabelSchema = z.strictObject({
    * null for a rank job, and in a record labelled before yields were recorded.
    */
   provedBefore: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).nullable().default(null),
+  /** What the scenario's yield was measured under; null for a rank job, and in a record labelled before yields were recorded. */
+  measuredUnder: MeasuredUnderSchema.nullable().default(null),
   labelledUtc: z.string(),
 });
 

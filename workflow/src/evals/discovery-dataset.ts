@@ -11,6 +11,7 @@ import { actionsSha256 } from "../discovery/scenario-cases.js";
 import { SetupError } from "../host/setup-error.js";
 import { fingerprintFolder, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
+import { MeasuredUnderSchema, type MeasuredUnder } from "./capture-conditions.js";
 import { datasetFolders, partitionOf, partitions } from "./dataset.js";
 import type { EvalRecord } from "./eval-record.js";
 import { renameWithRetry } from "../host/rename-with-retry.js";
@@ -36,16 +37,19 @@ const ItemSchema = z.strictObject({
   partition: z.enum(partitions),
   /**
    * A scenario item's recorded plans with the yield their discovery capture labelled them with, by the SHA-256 of their fixture case
-   * and actions; the earliest record of a plan counts. A plan that did not pass validation, or whose capture failed, has none.
+   * and actions; the earliest record of a plan counts. A plan that did not pass validation, one whose capture is `execution-failed`
+   * and one measured otherwise than the item's earliest record has none.
    */
   recorded: z.array(z.strictObject({ actionsSha256: z.string().regex(/^[0-9a-f]{64}$/), yield: z.number().int().nonnegative() })).optional(),
   /**
-   * A scenario item's coverage baseline in `baselines/<digest>/` and the controls and bindings the registry had proved for its source
-   * before its earliest record's thread, as that record's label states them: what `run --capture` measures a plan's yield against.
-   * Absent when the baseline was gone, or its scope had changed, when the item was frozen, or no record's label states them.
+   * A scenario item's coverage baseline in `baselines/<digest>/`, the controls and bindings the registry had proved for its source
+   * before its earliest record's thread, and what that record's yield was measured under, as its label states them: what
+   * `run --capture` captures and measures a plan's yield with. Absent when no record's label states them, or the baseline's documents
+   * or the scope were gone or had changed when the item was frozen.
    */
   baseline: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   proved: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).optional(),
+  measuredUnder: MeasuredUnderSchema.optional(),
 });
 export type DiscoveryDatasetItem = z.infer<typeof ItemSchema>;
 
@@ -98,14 +102,21 @@ function baselineDigest(files: BaselineFiles): string {
 
 /**
  * The coverage baseline of a scenario context as the freeze can copy it: the baseline thread's inventory documents and the scope
- * file, when both documents exist and the manifest records the scope file's content; else null, with the reason logged.
+ * file, when both documents are the ones the item's yields were measured against and the manifest records the scope file's content;
+ * else null, with the reason logged.
  */
-function baselineSource(input: DiscoveryFreezeInput, context: ScenarioContext): BaselineFiles | null {
+function baselineSource(input: DiscoveryFreezeInput, context: ScenarioContext, measured: MeasuredUnder): BaselineFiles | null {
   const folder = input.baselineFolder(context.baselineThread);
   const files = { inventory: join(folder, baselineFiles.inventory), manifest: join(folder, baselineFiles.manifest), scope: input.scopeFile };
   const missing = Object.values(files).filter((path) => !existsSync(path));
   if (missing.length > 0) {
     input.log(`Freeze: the baseline of thread ${context.baselineThread} is not frozen, as ${missing.join(", ")} no longer exists; run --capture cannot measure its items.`);
+    return null;
+  }
+  const changed = (["inventory", "manifest"] as const).filter((name) => sha256FileSync(files[name]) !== measured.baseline[name]).map((name) => files[name]);
+  if (changed.length > 0) {
+    input.log(`Freeze: the baseline of thread ${context.baselineThread} is not frozen, as ${changed.join(", ")} changed since discovery measured against it; `
+      + "run --capture cannot measure its items.");
     return null;
   }
   const manifest = readDocument(files.manifest, z.looseObject({ scope: z.looseObject({ sha256: z.string() }) }));
@@ -124,15 +135,28 @@ function recordedPlanSha256(record: EvalRecord): string | null {
   return plan === null ? null : actionsSha256(plan.case, scenarioActions(plan));
 }
 
+/** What an item's yields are measured against: what its records' labels state about the registry and the capture. */
+type Reference = { readonly proved: NonNullable<DiscoveryDatasetItem["proved"]>; readonly measuredUnder: MeasuredUnder };
+
+function referenceOf(record: EvalRecord): Reference | null {
+  const label = record.labels.discovery;
+  return label === null || label.provedBefore === null || label.measuredUnder === null ? null : { proved: label.provedBefore, measuredUnder: label.measuredUnder };
+}
+
 /**
- * The plans of a scenario item's records with their labelled yield, the earliest record of each plan counting. A record labelled
- * before yields were recorded, and one whose capture failed (`execution-failed`, whose 0 says nothing about its plan), gives none.
+ * The plans of a scenario item's records with their labelled yield, the earliest record of each plan counting. A record without a
+ * yield (labelled before yields were recorded, or its capture `execution-failed`) gives none, and neither does one measured otherwise
+ * than the item's reference, whose yield would not be comparable with the others.
  */
-function recordedYields(records: readonly EvalRecord[]): NonNullable<DiscoveryDatasetItem["recorded"]> {
+function recordedYields(records: readonly EvalRecord[], reference: Reference, log: (line: string) => void): NonNullable<DiscoveryDatasetItem["recorded"]> {
   const recorded: NonNullable<DiscoveryDatasetItem["recorded"]> = [];
   for (const record of records) {
     const label = record.labels.discovery;
-    if (label === null || label.yield === null || label.outcome === "execution-failed") continue;
+    if (label === null || label.yield === null) continue;
+    if (canonicalJson(referenceOf(record)) !== canonicalJson(reference)) {
+      log(`Freeze: the yield of record ${record.recordId} is left out: it was measured otherwise than its item's earliest record.`);
+      continue;
+    }
     const actions = recordedPlanSha256(record);
     if (actions !== null && !recorded.some((entry) => entry.actionsSha256 === actions)) recorded.push({ actionsSha256: actions, yield: label.yield });
   }
@@ -284,12 +308,12 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
     };
     if (input.jobKind === "scenario") {
       const context = readDocument(join(draft.contextFolder, "context.json"), ScenarioContextSchema);
-      const files = baselineSource(input, context);
       const earliest = chronological(sorted);
-      item.recorded = recordedYields(earliest);
-      const proved = earliest.map((record) => record.labels.discovery?.provedBefore ?? null).find((value) => value !== null) ?? null;
-      if (files !== null && proved === null) input.log(`Freeze: no record of scenario item ${itemId} states what was proved before it; run --capture cannot measure it.`);
-      if (files !== null && proved !== null) {
+      const reference = earliest.map(referenceOf).find((value) => value !== null) ?? null;
+      if (reference === null) input.log(`Freeze: no record of scenario item ${itemId} states what its yield was measured under; it has no recorded yield and run --capture cannot measure it.`);
+      item.recorded = reference === null ? [] : recordedYields(earliest, reference, input.log);
+      const files = reference === null ? null : baselineSource(input, context, reference.measuredUnder);
+      if (files !== null && reference !== null) {
         const digest = baselineDigest(files);
         if (!existsSync(copies.baseline(digest))) {
           mkdirSync(copies.baseline(digest), { recursive: true });
@@ -297,7 +321,8 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
           for (const name of Object.keys(baselineFiles) as (keyof typeof baselineFiles)[]) cpSync(files[name], copied[name]);
         }
         item.baseline = digest;
-        item.proved = { controls: [...proved.controls], interactions: [...proved.interactions] };
+        item.proved = { controls: [...reference.proved.controls], interactions: [...reference.proved.interactions] };
+        item.measuredUnder = reference.measuredUnder;
       }
     }
     items.push(item);

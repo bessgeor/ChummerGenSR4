@@ -4,6 +4,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
 import { planCases, readCaseFile } from "../cases/case-plan.js";
+import { captureInputsOf } from "../evals/capture-conditions.js";
 import { setLabels, type DiscoveryLabel, type DiscoveryOutcome } from "../evals/eval-record.js";
 import { SetupError } from "../host/setup-error.js";
 import type { RunOptions } from "../options/run-options.js";
@@ -163,7 +164,14 @@ export class ScenarioRun {
     const recorded = updateAttempts(paths, (document) => recordAttempts(document, prepared.sourceSha256, state.threadId, attempts, admittedUtc));
     const rankings = state.rankJob.answer?.output.rankings ?? [];
     const after = attemptsFor(recorded, prepared.sourceSha256);
-    await this.label(state, store, proofs, { controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort() }, admittedUtc);
+    const timings = readCaseFile(state.options.caseFile);
+    await this.label(state, store, proofs, {
+      provedBefore: { controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort() },
+      measuredUnder: {
+        baseline: { ...prepared.baselineDigest }, inputs: captureInputsOf(prepared.fingerprints), startupDelaySeconds: timings.startupDelaySeconds,
+        settleMilliseconds: timings.settleMilliseconds, threshold: state.options.threshold,
+      },
+    }, admittedUtc);
     return {
       proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length,
       attempts: {
@@ -176,7 +184,8 @@ export class ScenarioRun {
   }
 
   private async label(
-    state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, provedBefore: NonNullable<DiscoveryLabel["provedBefore"]>, labelledUtc: string,
+    state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, measured: Pick<DiscoveryLabel, "provedBefore" | "measuredUnder">,
+    labelledUtc: string,
   ): Promise<void> {
     const outcomes: DiscoveryOutcome[] = [];
     for (const job of Object.values(state.scenarios)) {
@@ -185,12 +194,12 @@ export class ScenarioRun {
       if (outcome === null) continue;
       outcomes.push(outcome);
       const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
-      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), provedBefore, labelledUtc } });
+      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), ...measured, labelledUtc } });
     }
     if (state.rankJob.answer === null) return;
     const executed = outcomes.filter((outcome) => outcome === "proven" || outcome === "not-proven");
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
-    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, provedBefore: null, labelledUtc } });
+    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, provedBefore: null, measuredUnder: null, labelledUtc } });
   }
 }
 
