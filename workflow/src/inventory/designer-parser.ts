@@ -1,6 +1,16 @@
 import { SetupError } from "../host/setup-error.js";
 import type { InventoryClass, InventoryControl, InventoryInteraction } from "./source-inventory-document.js";
 
+/** A control as its designer declares it, before the code is read. */
+export type DesignerControl = Omit<InventoryControl, "formsType" | "nodeMenus">;
+/** A binding as its designer declares it, before its handler's code is followed. */
+export type DesignerInteraction = Omit<InventoryInteraction, "opens" | "prompts" | "effects">;
+/** A class as its designer file declares it. */
+export type DesignerClass = Omit<InventoryClass, "controls" | "interactions"> & {
+  readonly controls: DesignerControl[];
+  readonly interactions: DesignerInteraction[];
+};
+
 /** One designer file and its code file, read from the source, with paths relative to the source root. */
 export type DesignerSource = {
   readonly designerPath: string;
@@ -98,7 +108,7 @@ function escapeRegExp(text: string): string {
  * sets, and its event bindings with each handler's line in the code file. Returns null for a file without
  * `InitializeComponent`. A binding it cannot read, a field it does not declare, or a handler the code file lacks fails it.
  */
-export function parseDesigner(source: DesignerSource): InventoryClass | null {
+export function parseDesigner(source: DesignerSource): DesignerClass | null {
   const { designerPath } = source;
   const lines = source.designerText.split(/\r?\n/);
   const body = initializeComponentLines(lines);
@@ -113,7 +123,7 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
   const baseType = new RegExp(`\\bpartial\\s+class\\s+${escapeRegExp(className)}\\s*:\\s*([\\w.]+)`).exec(source.codeText)?.[1];
   if (baseType === undefined) fail(source.codePath, 1, `class ${className} declares no base type.`);
 
-  const controls = new Map<string, { -readonly [Key in keyof InventoryControl]: InventoryControl[Key] }>();
+  const controls = new Map<string, { -readonly [Key in keyof DesignerControl]: DesignerControl[Key] }>();
   lines.forEach((line, index) => {
     const match = fieldPattern.exec(line);
     if (match === null) return;
@@ -137,7 +147,7 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
 
   const handlerLines = methodLines(source.codeText);
   let instanceName: string | null = null;
-  const interactions: InventoryInteraction[] = [];
+  const interactions: DesignerInteraction[] = [];
   /** The open item list; a null owner is the class itself. */
   let range: { owner: string | null } | null = null;
   for (let number = body.first; number < body.last; number++) {
@@ -202,8 +212,8 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
 }
 
 function binding(
-  source: DesignerSource, className: string, controls: ReadonlyMap<string, InventoryControl>, handlerLines: ReadonlyMap<string, number>, line: string, number: number,
-): InventoryInteraction {
+  source: DesignerSource, className: string, controls: ReadonlyMap<string, DesignerControl>, handlerLines: ReadonlyMap<string, number>, line: string, number: number,
+): DesignerInteraction {
   const match = bindingPattern.exec(line);
   if (match === null) fail(source.designerPath, number, `cannot read this event binding: ${line.trim()}`);
   const [, path, event, handlerType, handler] = match as unknown as [string, string, string, string, string];

@@ -134,14 +134,14 @@ test("the manifest records tuples, observations, proven tab changes and deferral
   equal(control("frmMain.mnuFile").status, "windowless");
   equal(control("frmSelectGear.cmdOK").status, "deferred");
   deepStrictEqual(result.totals, {
-    classes: 4, activeClasses: 3,
+    classes: 4, activeClasses: 3, reachableClasses: 0,
     controls: { active: 10, observed: 5, windowless: 1, deferred: 1 },
     interactions: { active: 4, exercised: 1, deferred: 3 },
     tuples: { planned: 5, observed: 3, failed: 0, filtered: 0, missing: 0, "not-run": 1, "optional-absent": 0, "skipped-optional": 0, "not-captured": 1 },
     unresolved: 0,
   });
   deepStrictEqual(result.classes.find((item) => item.name === "frmCreate"), {
-    name: "frmCreate", scope: "active", reason: "build form", controls: 8, observedControls: 5, windowlessControls: 0, interactions: 4, exercisedInteractions: 1, deferredInteractions: 1,
+    name: "frmCreate", scope: "active", reason: "build form", entries: [], controls: 8, observedControls: 5, windowlessControls: 0, interactions: 4, exercisedInteractions: 1, deferredInteractions: 1,
   });
 });
 
@@ -177,10 +177,10 @@ const richInventory = {
   ...inventory,
   classes: inventory.classes.map((item) => item.name !== "frmCreate" ? item : {
     ...item,
-    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null }],
+    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, formsType: "TextBox", nodeMenus: [] }],
     interactions: [...item.interactions, ...["TextChanged", "Leave"].map((event, offset) => ({
       id: `frmCreate.txtName.${event}`, target: "txtName", member: null, event, handlerType: "System.EventHandler",
-      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset,
+      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: false, effects: [],
     }))],
   }),
 };
@@ -251,7 +251,7 @@ test("a control two classes of the capture declare proves nothing, and an acting
     ...richInventory,
     classes: richInventory.classes.map((item) => item.name !== "SkillControl" ? item : {
       ...item,
-      controls: [...item.controls, { name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "(self)", line: 1, text: null, tag: null, contextMenu: null }],
+      controls: [...item.controls, { name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "(self)", line: 1, text: null, tag: null, contextMenu: null, formsType: "Button", nodeMenus: [] }],
     }),
   };
   const run = writeRun(root, "run-1", [{

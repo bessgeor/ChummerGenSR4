@@ -22,9 +22,12 @@ const TupleSchema = z.strictObject({
 
 const ClassSummarySchema = z.strictObject({
   name: z.string().min(1),
-  scope: z.enum(["active", "deferred"]),
+  /** `reachable` for a deferred class that a provable binding without an effect of an active or reachable class opens. */
+  scope: z.enum(["active", "deferred", "reachable"]),
   reason,
-  /** The class's controls but the windowless ones; every one of a deferred class's is deferred. */
+  /** For a reachable class, the bindings that open it; empty otherwise. */
+  entries: z.array(z.string().min(1)),
+  /** The class's controls but the windowless ones; every one of a deferred class's is deferred, none of a reachable class's. */
   controls: count,
   observedControls: count,
   windowlessControls: count,
@@ -68,7 +71,7 @@ const UnresolvedSchema = z.strictObject({ case: z.string().min(1), capture: z.st
 
 /** `coverage-manifest.json`: the inventory and scope joined with what the capture runs proved. */
 export const CoverageManifestSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   /** The source inventory's `sourceSha256`. */
   sourceSha256: sha256,
   scope: z.strictObject({ path: z.string().min(1), sha256 }),
@@ -81,6 +84,7 @@ export const CoverageManifestSchema = z.strictObject({
   totals: z.strictObject({
     classes: count,
     activeClasses: count,
+    reachableClasses: count,
     controls: z.strictObject({ active: count, observed: count, windowless: count, deferred: count }),
     interactions: z.strictObject({ active: count, exercised: count, deferred: count }),
     tuples: z.strictObject({

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
-import type { z } from "zod";
+import { z } from "zod";
 import { caseName, planCases, type PlannedCase } from "../cases/case-plan.js";
 import { recordedCandidateSha256, recordedCandidateSource, requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import { compiledSourceIdentity, compiledSourcePaths, createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
@@ -12,7 +12,7 @@ import { CoverageManifestSchema, type CoverageManifest } from "../inventory/cove
 import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { readScope, type Scope } from "../inventory/scope.js";
 import { SourceInventorySchema, type SourceInventory } from "../inventory/source-inventory-document.js";
-import { buildSourceInventory, designerPaths } from "../inventory/source-inventory.js";
+import { buildSourceInventory } from "../inventory/source-inventory.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { WorkflowPaths } from "../paths.js";
 import { sha256FileSync, sha256Text } from "../steps/fingerprint.js";
@@ -65,6 +65,12 @@ export type Baseline = { readonly inventory: SourceInventory; readonly manifest:
 /** The SHA-256 of the baseline's two documents, which every later read must find unchanged. */
 export type BaselineDigest = { readonly inventory: string; readonly manifest: string };
 
+/** A baseline document of schema version 1 gets an error that says how to replace it, not a list of every field that differs. */
+function requireReadableVersion(path: string): void {
+  if (readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion !== 1) return;
+  throw new SetupError(`${path} has schema version 1, which discovery does not read; start a new thread: run npm start, whose inventory writes version 2, and discover from it.`);
+}
+
 /**
  * Reads the baseline's documents and the scope. With a digest, documents that changed since `prepare` checked them, or a scope that
  * differs from the manifest's, are a setup error: targets, contexts and proofs must all be measured against the same baseline.
@@ -77,6 +83,7 @@ export function readBaseline(folder: string, repositoryRoot: string, digest?: Ba
   if (digest !== undefined && (found.inventory !== digest.inventory || found.manifest !== digest.manifest)) {
     throw new SetupError(`The baseline documents in ${folder} changed since the thread started; start a new thread.`);
   }
+  for (const file of ["source-inventory.json", "coverage-manifest.json"]) requireReadableVersion(join(folder, file));
   const baseline = {
     inventory: readDocument(join(folder, "source-inventory.json"), SourceInventorySchema),
     manifest: readDocument(join(folder, "coverage-manifest.json"), CoverageManifestSchema),
@@ -120,9 +127,9 @@ export class DiscoveryService {
     const baseline = readBaseline(baselineFolder, root);
     const { manifest } = baseline;
     if (manifest.runs.length === 0) throw new SetupError(`The baseline ${baselineFolder} read no capture run, so it observed nothing.`);
-    const current = buildSourceInventory(root, designerPaths(compiledSourcePaths(root, git)));
+    const current = buildSourceInventory(root, compiledSourcePaths(root, git));
     if (current.sourceSha256 !== manifest.sourceSha256 || baseline.inventory.sourceSha256 !== manifest.sourceSha256) {
-      throw new SetupError(`The designer and code files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
+      throw new SetupError(`The app's C# source files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
     }
     if (baseline.scope.sha256 !== manifest.scope.sha256) throw new SetupError(`${defaultScopeFile} changed since the baseline; run npm start again.`);
     const candidateSource = recordedCandidateSource(paths);

@@ -50,9 +50,9 @@ export function knownTabTexts(className: string, inventory: SourceInventory, man
   return sorted([...designer, ...language, ...proofs]);
 }
 
-/** The labels a `waitFor` may name: the designer texts of the active classes' controls and every string of the language file. */
+/** The labels a `waitFor` may name: the designer texts of the active and reachable classes' controls and every string of the language file. */
 export function knownLabels(inventory: SourceInventory, manifest: CoverageManifest, strings: readonly LanguageString[]): string[] {
-  const active = new Set(manifest.classes.filter((item) => item.scope === "active").map((item) => item.name));
+  const active = new Set(manifest.classes.filter((item) => item.scope !== "deferred").map((item) => item.name));
   const designer = inventory.classes.filter((item) => active.has(item.name)).flatMap((item) => item.controls.map((control) => control.text ?? ""));
   return sorted([...designer, ...strings.map((entry) => entry.text)]);
 }

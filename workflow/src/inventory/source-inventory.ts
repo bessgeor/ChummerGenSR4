@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SetupError } from "../host/setup-error.js";
 import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
-import { parseDesigner } from "./designer-parser.js";
+import { CodeIndex, ownReceivers } from "./call-graph.js";
+import { parseCodeFile, type CodeFile } from "./code-parser.js";
+import { parseDesigner, type DesignerClass } from "./designer-parser.js";
 import type { InventoryClass, SourceInventory } from "./source-inventory-document.js";
 
 const designerSuffix = ".Designer.cs";
@@ -11,39 +13,76 @@ function ordinal(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-/** The designer files among the compiled source's paths (`compiledSourcePaths`), relative and sorted. */
-export function designerPaths(compiledPaths: readonly string[]): string[] {
-  return compiledPaths.filter((path) => path.endsWith(designerSuffix));
+/**
+ * The context menus a class's code file assigns to tree nodes: `<expression>.ContextMenuStrip = <menu>` with a menu the
+ * class declares, unless the expression is the instance itself or one of the class's own controls, whose menu the
+ * assignment is.
+ */
+function nodeMenusOf(item: DesignerClass, index: CodeIndex): string[] {
+  const declared = new Set(item.controls.map((control) => control.name));
+  const menus = new Set<string>();
+  for (const facts of index.factsIn(item.name, item.codeFile)) {
+    for (const assignment of facts.menuAssignments) {
+      if (!declared.has(assignment.menu)) continue;
+      if (assignment.bare && (ownReceivers.has(assignment.root) || declared.has(assignment.root))) continue;
+      menus.add(assignment.menu);
+    }
+  }
+  return [...menus].sort(ordinal);
+}
+
+/** A designer class completed from the code: each control's WinForms type and node menus, each binding's reach. */
+function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySet<string>): InventoryClass {
+  const formsTypes = new Map(item.controls.map((control) => [control.name, index.formsType(control.type)]));
+  const nodeMenus = nodeMenusOf(item, index);
+  return {
+    ...item,
+    controls: item.controls.map((control) => ({ ...control, formsType: formsTypes.get(control.name)!, nodeMenus: formsTypes.get(control.name) === "TreeView" ? nodeMenus : [] })),
+    interactions: item.interactions.map((interaction) => {
+      const reach = index.reach(item.name, interaction.handler, formClasses);
+      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts, effects: [...reach.effects] };
+    }),
+  };
 }
 
 /**
- * Parses every designer file (paths relative to `root`, with / separators) with its code file beside it, and lists
- * every class that has `InitializeComponent`. Two classes with one name fail it.
+ * Parses every C# file among the compiled source's paths (relative to `root`, with / separators): the designer files,
+ * each with its code file beside it, give the classes with `InitializeComponent`, and every file's methods give the calls
+ * each binding's handler reaches. Two classes with one name fail it.
  */
-export function buildSourceInventory(root: string, designerPaths: readonly string[]): SourceInventory {
-  const hashed: string[] = [];
+export function buildSourceInventory(root: string, sourcePaths: readonly string[]): SourceInventory {
+  const texts = new Map<string, string | null>();
   const read = (path: string): string | null => {
+    if (texts.has(path)) return texts.get(path)!;
     const full = join(root, path);
-    if (!existsSync(full)) return null;
-    const text = readFileSync(full, "utf8");
-    hashed.push(`${path}\t${sha256Text(text)}`);
+    const text = existsSync(full) ? readFileSync(full, "utf8") : null;
+    texts.set(path, text);
     return text;
   };
-  const classes: InventoryClass[] = [];
-  for (const designerPath of [...designerPaths].sort(ordinal)) {
-    if (!designerPath.endsWith(designerSuffix)) throw new SetupError(`${designerPath} is not a designer file.`);
+  const paths = [...new Set(sourcePaths)].filter((path) => path.endsWith(".cs")).sort(ordinal);
+  const designers: DesignerClass[] = [];
+  for (const designerPath of paths.filter((path) => path.endsWith(designerSuffix))) {
     const designerText = read(designerPath);
     if (designerText === null) throw new SetupError(`The designer file ${designerPath} does not exist.`);
     const codePath = `${designerPath.slice(0, -designerSuffix.length)}.cs`;
     const parsed = parseDesigner({ designerPath, designerText, codePath, codeText: read(codePath) });
     if (parsed === null) continue;
-    const other = classes.find((item) => item.name === parsed.name);
+    const other = designers.find((item) => item.name === parsed.name);
     if (other !== undefined) throw new SetupError(`The class ${parsed.name} is declared by ${other.designerFile} and ${designerPath}.`);
-    classes.push(parsed);
+    designers.push(parsed);
   }
-  classes.sort((left, right) => ordinal(left.name, right.name));
+  const files: CodeFile[] = [];
+  for (const path of [...new Set([...paths, ...designers.map((item) => item.codeFile)])].sort(ordinal)) {
+    const text = read(path);
+    if (text === null) throw new SetupError(`The source file ${path} does not exist.`);
+    files.push(parseCodeFile(path, text));
+  }
+  const index = new CodeIndex(files);
+  const formClasses = new Set(designers.filter((item) => index.formsType(item.name) === "Form").map((item) => item.name));
+  const classes = designers.map((item) => complete(item, index, formClasses)).sort((left, right) => ordinal(left.name, right.name));
+  const hashed = [...texts].filter(([, text]) => text !== null).map(([path, text]) => `${path}\t${sha256Text(text!)}`);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     sourceSha256: sha256Lines(hashed.sort(ordinal)),
     classes,
     totals: {

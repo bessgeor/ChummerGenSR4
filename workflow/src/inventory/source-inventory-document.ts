@@ -13,7 +13,15 @@ export const InventoryControlSchema = z.strictObject({
   text: z.string().nullable(),
   /** The translation key the app's language manager reads. */
   tag: z.string().nullable(),
+  /** The context menu its designer assigns to it. */
   contextMenu: z.string().min(1).nullable(),
+  /** The WinForms type it is: its declared type, or for a type the app's sources declare, the first base outside them. */
+  formsType: z.string().min(1),
+  /**
+   * For a tree view, the context menus of its class that the class's code file assigns to tree nodes: to the class's only
+   * tree view, or to each of them when it has several. Empty for other controls.
+   */
+  nodeMenus: z.array(z.string().min(1)),
 });
 export type InventoryControl = z.infer<typeof InventoryControlSchema>;
 
@@ -30,6 +38,12 @@ export const InventoryInteractionSchema = z.strictObject({
   handlerFile: z.string().min(1),
   handlerLine: z.number().int().positive(),
   designerLine: z.number().int().positive(),
+  /** The inventoried form classes created by the code its handler reaches through calls resolved by name. */
+  opens: z.array(z.string().min(1)),
+  /** Whether that code calls `MessageBox.Show`. */
+  prompts: z.boolean(),
+  /** The effects of that code that leave the forms under test (file and folder dialogs, processes, printing, network, closing a form). */
+  effects: z.array(z.string().min(1)),
 });
 export type InventoryInteraction = z.infer<typeof InventoryInteractionSchema>;
 
@@ -48,8 +62,8 @@ export type InventoryClass = z.infer<typeof InventoryClassSchema>;
 
 /** `source-inventory.json`: every WinForms class of the compiled source with its controls and event bindings. */
 export const SourceInventorySchema = z.strictObject({
-  schemaVersion: z.literal(1),
-  /** SHA-256 over the lines `path<TAB>SHA-256` of every designer and code file read, sorted by path. */
+  schemaVersion: z.literal(2),
+  /** SHA-256 over the lines `path<TAB>SHA-256` of every C# file read (designer, code and the rest of the app's sources), sorted by path. */
   sourceSha256: sha256,
   classes: z.array(InventoryClassSchema),
   totals: z.strictObject({ classes: z.number().int(), controls: z.number().int(), interactions: z.number().int() }),

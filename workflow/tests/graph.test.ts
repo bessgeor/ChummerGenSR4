@@ -96,7 +96,7 @@ class FakeSteps implements WorkflowSteps {
     this.calls.push(`inventory ${input.candidateSource} ${Object.keys(input.captures).sort().join(",")}`);
     if (this.failInventory) throw new SetupError("The scope file does not match the source.");
     return {
-      folder: "inventory", classes: 3, activeClasses: 2, controls: { active: 10, observed: 4 }, interactions: { active: 6, exercised: 1 },
+      folder: "inventory", classes: 3, activeClasses: 2, reachableClasses: 1, controls: { active: 10, observed: 4 }, interactions: { active: 6, exercised: 1 },
       tuples: { planned: input.plan.length, observed: input.plan.length }, unresolved: 2,
     };
   }
@@ -427,7 +427,7 @@ test("the inventory's totals follow the triage totals in the report", async () =
   const run = harness(["a"]);
   equal(await run.startRun(), 0);
   const triage = run.lines.findIndex((line) => line.startsWith("Triage: "));
-  equal(run.lines[triage + 1], "Inventory: 3 classes (2 active), controls observed 4/10, interactions exercised 1/6, tuples observed 1/1, unresolved 2; inventory");
+  equal(run.lines[triage + 1], "Inventory: 3 classes (2 active, 1 reachable), controls observed 4/10, interactions exercised 1/6, tuples observed 1/1, unresolved 2; inventory");
 });
 
 test("an inventory setup error ends the run with 3, and the resumed thread runs the inventory again without triaging again", async () => {
@@ -867,11 +867,11 @@ test("a thread stopped during its discovery resumes the same discovery thread wi
 
 test("a discovery setup error ends the run with 3 before the conclusion, and the resumed thread runs its discovery again", async () => {
   const setup = discovering();
-  setup.runner.failBeforeCheckpoint = new SetupError("The designer and code files differ from the baseline's; run npm start again.");
+  setup.runner.failBeforeCheckpoint = new SetupError("The app's C# source files differ from the baseline's; run npm start again.");
   const run = harness(["a"], new FakeSteps(), new MemorySaver(), undefined, setup);
   equal(await run.startRun(), 3);
   const threadId = run.threadId();
-  ok(run.lines.includes("Setup error: The designer and code files differ from the baseline's; run npm start again."), run.lines.join("\n"));
+  ok(run.lines.includes("Setup error: The app's C# source files differ from the baseline's; run npm start again."), run.lines.join("\n"));
   ok(run.lines.some((line) => line.includes(`resume it with: npm start -- --resume ${threadId}`)), run.lines.join("\n"));
   deepStrictEqual([(await setup.runner.thread(`disc-${threadId}`)).kind, run.loop.concluded, (await stateOf(run)).threadDiscovery], ["absent", [], null]);
 
