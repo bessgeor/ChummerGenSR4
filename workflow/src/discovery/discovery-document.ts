@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import type { OutOfReach } from "../loop/coverage-record.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import type { Coverage, DiscoveryStateValue, Registered, ScenarioJob } from "./discovery-state.js";
 import type { ScenarioProof } from "./proof.js";
@@ -39,7 +40,11 @@ export type DiscoveryDocument = {
   readonly scenarios: readonly ScenarioReport[];
   /** The capture run's execution outcome, apart from its rows passed and failed. */
   readonly run: DiscoveryStateValue["execution"];
-  readonly coverage: { readonly before: Coverage | null; readonly after: Coverage | null };
+  /**
+   * The baseline's coverage, the coverage once the proofs are counted, the targets document's bindings out of reach, and the
+   * baseline's targets the registry has proved in full for this source.
+   */
+  readonly coverage: { readonly before: Coverage | null; readonly after: Coverage | null; readonly outOfReach: OutOfReach | null; readonly coveredTargets: readonly string[] | null };
   readonly registry: { readonly before: number | null; readonly after: number | null; readonly admitted: readonly string[]; readonly duplicates: readonly string[] };
   /** The attempts the register step recorded, with the rank's targets by attempt; null when no register step ran. */
   readonly attempts: NonNullable<Registered["attempts"]> | null;
@@ -77,7 +82,7 @@ export function discoveryDocument(state: DiscoveryStateValue, finished: Date): D
     targets: { path: prepared?.targetsPath ?? null, count: prepared?.targets ?? 0, selected: state.selected ?? [] },
     rank: { status: state.rankJob.status, record: state.rankJob.answer?.recordId ?? null, records: state.rankJob.records, failure: state.rankJob.failure, rankings: state.rankJob.answer?.output.rankings ?? null },
     scenarios, run: state.execution,
-    coverage: { before, after: before === null ? null : after(before, Object.values(registered?.proofs ?? {})) },
+    coverage: { before, after: before === null ? null : after(before, Object.values(registered?.proofs ?? {})), outOfReach: prepared?.outOfReach ?? null, coveredTargets: registered?.coveredTargets ?? prepared?.coveredTargets ?? null },
     registry: { before: prepared?.registryEntries ?? null, after: registered?.registryEntries ?? prepared?.registryEntries ?? null, admitted: registered?.admitted ?? [], duplicates: registered?.duplicates ?? [] },
     attempts: registered?.attempts ?? null, scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
   };

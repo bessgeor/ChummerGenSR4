@@ -4,6 +4,7 @@ import type { PlannedCase } from "../cases/case-plan.js";
 import type { CheckResult } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
+import type { InventorySummary } from "../inventory/inventory-service.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { ClusterRepair } from "../repair/cluster-repair.js";
 import { readDocument } from "../steps/read-document.js";
@@ -12,6 +13,7 @@ import { TriageDocumentSchema } from "../triage/triage-document.js";
 import type { AcceptedState, ClusterWidening } from "../widening/cluster-widening.js";
 import type { HeadBranch, Integration, IntegrationRequest } from "../git/integration.js";
 import { threadBranches } from "../git/thread-source.js";
+import { coverageRecord } from "./coverage-record.js";
 import { clusterEnd, type ClusterMerge } from "./disposition.js";
 import { threadOutcome, type MergeDocument, type MergedFix, type OutcomeDocument, type ScopeProblem } from "./outcome.js";
 import { retryLimits, retryPlan } from "./retry.js";
@@ -47,6 +49,8 @@ export type ConcludeInput = {
   readonly startedUtc: string | null;
   /** The thread's discovery, or null when it did not discover. */
   readonly discovery: ThreadDiscovery | null;
+  /** The inventory's totals, or null when no inventory ran. */
+  readonly inventory: InventorySummary | null;
 };
 
 /** The thread's outcome and the path of its `outcome.json`. */
@@ -140,6 +144,7 @@ export class LoopService {
         pausedMilliseconds,
       },
       discovery: input.discovery,
+      coverage: coverageRecord(input.inventory, input.discovery?.coverage),
       concludedUtc: now.toISOString(),
     };
     const path = join(this.dependencies.threadFolder(input.threadId), "outcome.json");

@@ -221,7 +221,7 @@ test("a paused loop starts no thread: its graph is interrupted on entry, and aft
   const seen: { runs: number; interrupted: boolean; status: string }[] = [];
   let status;
   try {
-    status = await runLoop({ kind: "start", options: [], arguments: parseStart(), maxRuns: null }, {
+    status = await runLoop({ kind: "start", options: [], arguments: parseStart(), maxRuns: null, saturation: 2 }, {
       paths, compose: (id) => ({ checkpointer, steps: steps(id), close: () => {} }), newLoopId: () => loopId, now, log: (line) => lines.push(line), lanes: ["desktop"],
       pause: {
         pollMilliseconds: 1,

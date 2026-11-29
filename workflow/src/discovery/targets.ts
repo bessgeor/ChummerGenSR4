@@ -137,6 +137,16 @@ function sortedCounts(counts: ReadonlyMap<string, number>): [string, number][] {
 }
 
 /**
+ * Whether registry proofs leave nothing of a target computed without them: every control of a `controls` target, every
+ * binding of any other.
+ */
+export function isCovered(target: Target, proved: { readonly controls: ReadonlySet<string>; readonly interactions: ReadonlySet<string> }): boolean {
+  return target.kind === "controls"
+    ? target.controls.every((control) => proved.controls.has(`${target.class}.${control.name}`))
+    : target.interactions.every((id) => proved.interactions.has(id));
+}
+
+/**
  * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, tab
  * controls with unexercised selection bindings, and handlers with unexercised provable bindings (see `isProvable`). Every
  * other unexercised binding is out of reach. What the registry proved for this source counts as covered.

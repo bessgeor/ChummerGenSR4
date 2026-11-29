@@ -9,9 +9,15 @@ import { SetupError } from "../src/host/setup-error.js";
 /** The discovery of graphs whose threads never discover. */
 export const noDiscovery: ThreadDiscoverySteps = { discover: () => Promise.reject(new Error("discovery is off")) };
 
-/** What a fake discovery thread concludes: its exit status and its scenarios' cases, admissions and visual outcomes. */
+/**
+ * What a fake discovery thread concludes: its exit status, its scenarios' cases, admissions and visual outcomes, and its
+ * document's target count (by default one per scenario), `coverage` and `attempts` (by default none read and no register step).
+ */
 export type FakeConclusion = {
   readonly exitStatus: number;
+  readonly targets?: number;
+  readonly coverage?: unknown;
+  readonly attempts?: unknown;
   readonly scenarios: readonly { readonly case: string | null; readonly admission: "admitted" | "duplicate" | "not-admitted" | null; readonly outcome: "clear" | "finding" | null }[];
 };
 
@@ -87,7 +93,9 @@ export class FakeDiscoveryRunner implements DiscoveryRunner {
       case: item.case, admission: item.admission, visual: item.outcome === null ? null : { outcome: item.outcome, differing: item.outcome === "finding" ? ["common"] : [] },
     }));
     const admitted = this.conclusion.scenarios.filter((item) => item.admission === "admitted").map((item) => item.case!);
-    writeFileSync(path, JSON.stringify({ schemaVersion: 1, threadId, registry: { before: 0, after: admitted.length, admitted, duplicates: [] }, scenarios }));
+    const coverage = this.conclusion.coverage ?? { before: null, after: null, outOfReach: null };
+    const targets = { count: this.conclusion.targets ?? this.conclusion.scenarios.length };
+    writeFileSync(path, JSON.stringify({ schemaVersion: 1, threadId, targets, registry: { before: 0, after: admitted.length, admitted, duplicates: [] }, scenarios, coverage, attempts: this.conclusion.attempts ?? null }));
     // The real report ends with a summary line of its own that starts with `Discovery: ` as well.
     const lines = [`Report of ${threadId}`, `Discovery: ${this.conclusion.scenarios.length} targets; registry 0 -> ${admitted.length} entries; ${path}`];
     const concluded: Concluded = { path, exitStatus: this.conclusion.exitStatus, lines };

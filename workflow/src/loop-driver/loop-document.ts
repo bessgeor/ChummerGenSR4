@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { newThreadId } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
+import { CoverageRecordSchema } from "../loop/coverage-record.js";
 import { LoopThreadSchema } from "../loop/loop-control.js";
 import { threadOutcomes } from "../loop/outcome.js";
 import { readDocument } from "../steps/read-document.js";
@@ -61,6 +62,9 @@ export function newLoopId(now: Date): string {
   return newThreadId(now, "loop");
 }
 
+/** How many discoveries in a row that admit nothing end a loop when `--saturation` is not given. */
+export const defaultSaturation = 2;
+
 export const loopStatuses = ["running", "converged", "limit", "stopped", "failed"] as const;
 export type LoopStatus = (typeof loopStatuses)[number];
 
@@ -75,6 +79,10 @@ const ThreadSummarySchema = z.strictObject({
   sourceChanged: z.boolean(),
   /** The cases its discovery admitted. */
   admitted: z.array(z.string()),
+  /** Whether it discovered; absent in a loop recorded before it was read, whose threads count as not discovering. */
+  discovered: z.boolean().optional(),
+  /** Its coverage (see `outcome.json`); absent in a loop recorded before it was read. */
+  coverage: CoverageRecordSchema.nullable().optional(),
 });
 export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
 
@@ -114,8 +122,11 @@ export const LoopDocumentSchema = z.strictObject({
   schemaVersion: z.literal(1),
   loopId: z.string().regex(/^loop-/),
   startedUtc: z.string(),
-  /** The options every thread is started with, as given, and the most threads the loop runs. */
-  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable() }),
+  /**
+   * The options every thread is started with, as given, the most threads the loop runs, and how many discoveries in a row
+   * that admit nothing end it (absent in a loop started before it was recorded, which takes the default).
+   */
+  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional() }),
   status: z.enum(loopStatuses),
   iterations: z.array(IterationSchema),
   /** The threads the loop ran, in the order they started: workflow threads, their discovery threads and tunings. */
@@ -144,6 +155,8 @@ const OutcomeSchema = z.looseObject({
     fixes: z.array(z.looseObject({ clusterId: z.string(), status: z.string(), mergeCommit: z.string().nullable() })),
   }).nullable(),
   discovery: z.looseObject({ admitted: z.array(z.string()) }).nullable(),
+  /** Absent in an outcome written before coverage was recorded. */
+  coverage: CoverageRecordSchema.nullable().optional(),
 });
 
 /**
@@ -162,5 +175,7 @@ export function readThreadSummary(threadId: string, threadFolder: string, treeOf
     merged: (merge?.fixes ?? []).filter((fix) => fix.status === "merged").map((fix) => fix.clusterId),
     sourceChanged: merge?.before != null && merge.after != null && merge.before !== merge.after && treeOf(merge.before) !== treeOf(merge.after),
     admitted: [...(document.discovery?.admitted ?? [])],
+    discovered: document.discovery !== null,
+    coverage: document.coverage ?? null,
   };
 }

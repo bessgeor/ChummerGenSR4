@@ -47,6 +47,10 @@ test("a proven scenario is admitted with its proofs, its records are labelled an
   deepStrictEqual(harness.capture.calls.map((call) => call.cases), [[scenario!.case]]);
   deepStrictEqual([document.coverage.before!.controls.observed + 2, document.coverage.before!.interactions.exercised + 1],
     [document.coverage.after!.controls.observed, document.coverage.after!.interactions.exercised]);
+  // The bindings out of reach are the targets document's. The scenario proved all of its own target and the selection binding
+  // of the other, which it did not aim at: the registry covers both.
+  deepStrictEqual(document.coverage.outOfReach, (JSON.parse(readFileSync(document.targets.path!, "utf8")) as { outOfReach: unknown }).outOfReach);
+  deepStrictEqual([document.attempts!.feasibleUntried, document.attempts!.tried, document.attempts!.infeasible, document.coverage.coveredTargets], [[selection], [skills], [], [selection, skills]]);
   deepStrictEqual([document.run!.status, document.run!.coverageValid, document.registry.before, document.registry.after], [0, true, 0, 1]);
   const registry = readRegistry(registryPaths(harness.root))!;
   deepStrictEqual(registry.entries.map((entry) => [entry.case, entry.target, entry.fixture, entry.provenance.records.length]), [[scenario!.case, skills, "../fixtures/characters/Alpha.chum", 2]]);
@@ -173,7 +177,7 @@ test("a register step that runs again finds its own admissions and decides the s
   strictEqual(await harness.run({ targets: 1 }), 0);
   const state = (await harness.graph.getState({ configurable: { thread_id: threadOf(harness.lines) } })).values as Parameters<typeof harness.scenarioRun.register>[0];
   const again = await harness.scenarioRun.register(state, harness.store);
-  deepStrictEqual([again.admitted, again.duplicates, again.registryEntries], [state.registered!.admitted, [], 1]);
+  deepStrictEqual([again.admitted, again.duplicates, again.registryEntries, again.coveredTargets], [state.registered!.admitted, [], 1, state.registered!.coveredTargets]);
   deepStrictEqual(Object.values(again.proofs).map((proof) => proof.proofs.controls), [["frmCreate.tabSkills", "frmCreate.lblKarma"]]);
   deepStrictEqual((await getRecord(harness.store, "scenario", state.scenarios[skills]!.answer!.recordId)).labels.discovery?.outcome, "proven");
 });
@@ -235,6 +239,8 @@ test("targets the registry proved for this source are covered, and a thread with
   strictEqual(await harness.run(), 0, harness.lines.join("\n"));
   const document = documentOf(harness.out, harness.lines);
   deepStrictEqual([document.targets.count, harness.agents.calls.length, document.rank.status], [0, 0, "pending"]);
+  // No register step ran: the covered targets are those the registry left nothing of when the thread was prepared.
+  deepStrictEqual(document.coverage.coveredTargets, [selection, skills]);
 });
 
 test("the baseline guards: changed designer files, another candidate and a hand-edited registry case file are setup errors", async () => {

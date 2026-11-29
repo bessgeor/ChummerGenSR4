@@ -21,6 +21,7 @@ import { isProven, proveScenarios, type ScenarioProof } from "./proof.js";
 import type { RegistryEntry } from "./registry-document.js";
 import { admit, emptyRegistry, provedFor, readRegistry, removeRegistry, writeRegistry, type RegistryPaths } from "./registry.js";
 import { actionsSha256, fixtureReference, writeScenarioCaseFile } from "./scenario-cases.js";
+import { isCovered, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
 
 export type ScenarioRunDependencies = {
   readonly repositoryRoot: string;
@@ -169,6 +170,7 @@ export class ScenarioRun {
         tried: rankings.filter((ranking) => ranking.feasibility !== "infeasible" && (after[ranking.targetId]?.length ?? 0) > 0).map((ranking) => ranking.targetId).sort(),
         infeasible: rankings.filter((ranking) => ranking.feasibility === "infeasible").map((ranking) => ranking.targetId).sort(),
       },
+      ...(prepared.coveredTargets === undefined ? {} : { coveredTargets: coveredAfter(prepared.targetsPath, prepared.coveredTargets, provedFor(admission.registry, prepared.sourceSha256)) }),
     };
   }
 
@@ -187,6 +189,12 @@ export class ScenarioRun {
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
     await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, labelledUtc } });
   }
+}
+
+/** The targets covered before the discovery and those of its targets document that the registry's proofs now leave nothing of. */
+function coveredAfter(targetsPath: string, before: readonly string[], proved: ReturnType<typeof provedFor>): string[] {
+  const targets = readDocument(targetsPath, TargetsDocumentSchema) as TargetsDocument;
+  return [...before, ...targets.targets.filter((target) => isCovered(target, proved)).map((target) => target.id)].sort();
 }
 
 function captureNamesOf(job: ScenarioJob): string[] {
