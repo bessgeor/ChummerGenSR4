@@ -7,7 +7,6 @@ import {
 } from "../discovery/discovery-context.js";
 import { RankOutputSchema, ScenarioOutputSchema } from "../discovery/job-schemas.js";
 import { actedControlNames, scenarioActions, selectedTabNames } from "../discovery/plan-validator.js";
-import type { Registry } from "../discovery/registry-document.js";
 import { actionsSha256 } from "../discovery/scenario-cases.js";
 import { SetupError } from "../host/setup-error.js";
 import { fingerprintFolder, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
@@ -42,8 +41,8 @@ const ItemSchema = z.strictObject({
   recorded: z.array(z.strictObject({ actionsSha256: z.string().regex(/^[0-9a-f]{64}$/), yield: z.number().int().nonnegative() })).optional(),
   /**
    * A scenario item's coverage baseline in `baselines/<digest>/` and the controls and bindings the registry had proved for its source
-   * before its earliest record's thread started: what `run --capture` measures a plan's yield against. Absent when the baseline was
-   * gone, or its scope had changed, when the item was frozen.
+   * before its earliest record's thread, as that record's label states them: what `run --capture` measures a plan's yield against.
+   * Absent when the baseline was gone, or its scope had changed, when the item was frozen, or no record's label states them.
    */
   baseline: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   proved: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).optional(),
@@ -79,8 +78,6 @@ export type DiscoveryFreezeInput = {
   readonly baselineFolder: (workflowThread: string) => string;
   /** The scope file whose content a baseline's manifest must record to be frozen with it. */
   readonly scopeFile: string;
-  /** The scenario registry, or null without one. */
-  readonly registry: Registry | null;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -142,13 +139,9 @@ function recordedYields(records: readonly EvalRecord[]): NonNullable<DiscoveryDa
   return recorded;
 }
 
-/** What the registry had proved for a source before a record's thread started; its own thread's admissions do not count. */
-function provedBefore(registry: Registry | null, sourceSha256: string, record: EvalRecord): NonNullable<DiscoveryDatasetItem["proved"]> {
-  const entries = (registry?.entries ?? []).filter((entry) => entry.sourceSha256 === sourceSha256 && entry.provenance.thread !== record.threadId && entry.admittedUtc < record.startedUtc);
-  return {
-    controls: [...new Set(entries.flatMap((entry) => entry.proofs.controls))].sort(),
-    interactions: [...new Set(entries.flatMap((entry) => entry.proofs.interactions))].sort(),
-  };
+/** The records of an item from the earliest job on: by start time, then by record ID. */
+function chronological(records: readonly EvalRecord[]): EvalRecord[] {
+  return [...records].sort((left, right) => (left.startedUtc !== right.startedUtc ? (left.startedUtc < right.startedUtc ? -1 : 1) : left.recordId < right.recordId ? -1 : 1));
 }
 
 function readJson(path: string): unknown {
@@ -292,8 +285,11 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
     if (input.jobKind === "scenario") {
       const context = readDocument(join(draft.contextFolder, "context.json"), ScenarioContextSchema);
       const files = baselineSource(input, context);
-      item.recorded = recordedYields(sorted);
-      if (files !== null) {
+      const earliest = chronological(sorted);
+      item.recorded = recordedYields(earliest);
+      const proved = earliest.map((record) => record.labels.discovery?.provedBefore ?? null).find((value) => value !== null) ?? null;
+      if (files !== null && proved === null) input.log(`Freeze: no record of scenario item ${itemId} states what was proved before it; run --capture cannot measure it.`);
+      if (files !== null && proved !== null) {
         const digest = baselineDigest(files);
         if (!existsSync(copies.baseline(digest))) {
           mkdirSync(copies.baseline(digest), { recursive: true });
@@ -301,7 +297,7 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
           for (const name of Object.keys(baselineFiles) as (keyof typeof baselineFiles)[]) cpSync(files[name], copied[name]);
         }
         item.baseline = digest;
-        item.proved = provedBefore(input.registry, context.sourceSha256, sorted[0]!);
+        item.proved = { controls: [...proved.controls], interactions: [...proved.interactions] };
       }
     }
     items.push(item);

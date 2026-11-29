@@ -52,6 +52,11 @@ const DiscoveryLabelSchema = z.strictObject({
    * did not execute or proved nothing; null for a rank job, and in a record labelled before yields were recorded.
    */
   yield: z.number().int().nonnegative().nullable().default(null),
+  /**
+   * The controls and bindings the registry had proved for the source before the scenario's thread, which its yield does not count;
+   * null for a rank job, and in a record labelled before yields were recorded.
+   */
+  provedBefore: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).nullable().default(null),
   labelledUtc: z.string(),
 });
 

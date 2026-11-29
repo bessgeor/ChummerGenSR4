@@ -4,7 +4,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
 import { planCases, readCaseFile } from "../cases/case-plan.js";
-import { setLabels, type DiscoveryOutcome } from "../evals/eval-record.js";
+import { setLabels, type DiscoveryLabel, type DiscoveryOutcome } from "../evals/eval-record.js";
 import { SetupError } from "../host/setup-error.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readRunObservation } from "../inventory/run-observations.js";
@@ -121,10 +121,11 @@ export class ScenarioRun {
     let manifestPath: string | null = null;
     const valid = validScenarios(state);
     const fixtures = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
+    // What the registry had proved for this source before this thread: a scenario's yield counts only what lies outside it.
+    const proved = provedFor(registry, prepared.sourceSha256);
     const fixtureOf = (job: ScenarioJob) => fixtures.find((item) => item.name === job.answer!.output.plan!.case)!;
     if (state.execution !== null) {
       const baseline = readBaseline(prepared.baselineFolder, root, prepared.baselineDigest);
-      const proved = provedFor(registry, prepared.sourceSha256);
       const proven = proveScenarios({
         runFolder: state.execution.runFolder, inventory: baseline.inventory, scope: baseline.scope, baseline: baseline.manifest,
         provedControls: proved.controls, provedInteractions: proved.interactions,
@@ -162,7 +163,7 @@ export class ScenarioRun {
     const recorded = updateAttempts(paths, (document) => recordAttempts(document, prepared.sourceSha256, state.threadId, attempts, admittedUtc));
     const rankings = state.rankJob.answer?.output.rankings ?? [];
     const after = attemptsFor(recorded, prepared.sourceSha256);
-    await this.label(state, store, proofs, admittedUtc);
+    await this.label(state, store, proofs, { controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort() }, admittedUtc);
     return {
       proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length,
       attempts: {
@@ -174,7 +175,9 @@ export class ScenarioRun {
     };
   }
 
-  private async label(state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, labelledUtc: string): Promise<void> {
+  private async label(
+    state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, provedBefore: NonNullable<DiscoveryLabel["provedBefore"]>, labelledUtc: string,
+  ): Promise<void> {
     const outcomes: DiscoveryOutcome[] = [];
     for (const job of Object.values(state.scenarios)) {
       const proof = job.case === null ? undefined : proofs[job.case];
@@ -182,12 +185,12 @@ export class ScenarioRun {
       if (outcome === null) continue;
       outcomes.push(outcome);
       const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
-      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), labelledUtc } });
+      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), provedBefore, labelledUtc } });
     }
     if (state.rankJob.answer === null) return;
     const executed = outcomes.filter((outcome) => outcome === "proven" || outcome === "not-proven");
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
-    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, labelledUtc } });
+    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, provedBefore: null, labelledUtc } });
   }
 }
 

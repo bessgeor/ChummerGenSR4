@@ -7,7 +7,6 @@ import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { discoveryPaths } from "../src/discovery/discovery-paths.js";
-import { readRegistry, registryPaths } from "../src/discovery/registry.js";
 import type { ScenarioContext } from "../src/discovery/discovery-context.js";
 import { certificatePath, certificateProblems, certify } from "../src/evals/certificate.js";
 import { compareRuns } from "../src/evals/comparison.js";
@@ -44,7 +43,7 @@ async function freeze(harness: Harness, jobKind: "rank" | "scenario", name = job
     name, jobKind, seed: "s", testPercent: 50, reason: null, datasetsFolder: join(harness.out, "datasets"),
     threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: await listRecords(harness.store),
     baselineFolder: (id) => join(harness.out, "threads", id, "inventory"), scopeFile: join(harness.root, "parity", "inventory", "scope.json"),
-    registry: readRegistry(registryPaths(harness.root)), now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
+    now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
   });
 }
 

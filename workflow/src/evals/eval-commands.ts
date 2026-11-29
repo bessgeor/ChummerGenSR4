@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { discoveryPaths } from "../discovery/discovery-paths.js";
-import { readRegistry, registryPaths } from "../discovery/registry.js";
 import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { SetupError } from "../host/setup-error.js";
 import { addBenchmarkItem, checkBenchmarkItem, readBenchmark } from "./benchmark.js";
@@ -154,7 +153,7 @@ async function freezeDiscovery(options: CommandOptions, jobKind: "rank" | "scena
     reason: options.text("reason"), datasetsFolder: join(context.paths.evalsFolder, "datasets"),
     threadFolder: (threadId) => discoveryPaths(context.paths.repositoryRoot).thread(threadId).root, records: await listRecords(context.store),
     baselineFolder: (threadId) => join(context.paths.threadFolder(threadId), "inventory"), scopeFile: join(context.paths.repositoryRoot, defaultScopeFile),
-    registry: readRegistry(registryPaths(context.paths.repositoryRoot)), now: context.now, log: context.log,
+    now: context.now, log: context.log,
   });
   const count = (partition: string) => dataset.items.filter((item) => item.partition === partition).length;
   context.log(`Dataset ${dataset.name} v${dataset.version} (${jobKind}): ${dataset.items.length} items, ${count("test")} test and ${count("development")} development, `

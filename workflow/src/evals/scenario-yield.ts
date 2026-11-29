@@ -32,6 +32,20 @@ export function requireCaptureBaselines(items: readonly Pick<DiscoveryDatasetIte
   }
 }
 
+/**
+ * Fails unless the built candidate is the one every item's context was sealed for: a capture of another app would measure other
+ * coverage than the baseline holds.
+ */
+export function requireSealedCandidate(items: readonly { readonly itemId: string; readonly context: Pick<ScenarioContext, "source"> }[], built: string | undefined): void {
+  if (built === undefined) throw new SetupError("--capture needs the built candidate, and no build recorded its SHA-256; run npm start, which builds it.");
+  const other = items.filter((item) => item.context.source.candidate !== built);
+  if (other.length > 0) {
+    throw new SetupError(`The built candidate ${built.slice(0, 12)} is not the one ${other.length} dataset items were sealed for (`
+      + `${other.map((item) => `${item.itemId}: ${item.context.source.candidate.slice(0, 12)} of commit ${item.context.source.commit}`).join("; ")}); `
+      + "a capture would measure another app. Build that source with npm start, or run the items of the built one.");
+  }
+}
+
 export type CapturedYield = {
   readonly runFolder: string;
   readonly execution: ScenarioProof["execution"];
@@ -60,12 +74,8 @@ export type YieldCapture = {
  */
 export async function captureYield(input: YieldCapture): Promise<CapturedYield> {
   const { context, plan, item } = input;
-  const built = input.host.candidateSha256();
-  if (built === undefined) throw new SetupError("--capture needs the built candidate, and no build recorded its SHA-256; run npm start, which builds it.");
-  if (built !== context.source.candidate) {
-    throw new SetupError(`The built candidate ${built.slice(0, 12)} is not the one dataset item ${item.itemId} was sealed for (${context.source.candidate.slice(0, 12)}, `
-      + `source commit ${context.source.commit}); a capture would measure another app. Build that source with npm start first.`);
-  }
+  // The run checked this before its jobs started; a build since then would capture another app.
+  requireSealedCandidate([{ itemId: item.itemId, context }], input.host.candidateSha256());
   if (item.baseline === undefined || item.proved === undefined) throw new SetupError(`Dataset item ${item.itemId} has no frozen coverage baseline to capture against.`);
   const fixture = context.fixtures.find((entry) => entry.case === plan.case);
   if (fixture === undefined) throw new Error(`The valid plan of item ${item.itemId} names the case ${plan.case}, which its context does not have.`);

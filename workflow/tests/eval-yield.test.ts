@@ -11,7 +11,7 @@ import { discoveryPaths } from "../src/discovery/discovery-paths.js";
 import type { PlanAction } from "../src/discovery/job-schemas.js";
 import type { VocabularyClass } from "../src/discovery/plan-vocabulary.js";
 import { readRegistry, registryPaths } from "../src/discovery/registry.js";
-import { certificatePath, certificateFor } from "../src/evals/certificate.js";
+import { certificatePath, certificateFor, certify } from "../src/evals/certificate.js";
 import { compareRuns } from "../src/evals/comparison.js";
 import { freezeDiscoveryDataset, type DiscoveryDatasetItem } from "../src/evals/discovery-dataset.js";
 import { scoreScenario } from "../src/evals/discovery-scoring.js";
@@ -55,7 +55,7 @@ async function freeze(harness: Harness, name = "yield") {
     name, jobKind: "scenario", seed: "s", testPercent: 100, reason: null, datasetsFolder: join(harness.out, "datasets"),
     threadFolder: (id) => discoveryPaths(harness.out).thread(id).root, records: await listRecords(harness.store),
     baselineFolder: (id) => join(harness.out, "threads", id, "inventory"), scopeFile: join(harness.root, "parity", "inventory", "scope.json"),
-    registry: readRegistry(registryPaths(harness.root)), now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
+    now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
   });
 }
 
@@ -114,6 +114,8 @@ test("a scenario record is labelled with the coverage its capture newly proved, 
   const proved = entry.proofs.controls.length + entry.proofs.interactions.length;
   ok(proved > 0);
   deepStrictEqual([scenario.labels.discovery!.outcome, scenario.labels.discovery!.yield, rank.labels.discovery!.yield], ["proven", proved, null]);
+  // The registry held nothing for the source before the thread; a rank record states nothing.
+  deepStrictEqual([scenario.labels.discovery!.provedBefore, rank.labels.discovery!.provedBefore], [{ controls: [], interactions: [] }, null]);
   const abstained = await discoveryHarness((job: AgentJob<unknown>): Reply => ({ answer: job.kind === "rank" ? rankAnswer : answer(null) }));
   equal(await abstained.run({ targets: 1 }), 0);
   const label = (await listRecords(abstained.store)).find((record) => record.jobKind === "scenario")!.labels.discovery!;
@@ -136,7 +138,7 @@ test("a frozen scenario item keeps its recorded plan's yield, the acted-on contr
   const frozen = await freezeDiscoveryDataset({
     name: "gone", jobKind: "scenario", seed: "s", testPercent: 100, reason: null, datasetsFolder: join(gone.out, "datasets"),
     threadFolder: (id) => discoveryPaths(gone.out).thread(id).root, records: await listRecords(gone.store), baselineFolder: (id) => join(gone.out, "missing", id),
-    scopeFile: join(gone.root, "parity", "inventory", "scope.json"), registry: null, now: () => new Date("2026-10-03T13:00:00Z"), log: (line) => lines.push(line),
+    scopeFile: join(gone.root, "parity", "inventory", "scope.json"), now: () => new Date("2026-10-03T13:00:00Z"), log: (line) => lines.push(line),
   });
   deepStrictEqual([frozen.dataset.items[0]!.baseline, frozen.dataset.items[0]!.proved], [undefined, undefined]);
   ok(lines.some((line) => /is not frozen/.test(line)), lines.join("\n"));
@@ -153,14 +155,17 @@ test("a sample takes its yield from the record when its plan is unchanged, has n
   deepStrictEqual([summary.metrics.yield.count, summary.metrics.yield.passes], [1, 1 / 3]);
 });
 
-test("certify --metric yield refuses a run with a sample without a yield and writes no certificate", async () => {
+test("certify --metric yield refuses a run with a sample without a yield and writes no certificate; activation is refused for it", async () => {
   const harness = await provenThread();
   const { folder } = await freeze(harness);
   const context = evalContext();
   const runs = join(context.paths.evalsFolder, "runs");
   await evalRun(harness, folder, runs, "er-unscored", [answer(recordedActions), answer(changedActions)]);
-  throws(() => certificateFor(join(runs, "er-unscored"), { metric: "yield", minPass: 0, maxMeanCostUsd: null }, new Date()),
+  throws(() => certify(join(runs, "er-unscored"), { metric: "yield", minPass: 0, maxMeanCostUsd: null }, context.certificatesFolder(), new Date()),
     (error: Error) => error instanceof SetupError && /1 samples without a yield/.test(error.message) && /--capture/.test(error.message));
+  // The activation of a tuning reads the same rule as a refusal: the cycle ends rejected instead of stopping.
+  const refused = certificateFor(join(runs, "er-unscored"), { metric: "yield", minPass: 0, maxMeanCostUsd: null }, new Date());
+  ok("refused" in refused && refused.refused.some((reason) => /1 samples have no yield/.test(reason)), JSON.stringify(refused));
   await rejects(runEvalCommand(["certify", "--run", "er-unscored", "--metric", "yield", "--min-pass", "0"], context), SetupError);
   equal(existsSync(certificatePath(context.certificatesFolder(), "scenario")), false);
   // The same run is certified on valid, which every sample has.
@@ -206,14 +211,16 @@ test("run --capture refuses another candidate than the sealed one, a dataset wit
   const runs = join(harness.out, "runs-eval");
   const fake = new FakeCapture(captureOut(), (_, capture) => formTree(capture === "common" ? "Common" : "Skills"));
   await rejects(evalRun(harness, folder, runs, "er-other", [answer(changedActions)], { capture: captureSettings(harness), host: captureHost(fake, "d".repeat(64)) }),
-    (error: Error) => error instanceof SetupError && /is not the one dataset item .* was sealed for/.test(error.message));
+    (error: Error) => error instanceof SetupError && /is not the one 1 dataset items were sealed for/.test(error.message));
+  // Checked before any job: the refused run started none.
+  equal(existsSync(join(runs, "er-other")), false);
   await rejects(evalRun(harness, folder, runs, "er-no-host", [answer(changedActions)], { capture: captureSettings(harness) }),
     (error: Error) => error instanceof SetupError && /needs the desktop capture/.test(error.message));
   const bare = await provenThread();
   const { folder: withoutBaseline } = await freezeDiscoveryDataset({
     name: "bare", jobKind: "scenario", seed: "s", testPercent: 100, reason: null, datasetsFolder: join(bare.out, "datasets"),
     threadFolder: (id) => discoveryPaths(bare.out).thread(id).root, records: await listRecords(bare.store), baselineFolder: (id) => join(bare.out, "missing", id),
-    scopeFile: join(bare.root, "parity", "inventory", "scope.json"), registry: null, now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
+    scopeFile: join(bare.root, "parity", "inventory", "scope.json"), now: () => new Date("2026-10-03T13:00:00Z"), log: () => undefined,
   });
   await rejects(evalRun(bare, withoutBaseline, runs, "er-bare", [answer(changedActions)], { capture: captureSettings(bare), host: captureHost(fake) }),
     (error: Error) => error instanceof SetupError && /coverage baseline frozen with each item/.test(error.message));
@@ -261,6 +268,9 @@ test("yield is compared like the other metrics, and tuning on it needs runs and 
   const capture: CaptureSettings = { caseFile: "c", settingsOverlay: null, canonicalCache: null, canonicalCacheSource: "off" };
   deepStrictEqual(cycleOptions({ ...request, capture }).capture, capture);
   equal(cycleOptions({ ...request, metric: "valid" }).capture, null);
+  writeFileSync(join(dataset, "dataset.json"), JSON.stringify({ jobKind: "rank" }));
+  throws(() => cycleOptions({ ...request, metric: "valid", capture }), (error: Error) => error instanceof SetupError && /is a rank dataset/.test(error.message));
+  writeFileSync(join(dataset, "dataset.json"), JSON.stringify({ jobKind: "scenario" }));
   const context = evalContext();
   await rejects(runEvalCommand(["tune", "cycle", "--dataset", dataset, "--metric", "yield", "--min-pass", "0.5"], context),
     (error: Error) => error instanceof SetupError && /yield only with --capture/.test(error.message));

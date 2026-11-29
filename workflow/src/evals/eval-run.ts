@@ -15,7 +15,8 @@ import { writeDocument } from "../steps/write-document.js";
 import { requireCurrent, tunedPromptVersion, tuningId, type Tuning } from "../tuning/tuning.js";
 import { datasetFolders, loadDataset, type DatasetItem, type Partition } from "./dataset.js";
 import { loadDiscoveryDataset } from "./discovery-dataset.js";
-import { requireCaptureBaselines } from "./scenario-yield.js";
+import { requireCaptureBaselines, requireSealedCandidate } from "./scenario-yield.js";
+import type { ScenarioContext } from "../discovery/discovery-context.js";
 import { discoveryPrompt, runDiscoverySample } from "./discovery-eval-run.js";
 import { runEvalSample, verdictText, type EvalJob, type SampleScores } from "./eval-job.js";
 import {
@@ -123,8 +124,8 @@ export type RunnableDataset = {
   /** The prompt with the item's compiled folders, as a job sees it in the given folders. */
   readonly prompt: (itemId: string, folders: Pick<PromptPaths, "contextFolder" | "snapshotFolder">, tuning: Tuning | null) => string;
   readonly reference: (itemId: string) => unknown;
-  /** Fails unless a run with `--capture` can capture the items' plans. */
-  readonly requireCapture: (itemIds: readonly string[]) => void;
+  /** Fails unless a run with `--capture` can capture the items' plans on the built candidate (its SHA-256, or undefined without a build). */
+  readonly requireCapture: (itemIds: readonly string[], builtCandidate: string | undefined) => void;
 };
 
 function diagnosisScores(value: Scores): SampleScores {
@@ -172,9 +173,10 @@ export async function loadRunnable(folder: string): Promise<RunnableDataset> {
       run: (context, itemId, repetition) => runDiscoverySample(context, item(itemId), contexts.get(itemId)!, repetition),
       prompt: (itemId, folders, tuning) => discoveryPrompt(contexts.get(itemId)!, { ...folders, compiledFolders: compiledFoldersIn(datasetFolders(folder).source(item(itemId).sourceIdentity)) }, tuning),
       reference: (itemId) => ({ gold: item(itemId).gold }),
-      requireCapture: (itemIds) => {
+      requireCapture: (itemIds, builtCandidate) => {
         if (dataset.jobKind !== "scenario") throw new SetupError(`--capture captures scenario plans, and ${folder} is a ${dataset.jobKind} dataset.`);
         requireCaptureBaselines(itemIds.map(item), folder);
+        requireSealedCandidate(itemIds.map((itemId) => ({ itemId, context: contexts.get(itemId) as ScenarioContext })), builtCandidate);
       },
     };
   }
@@ -217,7 +219,7 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
   }
   const items = dataset.items.filter((item) => start.partition === "all" || item.partition === start.partition);
   if (items.length === 0) throw new SetupError(`The dataset ${start.datasetFolder} has no item in the ${start.partition} partition.`);
-  if ((start.capture ?? null) !== null) requireCaptureHost(dependencies, dataset, items.map((item) => item.itemId));
+  if ((start.capture ?? null) !== null) requireCaptureReady(dependencies, dataset, items.map((item) => item.itemId));
   const runId = dependencies.newRunId();
   const folder = join(dependencies.runsFolder, runId);
   const settings = RunSettingsSchema.parse({
@@ -232,10 +234,13 @@ export async function startEvalRun(dependencies: EvalRunDependencies, start: Sta
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
 }
 
-/** Fails unless a run with `--capture` has the desktop capture and a scenario dataset whose items can be captured. */
-function requireCaptureHost(dependencies: EvalRunDependencies, dataset: RunnableDataset, itemIds: readonly string[]): void {
-  dataset.requireCapture(itemIds);
+/**
+ * Fails unless a run with `--capture` has the desktop capture and a scenario dataset whose items can be captured on the built
+ * candidate; checked before any job starts, and before a holdout records its exposure.
+ */
+export function requireCaptureReady(dependencies: Pick<EvalRunDependencies, "scenarioCapture">, dataset: RunnableDataset, itemIds: readonly string[]): void {
   if (dependencies.scenarioCapture === undefined) throw new SetupError("--capture needs the desktop capture, which this command does not have.");
+  dataset.requireCapture(itemIds, dependencies.scenarioCapture.candidateSha256());
 }
 
 /** Continues a run with its stored settings: only the samples without a file run. */
@@ -250,7 +255,7 @@ export async function resumeEvalRun(dependencies: EvalRunDependencies, runId: st
   }
   const dataset = await loadRunnable(settings.dataset.folder);
   if (dataset.hash !== settings.dataset.hash) throw new SetupError(`The dataset ${settings.dataset.folder} is not the one eval run ${runId} started with.`);
-  if (settings.capture !== null) requireCaptureHost(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))]);
+  if (settings.capture !== null) requireCaptureReady(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))]);
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
 }
 

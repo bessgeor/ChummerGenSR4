@@ -104,6 +104,7 @@ export function cycleOptions(request: CycleRequest): CycleOptions {
   const metric = request.metric ?? metricsOfJobKind[jobKind][0];
   requireMetric(jobKind, metric);
   const capture = request.capture ?? null;
+  if (capture !== null && jobKind !== "scenario") throw new SetupError(`--capture captures scenario plans, and ${request.dataset} is a ${jobKind} dataset.`);
   if (metric === "yield" && capture === null) throw new SetupError("A cycle tunes on yield only with --capture: a candidate's changed plans have a yield only when its runs capture them.");
   return { ...request, metric, capture };
 }
