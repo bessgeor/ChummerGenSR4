@@ -17,7 +17,7 @@ import type { DiscoveryPaths } from "./discovery-paths.js";
 import { captureOptions, fixtureCases, readBaseline } from "./discovery-service.js";
 import type { DiscoveryStateValue, Execution, Registered, ScenarioJob } from "./discovery-state.js";
 import { scenarioActions } from "./plan-validator.js";
-import { isProven, proveScenarios, type ScenarioProof } from "./proof.js";
+import { isProven, proveScenarios, scenarioYield, type ScenarioProof } from "./proof.js";
 import type { RegistryEntry } from "./registry-document.js";
 import { admit, emptyRegistry, provedFor, readRegistry, removeRegistry, writeRegistry, type RegistryPaths } from "./registry.js";
 import { actionsSha256, fixtureReference, writeScenarioCaseFile } from "./scenario-cases.js";
@@ -182,12 +182,12 @@ export class ScenarioRun {
       if (outcome === null) continue;
       outcomes.push(outcome);
       const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
-      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, labelledUtc } });
+      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), labelledUtc } });
     }
     if (state.rankJob.answer === null) return;
     const executed = outcomes.filter((outcome) => outcome === "proven" || outcome === "not-proven");
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
-    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, labelledUtc } });
+    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, labelledUtc } });
   }
 }
 

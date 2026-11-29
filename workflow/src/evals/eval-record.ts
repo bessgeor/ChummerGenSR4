@@ -47,6 +47,11 @@ const DiscoveryLabelSchema = z.strictObject({
   outcome: z.enum(discoveryOutcomes),
   /** The scenario's captures that differed beyond the threshold, when it executed; null otherwise and for a rank job. */
   differing: z.number().int().nonnegative().nullable(),
+  /**
+   * A scenario's yield: the controls and bindings its captures proved that no registry entry for the source proved before, 0 when it
+   * did not execute or proved nothing; null for a rank job, and in a record labelled before yields were recorded.
+   */
+  yield: z.number().int().nonnegative().nullable().default(null),
   labelledUtc: z.string(),
 });
 

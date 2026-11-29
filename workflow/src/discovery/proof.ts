@@ -112,3 +112,8 @@ function sameFailure(covered: CaseCoverage): FailedPlanAction | null {
 export function isProven(proof: ScenarioProof): boolean {
   return proof.execution === "executed" && proof.proofs.controls.length + proof.proofs.interactions.length > 0;
 }
+
+/** The controls and bindings a scenario's captures newly proved; a scenario that did not execute, or was not captured, yields 0. */
+export function scenarioYield(proof: ScenarioProof | undefined): number {
+  return proof === undefined || proof.execution !== "executed" ? 0 : proof.proofs.controls.length + proof.proofs.interactions.length;
+}
