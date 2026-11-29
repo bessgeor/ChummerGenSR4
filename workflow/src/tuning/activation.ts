@@ -75,7 +75,7 @@ function activateLocked(folders: ActivationFolders, request: ActivationRequest, 
   requireCapturedYield(request.thresholds.metric, [candidate.settings, baseline.settings]);
   const pairing = pairingProblems(baseline.settings, candidate.settings, "test");
   reasons.push(...pairing);
-  if (request.thresholds.metric === "yield") reasons.push(...failedCaptureReasons([join(runs, request.baseline), join(runs, request.run)]));
+  reasons.push(...failedCaptureReasons([join(runs, request.baseline), join(runs, request.run)]));
   let comparison: ComparisonSummary | null = null;
   if (pairing.length === 0 && candidate.complete && baseline.complete) {
     comparison = comparisonSummary(compareRuns(join(runs, request.baseline), join(runs, request.run), request.thresholds.metric, now));

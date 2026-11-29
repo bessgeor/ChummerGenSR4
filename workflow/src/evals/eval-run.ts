@@ -111,14 +111,14 @@ export function readRun(folder: string): { settings: RunSettings; samples: Sampl
 }
 
 /**
- * Why runs may not decide a tuning for their captures: a sample whose capture is `execution-failed` has no yield, so its item would
- * drop out of a comparison of yields as if it had never been asked.
+ * Why no tuning step may decide on these runs: a sample whose capture is `execution-failed` is an execution failure, and without a
+ * yield its item would drop out of a comparison of yields as if it had never been asked.
  */
 export function failedCaptureReasons(runFolderList: readonly string[]): string[] {
   return runFolderList.flatMap((folder) => {
     const { settings, samples } = readRun(folder);
     const failed = failedCaptures(samples);
-    return failed.length === 0 ? [] : [`eval run ${settings.runId} has ${failed.length} samples whose capture is execution-failed (${failed.join(", ")}); start a new run`];
+    return failed.length === 0 ? [] : [`eval run ${settings.runId} has ${failed.length} samples whose capture is execution-failed (${failed.join(", ")}), which --resume does not capture again`];
   });
 }
 
@@ -286,8 +286,10 @@ export async function resumeEvalRun(dependencies: EvalRunDependencies, runId: st
   }
   const dataset = await loadRunnable(settings.dataset.folder);
   if (dataset.hash !== settings.dataset.hash) throw new SetupError(`The dataset ${settings.dataset.folder} is not the one eval run ${runId} started with.`);
-  if (settings.capture !== null) {
-    await requireCaptureReady(dependencies, dataset, [...new Set(settings.samples.map((key) => key.slice(0, key.lastIndexOf("-"))))], settings.capture);
+  // Only the missing samples can still capture: a run with none missing is concluded whatever the capture inputs are now.
+  const missing = settings.samples.filter((key) => !existsSync(runFolders(folder).sample(key)));
+  if (settings.capture !== null && missing.length > 0) {
+    await requireCaptureReady(dependencies, dataset, [...new Set(missing.map((key) => key.slice(0, key.lastIndexOf("-"))))], settings.capture);
   }
   return { folder, summary: await runSamples(dependencies, folder, settings, dataset) };
 }

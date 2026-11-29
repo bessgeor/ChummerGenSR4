@@ -139,10 +139,8 @@ export async function openHoldout(dependencies: HoldoutDependencies, request: Ho
   const metric = request.metric ?? metricsOfJobKind[jobKind][0];
   requireMetric(jobKind, metric);
   requireCapturedYield(metric, [baseline.settings, measured.settings]);
-  if (metric === "yield") {
-    const failed = failedCaptureReasons([join(runs, request.baselineRun), join(runs, request.candidateRun)]);
-    if (failed.length > 0) return { refused: failed };
-  }
+  const failed = failedCaptureReasons([join(runs, request.baselineRun), join(runs, request.candidateRun)]);
+  if (failed.length > 0) return { refused: failed };
   const development = comparisonSummary(compareRuns(join(runs, request.baselineRun), join(runs, request.candidateRun), metric, dependencies.now()));
   const hash = measured.settings.dataset.hash;
   const dataset = await loadRunnable(measured.settings.dataset.folder);
