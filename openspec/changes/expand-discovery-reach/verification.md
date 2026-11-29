@@ -401,6 +401,162 @@ The scope file as it is on `master` fails the check. `git show master:parity/inv
 
 - No capture run read the new manifest: whether the reachable dialogs' controls are observed when a plan opens them is not shown here.
 
+## 2.2 Proofs by control type, menu proofs, handler targets and out of reach
+
+Fixture-tested scope only: this task has no live run. Nothing below is live capture evidence, and the canonical executable was not launched.
+
+### Commands
+
+- `npm run workflow:typecheck`: exit 0, no output from `tsc`.
+- `npm run openspec:validate`: exit 0, `Totals: 19 passed, 0 failed (19 items)`.
+- `npm run workflow:test`, three runs, and one direct run of the test files:
+  - Run 1 failed: `# tests 76`, `# pass 1`, `# fail 75`. The machine had almost no free virtual memory; each failing file is a test file whose process did not start, with `error: 'test failed'`, and the log holds `# fatal error: runtime: cannot allocate memory` (esbuild) and `# fatal error: out of memory allocating heap arena map`.
+  - Run 2 failed the same way: 57 `not ok` lines, with `# Fatal process out of memory: Zone`, and was stopped before its totals.
+  - `node --import tsx --test --test-concurrency=1 "workflow/tests/**/*.test.ts"`, still short of memory, failed: `# tests 721`, `# pass 627`, `# fail 94`. Every failure is a child process that ran out of memory (`git init` with `fatal: not enough memory for initialization`, lock holder and reader processes exiting with 2147483651, `openspec validate` exiting with 134 after the V8 heap report) or a test whose earlier step failed so; no test of the inventory or of discovery targets failed. The failing tests and their errors are listed below.
+  - Run 3, once memory was free, on the same commits, passed: `# tests 753`, `# pass 753`, `# fail 0`.
+- After a review showed that one `contextMenu` on a tree view could prove the items of many menus (below): a run of `inventory-manifest.test.ts`, `discovery-targets.test.ts` and `inventory-call-graph.test.ts` with the narrowed rule failed (`# tests 48`, `# pass 46`, `# fail 2`), because the call graph fixture's menu item had no designer text and so no action could name it:
+  - `a menu the code assigns to tree nodes belongs to every tree view of the class, not one the code assigns to a control`: `error: 'an item of a node menu can be invoked'`.
+  - `a dialog a provable, safe binding opens is reachable, and the unsafe bindings are deferred with their reason`: `Expected values to be strictly deep-equal`, with the expected entry `[ 'frmNotes', [ 'frmCareer.tsQualityNotes.Click' ] ]` missing from the actual value.
+
+  The fixture item got its text (`&Notes`), and the three files passed (`# tests 48`, `# pass 48`, `# fail 0`). Then `npm run workflow:typecheck` (exit 0), `npm run openspec:validate` (`Totals: 19 passed, 0 failed (19 items)`) and `npm run workflow:test` (`# tests 754`, `# pass 754`, `# fail 0`) passed.
+- After rebasing onto `master` with 3.1, `npm run workflow:typecheck` failed (`error TS2322`, `TS2741` and `TS2345` in `discovery-targets.test.ts` and `inventory-manifest.test.ts`): their fixtures lacked the inventory fields `dialogResult`, `dropDownStyle` and `closes`. With the fields added, with one `withoutAccelerators` and one `menusOf` for the proofs, the plan validator and the plan vocabulary, and with a drop-down list's `TextChanged` left out of reach (the inventory now records `DropDownStyle`), `npm run workflow:typecheck` (exit 0), `npm run openspec:validate` (`Totals: 19 passed, 0 failed (19 items)`) and `npm run workflow:test` (`# tests 768`, `# pass 768`, `# fail 0`) passed.
+
+<details>
+<summary>The 94 failures of the direct run (test, file, first line of its error)</summary>
+
+  - `workflow/tests/check.test.ts` (workflow/tests/check.test.ts): `'test failed'`
+  - `a second saver waits for a writer's lock instead of failing` (workflow/tests/checkpoint-database.test.ts): `'The lock holder exited with 2147483651 before it held the lock.'`
+  - `a reader with a second saver reads a checkpoint database while a graph writes it, without an error and with every write committed` (workflow/tests/checkpoint-database.test.ts): `The reader exited with 2147483651 first: [] `
+  - `workflow/tests/compose-workflow.test.ts` (workflow/tests/compose-workflow.test.ts): `'test failed'`
+  - `with fix changes the fix commit holds the archived fix change beside Chummer/, and the working tree stays as it was` (workflow/tests/fix-promotion.test.ts): `openspec validate --archived failed (exit 134): <--- Last few GCs ---> `
+  - `without fix changes the fix commit holds Chummer/ only` (workflow/tests/fix-promotion.test.ts): `Expected values to be strictly equal: `
+  - `a promotion resumed after its commit takes the commit and archives nothing again` (workflow/tests/fix-promotion.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-kyM8XN init -q'`
+  - `a fix that does not rebase onto the moved branch is not merged, nor the fix promoted after it` (workflow/tests/loop-graph.test.ts): `Expected values to be strictly equal: `
+  - `a branch that moves while the fixes are merged is a setup error naming the integration branch, and the resumed thread merges onto its new tip` (workflow/tests/loop-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-p17cAL init -q'`
+  - `a fast-forward refused for a local edit of a merged file is a setup error, and once the edit is committed the resumed thread merges each fix once` (workflow/tests/loop-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-mAproo init -q'`
+  - `a widening worktree that cannot be removed at conclude is a setup error before the merges, and the resumed thread removes it and merges` (workflow/tests/loop-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-PUragu init -q'`
+  - `a branch no worktree has checked out when the thread concludes is advanced by a ref update, and the checkout stays as it is` (workflow/tests/loop-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-4Ne0RJ init -q'`
+  - `a thread that repairs and widens refuses a detached HEAD before the build and stores nothing; one without widening records it` (workflow/tests/loop-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-YChJTG init -q'`
+  - `a loop paused while hypothesis jobs run: the jobs finish and are recorded, the next node is interrupted, and the challenges start after the unpause` (workflow/tests/loop-pause-workflow.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-X81eTG init -q'`
+  - `a thread with a 60 min run budget paused for 90 min between two jobs: the second job starts, and only the jobs' model time is charged` (workflow/tests/loop-pause-workflow.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-KDzgja init -q'`
+  - `a thread run without a loop records no pause and its elapsed time is the whole time` (workflow/tests/loop-pause-workflow.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-cbMwhR init -q'`
+  - `after diagnosis, each confirmed cluster gets one attempt, side by side, and repair.json and the report list them` (workflow/tests/repair-graph.test.ts): `Expected values to be strictly equal: `
+  - `a usage limit in a repair job waits and the attempt runs again` (workflow/tests/repair-graph.test.ts): `Expected values to be strictly equal: `
+  - `a run killed during a narrow check resumes with a new attempt and does not diagnose again` (workflow/tests/repair-graph.test.ts): `The expression evaluated to a falsy value: `
+  - `independent subtasks that add a file and a file inside the same path reject the attempt at stage patch before a build` (workflow/tests/repair-planned.test.ts): `Expected values to be strictly equal: `
+  - `a join is written into a worktree with a folder replaced by a file and a file by a folder` (workflow/tests/repair-planned.test.ts): `Command failed: git -C %TEMP%\workflow-join-vSQaiN init -q -b main fatal: not enough memory for initialization`
+  - `a subtask that also changed a link or a submodule it did not report is rejected at stage patch, not joined without it` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-4n3Df9 init -q'`
+  - `a subtask whose changes differ from its answer, that declines or that fails ends the attempt, and no later wave starts` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-0xgZo8 init -q'`
+  - `a subtask that commits in its worktree itself ends the run as infra, and nothing is joined or built` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-kENpOh init -q'`
+  - `a plan that declines or breaks the rules rejects the attempt at stage model without a subtask` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-pigNt1 init -q'`
+  - `a usage limit in a subtask parks the attempt with its records; the next one is numbered after it` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-5PEvNQ init -q'`
+  - `a subtask the spent budget does not let start leaves the cluster out of budget, with the jobs so far archived and labelled` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-YpvRZu init -q'`
+  - `a failed subtask is the attempt's end even when the spent budget kept another of its wave from starting` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-lqM5Qk init -q'`
+  - `an interrupted planned attempt's stored plan and subtask records are listed, and the next attempt is numbered after it` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-Yd18ZG init -q'`
+  - `the joined answer lists what the joined source changes, and a later subtask is told of every change it starts on` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-WhbnxR init -q'`
+  - `a deadline that passed after the plan rejects the attempt at stage deadline before a subtask starts` (workflow/tests/repair-planned.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-r5iKwU init -q'`
+  - `an interrupted attempt's stored record is listed and the next attempt gets the next number` (workflow/tests/repair-service.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-KXTwXz/.git worktree add --quiet --force -B workflow/wf-20261001T120000Z-bbce6b43/repair/d-0000000000000100/attempt-2 %TEMP%\workflow-repair-CkK9z6\\source ddb5a39fce19c9dcaf478307`
+  - `an existing archive of the same attempt is a setup error` (workflow/tests/repair-service.test.ts): `The validation function is expected to return "true". Received false `
+  - `a worktree git cannot remove and that stays registered ends the run after the attempt is archived, and a failing attempt keeps its own error` (workflow/tests/repair-service.test.ts): `The validation function is expected to return "true". Received false `
+  - `two passed tries of different sizes: the smaller is selected, and the archive holds both in try-<k>/` (workflow/tests/repair-tries.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-i2B36H/.git worktree add --quiet --force -B workflow/wf-20261001T120000Z-874b60a3/repair/d-0000000000000100/attempt-1-try-1 %TEMP%\workflow-repair-bqHVA2\\source 72e1515ffbd5d45a85`
+  - `a tie in changed lines goes to fewer files, and a full tie to the lower try number` (workflow/tests/repair-tries.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-MLdLB8/.git worktree add --quiet --force -B workflow/wf-20261001T120000Z-fea64c4f/repair/d-0000000000000100/attempt-1-try-1 %TEMP%\workflow-repair-T4sr3Y\\source 27e05476977ae0bf90`
+  - `every try rejected: the attempt is rejected with each try's stage and reason, and a next attempt's prompt shows both patches` (workflow/tests/repair-tries.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-KzvVx5/.git rev-parse --path-format=absolute --git-common-dir failed: fatal: not enough memory for initialization'`
+  - `a usage limit in one try parks the whole attempt; the finished try's job is charged, and the attempt starts again under a new number` (workflow/tests/repair-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-WrK1O9 init -q'`
+  - `a spent budget stops the tries that did not start: the attempt passes or is rejected by the try that ran` (workflow/tests/repair-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-E07Xtu config user.email test@example.com'`
+  - `an attempt of one try keeps the attempt's record and branch, and its archive holds try-1/` (workflow/tests/repair-tries.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-hbTWXO/.git worktree prune failed: fatal: not enough memory for initialization'`
+  - `an interrupted attempt's stored try records are listed and the next attempt gets the next number` (workflow/tests/repair-tries.test.ts): `'git --git-dir=%TEMP%/workflow-snapshot-2kMEpk/.git worktree prune failed: fatal: not enough memory for initialization'`
+  - `a cycle resumed after a holdout stopped before its run was created follows the exposure the ledger holds` (workflow/tests/tuning-cycle.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-QJnEpI init -q'`
+  - `a cycle that meets an unstarted exposure on another version of its dataset runs both test runs on that version and with that exposure's agent choice` (workflow/tests/tuning-cycle.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-3cF9oa init -q'`
+  - `a cycle without a better candidate ends no_improvement and changes nothing; an abstention ends the proposals` (workflow/tests/tuning-cycle.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-9lAxxJ init -q'`
+  - `a run stored without a configuration is read as one of the code's prompt` (workflow/tests/tuning-eval-run.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-CixbBO init -q'`
+  - `eval run takes the active configuration by default, the code's prompt with none, and a candidate only on development` (workflow/tests/tuning-eval-run.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-qcK2PP init -q'`
+  - `a due automatic tuning freezes the next version of its dataset, activates a better candidate and ends with exit status 0` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-wfE1Dq init -q'`
+  - `an automatic tuning without a better candidate ends no_improvement with exit status 0 and activates nothing` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-bZdzQu init -q'`
+  - `an automatic tuning whose candidate is worse on the holdout ends rejected with exit status 1 and keeps the ledger's exposure` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-WB7IHP init -q'`
+  - `an automatic tuning whose tune job fails ends failed with exit status 2` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-wBHqwL init -q'`
+  - `tune auto stopped while its candidate's development run runs resumes that cycle without freezing or counting again` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-1hZVmP init -q'`
+  - `tune auto stopped during its holdout run resumes at its holdout node: freeze, baseline and proposals do not run again` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-W7mEyw init -q'`
+  - `tune cycle runs as a tuning thread under its cycle ID, from the baseline` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-FvNV07 init -q'`
+  - `a tuning whose freeze stopped after it put its version in place continues on that version` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-RYH55b init -q'`
+  - `a tuning whose recorded version another command froze meanwhile freezes the next version and does not run on the other's` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-f3ymMU init -q'`
+  - `a tuning whose thread concluded before the tuning ended is ended by the next tune auto with its cycle's outcome, without running again` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-5buu9F init -q'`
+  - `tune cycle --resume refuses the cycle ID of an automatic tuning that has not recorded its cycle yet` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-3wdm7c init -q'`
+  - `a tuning continued after the profile changed keeps the settings it started with` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-hkBc3P init -q'`
+  - `a tune auto after a killed one continues the tuning: the locks end with the process that held them` (workflow/tests/tuning-graph.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-f68d49 init -q'`
+  - `the holdout opens only to a candidate that beat the active configuration on development, records each exposure first, and is limited` (workflow/tests/tuning-holdout.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-FZ7TJZ init -q'`
+  - `a candidate no better on development than the active configuration is refused and the ledger is unchanged` (workflow/tests/tuning-holdout.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-SjBSgO init -q'`
+  - `a killed holdout run keeps its exposure and resumes; activation is certified, refuses a worse candidate, and rollback restores the certificate` (workflow/tests/tuning-holdout.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-7VDGZy init -q'`
+  - `rollback to an entry without a certificate removes the job kind's certificate` (workflow/tests/tuning-holdout.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-tY9KKZ init -q'`
+  - `a held ledger lock stops the holdout, which writes nothing and leaves that lock alone; the lock is released after an exposure and after a refusal` (workflow/tests/tuning-holdout.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-e8FUUx init -q'`
+  - `a proposal sees only the development run's samples and stores its candidate with its record` (workflow/tests/tuning-propose.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-nmRKep init -q'`
+  - `a proposal equal to the measured configuration is invalid output; an abstention stores nothing` (workflow/tests/tuning-propose.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-lqXYx4 init -q'`
+  - `a proposal from a test-partition run is a setup error and runs no job` (workflow/tests/tuning-propose.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-o50Lbz init -q'`
+  - `tune add stores a person's configuration once and refuses anything but a configuration` (workflow/tests/tuning-propose.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-eP1CFf init -q'`
+  - `an automatic tuning on folders inside the repository activates in a worktree on tuning/<cycle> and merges its files into the branch HEAD names` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-uDghEr init -q -b main fatal: not enough memory for initialization`
+  - `a refused activation in a worktree still commits and merges the ledger's exposure, and ends rejected` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-ixs0tK init -q -b main fatal: not enough memory for initialization`
+  - `a cycle in a worktree that changes nothing commits and merges nothing` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-A6TW27 init -q -b main fatal: not enough memory for initialization`
+  - `a due tuning whose tuning folder has an uncommitted change is a setup error naming the folder that counts and starts nothing` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-D658b0 init -q -b main fatal: not enough memory for initialization`
+  - `a due tuning on folders inside the repository with a detached HEAD is a setup error that counts nothing` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-l26AoJ init -q -b main fatal: not enough memory for initialization`
+  - `a tuning folder git ignores is a setup error` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-diFRZs init -q -b main fatal: not enough memory for initialization`
+  - `a tuning folder that is the repository itself is a setup error` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-VK56es init -q -b main fatal: not enough memory for initialization`
+  - `a merge that conflicts is a setup error naming the branch; resumed after the branch is rebased, the tuning merges` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-48B50b init -q -b main fatal: not enough memory for initialization`
+  - `a tuning stopped during its holdout run in a worktree resumes there and merges` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-Xo2YCu init -q -b main fatal: not enough memory for initialization`
+  - `the tuning commands that change the tuning files in the checkout wait while an automatic tuning works on them in its worktree` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-y2NurT init -q -b main fatal: not enough memory for initialization`
+  - `a cycle run by hand that reaches its holdout after an automatic tuning took the tuning files into its worktree is stopped before it writes the ledger` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-NpvCQR init -q -b main fatal: not enough memory for initialization`
+  - `a stopped tuning whose worktree was removed meanwhile is a setup error, and writes nothing in its place` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-VtiaF7 init -q -b main fatal: not enough memory for initialization`
+  - `a checkout made with core.autocrlf keeps its line endings: its status and fast-forward use the user's git configuration` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-N7Uefz init -q -b main fatal: not enough memory for initialization`
+  - `a tuning commit the branch has the changes of already is still merged with a merge commit that carries the trailer, and its branch keeps the commit` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-7B65rf init -q -b main fatal: not enough memory for initialization`
+  - `a commit whose message a hook rewrote without the trailer is a setup error, and nothing is merged` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-UXR5Td init -q -b main fatal: not enough memory for initialization`
+  - `a merge commit whose message a hook rewrote without the trailer is a setup error, and the branch does not move` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-o1V1Ki init -q -b main fatal: not enough memory for initialization`
+  - `a staged rename in the tuning folder is reported with the full paths of both files` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-YO2vWs init -q -b main fatal: not enough memory for initialization`
+  - `tracked tuning files that an ignore pattern matches are not refused: git stages changes to tracked files` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-tBeGvp init -q -b main fatal: not enough memory for initialization`
+  - `an automatic tuning with both folders outside the repository uses them in place and commits nothing` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-CqByu3 init -q -b main fatal: not enough memory for initialization`
+  - `folders that lie outside the repository by name but link to folders inside it are inside: the cycle works in a worktree and merges` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-wGTq3R init -q -b main fatal: not enough memory for initialization`
+  - `with only the tuning folder inside the repository, the certificate is written in place and the tuning files are merged` (workflow/tests/tuning-worktree.test.ts): `Command failed: git -C %TEMP%\workflow-tuning-repo-fRcmqG init -q -b main fatal: not enough memory for initialization`
+  - `workflow/tests/widening-graph.test.ts` (workflow/tests/widening-graph.test.ts): `'test failed'`
+  - `of an attempt with two passed tries only the selected one is widened and promoted, and widening.json and the report name it` (workflow/tests/widening-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-cRL9e5 init -q'`
+  - `a widening that rejects the selected try rolls back only that try, and the unselected try is never widened` (workflow/tests/widening-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-3EY6Ot init -q'`
+  - `a widening prepared before widenings named their try names it from the archive when it ends` (workflow/tests/widening-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-9Al3Em init -q'`
+  - `an archive whose top level is not its selected try's is a setup error for widening` (workflow/tests/widening-tries.test.ts): `'Command failed: git -C %TEMP%\workflow-snapshot-tqpDUZ init -q'`
+
+</details>
+
+### Evidence by the task's line
+
+| Evidence | Test |
+|---|---|
+| A context menu on a button with its own `Click` | `workflow/tests/inventory-manifest.test.ts`: `a context menu on a button with its own click proves the menu's opening and the item's click, never the button's click` |
+| A check box toggle proving `CheckedChanged` | `workflow/tests/inventory-manifest.test.ts`: `a check box toggle proves its click and its checked change, a button click only its click` |
+| A label's `Click` and a main menu item out of reach | `workflow/tests/discovery-targets.test.ts`: `a label's click, a main menu item, a nested menu item, a member's and a class's own events are out of reach by event and type` (counted under `Click` with `Label` and `ToolStripMenuItem`, in no target) |
+| A target for a karma button | `workflow/tests/discovery-targets.test.ts`: `a karma button's click is a target of its handler, with every control that handler handles and the page that holds them` (`frmCareer#cmdImproveBOD_Click`, two buttons, page `tabAttributes`) |
+| A target for a node menu item | `workflow/tests/discovery-targets.test.ts`: `a node menu's item and opening are targets on the pages every tree that opens the menu shares; a designer menu's on its control's page` |
+
+Further tests: `a context menu on a tree proves its node menu's item of that text, and an item no menu of the control holds proves nothing` (accelerator ampersands are left out of the comparison), `a text that items of two of a tree's menus have proves nothing, since the action does not record which menu opened` (which also shows that such an item is provable only where a control's menus name it once), `a drop-down list's text change is out of reach, since it takes no setValue; an editable combo box's is a target`, `a provable binding the registry proved is covered, and its handler's target keeps the rest` and `deferred classes and events are no targets, and exercised bindings are none`.
+
+### The app's own source
+
+`npm run inventory -- --out out/inventory/t22` (no capture runs, the committed `parity/inventory/scope.json`): exit 0, `Inventory: 69 classes (10 active, 42 reachable), controls observed 0/1982, interactions exercised 0/1053, tuples observed 0/250, unresolved 0`.
+
+`computeTargets` over the two documents it wrote, with no registry proofs (a script in the ignored `out/` folder that reads them and prints the figures):
+
+```
+targets 698 {"handler":598,"controls":95,"selection":5}
+handler bindings 713
+outOfReach total 335
+by event [{"event":"Click","count":139},{"event":"DoubleClick","count":26},{"event":"DragOver","count":11},{"event":"DropDown","count":6},{"event":"DropDownOpening","count":12},{"event":"KeyDown","count":36},{"event":"KeyUp","count":10},{"event":"MouseDown","count":45},{"event":"Opening","count":38}]
+by type [{"type":"ComboBox","count":7},{"type":"ContextMenuStrip","count":38},{"type":"ListBox","count":17},{"type":"ListView","count":5},{"type":"PictureBox","count":7},{"type":"TextBox","count":22},{"type":"ToolStripMenuItem","count":159},{"type":"TreeView","count":73}]
+```
+
+(events and types counted fewer than five times are left out of the two lists, not of the total). The karma button target `frmCareer#cmdImproveBOD_Click` holds `frmCareer.cmdImproveBOD.Click` on the page `tabCharacterTabs/tabCommon`; the node menu item target `frmCareer#tsAddArmorGear_Click` holds `frmCareer.tsAddArmorGear.Click` (`A&dd Gear`) on the pages `tabStreetGear/tabArmor`.
+
+Item texts repeat across the menus the code gives tree nodes, and each tree view of a character form gets all of them: 99 of the app's 207 menu bindings (the items named `Notes` among them, and the `Opening` of menus all of whose item texts repeat) can be attributed by no `contextMenu` action and are counted out of reach. A second script over the same inventory counted them (`menu bindings 207 never attributable 99`).
+
+### Unverified
+
+- No capture run proved a context menu or check box binding: the menu and type-dependent proofs are shown on fixture trees and coverage only.
+- No discovery thread ran with the new targets; whether plans reach a handler target is not shown here.
+- The rank and scenario prompts describe control and tab selection targets. They do not describe handler targets, nor that an action proves a binding only when a capture that shows its control comes before it, with nothing but `wait` and `waitFor` between.
+
 ## 3.1 Plan actions, their validation and the prompts
 
 Fixture-tested scope only: this task has no live run. Nothing below is live capture evidence, and the canonical executable was not launched.
