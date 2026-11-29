@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import type { DiscoveryPaths } from "./discovery-paths.js";
-import type { Coverage, DiscoveryStateValue, ScenarioJob } from "./discovery-state.js";
+import type { Coverage, DiscoveryStateValue, Registered, ScenarioJob } from "./discovery-state.js";
 import type { ScenarioProof } from "./proof.js";
 import { scenarioOutcome } from "./scenario-run.js";
 
@@ -41,6 +41,8 @@ export type DiscoveryDocument = {
   readonly run: DiscoveryStateValue["execution"];
   readonly coverage: { readonly before: Coverage | null; readonly after: Coverage | null };
   readonly registry: { readonly before: number | null; readonly after: number | null; readonly admitted: readonly string[]; readonly duplicates: readonly string[] };
+  /** The attempts the register step recorded, with the rank's targets by attempt; null when no register step ran. */
+  readonly attempts: NonNullable<Registered["attempts"]> | null;
   readonly scenarioManifest: string | null;
   readonly modelMilliseconds: number;
 };
@@ -77,7 +79,7 @@ export function discoveryDocument(state: DiscoveryStateValue, finished: Date): D
     scenarios, run: state.execution,
     coverage: { before, after: before === null ? null : after(before, Object.values(registered?.proofs ?? {})) },
     registry: { before: prepared?.registryEntries ?? null, after: registered?.registryEntries ?? prepared?.registryEntries ?? null, admitted: registered?.admitted ?? [], duplicates: registered?.duplicates ?? [] },
-    scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
+    attempts: registered?.attempts ?? null, scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
   };
 }
 
@@ -125,10 +127,11 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     : `controls observed ${document.coverage.before.controls.observed} -> ${document.coverage.after.controls.observed} of ${document.coverage.before.controls.active}, `
       + `interactions exercised ${document.coverage.before.interactions.exercised} -> ${document.coverage.after.interactions.exercised} of ${document.coverage.before.interactions.active}`;
   const proven = document.scenarios.filter((item) => item.outcome === "proven").length;
+  const attempts = document.attempts == null ? "" : `; targets ${document.attempts.feasibleUntried.length} feasible untried, ${document.attempts.tried.length} tried, ${document.attempts.infeasible.length} infeasible`;
   return [
     ...lines,
     `Discovery: ${document.targets.count} targets, ${document.targets.selected.length} selected, rank ${document.rank.status}; ${proven} proven; ${run}; ${coverage}; `
-      + `registry ${document.registry.before ?? 0} -> ${document.registry.after ?? 0} entries (${document.registry.admitted.length} admitted, ${document.registry.duplicates.length} duplicates); ${path}`,
+      + `registry ${document.registry.before ?? 0} -> ${document.registry.after ?? 0} entries (${document.registry.admitted.length} admitted, ${document.registry.duplicates.length} duplicates)${attempts}; ${path}`,
   ];
 }
 

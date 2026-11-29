@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import type { CaptureResults } from "../../contracts/generated/typescript/parity-capture-results.js";
-import type { ExecutionCoverage } from "../../contracts/generated/typescript/parity-execution-coverage.js";
+import type { ExecutionCoverage, FailureKind } from "../../contracts/generated/typescript/parity-execution-coverage.js";
 import type { UiNode } from "../../contracts/generated/typescript/parity-ui-tree.js";
 import { notStarted, type AgentFailure, type AgentJob, type AgentResult, type AgentRunner, type NotStarted } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
@@ -157,7 +157,11 @@ export class FakeCapture {
   constructor(
     private readonly out: string,
     private readonly treeFor: (caseName: string, capture: string) => UiNode[],
-    private readonly options: { failed?: string; differing?: readonly string[]; status?: 0 | 1 | 2; /** Thrown by the first call only. */ error?: Error; /** The candidate SHA-256 the run's summary records. */ candidateSha256?: string } = {},
+    private readonly options: {
+      failed?: string; differing?: readonly string[]; status?: 0 | 1 | 2; /** Thrown by the first call only. */ error?: Error; /** The candidate SHA-256 the run's summary records. */ candidateSha256?: string;
+      /** The failures of a case's sides: each side named fails the action at `index` with its kind and runs nothing after it. */
+      sideFailures?: (caseName: string) => Partial<Record<"canonical" | "candidate", { readonly index: number; readonly kind: FailureKind }>> | undefined;
+    } = {},
   ) {}
 
   async run(caseFile: string, cases: readonly string[]): Promise<{ status: 0 | 1 | 2; runFolder: string }> {
@@ -172,19 +176,38 @@ export class FakeCapture {
     const runId = `20261003T12000${this.calls.length}Z-scenario`;
     const folder = writeRun(join(this.out, "runs"), runId, specs);
     const coverage = JSON.parse(readFileSync(join(folder, "coverage.json"), "utf8")) as ExecutionCoverage;
+    const invalidReasons: string[] = [];
     for (const item of coverage.cases) {
-      item.sides = item.sides.map((side) => ({
-        ...side, contiguous: true, notRun: 0,
-        failures: item.case === this.options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Karma", reason: "TimeoutException: timed out", kind: "timeout" }] : [],
-      }));
+      const actions = specs.find((spec) => spec.case === item.case)!.actions;
+      item.plannedActions = actions.length;
+      item.sides = item.sides.map((side) => {
+        const failed = this.options.sideFailures?.(item.case)?.[side.side];
+        if (failed !== undefined) {
+          invalidReasons.push(`failure:${item.case}/${side.side}`);
+          return {
+            ...side, contiguous: true, notRun: actions.length - failed.index - 1,
+            failures: [{ index: failed.index, action: actions[failed.index]!.action, reason: `${failed.kind} on ${side.side}`, kind: failed.kind }],
+          };
+        }
+        const candidateFailed = item.case === this.options.failed && side.side === "candidate";
+        if (candidateFailed) invalidReasons.push(`failure:${item.case}/candidate`);
+        return {
+          ...side, contiguous: true, notRun: 0,
+          failures: candidateFailed ? [{ index: 1, action: "waitFor:Karma", reason: "TimeoutException: timed out", kind: "timeout" as const }] : [],
+        };
+      });
     }
-    coverage.valid = this.options.failed === undefined;
-    coverage.invalidReasons = this.options.failed === undefined ? [] : [`failure:${this.options.failed}/candidate`];
-    coverage.totals = { ...coverage.totals, failures: this.options.failed === undefined ? 0 : 1 };
+    coverage.valid = invalidReasons.length === 0;
+    coverage.invalidReasons = invalidReasons;
+    coverage.totals = { ...coverage.totals, failures: invalidReasons.length };
     writeFileSync(join(folder, "coverage.json"), JSON.stringify(coverage));
     const results: CaptureResults = {
       runId, threshold: 0.00004,
-      results: specs.flatMap((item) => item.captures.map((capture) => {
+      // The runner has a row for a capture both sides performed: none after a side's failed action.
+      results: specs.flatMap((item) => item.captures.filter((capture) => {
+        const failed = Object.values(this.options.sideFailures?.(item.case) ?? {}).map((failure) => failure.index);
+        return item.actions.findIndex((action) => action.action === `capture:${capture.capture}`) < Math.min(item.actions.length, ...failed);
+      }).map((capture) => {
         const differs = this.options.differing?.includes(`${item.case}/${capture.capture}`) ?? false;
         return { case: item.case, characterFile: "Alpha.chum", mode: "build" as const, capture: capture.capture, passed: !differs, reason: differs ? "visual-difference" as const : "within-threshold" as const, difference: differs ? 0.01 : 0 };
       })),
@@ -195,7 +218,7 @@ export class FakeCapture {
       summary.candidate.sha256 = this.options.candidateSha256;
       writeFileSync(join(folder, "summary.json"), JSON.stringify(summary));
     }
-    return { status: this.options.status ?? (this.options.failed !== undefined ? 2 : this.options.differing !== undefined ? 1 : 0), runFolder: folder };
+    return { status: this.options.status ?? (invalidReasons.length > 0 ? 2 : this.options.differing !== undefined ? 1 : 0), runFolder: folder };
   }
 }
 

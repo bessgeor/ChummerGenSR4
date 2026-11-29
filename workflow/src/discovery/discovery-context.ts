@@ -7,6 +7,7 @@ import type { SourceSnapshot } from "../diagnosis/source-snapshot.js";
 import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
+import { AttemptSchema } from "./attempts-document.js";
 import { feasibilities } from "./job-schemas.js";
 import { selectedTabNames } from "./plan-validator.js";
 import type { VocabularyClass } from "./plan-vocabulary.js";
@@ -35,7 +36,7 @@ const SourceSchema = z.strictObject({
 });
 
 /** The schema version of the contexts this checkout seals and reads. */
-export const contextSchemaVersion = 2;
+export const contextSchemaVersion = 3;
 
 const common = {
   schemaVersion: z.literal(contextSchemaVersion),
@@ -52,11 +53,13 @@ const common = {
   source: SourceSchema,
 };
 
-/** The sealed context of the rank job: every target, the fixtures and the priors. */
+/** The sealed context of the rank job: every target with its attempts, the fixtures and the priors. */
 export const RankContextSchema = z.strictObject({
   ...common,
   kind: z.literal("rank"),
   targets: z.array(TargetSchema).min(1),
+  /** Every target's earlier scenario jobs on this source, by target ID; empty for a target never tried. */
+  attempts: z.record(z.string(), z.array(AttemptSchema)),
   fixtures: z.array(FixtureSchema).min(1),
   priors: z.array(z.strictObject({
     /** The archived change's folder name; its files are in `priors/<name>/`. */
@@ -67,11 +70,13 @@ export const RankContextSchema = z.strictObject({
 });
 export type RankContext = z.infer<typeof RankContextSchema>;
 
-/** The sealed context of one scenario job: its target, its rank, the fixtures with their actions and the known labels. */
+/** The sealed context of one scenario job: its target with its attempts, its rank, the fixtures with their actions and the known labels. */
 export const ScenarioContextSchema = z.strictObject({
   ...common,
   kind: z.literal("scenario"),
   target: TargetSchema,
+  /** The target's earlier scenario jobs on this source. */
+  attempts: z.array(AttemptSchema),
   rank: z.strictObject({ score: z.number(), feasibility: z.enum(feasibilities), case: z.string().nullable(), reason: z.string() }),
   fixtures: z.array(FixtureSchema).min(1),
   /** `labels.json` in the context folder: every text a `waitFor` may name, with its SHA-256 so the context hash covers it. */

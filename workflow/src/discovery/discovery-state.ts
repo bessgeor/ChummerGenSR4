@@ -111,6 +111,12 @@ export type Registered = {
   readonly duplicates: readonly string[];
   readonly manifestPath: string | null;
   readonly registryEntries: number;
+  /**
+   * The attempts file and, by the rank's targets and the attempts after this step, apart from each other: those not infeasible
+   * without an attempt, those not infeasible with one, and those ranked infeasible; absent in a thread registered before attempts
+   * were recorded.
+   */
+  readonly attempts?: { readonly path: string; readonly feasibleUntried: readonly string[]; readonly tried: readonly string[]; readonly infeasible: readonly string[] };
 };
 
 /** The thread's document and exit status, once it concluded. */

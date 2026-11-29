@@ -35,7 +35,7 @@ export function runDiscoverySample(context: SampleContext, item: DiscoveryDatase
   if (frozen.kind === "rank") {
     const job: EvalJob<RankOutput> = {
       ...common, subject: { kind: "discovery-thread", id: item.key }, prompt: (paths) => discoveryPrompt(frozen, paths, context.settings.tuning), schema: RankOutputSchema,
-      validate: (output) => validateRank(output, frozen), score: (output) => scores(scoreRank(output, item)),
+      validate: (output) => validateRank(output, frozen), score: (output) => scores(scoreRank(output, item, frozen.attempts)),
     };
     return runEvalSample(context, job, repetition);
   }

@@ -132,11 +132,15 @@ A scenario that executed and either proved something or showed a finding SHALL b
 ## ADDED Requirements
 
 ### Requirement: Attempts are recorded even when nothing is admitted
-After every register step, discovery SHALL write `parity/discovery/attempts.json` with, per source hash and target, every attempt: the outcome of the target's scenario job (`admitted`, `no-new-proof`, `invalid-plan`, `failed-plan`, `execution-failed` or `abstained`), the discovery thread and the time. A target SHALL be tried once it got a scenario job; a job that did not start because the budget was spent SHALL be no attempt. The file SHALL be written when the registry has no entry, SHALL NOT be rendered into a case file, and a file that does not match its schema SHALL be a setup error. `outcome.json` SHALL count the targets that are feasible untried (not `infeasible` in the latest rank and without an attempt), tried, infeasible and covered.
+After every register step, discovery SHALL write `parity/discovery/attempts.json` with, per source hash and target, every attempt: the outcome of the target's scenario job (`admitted`, `no-new-proof`, `invalid-plan`, `failed-plan`, `execution-failed`, `abstained` or `job-failed`), the discovery thread and the time. A target SHALL be tried once it got a scenario job: one that failed with `invalid_output` or `refused` is the attempt `job-failed`, and a job that did not start because the budget was spent SHALL be no attempt. The file SHALL be written when the registry has no entry, SHALL NOT be rendered into a case file, and a file that does not match its schema SHALL be a setup error. `outcome.json` SHALL count the targets that are feasible untried (not `infeasible` in the latest rank and without an attempt), tried, infeasible and covered.
 
 #### Scenario: Nothing admitted on a fresh source
 - **WHEN** a discovery on a source with no registry entry tries three targets and all end `no-new-proof`
 - **THEN** `attempts.json` holds the three attempts, no registry or case file is written, and the next discovery on that source selects other targets first
+
+#### Scenario: A job without a usable answer
+- **WHEN** a target's scenario job fails with `invalid_output`
+- **THEN** the discovery exits with 2, `attempts.json` holds the target's attempt `job-failed`, and the next discovery on that source selects untried targets before it
 
 #### Scenario: Always infeasible
 - **WHEN** a target is ranked `infeasible` in the latest rank
