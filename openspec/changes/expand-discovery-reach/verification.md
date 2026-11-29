@@ -1257,11 +1257,64 @@ Run 2 is on the branch's final source; the review fixes came between the two run
 
 Further: `workflow/tests/eval-discovery.test.ts` checks the gold's `actedControls` and the metric list in the setup error of a metric the job kind does not score.
 
+### What a yield is measured under, and captures that do not execute
+
+Fixture tests only. Later commits on the branch; the commands below ran on them, after the runs above.
+
+```
+node --import tsx --test workflow/tests/eval-yield.test.ts workflow/tests/tuning-holdout.test.ts workflow/tests/eval-discovery.test.ts
+# tests 17
+# pass 16
+# fail 1
+(failed: workflow/tests/eval-yield.test.ts did not load; npm run workflow:typecheck reported
+ workflow/tests/eval-yield.test.ts(395,138): error TS1508: Unexpected ')'. Did you mean to escape it with backslash?)
+
+node --import tsx --test workflow/tests/eval-yield.test.ts
+# tests 16
+# pass 15
+# fail 1
+not ok 6 - a sample takes its yield from the record when its plan is unchanged, has none for a changed plan, and yields 0 for an abstention or an invalid plan
+  Expected values to be strictly deep-equal: each of the four samples gave undefined where null was expected (the test still read the replaced sample field captureRun)
+
+npm run workflow:test, run 3
+# tests 799
+# pass 799
+# fail 0
+(exit 0)
+
+npm run workflow:test, run 4 (final source)
+# tests 801
+# pass 801
+# fail 0
+(exit 0)
+
+npm run workflow:typecheck
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+Both failures were mistakes in the new test code and were corrected before run 3.
+
+| Behaviour | Test (`workflow/tests/eval-yield.test.ts`) |
+|---|---|
+| The label has no yield for `execution-failed` and 0 for `failed-plan` | `a scenario whose capture fails otherwise than its plan is labelled with no yield, one both sides failed alike with 0` |
+| A dataset item keeps the baseline documents, inputs, timings and threshold its yield was measured under; a rewritten baseline and records measured otherwise are left out | `a frozen scenario item keeps its recorded plan's yield, ...`, `the freeze leaves out a baseline rewritten since discovery measured against it, and yields measured otherwise` |
+| `run --capture` captures with the item's timings and threshold | `run --capture captures a changed plan on the built candidate and takes its yield from that capture` |
+| Other capture inputs are refused before any job and again before each capture, also on resume; a resume with nothing left to run does not ask | `run --capture captures only under the inputs the item's yields were measured under, checked before the jobs and before each capture` |
+| A failed tool build is not kept; each capture reads the inputs and runs before the next reading or capture | `a command's captures build the tools again after a failed build, and take turns with their check of the inputs` |
+| An `execution-failed` capture is recorded with its failures, named by the summary and `compare`, gives `run` exit status 2, and `certify --metric yield` says to start a new run | `a captured plan both sides failed the same way yields 0; one the candidate alone failed has no yield`, `an execution-failed capture makes run exit 2 and is named by the summary, compare and certify` |
+| A tuning cycle ends `failed` (exit status 2) at its development baseline, candidate development run, holdout run or test baseline; `tune holdout` exits 2; `tune propose`, `holdout` and `activate` refuse such a run | `a tuning cycle with an execution-failed capture ends failed with exit status 2`, `a tuning cycle ends failed at whichever of its runs has an execution-failed capture`, `tune holdout exits 2 for an execution-failed capture, ...`, `holdout and activation refuse a yield decision on runs with an execution-failed capture` |
+
 ### Known limitations
 
-- A capture made by `run --capture` uses the run's own capture settings (the fixture case file's timings, the profile's or the given overlay and canonical cache), not those of the discovery thread whose record it is compared with, and it does not check the capture environment fingerprint against that thread's. A plan whose recorded and captured yields were measured under different settings counts in the same metric.
-- A sample whose capture did not execute keeps no yield; `run --resume` does not capture it again, so a yield certificate needs a new run.
+- `run --capture` needs the inputs the items were discovered with. After a change of the capture tools, the overlay, the canonical support files or the environment, a dataset's items can be run only without `--capture`; items from discoveries made with the new inputs are needed to capture again. One run cannot capture items measured under different inputs.
+- A sample whose capture did not execute keeps no yield; `run --resume` does not capture it again. In a holdout's test run this leaves the exposure spent and the candidate without an activation.
 
 ### Unverified
 
-- No live run: no plan was captured on the desktop lane by `run --capture`, and no agent answered a scenario prompt in an eval run.
+- No live run: no plan was captured on the desktop lane by `run --capture`, so building the capture tools, reading the capture inputs and capturing through the host have run only against fakes, and no agent answered a scenario prompt in an eval run.
