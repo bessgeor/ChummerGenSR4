@@ -3,6 +3,7 @@ using Parity.Capture.Cache;
 using Parity.Capture.Execution;
 using Parity.Capture.Run;
 using Parity.Capture.Staging;
+using Parity.Capture.Ui;
 using Parity.Cases;
 using Parity.Contracts.CaptureSummary;
 using CaptureResult = Parity.Contracts.CaptureResults.CaptureResult;
@@ -203,7 +204,7 @@ public sealed class CaptureRunTests
             RunLayout.CanonicalSide,
             [
                 new ActionRecord(0, "capture:common", true, OutcomeKind.Performed, null),
-                new ActionRecord(1, "selectTab:Magic", false, canonicalFailure is null ? OutcomeKind.OptionalAbsent : OutcomeKind.Failed, canonicalFailure),
+                new ActionRecord(1, "selectTab:Magic", false, canonicalFailure is null ? OutcomeKind.OptionalAbsent : OutcomeKind.Failed, canonicalFailure, canonicalFailure is null ? null : ActionFailureKind.NotFound),
             ],
             new Dictionary<string, string>(),
             canonicalFailure,

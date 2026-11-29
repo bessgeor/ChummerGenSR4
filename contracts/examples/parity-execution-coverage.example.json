@@ -36,7 +36,7 @@
           "recordedActions": 6,
           "contiguous": true,
           "failures": [
-            { "index": 2, "action": "waitFor:Active Skills", "reason": "TimeoutException: Timed out waiting for visible UI label 'Active Skills'." }
+            { "index": 2, "action": "waitFor:Active Skills", "reason": "TimeoutException: Timed out waiting for visible UI label 'Active Skills'.", "kind": "timeout" }
           ],
           "optionalAbsent": [],
           "skippedOptional": [],

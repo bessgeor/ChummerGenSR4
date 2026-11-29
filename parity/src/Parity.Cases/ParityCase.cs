@@ -8,6 +8,10 @@ public sealed record ParityCase(
     CharacterMode Mode,
     IReadOnlyList<ParityAction> Actions)
 {
-    /// <summary>Whether the case saves the character, so each side needs its own copy of the fixture.</summary>
-    public bool Saves => Actions.Any(action => action is SaveReloadAction);
+    /// <summary>
+    /// Whether the case acts on the app (edits, clicks, selects, invokes a menu item, answers a message box or saves),
+    /// so that it may change the character and each side needs its own copy of the fixture.
+    /// </summary>
+    public bool Acts => Actions.Any(action => action is SetValueAction or ClickAction or SelectItemAction or ContextMenuAction
+        or AnswerMessageBoxAction or SaveReloadAction);
 }

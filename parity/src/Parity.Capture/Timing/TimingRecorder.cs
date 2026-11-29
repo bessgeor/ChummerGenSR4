@@ -12,7 +12,7 @@ internal sealed class TimingRecorder
     private static readonly Operation[] OperationOrder =
         [
             Operation.Launch, Operation.Activate, Operation.SelectTab, Operation.WaitForLabel, Operation.Wait, Operation.SetValue,
-            Operation.Click, Operation.SelectItem, Operation.ContextMenu, Operation.SaveReload, Operation.Capture, Operation.UiTree, Operation.Close,
+            Operation.Click, Operation.SelectItem, Operation.ContextMenu, Operation.AnswerMessageBox, Operation.SaveReload, Operation.Capture, Operation.UiTree, Operation.Close,
         ];
 
     private readonly List<SideTiming> _sides = [];

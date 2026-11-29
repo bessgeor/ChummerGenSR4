@@ -4,7 +4,7 @@ Each task names the tasks it builds on as `(after: …)`, by number in this list
 
 ## 1. Capture runner
 
-- [ ] 1.1 Add `answerMessageBox` with `button`, let `click` select a radio button, stage one fixture copy per side for every case with an acting action, and give each failed action a `kind` in `coverage.json`; update both schemas and the generated code. Evidence: hosted parity tests for each action and control type pair of the design's table, a Yes/No message box answered with each button, an answer with no message box open, a radio button, a clicking case whose sides save to separate copies, and each failure kind; `npm run contracts:check` passes.
+- [x] 1.1 Add `answerMessageBox` with `button`, let `click` select a radio button, stage one fixture copy per side for every case with an acting action, and give each failed action a `kind` in `coverage.json`; update both schemas and the generated code. Evidence: hosted parity tests for each action and control type pair of the design's table, a Yes/No message box answered with each button, an answer with no message box open, a radio button, a clicking case whose sides save to separate copies, and each failure kind; `npm run contracts:check` passes.
 
 ## 2. Inventory
 

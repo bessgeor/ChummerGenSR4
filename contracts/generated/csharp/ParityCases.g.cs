@@ -72,10 +72,14 @@ namespace Parity.Contracts.ParityCases
     /// One UI action. selectTab and capture use name; include uses name (a sequence); waitFor
     /// uses label; wait uses milliseconds; optional applies to selectTab only. setValue uses
     /// control and value; click uses control; selectItem and contextMenu use control and item;
-    /// saveReload takes no field.
+    /// answerMessageBox uses button; saveReload takes no field.
     /// </summary>
     public partial class CaseAction
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("button")]
+        public MessageBoxButton? Button { get; set; }
+
         /// <summary>
         /// A control's WinForms name, which UI Automation reports as its automation ID.
         /// </summary>
@@ -151,7 +155,12 @@ namespace Parity.Contracts.ParityCases
         public string? Scenario { get; set; }
     }
 
-    public enum CaseActionType { Capture, Click, ContextMenu, Include, SaveReload, SelectItem, SelectTab, SetValue, Wait, WaitFor };
+    /// <summary>
+    /// The role of the message box button answerMessageBox presses.
+    /// </summary>
+    public enum MessageBoxButton { Abort, Cancel, Ignore, No, Ok, Retry, Yes };
+
+    public enum CaseActionType { AnswerMessageBox, Capture, Click, ContextMenu, Include, SaveReload, SelectItem, SelectTab, SetValue, Wait, WaitFor };
 
     /// <summary>
     /// build: the character is still being created; career: &lt;created&gt; is True.
@@ -174,6 +183,7 @@ namespace Parity.Contracts.ParityCases
         {
             Converters =
             {
+                MessageBoxButtonConverter.Singleton,
                 CaseActionTypeConverter.Singleton,
                 CharacterModeConverter.Singleton,
                 new DateOnlyConverter(),
@@ -181,6 +191,65 @@ namespace Parity.Contracts.ParityCases
                 IsoDateTimeOffsetConverter.Singleton
             },
         };
+    }
+
+    internal class MessageBoxButtonConverter : JsonConverter<MessageBoxButton>
+    {
+        public override bool CanConvert(Type t) => t == typeof(MessageBoxButton);
+
+        public override MessageBoxButton Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            var value = reader.GetString();
+            switch (value)
+            {
+                case "Abort":
+                    return MessageBoxButton.Abort;
+                case "Cancel":
+                    return MessageBoxButton.Cancel;
+                case "Ignore":
+                    return MessageBoxButton.Ignore;
+                case "No":
+                    return MessageBoxButton.No;
+                case "OK":
+                    return MessageBoxButton.Ok;
+                case "Retry":
+                    return MessageBoxButton.Retry;
+                case "Yes":
+                    return MessageBoxButton.Yes;
+            }
+            throw new Exception("Cannot unmarshal type MessageBoxButton");
+        }
+
+        public override void Write(Utf8JsonWriter writer, MessageBoxButton value, JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case MessageBoxButton.Abort:
+                    JsonSerializer.Serialize(writer, "Abort", options);
+                    return;
+                case MessageBoxButton.Cancel:
+                    JsonSerializer.Serialize(writer, "Cancel", options);
+                    return;
+                case MessageBoxButton.Ignore:
+                    JsonSerializer.Serialize(writer, "Ignore", options);
+                    return;
+                case MessageBoxButton.No:
+                    JsonSerializer.Serialize(writer, "No", options);
+                    return;
+                case MessageBoxButton.Ok:
+                    JsonSerializer.Serialize(writer, "OK", options);
+                    return;
+                case MessageBoxButton.Retry:
+                    JsonSerializer.Serialize(writer, "Retry", options);
+                    return;
+                case MessageBoxButton.Yes:
+                    JsonSerializer.Serialize(writer, "Yes", options);
+                    return;
+            }
+            throw new Exception("Cannot marshal type MessageBoxButton");
+        }
+
+        public static readonly MessageBoxButtonConverter Singleton = new MessageBoxButtonConverter();
     }
 
     internal class MinMaxLengthCheckConverter : JsonConverter<string>
@@ -219,6 +288,8 @@ namespace Parity.Contracts.ParityCases
             var value = reader.GetString();
             switch (value)
             {
+                case "answerMessageBox":
+                    return CaseActionType.AnswerMessageBox;
                 case "capture":
                     return CaseActionType.Capture;
                 case "click":
@@ -247,6 +318,9 @@ namespace Parity.Contracts.ParityCases
         {
             switch (value)
             {
+                case CaseActionType.AnswerMessageBox:
+                    JsonSerializer.Serialize(writer, "answerMessageBox", options);
+                    return;
                 case CaseActionType.Capture:
                     JsonSerializer.Serialize(writer, "capture", options);
                     return;

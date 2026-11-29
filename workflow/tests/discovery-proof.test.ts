@@ -26,7 +26,7 @@ function scenarioRun(cases: readonly CaseSpec[], options: { failed?: string; dif
   for (const item of coverage.cases) {
     item.sides = item.sides.map((side) => ({
       ...side, contiguous: true, notRun: 0,
-      failures: item.case === options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Selected Armor", reason: "TimeoutException: timed out" }] : [],
+      failures: item.case === options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Selected Armor", reason: "TimeoutException: timed out", kind: "timeout" }] : [],
     }));
   }
   coverage.invalidReasons = [...(options.invalidReasons ?? [])];

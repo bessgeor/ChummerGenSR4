@@ -1,4 +1,5 @@
 using Parity.Capture.Ui;
+using Parity.Cases;
 using Parity.Contracts.UiTree;
 
 namespace Parity.Tests.Fakes;
@@ -12,6 +13,12 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
     /// <summary>Controls every acting call on fails to find.</summary>
     public HashSet<string> MissingControls { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Whether a click changes the open character, as a button that saves it would: it appends the executable path to the file.</summary>
+    public bool ClickWritesTheCharacter { get; set; }
+
+    /// <summary>Whether every message box answer finds no message box.</summary>
+    public bool NoMessageBox { get; set; }
 
     public Exception? LaunchFailure { get; set; }
 
@@ -36,10 +43,10 @@ internal sealed class ScriptedUiDriver : IUiDriver
             throw LaunchFailure;
         }
 
-        return new Session(this);
+        return new Session(this, executablePath, characterPath);
     }
 
-    private sealed class Session(ScriptedUiDriver owner) : IAppSession
+    private sealed class Session(ScriptedUiDriver owner, string executablePath, string characterPath) : IAppSession
     {
         private bool _nextIsCapture;
 
@@ -75,11 +82,27 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
         public void SetValue(string control, string value) => Act($"setValue:{control}={value}", control);
 
-        public void Click(string control) => Act($"click:{control}", control);
+        public void Click(string control)
+        {
+            Act($"click:{control}", control);
+            if (owner.ClickWritesTheCharacter)
+            {
+                File.AppendAllText(characterPath, $"<!-- {executablePath} -->");
+            }
+        }
 
         public void SelectItem(string control, string item) => Act($"selectItem:{control}={item}", control);
 
         public void ContextMenu(string control, string item) => Act($"contextMenu:{control}={item}", control);
+
+        public void AnswerMessageBox(MessageBoxButtonRole button)
+        {
+            owner.Calls.Add($"answerMessageBox:{button}");
+            if (owner.NoMessageBox)
+            {
+                throw new ActionFailedException(ActionFailureKind.NoMessageBox, "The active window 'Fake' is not a message box.");
+            }
+        }
 
         public void SaveReload() => owner.Calls.Add("saveReload");
 
@@ -88,7 +111,7 @@ internal sealed class ScriptedUiDriver : IUiDriver
             owner.Calls.Add(call);
             if (owner.MissingControls.Contains(control))
             {
-                throw new InvalidOperationException($"No enabled control '{control}' is on screen.");
+                throw new ActionFailedException(ActionFailureKind.NotFound, $"No enabled control '{control}' is on screen.");
             }
         }
 

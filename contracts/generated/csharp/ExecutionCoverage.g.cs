@@ -111,7 +111,7 @@ namespace Parity.Contracts.ExecutionCoverage
         /// </summary>
         [JsonRequired]
         [JsonPropertyName("failures")]
-        public List<ActionReference> Failures { get; set; }
+        public List<FailedAction> Failures { get; set; }
 
         [JsonRequired]
         [JsonPropertyName("filtered")]
@@ -179,6 +179,26 @@ namespace Parity.Contracts.ExecutionCoverage
         [JsonRequired]
         [JsonPropertyName("outcome")]
         public Outcome Outcome { get; set; }
+    }
+
+    public partial class FailedAction
+    {
+        [JsonRequired]
+        [JsonPropertyName("action")]
+        [JsonConverter(typeof(MinMaxLengthCheckConverter))]
+        public string Action { get; set; }
+
+        [JsonRequired]
+        [JsonPropertyName("index")]
+        public long Index { get; set; }
+
+        [JsonRequired]
+        [JsonPropertyName("kind")]
+        public FailureKind Kind { get; set; }
+
+        [JsonRequired]
+        [JsonPropertyName("reason")]
+        public string Reason { get; set; }
     }
 
     public partial class ActionReference
@@ -264,6 +284,16 @@ namespace Parity.Contracts.ExecutionCoverage
     /// </summary>
     public enum Outcome { Failed, Filtered, Missing, NotRun, OptionalAbsent, Performed, SkippedOptional };
 
+    /// <summary>
+    /// Why the action failed: no-change (it would change nothing or changed nothing), not-found
+    /// (no such control, tab or button), wrong-type (the control does not take the action),
+    /// no-menu (no context menu opened), no-item (no such list, tree or menu item),
+    /// no-message-box (the active window is not a message box), timeout, window-gone (the window
+    /// or the app closed, or a UI Automation element the action was using is no longer
+    /// available) or other.
+    /// </summary>
+    public enum FailureKind { NoChange, NoItem, NoMenu, NoMessageBox, NotFound, Other, Timeout, WindowGone, WrongType };
+
     public enum Side { Candidate, Canonical };
 
     /// <summary>
@@ -289,6 +319,7 @@ namespace Parity.Contracts.ExecutionCoverage
             {
                 ModeConverter.Singleton,
                 OutcomeConverter.Singleton,
+                FailureKindConverter.Singleton,
                 SideConverter.Singleton,
                 SourceConverter.Singleton,
                 new DateOnlyConverter(),
@@ -449,6 +480,75 @@ namespace Parity.Contracts.ExecutionCoverage
         }
 
         public static readonly OutcomeConverter Singleton = new OutcomeConverter();
+    }
+
+    internal class FailureKindConverter : JsonConverter<FailureKind>
+    {
+        public override bool CanConvert(Type t) => t == typeof(FailureKind);
+
+        public override FailureKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            var value = reader.GetString();
+            switch (value)
+            {
+                case "no-change":
+                    return FailureKind.NoChange;
+                case "no-item":
+                    return FailureKind.NoItem;
+                case "no-menu":
+                    return FailureKind.NoMenu;
+                case "no-message-box":
+                    return FailureKind.NoMessageBox;
+                case "not-found":
+                    return FailureKind.NotFound;
+                case "other":
+                    return FailureKind.Other;
+                case "timeout":
+                    return FailureKind.Timeout;
+                case "window-gone":
+                    return FailureKind.WindowGone;
+                case "wrong-type":
+                    return FailureKind.WrongType;
+            }
+            throw new Exception("Cannot unmarshal type FailureKind");
+        }
+
+        public override void Write(Utf8JsonWriter writer, FailureKind value, JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FailureKind.NoChange:
+                    JsonSerializer.Serialize(writer, "no-change", options);
+                    return;
+                case FailureKind.NoItem:
+                    JsonSerializer.Serialize(writer, "no-item", options);
+                    return;
+                case FailureKind.NoMenu:
+                    JsonSerializer.Serialize(writer, "no-menu", options);
+                    return;
+                case FailureKind.NoMessageBox:
+                    JsonSerializer.Serialize(writer, "no-message-box", options);
+                    return;
+                case FailureKind.NotFound:
+                    JsonSerializer.Serialize(writer, "not-found", options);
+                    return;
+                case FailureKind.Other:
+                    JsonSerializer.Serialize(writer, "other", options);
+                    return;
+                case FailureKind.Timeout:
+                    JsonSerializer.Serialize(writer, "timeout", options);
+                    return;
+                case FailureKind.WindowGone:
+                    JsonSerializer.Serialize(writer, "window-gone", options);
+                    return;
+                case FailureKind.WrongType:
+                    JsonSerializer.Serialize(writer, "wrong-type", options);
+                    return;
+            }
+            throw new Exception("Cannot marshal type FailureKind");
+        }
+
+        public static readonly FailureKindConverter Singleton = new FailureKindConverter();
     }
 
     internal class SideConverter : JsonConverter<Side>
