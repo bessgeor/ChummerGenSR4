@@ -1,3 +1,4 @@
+import { isWindowless } from "./tree-matching.js";
 import type { InventoryClass, InventoryControl, InventoryInteraction, SourceInventory } from "./source-inventory-document.js";
 
 /** The events of a tab control that a `selectTab` raises. */
@@ -19,23 +20,59 @@ const eventsByType: Readonly<Record<string, readonly string[]>> = {
   TabControl: [...tabEvents],
 };
 
-/** The context menus a control of the class can open: its designer menu and, for a tree view, the menus of its nodes. */
-function openableMenus(item: InventoryClass): ReadonlySet<string> {
-  return new Set(item.controls.flatMap((control) => [...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus]));
+/** The context menus a control can open: its designer menu and, for a tree view, the menus its class's code gives its nodes. */
+export function menusOf(control: InventoryControl): string[] {
+  return [...new Set([...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus])];
+}
+
+/** A WinForms text as UI Automation names it: `&` marks an accelerator and `&&` is a literal ampersand. */
+export function withoutAccelerators(text: string): string {
+  return text.replace(/&(&?)/g, "$1");
 }
 
 /**
- * Whether an action of the case file can raise a binding: its event is one an action raises on its control's WinForms
- * type, or it is the `Opening` of a context menu a control of its class opens, or the `Click` of an item of such a menu.
+ * The item a `contextMenu` on a control proves with a text (without accelerators), and the item's menu. The action
+ * opens one of the control's menus and its record does not say which, so a text names an item only when no other item
+ * of those menus has it.
+ */
+export function menuItemsByText(item: InventoryClass, control: InventoryControl): ReadonlyMap<string, { readonly menu: string; readonly item: string }> {
+  const menus = new Set(menusOf(control));
+  const named = new Map<string, { readonly menu: string; readonly item: string } | null>();
+  for (const entry of item.controls) {
+    if (entry.parent === null || !menus.has(entry.parent) || entry.text === null) continue;
+    const text = withoutAccelerators(entry.text);
+    named.set(text, named.has(text) ? null : { menu: entry.parent, item: entry.name });
+  }
+  return new Map([...named].flatMap(([text, found]) => (found === null ? [] : [[text, found] as const])));
+}
+
+/** The menus and menu items of a class that a `contextMenu` on some control of it proves, computed once per class. */
+const provableByMenu = new WeakMap<InventoryClass, { readonly menus: ReadonlySet<string>; readonly items: ReadonlySet<string> }>();
+
+function menuProofs(item: InventoryClass): { readonly menus: ReadonlySet<string>; readonly items: ReadonlySet<string> } {
+  let found = provableByMenu.get(item);
+  if (found === undefined) {
+    const named = item.controls.flatMap((control) => (menusOf(control).length === 0 ? [] : [...menuItemsByText(item, control).values()]));
+    found = { menus: new Set(named.map((entry) => entry.menu)), items: new Set(named.map((entry) => entry.item)) };
+    provableByMenu.set(item, found);
+  }
+  return found;
+}
+
+/**
+ * Whether an action of the case file can prove a binding: its control is a window and its event is one an action raises
+ * on the control's WinForms type, or it is the `Click` of a menu item that a `contextMenu` on a control of its class
+ * names (see `menuItemsByText`), or the `Opening` of a menu with such an item. Only a `setValue` proves a combo box's
+ * `TextChanged`, and a combo box with the `DropDownStyle` `DropDownList` does not take it.
  */
 export function isProvable(item: InventoryClass, interaction: InventoryInteraction): boolean {
   if (interaction.target === null || interaction.member !== null) return false;
   const control: InventoryControl | undefined = item.controls.find((entry) => entry.name === interaction.target);
   if (control === undefined) return false;
-  if (eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
-  const menus = openableMenus(item);
-  if (control.formsType === "ContextMenuStrip") return interaction.event === "Opening" && menus.has(control.name);
-  return interaction.event === "Click" && control.parent !== null && menus.has(control.parent);
+  const listText = control.formsType === "ComboBox" && control.dropDownStyle === "DropDownList" && interaction.event === "TextChanged";
+  if (!listText && !isWindowless(control.type) && eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
+  if (control.formsType === "ContextMenuStrip") return interaction.event === "Opening" && menuProofs(item).menus.has(control.name);
+  return interaction.event === "Click" && menuProofs(item).items.has(control.name);
 }
 
 /**

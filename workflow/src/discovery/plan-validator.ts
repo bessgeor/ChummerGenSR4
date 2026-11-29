@@ -1,5 +1,6 @@
 import { CaseActionTypeSchema } from "../../../contracts/generated/typescript/parity-cases.js";
 import { scenarioPattern } from "../cases/case-plan.js";
+import { withoutAccelerators } from "../inventory/reach.js";
 import type { ContextFixture } from "./discovery-context.js";
 import { planActionTypes, planExclusions, type Plan, type PlanAction, type PlanActionType } from "./job-schemas.js";
 import { actingTypes, type VocabularyBinding, type VocabularyClass, type VocabularyControl } from "./plan-vocabulary.js";
@@ -72,11 +73,6 @@ function top(state: PlanState): Window {
 
 function names(window: Window): string {
   return window.classes.map((item) => item.name).join(" or ");
-}
-
-/** A menu or control text as UI Automation names it: accelerator ampersands removed, `&&` kept as one `&`. */
-export function withoutAccelerators(text: string): string {
-  return text.replaceAll("&&", "\u0001").replaceAll("&", "").replaceAll("\u0001", "&");
 }
 
 function textReasons(where: string, field: "value" | "item", text: string | null): string[] {

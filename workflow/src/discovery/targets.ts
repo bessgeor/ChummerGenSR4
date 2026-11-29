@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
+import { isProvable, menusOf } from "../inventory/reach.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "../inventory/source-inventory-document.js";
 
 /** The form a character opens in, by mode; the suite's cases show one of them. */
@@ -15,34 +16,50 @@ const PageSchema = z.strictObject({ tabControl: z.string().min(1), page: z.strin
 const TargetControlSchema = z.strictObject({ name: z.string().min(1), type: z.string().min(1), text: z.string().nullable() });
 
 export const TargetSchema = z.strictObject({
-  /** `<Class>/<page>/…` for a group of controls, or `<Class>.<tabControl>#selection` for a tab control's selection bindings. */
+  /**
+   * `<Class>/<page>/…` for a group of controls, `<Class>.<tabControl>#selection` for a tab control's selection bindings, or
+   * `<Class>#<handler>` for the provable bindings a handler handles.
+   */
   id: z.string().min(1),
-  kind: z.enum(["controls", "selection"]),
+  kind: z.enum(["controls", "selection", "handler"]),
   class: z.string().min(1),
   /** The mode whose form the class is, or null for a class no case opens as its form. */
   mode: z.enum(["build", "career"]).nullable(),
-  /** The tab pages that contain the target, outermost first. */
+  /**
+   * The tab pages that contain the target, outermost first; for a `handler` target the pages that contain every one of its
+   * controls, where a context menu or an item of one stands for the controls its designer assigns the menu to, else for the
+   * tree views whose nodes the code gives it.
+   */
   pages: z.array(PageSchema),
-  /** The unobserved controls of a `controls` target; empty for `selection`. */
+  /** The unobserved controls of a `controls` target, or the controls of a `handler` target's bindings; empty for `selection`. */
   controls: z.array(TargetControlSchema),
-  /** The tab control and its pages of a `selection` target; null for `controls`. */
+  /** The tab control and its pages of a `selection` target; null otherwise. */
   tabControl: z.strictObject({ name: z.string().min(1), pages: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })) }).nullable(),
-  /** The unexercised selection binding IDs of a `selection` target; empty for `controls`. */
+  /** The unexercised binding IDs of a `selection` or `handler` target; empty for `controls`. */
   interactions: z.array(z.string().min(1)),
 });
 export type Target = z.infer<typeof TargetSchema>;
 export type TargetPage = z.infer<typeof PageSchema>;
 
+const CountSchema = z.number().int().positive();
+
 /** `targets.json`: what discovery may aim at, and what lies out of the action vocabulary's reach. */
 export const TargetsDocumentSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   baselineThread: z.string().min(1),
   sourceSha256: z.string().regex(/^[0-9a-f]{64}$/),
   targets: z.array(TargetSchema),
-  /** Unobserved controls and unexercised selection bindings that registry entries for this source proved. */
+  /** Unobserved controls and unexercised provable bindings that registry entries for this source proved. */
   coveredByRegistry: z.strictObject({ controls: z.number().int().nonnegative(), interactions: z.number().int().nonnegative() }),
-  /** Unexercised bindings of events no case-file action can raise, counted per event. */
-  outOfReach: z.array(z.strictObject({ event: z.string().min(1), count: z.number().int().positive() })),
+  /**
+   * Unexercised bindings no case-file action can prove, in all, per event and per control type: the WinForms type of the
+   * bound control, or the class's base type for the class's own events and for a name the class declares no control by.
+   */
+  outOfReach: z.strictObject({
+    total: z.number().int().nonnegative(),
+    events: z.array(z.strictObject({ event: z.string().min(1), count: CountSchema })),
+    types: z.array(z.strictObject({ type: z.string().min(1), count: CountSchema })),
+  }),
 });
 export type TargetsDocument = z.infer<typeof TargetsDocumentSchema>;
 
@@ -59,6 +76,14 @@ function isType(control: Pick<InventoryControl, "type">, name: string): boolean 
   return control.type === name || control.type.endsWith(`.${name}`);
 }
 
+function lastSegment(type: string): string {
+  return type.slice(type.lastIndexOf(".") + 1);
+}
+
+function ordinal(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 /** The tab pages that contain a control, outermost first; a tab page contains itself. */
 export function pageChain(item: InventoryClass, control: InventoryControl): TargetPage[] {
   const byName = new Map(item.controls.map((entry) => [entry.name, entry]));
@@ -72,22 +97,60 @@ export function pageChain(item: InventoryClass, control: InventoryControl): Targ
   return chain;
 }
 
+/**
+ * The controls a plan shows to act on a control: a context menu, or an item of one, is reached through the controls its
+ * designer assigns the menu to, else through the tree views whose nodes the code gives it; any other control is reached
+ * as itself.
+ */
+function anchorsOf(item: InventoryClass, control: InventoryControl): InventoryControl[] {
+  const menu = isType(control, "ContextMenuStrip") ? control.name : control.parent;
+  if (menu === null) return [control];
+  const designer = item.controls.filter((entry) => entry.contextMenu === menu);
+  if (designer.length > 0) return designer;
+  const nodes = item.controls.filter((entry) => menusOf(entry).includes(menu));
+  return nodes.length > 0 ? nodes : [control];
+}
+
+/** The longest chain of tab pages that every chain starts with. */
+function commonPages(chains: readonly (readonly TargetPage[])[]): TargetPage[] {
+  const [first, ...rest] = chains;
+  if (first === undefined) return [];
+  let length = first.length;
+  for (const chain of rest) {
+    let shared = 0;
+    while (shared < Math.min(length, chain.length) && chain[shared]!.tabControl === first[shared]!.tabControl && chain[shared]!.page === first[shared]!.page) shared++;
+    length = shared;
+  }
+  return first.slice(0, length);
+}
+
 function targetId(className: string, pages: readonly TargetPage[]): string {
   return pages.length === 0 ? `${className}/-` : `${className}/${pages.map((page) => page.page).join("/")}`;
 }
 
+function increment(counts: Map<string, number>, key: string): void {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+function sortedCounts(counts: ReadonlyMap<string, number>): [string, number][] {
+  return [...counts].sort(([left], [right]) => ordinal(left, right));
+}
+
 /**
- * The targets of a baseline: unobserved controls of the active classes grouped by class and page chain, and tab controls
- * with unexercised selection bindings. What the registry proved for this source counts as covered.
+ * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, tab
+ * controls with unexercised selection bindings, and handlers with unexercised provable bindings (see `isProvable`). Every
+ * other unexercised binding is out of reach. What the registry proved for this source counts as covered.
  */
 export function computeTargets(input: TargetInput): TargetsDocument {
   const statuses = new Map(input.manifest.controls.map((control) => [control.id, control.status]));
   const bindings = new Map(input.manifest.interactions.map((interaction) => [interaction.id, interaction.status]));
   const groups = new Map<string, Target>();
   const coveredByRegistry = { controls: 0, interactions: 0 };
-  const outOfReach = new Map<string, number>();
+  const outOfReachEvents = new Map<string, number>();
+  const outOfReachTypes = new Map<string, number>();
   for (const item of input.inventory.classes) {
     const mode = modeOfForm(item.name);
+    const byName = new Map(item.controls.map((entry) => [entry.name, entry]));
     for (const control of item.controls) {
       if (statuses.get(`${item.name}.${control.name}`) !== "unobserved") continue;
       if (input.provedControls.has(`${item.name}.${control.name}`)) {
@@ -100,32 +163,52 @@ export function computeTargets(input: TargetInput): TargetsDocument {
       target.controls.push({ name: control.name, type: control.type, text: control.text });
       groups.set(id, target);
     }
+    const handlers = new Map<string, InventoryControl[]>();
     for (const interaction of item.interactions) {
       if (bindings.get(interaction.id) !== "unexercised") continue;
-      const control = interaction.target === null ? undefined : item.controls.find((entry) => entry.name === interaction.target);
+      const control = interaction.target === null ? undefined : byName.get(interaction.target);
       const selection = control !== undefined && interaction.member === null && isType(control, "TabControl") && selectionEvents.has(interaction.event);
-      if (!selection) {
-        outOfReach.set(interaction.event, (outOfReach.get(interaction.event) ?? 0) + 1);
+      if (control === undefined || (!selection && !isProvable(item, interaction))) {
+        increment(outOfReachEvents, interaction.event);
+        increment(outOfReachTypes, control?.formsType ?? lastSegment(item.baseType));
         continue;
       }
       if (input.provedInteractions.has(interaction.id)) {
         coveredByRegistry.interactions++;
         continue;
       }
-      const id = `${item.name}.${control.name}#selection`;
-      const target = groups.get(id) ?? {
-        id, kind: "selection" as const, class: item.name, mode, pages: pageChain(item, control), controls: [],
-        tabControl: { name: control.name, pages: item.controls.filter((entry) => entry.parent === control.name && isType(entry, "TabPage")).map((entry) => ({ name: entry.name, text: entry.text })) },
-        interactions: [],
-      };
+      if (selection) {
+        const id = `${item.name}.${control.name}#selection`;
+        const target = groups.get(id) ?? {
+          id, kind: "selection" as const, class: item.name, mode, pages: pageChain(item, control), controls: [],
+          tabControl: { name: control.name, pages: item.controls.filter((entry) => entry.parent === control.name && isType(entry, "TabPage")).map((entry) => ({ name: entry.name, text: entry.text })) },
+          interactions: [],
+        };
+        target.interactions.push(interaction.id);
+        groups.set(id, target);
+        continue;
+      }
+      const id = `${item.name}#${interaction.handler}`;
+      const target = groups.get(id) ?? { id, kind: "handler" as const, class: item.name, mode, pages: [], controls: [], tabControl: null, interactions: [] };
       target.interactions.push(interaction.id);
+      const controls = handlers.get(id) ?? [];
+      if (!controls.includes(control)) {
+        controls.push(control);
+        target.controls.push({ name: control.name, type: control.type, text: control.text });
+      }
+      handlers.set(id, controls);
       groups.set(id, target);
     }
+    for (const [id, controls] of handlers) groups.get(id)!.pages = commonPages(controls.flatMap((control) => anchorsOf(item, control).map((anchor) => pageChain(item, anchor))));
   }
   return {
-    schemaVersion: 1, baselineThread: input.baselineThread, sourceSha256: input.inventory.sourceSha256,
-    targets: [...groups.values()].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)),
+    schemaVersion: 2, baselineThread: input.baselineThread, sourceSha256: input.inventory.sourceSha256,
+    targets: [...groups.values()].sort((left, right) => ordinal(left.id, right.id)),
     coveredByRegistry,
-    outOfReach: [...outOfReach].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([event, count]) => ({ event, count })),
+    outOfReach: {
+      total: [...outOfReachEvents.values()].reduce((sum, value) => sum + value, 0),
+      events: sortedCounts(outOfReachEvents).map(([event, count]) => ({ event, count })),
+      types: sortedCounts(outOfReachTypes).map(([type, count]) => ({ type, count })),
+    },
   };
 }

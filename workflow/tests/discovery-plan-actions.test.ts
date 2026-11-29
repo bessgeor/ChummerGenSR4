@@ -4,11 +4,12 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PlanActionSchema, planActionTypes, ScenarioOutputSchema, type Plan, type PlanAction } from "../src/discovery/job-schemas.js";
-import { caseFileActions, planActions, scenarioActions, validatePlan, vocabularyGaps, withoutAccelerators, type PlanVocabulary } from "../src/discovery/plan-validator.js";
+import { caseFileActions, planActions, scenarioActions, validatePlan, vocabularyGaps, type PlanVocabulary } from "../src/discovery/plan-validator.js";
 import { buildPlanVocabulary, type VocabularyBinding, type VocabularyClass, type VocabularyControl } from "../src/discovery/plan-vocabulary.js";
 import { ScenarioActionSchema } from "../src/discovery/registry-document.js";
 import { validateScenario } from "../src/discovery/validation.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
+import { withoutAccelerators } from "../src/inventory/reach.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "../src/inventory/source-inventory-document.js";
 import type { Scope } from "../src/inventory/scope.js";
 

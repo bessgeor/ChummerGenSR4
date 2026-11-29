@@ -1,26 +1,35 @@
 import { SetupError } from "../host/setup-error.js";
 import type { ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, TabProof, TupleStatus } from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
+import { menuItemsByText } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
-import type { SourceInventory } from "./source-inventory-document.js";
+import type { InventoryClass, InventoryControl, SourceInventory } from "./source-inventory-document.js";
 import { ClassIndex, isWindowless, matchTree, type TreeMatch } from "./tree-matching.js";
 
 /** The events a tab control raises when its selected page changes. */
 export const selectionEvents: ReadonlySet<string> = new Set(["SelectedIndexChanged", "Selected", "Selecting", "Deselecting", "Deselected"]);
 
-/** The events each acting action raises on its control; the capture runner fails the action when it changed nothing. */
-export const actionEvents: Readonly<Record<string, readonly string[]>> = {
-  setValue: ["TextChanged", "ValueChanged"],
-  click: ["Click"],
-  selectItem: ["SelectedIndexChanged", "SelectedValueChanged", "AfterSelect"],
-};
+/** The actions that act on a named control: `<type>:<control>` or `<type>:<control>=<text>`. */
+const actingTypes: ReadonlySet<string> = new Set(["setValue", "click", "selectItem", "contextMenu"]);
+
+/**
+ * The events a `setValue`, `click` or `selectItem` raises on its control, by the control's WinForms type: a click raises
+ * `Click`, and `CheckedChanged` on a check box or radio button too. The capture runner fails the action when it changed nothing.
+ */
+export function actionEvents(type: "setValue" | "click" | "selectItem", formsType: string): readonly string[] {
+  switch (type) {
+    case "setValue": return ["TextChanged", "ValueChanged"];
+    case "click": return formsType === "CheckBox" || formsType === "RadioButton" ? ["Click", "CheckedChanged"] : ["Click"];
+    case "selectItem": return ["SelectedIndexChanged", "SelectedValueChanged", "AfterSelect"];
+  }
+}
 
 /** Actions that may stand between an acting action and the capture that shows its control. */
 const passiveActions: readonly string[] = ["wait:", "waitFor:"];
 
 /** Whether an action changes the app other than by selecting a tab: it may change the visible page by itself. */
 function changesTheApp(action: string): boolean {
-  return actingTarget(action) !== null || action.startsWith("contextMenu:") || action.startsWith("answerMessageBox:") || action === "saveReload";
+  return actingTarget(action) !== null || action.startsWith("answerMessageBox:") || action === "saveReload";
 }
 
 /** A case as planned: its captures in action order. */
@@ -86,22 +95,37 @@ function exerciseProofs(
   }
 }
 
-/** An acting action's type and control, from its description `<type>:<control>` or `<type>:<control>=<text>`. */
-function actingTarget(action: string): { readonly type: string; readonly control: string } | null {
+/** An acting action's type, control and text, from its description `<type>:<control>` or `<type>:<control>=<text>`. */
+function actingTarget(action: string): { readonly type: string; readonly control: string; readonly text: string | null } | null {
   const colon = action.indexOf(":");
   const type = action.slice(0, colon);
-  if (colon < 0 || actionEvents[type] === undefined) return null;
+  if (colon < 0 || !actingTypes.has(type)) return null;
   const rest = action.slice(colon + 1);
   const equals = rest.indexOf("=");
-  return { type, control: equals < 0 ? rest : rest.slice(0, equals) };
+  return equals < 0 ? { type, control: rest, text: null } : { type, control: rest.slice(0, equals), text: rest.slice(equals + 1) };
 }
 
 /**
- * The proofs of performed `setValue`, `click` and `selectItem` actions, keyed `<Class>.<control>\n<event>`: the latest
- * performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the control
- * in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
+ * The binding keys `<Class>.<control>\n<event>` an acting action proves on a control of a class. A `contextMenu` proves
+ * the `Click` of the one item of the control's context menus with the invoked text and the `Opening` of that item's menu
+ * (see `menuItemsByText`), and nothing of the control itself.
  */
-function actionProofs(caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], into: Map<string, ActionProof[]>): void {
+function provedKeys(item: InventoryClass, control: InventoryControl, type: string, text: string | null): string[] {
+  if (type !== "contextMenu") {
+    return actionEvents(type as "setValue" | "click" | "selectItem", control.formsType).map((event) => `${item.name}.${control.name}\n${event}`);
+  }
+  const found = text === null ? undefined : menuItemsByText(item, control).get(text);
+  return found === undefined ? [] : [`${item.name}.${found.menu}\nOpening`, `${item.name}.${found.item}\nClick`];
+}
+
+/**
+ * The proofs of performed `setValue`, `click`, `selectItem` and `contextMenu` actions, keyed `<Class>.<control>\n<event>`:
+ * the latest performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the
+ * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
+ */
+function actionProofs(
+  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>, into: Map<string, ActionProof[]>,
+): void {
   const byIndex = new Map(matched.map((item) => [item.actionIndex, item]));
   actions.forEach((record, position) => {
     const target = record.outcome === "performed" ? actingTarget(record.action) : null;
@@ -112,8 +136,11 @@ function actionProofs(caseName: string, matched: readonly Matched[], actions: re
     if (capture === undefined) return;
     const controls = [...capture.match.controls].filter((control) => control.slice(control.indexOf(".") + 1) === target.control);
     if (controls.length !== 1) return;
-    for (const event of actionEvents[target.type]!) {
-      appendTo(into, `${controls[0]}\n${event}`, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
+    const owner = classes.get(controls[0]!.slice(0, controls[0]!.indexOf(".")));
+    const control = owner?.controls.find((entry) => entry.name === target.control);
+    if (owner === undefined || control === undefined) throw new Error(`The tree matched ${controls[0]}, which the inventory does not declare.`);
+    for (const key of provedKeys(owner, control, target.type, target.text)) {
+      appendTo(into, key, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
     }
   });
 }
@@ -127,6 +154,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const reach = checkScope(scope, inventory, input.scopePath);
   const index = new ClassIndex(inventory.classes);
   const cases = runsByCase(input.plan, input.runs);
+  const byClass = new Map(inventory.classes.map((item) => [item.name, item]));
 
   const tuples: CoverageManifest["tuples"] = [];
   const seen = new Map<string, Seen[]>();
@@ -152,7 +180,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       if (item.match.unresolved.length > 0) unresolved.push({ case: planned.name, capture: item.capture, automationIds: [...item.match.unresolved] });
     }
     exerciseProofs(planned.name, matched, found.selectTabs, found.actions, proofs);
-    actionProofs(planned.name, matched, found.actions, acted);
+    actionProofs(planned.name, matched, found.actions, byClass, acted);
   }
 
   const controls: ManifestControl[] = [];
