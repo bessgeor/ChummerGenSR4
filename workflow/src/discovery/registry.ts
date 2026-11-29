@@ -6,10 +6,16 @@ import { SetupError } from "../host/setup-error.js";
 import { RegistrySchema, type Registry, type RegistryEntry } from "./registry-document.js";
 import { scenarioCaseFile } from "./scenario-cases.js";
 
-export type RegistryPaths = { readonly registry: string; readonly caseFile: string };
+/** The scenario registry, its case file, and the attempts file beside it with the lock its changes hold. */
+export type RegistryPaths = { readonly registry: string; readonly caseFile: string; readonly attempts: string; readonly attemptsLock: string };
 
 export function registryPaths(repositoryRoot: string): RegistryPaths {
-  return { registry: join(repositoryRoot, "parity", "discovery", "registry.json"), caseFile: join(repositoryRoot, "parity", "cases", "discovered.json") };
+  return {
+    registry: join(repositoryRoot, "parity", "discovery", "registry.json"), caseFile: join(repositoryRoot, "parity", "cases", "discovered.json"),
+    attempts: join(repositoryRoot, "parity", "discovery", "attempts.json"),
+    // Under `out/`, so that no lock file appears among the files a person commits.
+    attemptsLock: join(repositoryRoot, "out", "discovery", "attempts.lock"),
+  };
 }
 
 /** Whether a case file is the registry's own case file, whatever the letter case of its path. */

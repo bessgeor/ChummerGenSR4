@@ -1097,3 +1097,61 @@ The plans:
 - The inventory records that a binding can show a message box, not how many nor whether before or after a form it opens, so a plan may pass validation with an `answerMessageBox` that finds no message box when it runs.
 - No capture ran an acting plan.
 - No agent answered the new prompts.
+
+## 3.2 Failed plans, attempts and untried targets first
+
+Branch `expand-discovery-reach-t3.2`. Fixture tests only; no capture ran, no agent answered the prompts.
+
+### Commands
+
+```
+npm ci --no-audit --no-fund
+added 235 packages in 22s
+
+npm run workflow:typecheck
+> tsc -p workflow
+(exit 0)
+
+npm run workflow:test
+# tests 782
+# pass 782
+# fail 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+The test run above is the one on the branch's final source.
+
+### Evidence by the task's line (`workflow/tests/discovery-attempts.test.ts` unless noted)
+
+| Evidence | Test and what it shows |
+|---|---|
+| A both-sides `no-change` | `both sides failing the same action the same way is a failed plan: its attempt is recorded and the exit status is unchanged`: both sides fail action 1 (`selectTab:Skills`) with `no-change`; the capture run has status 2 and invalid coverage, yet the discovery exits with 0. The scenario is `failed-plan` with that action and kind, has the visual outcome `clear` for the capture before the failed action, is not admitted, its record is labelled `failed-plan` and its attempt is `failed-plan`. `workflow/tests/discovery-proof.test.ts`: `both sides failing the same action with the same kind is a failed plan; any other pair of failures is an execution failure` |
+| A candidate-only failure stays `execution-failed` with exit 2 | `a failure of the candidate alone stays an execution failure with exit status 2, also beside a failed plan`: a candidate-only `no-change` exits with 2 and its attempt is `execution-failed`; so do two sides failing with different kinds, and a run with one failed plan beside a candidate-only failure. In `discovery-proof.test.ts`, another kind, another action, the candidate alone, actions run after the failure and an audit reason of the case are each `execution-failed` |
+| Attempts written with no admission | `attempts are written when nothing is admitted, and a second discovery on the source selects the untried target first`: a plan that runs and proves nothing leaves no registry and no `discovered.json`, and `attempts.json` holds its `no-new-proof` attempt. `abstentions and invalid plans are attempts; …` records `abstained` and `invalid-plan`; `a spent budget is no attempt, and the attempts file is written even then` |
+| A second discovery picking untried targets | the same test: on the same source, the second discovery selects `frmCreate.tabCharacterTabs#selection` (score 0.5) over the tried `frmCreate/tabSkills` (0.9), and its rank prompt shows the attempt. A register step run again replaces its own thread's attempt. `selection takes untried targets by score, then tried ones by score and fewest attempts, and never an infeasible one` orders untried, then tried by score and fewest attempts |
+| An infeasible target never counted as untried | `abstentions and invalid plans are attempts; an infeasible target is never untried and gets no scenario job`: with `--targets 2` the infeasible target gets no job, and `discovery.json` lists it as infeasible, not as feasible untried. A tried target the rank calls infeasible counts as infeasible only (the second-discovery test's third thread). `feasibleUntried` leaves out infeasible targets in the selection test |
+
+Further tests:
+
+- `a failed plan reports the difference of a capture before its failed action, without admitting it or changing the exit status`: the capture before the failed action differs; the scenario is `failed-plan` with the visual outcome `finding` naming it, its line names it, it is not admitted, its label counts no differing captures and the exit status is 0. `discovery-proof.test.ts`: `a plan that did not execute keeps the visual outcome of the captures it performed before it stopped` (also for `execution-failed`; no visual outcome when no capture came before the failure).
+- `discovery-proof.test.ts`: `a startup failure is reported in the runner's words`, with one `startup:` prefix.
+- `a scenario job that gives no usable answer is an attempt, so the next discovery tries another target first`: an `invalid_output` job exits with 2 and records `job-failed`; the next discovery selects the untried target over it, and its `refused` job records `job-failed` too.
+- `a change of the attempts file waits for another discovery's change and keeps its attempts`: while another process holds the lock, a change that does not wait is a setup error, and one that waits keeps the attempts that process wrote.
+- `an attempts file that breaks its schema stops discovery before any job` (exit 3); `a thread's attempts replace its own earlier ones for a source only, and the file is checked when read`.
+- `workflow/tests/discovery-plans.test.ts`: the contexts of schema version 3 hold the attempts, and the prompts `rank-v4` and `scenario-v3` explain them.
+- `workflow/tests/eval-discovery.test.ts`: `reached` takes the target selection would take first with the context's attempts.
+
+### Known limitations
+
+- A `finding` of a `failed-plan` scenario is a real difference between the canonical and the candidate executable that the exit status does not reflect: a discovery with nothing else to report exits with 0. The scenario is not admitted, so it does not enter `discovered.json` and no suite run captures it. The difference is named in `discovery.json` and on the scenario's `Scenario` line, and its row counts among the failed rows of the `Discovery:` line; the cases a workflow thread records as differing are admitted ones only, so an unattended run leaves it for a person to read there.
+- The registry and its case file are written without the lock that the attempts file's changes hold, so of two discoveries that register in the same checkout at the same time, one can overwrite the other's admissions.
+
+### Unverified
+
+- No live discovery ran: no capture showed a plan failing the same way on both sides, and no agent answered the `rank-v4` or `scenario-v3` prompt.

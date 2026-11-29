@@ -22,6 +22,7 @@ import {
   contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, requireContextVersion, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
   type RankContext, type ScenarioContext,
 } from "./discovery-context.js";
+import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
@@ -35,7 +36,7 @@ import { rankPrompt, scenarioPrompt } from "./prompts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
 import { scenarioName } from "./scenario-cases.js";
 import { computeTargets, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
-import { selectableRankings, validateRank, validateScenario } from "./validation.js";
+import { validateRank, validateScenario } from "./validation.js";
 
 export type DiscoveryDependencies = {
   readonly repositoryRoot: string;
@@ -151,6 +152,7 @@ export class DiscoveryService {
     if (registry !== null && (registry.startupDelaySeconds !== timings.startupDelaySeconds || registry.settleMilliseconds !== timings.settleMilliseconds)) {
       throw new SetupError(`The registry renders its cases with a startup delay of ${registry.startupDelaySeconds} s and a settle time of ${registry.settleMilliseconds} ms, but ${options.caseFile} has ${timings.startupDelaySeconds} s and ${timings.settleMilliseconds} ms: a scenario would be replayed under timings it was not proven with.`);
     }
+    const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
     const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     const proved = provedFor(registry, manifest.sourceSha256);
     const targets = computeTargets({ baselineThread: options.from, inventory: baseline.inventory, manifest, provedControls: proved.controls, provedInteractions: proved.interactions });
@@ -172,6 +174,7 @@ export class DiscoveryService {
       baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(cases, baseline, snapshot.folder),
       vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
       source: contextSource(snapshot, candidateSha256), targets: targets.targets, fixtures: cases, priors,
+      attempts: Object.fromEntries(targets.targets.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
     }, folders.rank);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
     return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash } };
@@ -201,12 +204,13 @@ export class DiscoveryService {
     return { rank: step.state, chargedMs: step.chargedMs };
   }
 
-  /** Selects the best targets that are not infeasible and seals a scenario context for each. */
+  /** Selects the targets that are not infeasible, untried ones first by the attempts the rank saw, and seals a scenario context for each. */
   async select(state: DiscoveryStateValue): Promise<{ selected: string[]; scenarios: Record<string, ScenarioJob> }> {
     const prepared = this.prepared(state);
     const output = state.rankJob.answer?.output;
     if (output === undefined) throw new Error("Selection ran without a rank answer.");
-    const chosen = selectableRankings(output).slice(0, state.options.targets);
+    const { attempts } = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
+    const chosen = selectableRankings(output.rankings, attempts).slice(0, state.options.targets);
     const targets = readDocument(prepared.targetsPath, TargetsDocumentSchema) as TargetsDocument;
     const baseline = readBaseline(prepared.baselineFolder, this.dependencies.repositoryRoot, prepared.baselineDigest);
     const cases = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
@@ -221,7 +225,7 @@ export class DiscoveryService {
       const sealed = await sealScenarioContext({
         baselineThread: state.options.from, sourceSha256: prepared.sourceSha256, tabTexts: texts,
         source: { folder: "../source", identity: prepared.snapshot.identity, commit: prepared.snapshot.commit, candidate: prepared.candidateSha256 },
-        target, rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
+        target, attempts: [...(attempts[target.id] ?? [])], rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
         fixtures: cases, labels, vocabulary,
       }, folder);
       scenarios[target.id] = {

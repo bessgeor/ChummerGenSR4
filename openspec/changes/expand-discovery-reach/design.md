@@ -74,7 +74,7 @@ A deferred class that a target binding of an active or reachable class opens is 
 
 ### Attempts and selection
 
-`parity/discovery/attempts.json` (schema in `workflow/src/discovery/attempts-document.ts`) holds per source hash and target the attempts: outcome (`admitted`, `no-new-proof`, `invalid-plan`, `failed-plan`, `execution-failed`, `abstained`), thread and time. It is written after every register step, also when nothing was admitted, and is not rendered into a case file. A target is *tried* once it got a scenario job; a job that did not start for the budget is no attempt. The rank job sees each target's attempts. Selection takes targets not ranked `infeasible`: untried ones first by score, then tried ones by score and fewest attempts. A target is *feasible untried* when the latest rank did not call it `infeasible` and it has no attempt.
+`parity/discovery/attempts.json` (schema in `workflow/src/discovery/attempts-document.ts`) holds per source hash and target the attempts: outcome (`admitted`, `no-new-proof`, `invalid-plan`, `failed-plan`, `execution-failed`, `abstained`, `job-failed` for a job that failed with `invalid_output` or `refused`), thread and time. It is written after every register step, also when nothing was admitted, under a lock in `out/` held over its read and its write, and is not rendered into a case file. A target is *tried* once it got a scenario job; a job that did not start for the budget is no attempt. The rank job sees each target's attempts. Selection takes targets not ranked `infeasible`: untried ones first by score, then tried ones by score and fewest attempts. A target is *feasible untried* when the latest rank did not call it `infeasible` and it has no attempt.
 
 ### Saturation
 

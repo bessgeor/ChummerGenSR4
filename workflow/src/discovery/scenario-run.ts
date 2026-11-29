@@ -11,6 +11,8 @@ import { readRunObservation } from "../inventory/run-observations.js";
 import { requireCoveredCases } from "../steps/capture-step.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import { readDocument } from "../steps/read-document.js";
+import type { AttemptOutcome } from "./attempts-document.js";
+import { attemptsFor, feasibleUntried, recordAttempts, updateAttempts } from "./attempts.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { captureOptions, fixtureCases, readBaseline } from "./discovery-service.js";
 import type { DiscoveryStateValue, Execution, Registered, ScenarioJob } from "./discovery-state.js";
@@ -41,13 +43,28 @@ export function validScenarios(state: Pick<DiscoveryStateValue, "scenarios">): S
 }
 
 /** The label outcome of a scenario job that answered, or null for one that failed or never ran. */
-export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): DiscoveryOutcome | null {
+export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): Exclude<DiscoveryOutcome, "untested"> | null {
   if (job.status !== "done" || job.answer === null) return null;
   if (job.answer.output.outcome === "abstain") return "abstained";
   if (job.validation !== null && job.validation.length > 0) return "invalid-plan";
   if (proof === undefined) return null;
-  if (proof.execution === "execution-failed") return "execution-failed";
+  if (proof.execution !== "executed") return proof.execution;
   return isProven(proof) ? "proven" : "not-proven";
+}
+
+/**
+ * What a target's scenario job comes to in the attempts file, or null when the budget left it unstarted: a job that ran is an
+ * attempt, also one that failed without an answer.
+ */
+export function attemptOutcome(job: ScenarioJob, proof: ScenarioProof | undefined, admitted: readonly string[]): AttemptOutcome | null {
+  if (job.status === "failed") return "job-failed";
+  const outcome = scenarioOutcome(job, proof);
+  if (outcome === null) {
+    if (job.status === "done" && job.validation !== null && job.validation.length === 0) throw new Error(`The valid plan of target ${job.targetId} has no proof.`);
+    return null;
+  }
+  if (outcome === "proven" || outcome === "not-proven") return admitted.includes(job.case!) ? "admitted" : "no-new-proof";
+  return outcome;
 }
 
 /** Runs the valid scenarios, proves what their trees show, admits them to the registry and labels the jobs' records. */
@@ -137,8 +154,22 @@ export class ScenarioRun {
       // Only this thread's own earlier admissions were stored, and this pass admits none of them again: a case file needs a character.
       removeRegistry(paths);
     } else if (admission.admitted.length > 0 || admission.registry.entries.length !== stored.entries.length) writeRegistry(paths, admission.registry);
+    const attempts = Object.values(state.scenarios).sort((left, right) => left.index - right.index).flatMap((job) => {
+      const outcome = attemptOutcome(job, job.case === null ? undefined : proofs[job.case], admission.admitted);
+      return outcome === null ? [] : [{ target: job.targetId, outcome }];
+    });
+    const recorded = updateAttempts(paths, (document) => recordAttempts(document, prepared.sourceSha256, state.threadId, attempts, admittedUtc));
+    const rankings = state.rankJob.answer?.output.rankings ?? [];
+    const after = attemptsFor(recorded, prepared.sourceSha256);
     await this.label(state, store, proofs, admittedUtc);
-    return { proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length };
+    return {
+      proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length,
+      attempts: {
+        path: paths.attempts, feasibleUntried: feasibleUntried(rankings, after),
+        tried: rankings.filter((ranking) => ranking.feasibility !== "infeasible" && (after[ranking.targetId]?.length ?? 0) > 0).map((ranking) => ranking.targetId).sort(),
+        infeasible: rankings.filter((ranking) => ranking.feasibility === "infeasible").map((ranking) => ranking.targetId).sort(),
+      },
+    };
   }
 
   private async label(state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, labelledUtc: string): Promise<void> {
@@ -148,7 +179,7 @@ export class ScenarioRun {
       const outcome = scenarioOutcome(job, proof);
       if (outcome === null) continue;
       outcomes.push(outcome);
-      const differing = proof?.visual === null || proof?.visual === undefined ? null : proof.visual.differing.length;
+      const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
       await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, labelledUtc } });
     }
     if (state.rankJob.answer === null) return;

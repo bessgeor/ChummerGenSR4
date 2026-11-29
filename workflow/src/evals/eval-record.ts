@@ -40,7 +40,7 @@ const WideningLabelSchema = z.strictObject({
 });
 
 /** What became of a discovery job's answer once its run decided: automatic, never gold. */
-export const discoveryOutcomes = ["proven", "not-proven", "untested", "invalid-plan", "execution-failed", "abstained"] as const;
+export const discoveryOutcomes = ["proven", "not-proven", "untested", "invalid-plan", "failed-plan", "execution-failed", "abstained"] as const;
 export type DiscoveryOutcome = (typeof discoveryOutcomes)[number];
 
 const DiscoveryLabelSchema = z.strictObject({

@@ -105,7 +105,8 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   const archive = mkdtempSync(join(tmpdir(), "discovery-archive-"));
   const record = fixRecord({ files: ["Chummer/frmCreate.cs"] });
   const fixFolder = archivedFix(archive, record);
-  const base = { baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, targets, fixtures: planned, vocabulary: vocabulary.classes };
+  const base = { baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, targets, fixtures: planned, vocabulary: vocabulary.classes,
+    attempts: Object.fromEntries(targets.map((target) => [target.id, target.id === armor.id ? [{ outcome: "no-new-proof" as const, thread: "disc-1", attemptedUtc: "2026-10-03T12:00:00Z" }] : []])) };
   const prior = { name: "2026-10-01-fix-a", folder: fixFolder, record, score: 3, target: armor.id, reasons: ["changes Chummer/frmCreate.cs"] };
   const { context, hash } = await sealRankContext({ ...base, priors: [prior] }, folder);
   strictEqual(context.priors?.[0]?.artifacts.length, 4);
@@ -117,7 +118,9 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   strictEqual(without.context.priors, undefined);
   strictEqual(existsSync(join(folder, "priors")), false);
   notStrictEqual(without.hash, hash);
-  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v3\n/);
+  deepStrictEqual(context.attempts[armor.id]!.map((attempt) => attempt.outcome), ["no-new-proof"]);
+  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v4\n/);
+  match(rankPrompt(context, paths), /Targets without an\s+attempt are tried first/);
   match(rankPrompt(context, paths), new RegExp(`in the order of targets\\[\\]: ${targets.length} entries`));
   match(rankPrompt(context, paths), /PRIOR FIXES/);
   strictEqual(rankPrompt(without.context, paths).includes("PRIOR FIXES"), false);
@@ -128,7 +131,7 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   const folder = join(mkdtempSync(join(tmpdir(), "discovery-context-")), "scenario-1");
   const rank = { score: 0.8, feasibility: "feasible" as const, case: "build-Alpha", reason: "r" };
   const { context, hash } = await sealScenarioContext({
-    baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, target: armor, rank, fixtures: planned, labels: ["Selected Armor", "Cost:"],
+    baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, target: armor, attempts: [{ outcome: "failed-plan", thread: "disc-1", attemptedUtc: "2026-10-03T12:00:00Z" }], rank, fixtures: planned, labels: ["Selected Armor", "Cost:"],
     vocabulary: vocabulary.classes,
   }, folder);
   deepStrictEqual(JSON.parse(readFileSync(join(folder, "labels.json"), "utf8")), ["Selected Armor", "Cost:"]);
@@ -136,7 +139,7 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.selectedTabs, context.fixtures[0]!.actions?.length], ["fixtures/build-Alpha.chum", ["Skills"], 3]);
   match(readFileSync(join(folder, "fixtures", "build-Alpha.chum"), "utf8"), /Karma/);
   verifyContextFiles(folder, context);
-  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [2, "vocabulary.json", 2]);
+  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [3, "vocabulary.json", 2]);
   deepStrictEqual(readPlanVocabulary(folder, context), vocabulary.classes);
   const sealedVocabulary = readFileSync(join(folder, "vocabulary.json"), "utf8");
   writeFileSync(join(folder, "vocabulary.json"), "[]");
@@ -146,12 +149,13 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   deepStrictEqual(readSealed(folder, hash, ScenarioContextSchema), context);
   writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 1 }));
   throws(() => readSealed(folder, hash, ScenarioContextSchema),
-    (error: Error) => error instanceof SetupError && /sealed with schema version 1, but this checkout reads version 2; start a new discovery thread/.test(error.message));
+    (error: Error) => error instanceof SetupError && /sealed with schema version 1, but this checkout reads version 3; start a new discovery thread/.test(error.message));
   writeFileSync(join(folder, "fixtures", "build-Alpha.chum"), "<character/>");
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /changed after it was sealed/.test(error.message));
   strictEqual(hash, discoveryContextHash(context));
   const prompt = scenarioPrompt(context, { ...paths, contextFolder: "C:/scratch/scenario-1" });
-  match(prompt, /^PROMPT_VERSION=scenario-v2\n/);
+  match(prompt, /^PROMPT_VERSION=scenario-v3\n/);
+  match(prompt, /"outcome": "failed-plan"/);
   match(prompt, /at most 24 actions/);
   for (const action of ["setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload", "vocabulary.json", "include is not allowed"]) match(prompt, new RegExp(action));
   match(rankPrompt({ ...context, kind: "rank", targets: [armor] } as never, paths), /vocabulary\.json marks/);

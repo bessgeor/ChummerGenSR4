@@ -1,8 +1,8 @@
-import type { ScenarioContext } from "../discovery/discovery-context.js";
+import { selectableRankings } from "../discovery/attempts.js";
+import type { RankContext, ScenarioContext } from "../discovery/discovery-context.js";
 import type { RankOutput, ScenarioOutput } from "../discovery/job-schemas.js";
 import { caseFileActions, selectedTabNames, validatePlan } from "../discovery/plan-validator.js";
 import type { VocabularyClass } from "../discovery/plan-vocabulary.js";
-import { selectableRankings } from "../discovery/validation.js";
 import type { DiscoveryDatasetItem } from "./discovery-dataset.js";
 
 /** `valid` is null for an abstention, which has no plan to judge; `reached` is null where the item's gold cannot decide it. */
@@ -15,11 +15,11 @@ function hasGold(item: DiscoveryDatasetItem): boolean {
 }
 
 /**
- * A rank answer that passed validation is valid; it reaches when the target selection would take first was proven, and fails when that target ran
+ * A rank answer that passed validation is valid; it reaches when the target selection would take first, with the context's attempts, was proven, and fails when that target ran
  * without proof or, on an item whose gold can decide it, when it leaves no target to take.
  */
-export function scoreRank(output: RankOutput, item: DiscoveryDatasetItem): DiscoveryScores {
-  const best = selectableRankings(output)[0];
+export function scoreRank(output: RankOutput, item: DiscoveryDatasetItem, attempts: RankContext["attempts"]): DiscoveryScores {
+  const best = selectableRankings(output.rankings, attempts)[0];
   const gold = item.gold?.kind === "rank" ? item.gold : null;
   const reached = gold === null ? null : best === undefined ? hasGold(item) ? false : null : gold.proven.includes(best.targetId) ? true : gold.notProven.includes(best.targetId) ? false : null;
   return { valid: true, reached };

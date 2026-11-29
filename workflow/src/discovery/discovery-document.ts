@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import type { DiscoveryPaths } from "./discovery-paths.js";
-import type { Coverage, DiscoveryStateValue, ScenarioJob } from "./discovery-state.js";
+import type { Coverage, DiscoveryStateValue, Registered, ScenarioJob } from "./discovery-state.js";
 import type { ScenarioProof } from "./proof.js";
 import { scenarioOutcome } from "./scenario-run.js";
 
@@ -20,6 +20,8 @@ type ScenarioReport = {
   readonly case: string | null;
   readonly execution: ScenarioProof["execution"] | null;
   readonly failures: readonly string[];
+  /** The action both sides failed the same way, for a `failed-plan`. */
+  readonly failedAction: ScenarioProof["failedAction"];
   readonly visual: ScenarioProof["visual"];
   readonly proofs: ScenarioProof["proofs"] | null;
   readonly admission: "admitted" | "duplicate" | "not-admitted" | null;
@@ -39,6 +41,8 @@ export type DiscoveryDocument = {
   readonly run: DiscoveryStateValue["execution"];
   readonly coverage: { readonly before: Coverage | null; readonly after: Coverage | null };
   readonly registry: { readonly before: number | null; readonly after: number | null; readonly admitted: readonly string[]; readonly duplicates: readonly string[] };
+  /** The attempts the register step recorded, with the rank's targets by attempt; null when no register step ran. */
+  readonly attempts: NonNullable<Registered["attempts"]> | null;
   readonly scenarioManifest: string | null;
   readonly modelMilliseconds: number;
 };
@@ -50,7 +54,7 @@ function scenarioReport(job: ScenarioJob, state: DiscoveryStateValue): ScenarioR
   return {
     targetId: job.targetId, index: job.index, status: job.status, records: job.records, record: job.answer?.recordId ?? null, failure: job.failure,
     outcome: scenarioOutcome(job, proof), reason: job.answer?.output.reason ?? null, plan: job.answer?.output.plan ?? null, validation: job.validation, case: job.case,
-    execution: proof?.execution ?? null, failures: proof?.failures ?? [], visual: proof?.visual ?? null, proofs: proof?.proofs ?? null, admission,
+    execution: proof?.execution ?? null, failures: proof?.failures ?? [], failedAction: proof?.failedAction ?? null, visual: proof?.visual ?? null, proofs: proof?.proofs ?? null, admission,
   };
 }
 
@@ -75,17 +79,33 @@ export function discoveryDocument(state: DiscoveryStateValue, finished: Date): D
     scenarios, run: state.execution,
     coverage: { before, after: before === null ? null : after(before, Object.values(registered?.proofs ?? {})) },
     registry: { before: prepared?.registryEntries ?? null, after: registered?.registryEntries ?? prepared?.registryEntries ?? null, admitted: registered?.admitted ?? [], duplicates: registered?.duplicates ?? [] },
-    scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
+    attempts: registered?.attempts ?? null, scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
   };
 }
 
+/** The case an invalid coverage reason (`<code>:<case>/<side>`) names. */
+function reasonCase(reason: string): string {
+  return reason.slice(reason.indexOf(":") + 1, reason.lastIndexOf("/"));
+}
+
 /**
- * 2 when the capture run had status 2 or invalid coverage or a job failed with `invalid_output` or `refused`; else 1 when an
- * admitted scenario differs; else 0.
+ * Whether the capture run failed for more than `failed-plan` scenarios: status 2 or invalid coverage, unless its coverage names
+ * an invalid reason and every one of them is a case of a `failed-plan` scenario.
+ */
+function runFailed(document: DiscoveryDocument): boolean {
+  const { run } = document;
+  if (run === null || (run.status !== 2 && run.coverageValid)) return false;
+  const failedPlans = new Set(document.scenarios.filter((item) => item.execution === "failed-plan").map((item) => item.case));
+  return run.invalidReasons.length === 0 || run.invalidReasons.some((reason) => !failedPlans.has(reasonCase(reason)));
+}
+
+/**
+ * 2 when the capture run had status 2 or invalid coverage for anything but `failed-plan` scenarios, or a job failed with
+ * `invalid_output` or `refused`; else 1 when an admitted scenario differs; else 0.
  */
 export function discoveryExitStatus(document: DiscoveryDocument): number {
   const jobFailed = document.rank.status === "failed" || document.scenarios.some((item) => item.status === "failed");
-  if (jobFailed || (document.run !== null && (document.run.status === 2 || !document.run.coverageValid))) return 2;
+  if (jobFailed || runFailed(document)) return 2;
   return document.scenarios.some((item) => item.admission === "admitted" && item.visual?.outcome === "finding") ? 1 : 0;
 }
 
@@ -95,6 +115,7 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     if (item.case !== null) parts.push(`case ${item.case}`);
     if (item.validation !== null && item.validation.length > 0) parts.push(`${item.validation.length} validation reasons`);
     if (item.execution !== null) parts.push(`execution ${item.execution}`);
+    if (item.failedAction !== null) parts.push(`both sides failed action ${item.failedAction.index} ${item.failedAction.action} (${item.failedAction.kind})`);
     if (item.visual !== null) parts.push(`visual ${item.visual.outcome}${item.visual.differing.length > 0 ? ` (${item.visual.differing.join(", ")})` : ""}`);
     if (item.proofs !== null) parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length} bindings`);
     if (item.admission !== null) parts.push(item.admission);
@@ -106,10 +127,11 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     : `controls observed ${document.coverage.before.controls.observed} -> ${document.coverage.after.controls.observed} of ${document.coverage.before.controls.active}, `
       + `interactions exercised ${document.coverage.before.interactions.exercised} -> ${document.coverage.after.interactions.exercised} of ${document.coverage.before.interactions.active}`;
   const proven = document.scenarios.filter((item) => item.outcome === "proven").length;
+  const attempts = document.attempts == null ? "" : `; targets ${document.attempts.feasibleUntried.length} feasible untried, ${document.attempts.tried.length} tried, ${document.attempts.infeasible.length} infeasible`;
   return [
     ...lines,
     `Discovery: ${document.targets.count} targets, ${document.targets.selected.length} selected, rank ${document.rank.status}; ${proven} proven; ${run}; ${coverage}; `
-      + `registry ${document.registry.before ?? 0} -> ${document.registry.after ?? 0} entries (${document.registry.admitted.length} admitted, ${document.registry.duplicates.length} duplicates); ${path}`,
+      + `registry ${document.registry.before ?? 0} -> ${document.registry.after ?? 0} entries (${document.registry.admitted.length} admitted, ${document.registry.duplicates.length} duplicates)${attempts}; ${path}`,
   ];
 }
 

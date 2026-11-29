@@ -6,11 +6,12 @@ import { SetupError } from "./setup-error.js";
 /**
  * Takes an exclusive lock on a lock database and returns its release. The lock is held by the operating system on an
  * open transaction, so it ends with the process that holds it, killed or not, and no file is left to judge abandoned.
- * Another holder is a setup error beginning with `held`, never waited for.
+ * A holder that keeps the lock for `waitMilliseconds` (by default none: it is not waited for) is a setup error beginning
+ * with `held`.
  */
-export function acquireExclusiveLock(lock: string, held: string): () => void {
+export function acquireExclusiveLock(lock: string, held: string, waitMilliseconds = 0): () => void {
   mkdirSync(dirname(lock), { recursive: true });
-  const database = new Database(lock, { timeout: 0 });
+  const database = new Database(lock, { timeout: waitMilliseconds });
   try {
     database.exec("BEGIN EXCLUSIVE");
   } catch (error) {
