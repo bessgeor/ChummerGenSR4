@@ -158,7 +158,7 @@ The inventory SHALL record, for each form and user control, the user-control cla
 - **THEN** the plan is `invalid-plan` naming the control
 
 ### Requirement: Handlers with several prompts are covered per prompt
-A binding whose code can show more than one message box SHALL be covered only when each of its prompts was proved; until then it SHALL stay a target that names its unproved prompts. A prompt SHALL be proved for a binding when, after a performed acting action on that binding's control, the next performed capture's tree shows a message box whose text is the prompt's English language string.
+A binding whose code can show more than one message box SHALL be covered only when each of its prompts was proved; until then it SHALL stay a target that names its unproved prompts. A prompt SHALL be proved for a binding when, after a performed acting action on that binding's control, the next performed capture's tree shows a message box whose text is the prompt's English language string. A prompt whose text the code computes in full has no text a message box can match, and it SHALL count for nothing toward the binding's coverage.
 
 #### Scenario: Not enough karma first
 - **WHEN** a plan clicks `cmdImproveBOD` on a character without karma and the capture shows `Message_NotEnoughKarma`
