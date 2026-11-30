@@ -17,7 +17,7 @@ function control(name: string, type: string, parent: string | null, text: string
 function inventoryClass(name: string, controls: InventoryControl[], bindings: [string | null, string][]): InventoryClass {
   return {
     name, namespace: "Chummer", baseType: name.endsWith("Control") ? "UserControl" : "Form", designerFile: `Chummer/${name}.Designer.cs`,
-    codeFile: `Chummer/${name}.cs`, instanceName: name, controls,
+    codeFile: `Chummer/${name}.cs`, instanceName: name, controls, hosts: [],
     interactions: bindings.map(([target, event], index) => ({
       id: `${name}.${target ?? "(self)"}.${event}`, target, member: null, event, handlerType: "System.EventHandler",
       handler: `${target ?? name}_${event}`, handlerFile: `Chummer/${name}.cs`, handlerLine: index + 10, designerLine: index + 1,
@@ -28,7 +28,7 @@ function inventoryClass(name: string, controls: InventoryControl[], bindings: [s
 
 /** A main window, a character form with nested tab controls and a skill row, a skill row control and a deferred dialog. */
 export const inventory: SourceInventory = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   sourceSha256: "a".repeat(64),
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),

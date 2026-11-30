@@ -14,7 +14,7 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".
 
 function inventoryClass(name: string, events: readonly string[]): InventoryClass {
   return {
-    name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls: [],
+    name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls: [], hosts: [],
     interactions: events.map((event, index) => ({
       id: `${name}.(self).${event}`, target: null, member: null, event, handlerType: "System.EventHandler", handler: `${name}_${event}`,
       handlerFile: `Chummer/${name}.cs`, handlerLine: index + 1, designerLine: index + 1, opens: [], prompts: false, effects: [], closes: false,
@@ -23,7 +23,7 @@ function inventoryClass(name: string, events: readonly string[]): InventoryClass
 }
 
 const inventory: SourceInventory = {
-  schemaVersion: 3, sourceSha256: "0".repeat(64),
+  schemaVersion: 4, sourceSha256: "0".repeat(64),
   classes: [inventoryClass("frmCreate", ["Load", "Click"]), inventoryClass("frmSelectGear", ["Click"])],
   totals: { classes: 2, controls: 0, interactions: 3 },
 };

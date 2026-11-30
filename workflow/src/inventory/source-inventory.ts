@@ -31,8 +31,20 @@ function nodeMenusOf(item: DesignerClass, index: CodeIndex): string[] {
   return [...menus].sort(ordinal);
 }
 
-/** A designer class completed from the code: each control's WinForms type and node menus, each binding's reach. */
-function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySet<string>): InventoryClass {
+/** The user-control classes a class hosts: its designer fields of such a type and those its code (in any of its files) creates. */
+function hostsOf(item: DesignerClass, index: CodeIndex, userControls: ReadonlySet<string>): string[] {
+  const hosted = new Set<string>();
+  for (const control of item.controls) {
+    const type = control.type.slice(control.type.lastIndexOf(".") + 1);
+    if (userControls.has(type)) hosted.add(type);
+  }
+  for (const created of index.createdBy(item.name)) if (userControls.has(created)) hosted.add(created);
+  hosted.delete(item.name);
+  return [...hosted].sort(ordinal);
+}
+
+/** A designer class completed from the code: each control's WinForms type and node menus, each binding's reach, the user controls it hosts. */
+function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySet<string>, userControls: ReadonlySet<string>): InventoryClass {
   const formsTypes = new Map(item.controls.map((control) => [control.name, index.formsType(control.type)]));
   const nodeMenus = nodeMenusOf(item, index);
   return {
@@ -42,6 +54,7 @@ function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySe
       const reach = index.reach(item.name, interaction.handler, formClasses);
       return { ...interaction, opens: [...reach.opens], prompts: reach.prompts, effects: [...reach.effects], closes: reach.closes };
     }),
+    hosts: hostsOf(item, index, userControls),
   };
 }
 
@@ -79,10 +92,11 @@ export function buildSourceInventory(root: string, sourcePaths: readonly string[
   }
   const index = new CodeIndex(files);
   const formClasses = new Set(designers.filter((item) => index.formsType(item.name) === "Form").map((item) => item.name));
-  const classes = designers.map((item) => complete(item, index, formClasses)).sort((left, right) => ordinal(left.name, right.name));
+  const userControls = new Set(designers.filter((item) => index.formsType(item.name) === "UserControl").map((item) => item.name));
+  const classes = designers.map((item) => complete(item, index, formClasses, userControls)).sort((left, right) => ordinal(left.name, right.name));
   const hashed = [...texts].filter(([, text]) => text !== null).map(([path, text]) => `${path}\t${sha256Text(text!)}`);
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     sourceSha256: sha256Lines(hashed.sort(ordinal)),
     classes,
     totals: {

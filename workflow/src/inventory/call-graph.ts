@@ -102,6 +102,13 @@ export class CodeIndex {
     return [...this.facts].filter(([method]) => method.className === className && method.file === file).map(([, facts]) => facts);
   }
 
+  /** The types the bodies of a class's methods create with `new`, from all its partial files. */
+  createdBy(className: string): Set<string> {
+    const created = new Set<string>();
+    for (const [method, facts] of this.facts) if (method.className === className) for (const name of facts.creates) created.add(name);
+    return created;
+  }
+
   /**
    * The methods a call may run, resolved by name: a constructor call runs the type's constructors; a call without a
    * receiver or on `this` or `base` runs the calling class's methods of that name, else every class's; any other call runs

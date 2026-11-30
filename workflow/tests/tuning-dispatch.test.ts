@@ -59,7 +59,7 @@ test("a stale configuration of a job kind a thread does not dispatch does not st
 test("a stale or invalid active file stops a thread from starting", () => {
   const folder = join(scratch(), "tuning");
   activate(folder, tuning({ jobKind: "rank", basePromptVersion: "rank-v1" }));
-  throws(() => readDispatchedTuning(folder, ["rank"]), (error: Error) => error instanceof SetupError && /active[\\/]rank\.json: .*extends rank-v1, but the code's rank prompt is rank-v4/.test(error.message));
+  throws(() => readDispatchedTuning(folder, ["rank"]), (error: Error) => error instanceof SetupError && /active[\\/]rank\.json: .*extends rank-v1, but the code's rank prompt is rank-v5/.test(error.message));
   const other = join(scratch(), "tuning");
   mkdirSync(join(other, "active"), { recursive: true });
   writeFileSync(tuningFiles(other).active("scenario"), JSON.stringify({ schemaVersion: 1, jobKind: "rank", active: { tuning: null, activatedUtc: null, evidence: null, certificate: null }, history: [], rolledBack: [] }));
@@ -94,8 +94,8 @@ test("discovery prompts and records the scenario job with its active configurati
     ? { answer: { rankings: [{ targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: "build-Alpha", reason: "r" }, { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.1, feasibility: "infeasible", case: null, reason: "r" }] } }
     : { answer: { outcome: "abstain", reason: "No plan.", plan: null } }), undefined, { tuning: { scenario: configuration } });
   await harness.run({ targets: 1 });
-  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v4\n/);
-  const version = `scenario-v3+${tuningId(configuration)}`;
+  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v5\n/);
+  const version = `scenario-v4+${tuningId(configuration)}`;
   ok(harness.agents.calls[1]!.prompt.startsWith(`PROMPT_VERSION=${version}\n`), harness.agents.calls[1]!.prompt.slice(0, 80));
   const threadId = threadOf(harness.lines);
   equal((await getRecord(harness.store, "scenario", `${threadId}/frmCreate/tabSkills/scenario/1`)).promptVersion, version);
