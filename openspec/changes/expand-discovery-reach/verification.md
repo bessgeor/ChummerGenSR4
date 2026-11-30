@@ -1785,3 +1785,337 @@ sha256sum bin/ChummerGenSR4.exe
 
 - No live discovery was run for this task: whether the agents use the facts, and an aimed live discovery, are not shown here.
 - The contexts do not name a binding target's unproved prompts: this task does not deliver that part of the requirement. Naming them on the targets is task 4.4 of this change; both contexts hold each target as `targets.json` has it.
+
+## 5.2 Live discovery from a green thread
+
+### Setup
+
+A local profile (`PARITY_WORKFLOW_PROFILE`) set the Claude Code CLI in `agents.executables.claude` and every job kind on Claude (default model, effort medium). It also set `settingsOverlay` to an overlay under `out/` that holds `settings/default.xml` with the sixteen fixture books (`confirmkarmaexpense` is `True` there, as in `bin/settings/default.xml`) and `discovery.targets` 4. `agents.modelPool` was the default 2 for live-1 and live-2 and 5 from live-3 on. Each discovery after live-1 passed `--targets 10`. The canonical capture cache was the shared one from `PARITY_CANONICAL_CACHE`. It had no entry for these runs (every capture printed 0 hits), so every canonical side of every run below ran live and was stored. Before the runs, `parity/discovery/registry.json` held the 2 tab-selection scenarios admitted for an earlier source, and `parity/discovery/attempts.json` did not exist.
+
+### Commands
+
+| Command | Result |
+| --- | --- |
+| `sha256sum bin/ChummerGenSR4.exe`, before the runs | `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56` |
+| live-1: `npm start -- --case build-Diego_v_alpha2_by_bessgeor,career-facemage_Sam_career --capture common --no-repair`, thread `wf-20261129T233843Z-694525a4` | Exit 0, `Outcome: verified_for_scope; 0 of 0 clusters fixed`, elapsed 16.6 min. Its discovery stage ran `disc-wf-20261129T233843Z-694525a4` (exit 0). See below. |
+| live-2 to live-15: `npm run discover -- --from wf-20261129T233843Z-694525a4 --targets 10`, fourteen times one after another | Exit statuses 0, 1, 0, 1, 0, 1, 2, 0, 0, 2, 0, 1, 1, 1 (live-2 to live-15). See the tables below. |
+| `sha256sum bin/ChummerGenSR4.exe`, after the runs | `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56` |
+| `npm run workflow:typecheck` (with the registry, its case file and `attempts.json` committed) | Passed (exit 0). |
+| `npm run workflow:test` (same tree) | Passed: `# tests 808`, `# pass 808`, `# fail 0`, `# cancelled 0`, `# skipped 0`. |
+| `npm run openspec:validate` | Passed: `Totals: 19 passed, 0 failed (19 items)`. |
+
+Every candidate build and capture run printed `Canonical SHA-256 before` and `after` as `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56`, and every staged canonical copy had the same hash (32 hash lines, none different).
+
+### The green thread (live-1)
+
+Execution, per planned case:
+
+- `build-Diego_v_alpha2_by_bessgeor`: capture run `20261129T233856Z-924ecfd3`, status 0, coverage valid (contiguous, 0 failures, 6 optional absent); canonical side live.
+- `career-facemage_Sam_career`: capture run `20261129T234016Z-37d3e020`, status 0, coverage valid (contiguous, 0 failures, 6 optional absent); canonical side live.
+
+Visual, per planned case: `common` passed in both (1 passed, 0 failed); both compares had status 0 (clear, 0 discrepancies in 0 groups); completeness 16 planned, 1 reported, 15 filtered for Diego, and 23 planned, 1 reported, 22 filtered for facemage, 0 analysis-failed, execution-lost or unaccounted in either.
+
+`Triage: 0 discrepancies in 0 clusters (0 new), 0 other findings`. `Inventory: 69 classes (10 active, 42 reachable), controls observed 240/1982, interactions exercised 0/1053, tuples observed 2/2, unresolved 0`. The thread then discovered (`Discovery thread disc-wf-20261129T233843Z-694525a4: baseline wf-20261129T233843Z-694525a4, 4 targets at most.`), printed `Discovery: disc-wf-20261129T233843Z-694525a4 exit 0; 4 admitted (…), 0 differing` and concluded.
+
+### Coverage and out-of-reach counts, before and after
+
+Before, from the baseline inventory of `wf-20261129T233843Z-694525a4`: 695 targets; controls observed 240 of 1982 active; bindings exercised 0 of 1053 active; 335 bindings out of the actions' reach. By event: `AfterCheck` 4, `BeforeCheck` 2, `Click` 139, `ColumnClick` 2, `DoubleClick` 26, `DragDrop` 1, `DragEnter` 1, `DragOver` 11, `DropDown` 6, `DropDownOpening` 12, `Enter` 1, `KeyDown` 36, `KeyUp` 10, `Leave` 1, `MouseDown` 45, `Opening` 38. By control type: `ComboBox` 7, `ContextMenuStrip` 38, `Form` 2, `Label` 2, `ListBox` 17, `ListView` 5, `PictureBox` 7, `TextBox` 22, `ToolStripButton` 3, `ToolStripMenuItem` 159, `TreeView` 73.
+
+Each discovery's own line (`controls observed 240 -> …`, `interactions exercised 0 -> …`) counts the baseline plus that discovery's scenarios. Taken together, the baseline and the 79 registry entries admitted for this source hash (`04bca6ce…`) prove 1287 of the 1982 active controls (240 before) and 72 of the 1053 active bindings (0 before). The out-of-reach counts are a property of the baseline inventory and stayed 335 with the same breakdown in every discovery. The registry went from 2 to 81 entries. `attempts.json` records 124 targets with one attempt each: 79 `admitted`, 12 `no-new-proof`, 13 `failed-plan`, 18 `invalid-plan`, 2 `abstained`. The last discovery (live-15) counted 608 targets left after the covered ones, `539 feasible untried, 63 tried`, and 96 covered targets.
+
+### Each discovery and each plan
+
+"Execution" is the scenario's execution outcome; "Visual" is its visual outcome from the run's `results.json`; "Yield label" is the `discovery` label of the scenario's eval record (`eval-record/scenario` in `out/workflow/store.sqlite`). The acting actions are listed without `selectTab`, `waitFor`, `wait` and `capture`. Each discovery run's execution outcome is given apart from its rows. Every capture run with status 2 and invalid coverage owes it only to the `failed-plan` scenarios named in its table: each invalid-coverage reason is the failure of one side of such a scenario, checked against `discovery.json`. Each discovery's exit status is as printed.
+
+#### live-1: `disc-wf-20261129T233843Z-694525a4`, exit 0
+
+- Printed: `Discovery: 695 targets, 4 selected, rank done; 4 proven; capture run 20261129T235125Z-211ccf7f status 0, coverage valid, 0 failures; rows 11 passed, 0 failed; controls observed 240 -> 461 of 1982, interactions exercised 0 -> 3 of 1053; registry 2 -> 6 entries (4 admitted, 0 duplicates); targets 672 feasible untried, 4 tried, 19 infeasible`
+- Execution: capture run `20261129T235125Z-211ccf7f`, status 0, coverage valid, 0 failures; canonical capture cache 0 hits, 4 misses, 4 stored, so every canonical side ran live.
+- Visual: rows 11 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer.tabCharacterTabs#selection` | proven | executed | clear | 65 / 1 | admitted | proven, yield 66 | none |
+| `frmCreate.tabCharacterTabs#selection` | proven | executed | clear | 66 / 1 | admitted | proven, yield 67 | none |
+| `frmCareer.tabStreetGearTabs#selection` | proven | executed | clear | 98 / 1 | admitted | proven, yield 99 | none |
+| `frmCareer/tabCharacterInfo` | proven | executed | clear | 41 / 0 | admitted | proven, yield 41 | none |
+
+#### live-2: `disc-20261129T235535Z-5acfb2b5`, exit 0
+
+- Printed: `Discovery: 686 targets, 10 selected, rank done; 2 proven; capture run 20261130T000419Z-c5448ce2 status 2, coverage invalid, 8 failures; rows 8 passed, 0 failed; controls observed 240 -> 240 of 1982, interactions exercised 0 -> 2 of 1053; registry 6 -> 8 entries (2 admitted, 0 duplicates); targets 664 feasible untried, 10 tried, 12 infeasible`
+- Execution: capture run `20261130T000419Z-c5448ce2`, status 2, coverage invalid, 8 failures (each reason a failure of one side of a `failed-plan` scenario: 4 scenarios × 2 sides); canonical capture cache 0 hits, 10 misses, 6 stored, so every canonical side ran live.
+- Visual: rows 8 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#txtAge_TextChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | setValue txtAge |
+| `frmCareer#txtAlias_TextChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | setValue txtAlias |
+| `frmCareer#txtBackground_TextChanged` | failed-plan | failed-plan: both sides, action 2 `setValue:txtBackground=Grew up in the Redmond Barrens and le` (wrong-type) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | setValue txtBackground |
+| `frmCareer#txtCharacterName_TextChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue txtCharacterName |
+| `frmCareer#txtConcept_TextChanged` | failed-plan | failed-plan: both sides, action 2 `setValue:txtConcept=Face mage negotiator` (wrong-type) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | setValue txtConcept |
+| `frmCareer#txtDescription_TextChanged` | failed-plan | failed-plan: both sides, action 2 `setValue:txtDescription=Tall, lean elf with silver-streaked ` (wrong-type) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | setValue txtDescription |
+| `frmCareer#txtEyes_TextChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue txtEyes |
+| `frmCareer#txtHair_TextChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue txtHair |
+| `frmCareer#txtHeight_TextChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue txtHeight |
+| `frmCareer#txtNotes_TextChanged` | failed-plan | failed-plan: both sides, action 2 `setValue:txtNotes=Scenario note text` (wrong-type) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | setValue txtNotes |
+
+#### live-3: `disc-20261130T001003Z-b7bb38c7`, exit 1
+
+- Printed: `Discovery: 684 targets, 10 selected, rank done; 9 proven; capture run 20261130T001928Z-d90e12d7 status 2, coverage invalid, 2 failures; rows 19 passed, 3 failed; controls observed 240 -> 393 of 1982, interactions exercised 0 -> 12 of 1053; registry 8 -> 17 entries (9 admitted, 0 duplicates); targets 651 feasible untried, 18 tried, 15 infeasible`
+- Execution: capture run `20261130T001928Z-d90e12d7`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 10 misses, 9 stored, so every canonical side ran live.
+- Visual: rows 19 passed, 3 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#cmdAddContact_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddContact |
+| `frmCreate#cmdAddContact_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddContact |
+| `frmCreate.tabStreetGearTabs#selection` | proven | executed | clear | 63 / 1 | admitted | proven, yield 64 | none |
+| `frmCareer#cboSkillFilter_SelectedIndexChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem cboSkillFilter |
+| `frmCareer#cmdAddArmor_Click` | proven | executed | finding (select-armor-dialog) | 26 / 2 | admitted | proven, yield 28 | click cmdAddArmor, click cmdCancel |
+| `frmCareer#cmdAddEnemy_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddEnemy |
+| `frmCareer#cmdAddGear_Click` | proven | executed | finding (select-gear-dialog) | 31 / 2 | admitted | proven, yield 33 | click cmdAddGear, click cmdCancel |
+| `frmCareer#cmdAddKnowledgeSkill_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddKnowledgeSkill |
+| `frmCareer#cmdAddQuality_Click` | failed-plan | failed-plan: both sides, action 0 `waitFor:Qualities` (timeout) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdAddQuality, click cmdCancel |
+| `frmCareer#cmdAddWeapon_Click` | proven | executed | finding (select-weapon-dialog) | 33 / 2 | admitted | proven, yield 35 | click cmdAddWeapon, click cmdCancel |
+
+#### live-4: `disc-20261130T002834Z-708bcdd1`, exit 0
+
+- Printed: `Discovery: 670 targets, 10 selected, rank done; 2 proven; capture run 20261130T003718Z-7997c5d6 status 0, coverage valid, 0 failures; rows 10 passed, 0 failed; controls observed 240 -> 240 of 1982, interactions exercised 0 -> 2 of 1053; registry 17 -> 19 entries (2 admitted, 0 duplicates); targets 639 feasible untried, 19 tried, 12 infeasible`
+- Execution: capture run `20261130T003718Z-7997c5d6`, status 0, coverage valid, 0 failures; canonical capture cache 0 hits, 8 misses, 8 stored, so every canonical side ran live.
+- Visual: rows 10 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ContactControl#nudConnection_ValueChanged` | invalid-plan | not captured: `action 3 (setValue): frmCreate has no control 'nudConnection'` | none | none | none | invalid-plan, yield 0 | setValue nudConnection |
+| `ContactControl#nudLoyalty_ValueChanged` | invalid-plan | not captured: `action 3 (setValue): frmCreate has no control 'nudLoyalty'` | none | none | none | invalid-plan, yield 0 | setValue nudLoyalty |
+| `frmCreate#nudAGI_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudAGI |
+| `frmCreate#nudBOD_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudBOD |
+| `frmCreate#nudCHA_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudCHA |
+| `frmCreate#nudEDG_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudEDG |
+| `frmCreate#nudINT_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudINT |
+| `frmCreate#nudLOG_ValueChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | setValue nudLOG |
+| `frmCreate#nudNuyen_ValueChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | setValue nudNuyen |
+| `frmCreate#nudREA_ValueChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue nudREA |
+
+#### live-5: `disc-20261130T004320Z-0d5c9210`, exit 1
+
+- Printed: `Discovery: 668 targets, 10 selected, rank done; 4 proven; capture run 20261130T005237Z-925460ac status 2, coverage invalid, 6 failures; rows 11 passed, 4 failed; controls observed 240 -> 268 of 1982, interactions exercised 0 -> 6 of 1053; registry 19 -> 23 entries (4 admitted, 0 duplicates); targets 614 feasible untried, 27 tried, 27 infeasible`
+- Execution: capture run `20261130T005237Z-925460ac`, status 2, coverage invalid, 6 failures (each reason a failure of one side of a `failed-plan` scenario: 3 scenarios × 2 sides); canonical capture cache 0 hits, 8 misses, 5 stored, so every canonical side ran live.
+- Visual: rows 11 passed, 4 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ContactControl#cmdDelete_Click` | invalid-plan | not captured: `action 3 (click): frmCareer has no control 'cmdDelete'`; `action 4 (answerMessageBox): no acting action before it since the last tab selection can show a message box` | none | none | none | invalid-plan, yield 0 | click cmdDelete, answerMessageBox No |
+| `ContactControl#cmdGroup_Click` | invalid-plan | not captured: `action 3 (click): frmCareer has no control 'cmdGroup'`; `action 6 (click): frmCareer has no control 'cmdCancel'` | none | none | none | invalid-plan, yield 0 | click cmdGroup, click cmdCancel |
+| `frmCareer#ContextMenu_Opening` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | selectItem treGear, contextMenu cmdDeleteGear Sell Item |
+| `frmCareer#chkArmorEquipped_CheckedChanged` | proven | executed | clear | 6 / 1 | admitted | proven, yield 7 | selectItem treArmor, click chkArmorEquipped |
+| `frmCareer#chkCommlinks_CheckedChanged` | failed-plan | failed-plan: both sides, action 7 `waitFor:Selected Gear` (timeout) | clear | 0 / 0 | not-admitted | failed-plan, yield 0 | click chkCommlinks, click chkCommlinks |
+| `frmCareer#cmdAddArmorBundle_Click` | proven | executed | finding (bundle-dialog) | 4 / 1 | admitted | proven, yield 5 | click cmdAddArmorBundle, setValue txtValue, click cmdOK |
+| `frmCareer#cmdAddBioware_Click` | failed-plan | failed-plan: both sides, action 4 `waitFor:Additional Discount:` (timeout) | clear | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdAddBioware, click cmdCancel |
+| `frmCareer#cmdAddCyberware_Click` | failed-plan | failed-plan: both sides, action 4 `waitFor:Additional Discount:` (timeout) | clear | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdAddCyberware, click cmdCancel |
+| `frmCareer#cmdAddExoticSkill_Click` | proven | executed | finding (select-exotic-skill, skills-after-exotic) | 4 / 2 | admitted | proven, yield 6 | click cmdAddExoticSkill, click cmdCancel |
+| `frmCareer#cmdAddLifestyle_Click` | proven | executed | finding (select-lifestyle-dialog) | 14 / 2 | admitted | proven, yield 16 | click cmdAddLifestyle, click cmdCancel |
+
+#### live-6: `disc-20261130T010012Z-e6ba89eb`, exit 0
+
+- Printed: `Discovery: 659 targets, 10 selected, rank done; 6 proven; capture run 20261130T010748Z-aaf2e098 status 0, coverage valid, 0 failures; rows 12 passed, 0 failed; controls observed 240 -> 317 of 1982, interactions exercised 0 -> 4 of 1053; registry 23 -> 29 entries (6 admitted, 0 duplicates); targets 618 feasible untried, 33 tried, 8 infeasible`
+- Execution: capture run `20261130T010748Z-aaf2e098`, status 0, coverage valid, 0 failures; canonical capture cache 0 hits, 6 misses, 6 stored, so every canonical side ran live.
+- Visual: rows 12 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `PetControl/-` | invalid-plan | not captured: `action 4 (waitFor): 'Add Pet' is not a known label` | none | none | none | invalid-plan, yield 0 | click cmdAddPet |
+| `PetControl#txtName_TextChanged` | invalid-plan | not captured: `action 4 (waitFor): 'Add Pet' is not a known label`; `action 7 (setValue): frmSelectAttribute or frmSelectItem or frmSelectMentorSpirit or frmSelectNumber or frmSelectSide or frmSelectSkill or frmSelectSkillGroup or frmSelectSpell or frmSelectText or frmSelectWeaponCategory has no control 'txtContactName'`; `action 8 (waitFor): 'Add Pet' is not a known label` | none | none | none | invalid-plan, yield 0 | click cmdAddPet, setValue txtContactName |
+| `PowerControl/-` | proven | executed | clear | 15 / 0 | admitted | proven, yield 15 | saveReload |
+| `SpiritControl/-` | proven | executed | clear | 35 / 1 | admitted | proven, yield 36 | click cmdAddSpirit |
+| `frmCreate#cboSkillFilter_SelectedIndexChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem cboSkillFilter |
+| `frmCreate#cmdAddKnowledgeSkill_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddKnowledgeSkill |
+| `frmCreate#cmdAddPet_Click` | invalid-plan | not captured: `action 4 (waitFor): 'Add Pet' is not a known label`; `action 8 (waitFor): 'Add Pet' is not a known label` | none | none | none | invalid-plan, yield 0 | click cmdAddPet |
+| `frmCreate#cmdAddSpirit_Click` | proven | executed | clear | 35 / 1 | admitted | proven, yield 36 | click cmdAddSpirit |
+| `frmCreate#cmdAddSprite_Click` | proven | executed | clear | 37 / 1 | admitted | proven, yield 38 | click cmdAddSprite |
+| `PetControl#cmdDelete_Click` | invalid-plan | not captured: `action 8 (click): frmSelectAttribute or frmSelectItem or frmSelectMentorSpirit or frmSelectNumber or frmSelectSide or frmSelectSkill or frmSelectSkillGroup or frmSelectSpell or frmSelectText or frmSelectWeaponCategory has no control 'cmdDelete'` | none | none | none | invalid-plan, yield 0 | click cmdAddPet, click cmdDelete, answerMessageBox Yes |
+
+#### live-7: `disc-20261130T011432Z-f9fd58b0`, exit 1
+
+- Printed: `Discovery: 652 targets, 10 selected, rank done; 8 proven; capture run 20261130T012408Z-7025d8bd status 2, coverage invalid, 2 failures; rows 14 passed, 5 failed; controls observed 240 -> 337 of 1982, interactions exercised 0 -> 9 of 1053; registry 29 -> 37 entries (8 admitted, 0 duplicates); targets 607 feasible untried, 37 tried, 8 infeasible`
+- Execution: capture run `20261130T012408Z-7025d8bd`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 9 misses, 8 stored, so every canonical side ran live.
+- Visual: rows 14 passed, 5 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer/tabCalendar` | proven | executed | clear | 5 / 0 | admitted | proven, yield 5 | none |
+| `frmCareer/tabKarma` | proven | executed | clear | 12 / 0 | admitted | proven, yield 12 | none |
+| `frmCareer/tabNotes` | proven | executed | clear | 2 / 0 | admitted | proven, yield 2 | none |
+| `frmCareer#chkPhysicalCM_CheckedChanged` | proven | executed | clear | 43 / 1 | admitted | proven, yield 44 | click chkPhysicalCM3 |
+| `frmCareer#chkStunCM_CheckedChanged` | invalid-plan | not captured: `action 8 (click): frmSelectAttribute or frmSelectItem or frmSelectMentorSpirit or frmSelectNumber or frmSelectSide or frmSelectSkill or frmSelectSkillGroup or frmSelectSpell or frmSelectText or frmSelectWeaponCategory has no control 'chkStunCM1'` | none | none | none | invalid-plan, yield 0 | click chkStunCM1, click chkStunCM1 |
+| `frmCareer#cmdAddImprovement_Click` | proven | executed | finding (create-improvement-dialog) | 17 / 2 | admitted | proven, yield 19 | click cmdAddImprovement, click cmdCancel |
+| `frmCareer#cmdAddWeek_Click` | proven | executed | finding (calendar-start-dialog) | 14 / 2 | admitted | proven, yield 16 | click cmdAddWeek, click cmdOK |
+| `frmCareer#cmdChangeStartWeek_Click` | proven | executed | finding (change-start-dialog) | 14 / 2 | admitted | proven, yield 16 | click cmdAddWeek, click cmdOK, click cmdChangeStartWeek, click cmdCancel |
+| `frmCareer#cmdKarmaGained_Click` | proven | executed | finding (karma-gained-expense) | 21 / 2 | admitted | proven, yield 23 | click cmdKarmaGained, click cmdCancel |
+| `frmCareer#cmdKarmaSpent_Click` | failed-plan | failed-plan: both sides, action 6 `setValue:nudAmount=1` (no-change) | finding (karma-spent-dialog) | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdKarmaSpent, setValue nudAmount, click cmdOK |
+
+#### live-8: `disc-20261130T012958Z-d2d01b12`, exit 2
+
+- Printed: `Discovery: 640 targets, 0 selected, rank failed; 0 proven; no capture run; controls observed 240 -> 240 of 1982, interactions exercised 0 -> 0 of 1053; registry 37 -> 37 entries (0 admitted, 0 duplicates)`
+- Rank job failed: `rank: invalid_output: The answer is not valid: ranking of frmCareer#chkActiveCommlink_CheckedChanged: 'career-hacker' is not a fixture case; ranking of frmCareer#nudResponse_ValueChanged: 'career-hacker' is not a fixture case`
+
+#### live-9: `disc-20261130T013738Z-12666718`, exit 0
+
+- Printed: `Discovery: 640 targets, 10 selected, rank done; 8 proven; capture run 20261130T014922Z-0067756e status 2, coverage invalid, 2 failures; rows 12 passed, 0 failed; controls observed 240 -> 329 of 1982, interactions exercised 0 -> 3 of 1053; registry 37 -> 45 entries (8 admitted, 0 duplicates); targets 580 feasible untried, 40 tried, 20 infeasible`
+- Execution: capture run `20261130T014922Z-0067756e`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 9 misses, 8 stored, so every canonical side ran live.
+- Visual: rows 12 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCreate/tabOtherInfo` | proven | executed | clear | 39 / 0 | admitted | proven, yield 39 | none |
+| `frmCreate/tabStreetGear/tabGear` | proven | executed | clear | 25 / 0 | admitted | proven, yield 25 | none |
+| `frmCreate/tabStreetGear/tabPets` | proven | executed | clear | 3 / 0 | admitted | proven, yield 3 | none |
+| `frmCareer/tabAdept` | proven | executed | clear | 5 / 0 | admitted | proven, yield 5 | none |
+| `frmCreate#cboStream_SelectedIndexChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem cboStream |
+| `frmCreate#cboTradition_SelectedIndexChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem cboTradition |
+| `frmCreate#chkArmorEquipped_CheckedChanged` | invalid-plan | not captured: `action 8 (click): frmSelectAttribute or frmSelectItem or frmSelectMentorSpirit or frmSelectNumber or frmSelectSide or frmSelectSkill or frmSelectSkillGroup or frmSelectSpell or frmSelectText or frmSelectWeaponCategory has no control 'chkArmorEquipped'` | none | none | none | invalid-plan, yield 0 | selectItem treArmor, click chkArmorEquipped |
+| `frmCreate#cmdAddEnemy_Click` | failed-plan | failed-plan: both sides, action 3 `waitFor:Connection:` (timeout) | clear | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdAddEnemy |
+| `frmCreate#treArmor_AfterSelect` | proven | executed | clear | 6 / 1 | admitted | proven, yield 7 | selectItem treArmor |
+| `frmCreate#treGear_AfterSelect` | proven | executed | clear | 34 / 0 | admitted | proven, yield 34 | selectItem treGear |
+
+#### live-10: `disc-20261130T015423Z-90c543f6`, exit 0
+
+- Printed: `Discovery: 634 targets, 10 selected, rank done; 8 proven; capture run 20261130T020400Z-f3722048 status 2, coverage invalid, 2 failures; rows 13 passed, 0 failed; controls observed 240 -> 314 of 1982, interactions exercised 0 -> 5 of 1053; registry 45 -> 53 entries (8 admitted, 0 duplicates); targets 560 feasible untried, 44 tried, 30 infeasible`
+- Execution: capture run `20261130T020400Z-f3722048`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 9 misses, 8 stored, so every canonical side ran live.
+- Visual: rows 13 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#cboStream_SelectedIndexChanged` | proven | executed | clear | 29 / 1 | admitted | proven, yield 30 | selectItem cboStream |
+| `frmCareer/tabTechnomancer` | proven | executed | clear | 29 / 0 | admitted | proven, yield 29 | none |
+| `frmCareer#cboComplexFormAttribute_SelectedIndexChanged` | abstained | not captured | none | none | none | abstained, yield 0 | none |
+| `frmCareer#cboComplexFormSkill_SelectedIndexChanged` | proven | executed | clear | 29 / 1 | admitted | proven, yield 30 | selectItem cboComplexFormSkill |
+| `frmCareer#cboTradition_SelectedIndexChanged` | proven | executed | clear | 25 / 1 | admitted | proven, yield 26 | selectItem cboTradition |
+| `frmCareer#treArmor_AfterSelect` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem treArmor, selectItem treArmor |
+| `frmCareer#treComplexForms_AfterSelect` | proven | executed | clear | 29 / 0 | admitted | proven, yield 29 | selectItem treComplexForms |
+| `frmCareer#treGear_AfterSelect` | proven | executed | clear | 12 / 1 | admitted | proven, yield 13 | selectItem treGear |
+| `frmCareer#treLifestyles_AfterSelect` | proven | executed | clear | 8 / 0 | admitted | proven, yield 8 | selectItem treLifestyles |
+| `frmCareer#treQualities_AfterSelect` | failed-plan | failed-plan: both sides, action 0 `waitFor:Qualities` (timeout) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | selectItem treQualities |
+
+#### live-11: `disc-20261130T020930Z-4c91b217`, exit 2
+
+- Printed: `Discovery: 628 targets, 0 selected, rank failed; 0 proven; no capture run; controls observed 240 -> 240 of 1982, interactions exercised 0 -> 0 of 1053; registry 53 -> 53 entries (0 admitted, 0 duplicates)`
+- Rank job failed: `rank: invalid_output: The answer is not valid: ranking of frmCareer#chkActiveCommlink_CheckedChanged: 'career-hacker? no' is not a fixture case`
+
+#### live-12: `disc-20261130T021740Z-3fa25dae`, exit 0
+
+- Printed: `Discovery: 628 targets, 10 selected, rank done; 8 proven; capture run 20261130T022617Z-b789e9d1 status 0, coverage valid, 0 failures; rows 14 passed, 0 failed; controls observed 240 -> 493 of 1982, interactions exercised 0 -> 6 of 1053; registry 53 -> 61 entries (8 admitted, 0 duplicates); targets 572 feasible untried, 49 tried, 7 infeasible`
+- Execution: capture run `20261130T022617Z-b789e9d1`, status 0, coverage valid, 0 failures; canonical capture cache 0 hits, 8 misses, 8 stored, so every canonical side ran live.
+- Visual: rows 14 passed, 0 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#treCyberware_AfterSelect` | proven | executed | clear | 30 / 1 | admitted | proven, yield 31 | selectItem treCyberware |
+| `frmCareer#treSpells_AfterSelect` | proven | executed | clear | 9 / 1 | admitted | proven, yield 10 | selectItem treSpells |
+| `frmCareer#treVehicles_AfterSelect` | proven | executed | clear | 84 / 0 | admitted | proven, yield 84 | selectItem treVehicles |
+| `frmCareer#treWeapons_AfterSelect` | proven | executed | clear | 15 / 0 | admitted | proven, yield 15 | selectItem treWeapons |
+| `frmCreate#treCyberware_AfterSelect` | proven | executed | clear | 30 / 1 | admitted | proven, yield 31 | selectItem treCyberware |
+| `frmCreate#treLifestyles_AfterSelect` | invalid-plan | not captured: `action 8 (selectItem): frmSelectAttribute or frmSelectItem or frmSelectMentorSpirit or frmSelectNumber or frmSelectSide or frmSelectSkill or frmSelectSkillGroup or frmSelectSpell or frmSelectText or frmSelectWeaponCategory has no control 'treLifestyles'` | none | none | none | invalid-plan, yield 0 | selectItem treLifestyles, selectItem treLifestyles |
+| `frmCreate#treSpells_AfterSelect` | proven | executed | clear | 9 / 1 | admitted | proven, yield 10 | selectItem treSpells |
+| `frmCreate#treVehicles_AfterSelect` | proven | executed | clear | 62 / 1 | admitted | proven, yield 63 | selectItem treVehicles |
+| `frmCreate#treWeapons_AfterSelect` | proven | executed | clear | 14 / 1 | admitted | proven, yield 15 | selectItem treWeapons |
+| `PowerControl#cmdDelete_Click` | invalid-plan | not captured: `action 4 (click): frmCreate has no control 'cmdDelete'`; `action 5 (answerMessageBox): no acting action before it since the last tab selection can show a message box` | none | none | none | invalid-plan, yield 0 | click cmdDelete, answerMessageBox No |
+
+#### live-13: `disc-20261130T023154Z-6024066f`, exit 1
+
+- Printed: `Discovery: 620 targets, 10 selected, rank done; 4 proven; capture run 20261130T023947Z-5f937713 status 2, coverage invalid, 2 failures; rows 10 passed, 4 failed; controls observed 240 -> 274 of 1982, interactions exercised 0 -> 5 of 1053; registry 61 -> 65 entries (4 admitted, 0 duplicates); targets 561 feasible untried, 53 tried, 6 infeasible`
+- Execution: capture run `20261130T023947Z-5f937713`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 6 misses, 5 stored, so every canonical side ran live.
+- Visual: rows 10 passed, 4 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `SkillControl#cboSpec_TextChanged` | invalid-plan | not captured: `action 3 (setValue): frmCreate has no control 'nudSkill'`; `action 5 (setValue): frmCreate has no control 'cboSpec'` | none | none | none | invalid-plan, yield 0 | setValue nudSkill, setValue cboSpec |
+| `SkillControl#nudSkill_ValueChanged` | invalid-plan | not captured: `action 3 (setValue): frmCreate has no control 'nudSkill'` | none | none | none | invalid-plan, yield 0 | setValue nudSkill |
+| `frmCreate#cmdAddArmor_Click` | failed-plan | failed-plan: both sides, action 6 `waitFor:Markup:` (timeout) | clear | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdAddArmor, click cmdCancel |
+| `frmCreate#cmdAddGear_Click` | proven | executed | finding (select-gear-dialog) | 0 / 1 | admitted | proven, yield 1 | click cmdAddGear, click cmdCancel |
+| `frmCreate#cmdAddLifestyle_Click` | proven | executed | finding (select-lifestyle-dialog) | 0 / 1 | admitted | proven, yield 1 | click cmdAddLifestyle, click cmdCancel |
+| `frmCreate#cmdAddVehicle_Click` | proven | executed | finding (select-vehicle-dialog) | 34 / 2 | admitted | proven, yield 36 | click cmdAddVehicle, click cmdCancel |
+| `frmCreate#cmdAddWeapon_Click` | proven | executed | finding (select-weapon-dialog) | 0 / 1 | admitted | proven, yield 1 | click cmdAddWeapon, click cmdCancel |
+| `frmCreate#txtAlias_TextChanged` | not-proven | executed | clear | 0 / 0 | not-admitted | not-proven, yield 0 | setValue txtAlias |
+| `ContactControl#txtContactName_TextChanged` | invalid-plan | not captured: `action 2 (setValue): frmCreate has no control 'txtContactName'` | none | none | none | invalid-plan, yield 0 | setValue txtContactName |
+| `PowerControl#chkDiscountedGeas_CheckedChanged` | invalid-plan | not captured: `action 8 (click): frmSelectPower has no control 'chkDiscountedGeas'` | none | none | none | invalid-plan, yield 0 | click cmdAddPower, selectItem lstPowers, click cmdOK, click chkDiscountedGeas |
+
+#### live-14: `disc-20261130T024407Z-9105c5fc`, exit 1
+
+- Printed: `Discovery: 615 targets, 10 selected, rank done; 9 proven; capture run 20261130T025315Z-bfe3b3b4 status 2, coverage invalid, 2 failures; rows 15 passed, 1 failed; controls observed 240 -> 250 of 1982, interactions exercised 0 -> 7 of 1053; registry 65 -> 74 entries (9 admitted, 0 duplicates); targets 526 feasible untried, 59 tried, 30 infeasible`
+- Execution: capture run `20261130T025315Z-bfe3b3b4`, status 2, coverage invalid, 2 failures (each reason a failure of one side of a `failed-plan` scenario: 1 scenarios × 2 sides); canonical capture cache 0 hits, 10 misses, 9 stored, so every canonical side ran live.
+- Visual: rows 15 passed, 1 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#cmdImproveAGI_Click` | proven | executed | clear | 2 / 1 | admitted | proven, yield 3 | click cmdImproveAGI, answerMessageBox OK |
+| `frmCareer#cmdImproveBOD_Click` | proven | executed | clear | 2 / 0 | admitted | proven, yield 2 | click cmdImproveBOD, answerMessageBox OK |
+| `frmCareer#cmdImproveCHA_Click` | proven | executed | clear | 2 / 0 | admitted | proven, yield 2 | click cmdImproveCHA, answerMessageBox OK |
+| `frmCareer#cmdImproveEDG_Click` | proven | executed | clear | 2 / 1 | admitted | proven, yield 3 | click cmdImproveEDG, answerMessageBox OK |
+| `frmCareer#cmdImproveINT_Click` | failed-plan | failed-plan: both sides, action 0 `waitFor:Intuition` (timeout) | none | 0 / 0 | not-admitted | failed-plan, yield 0 | click cmdImproveINT, answerMessageBox OK |
+| `frmCareer#cmdImproveLOG_Click` | proven | executed | clear | 2 / 1 | admitted | proven, yield 3 | click cmdImproveLOG, answerMessageBox OK |
+| `frmCareer#cmdImproveREA_Click` | proven | executed | clear | 2 / 1 | admitted | proven, yield 3 | click cmdImproveREA, answerMessageBox OK |
+| `frmCareer#cmdImproveSTR_Click` | proven | executed | clear | 2 / 1 | admitted | proven, yield 3 | click cmdImproveSTR, answerMessageBox OK |
+| `frmCareer#cmdImproveWIL_Click` | proven | executed | clear | 2 / 0 | admitted | proven, yield 2 | click cmdImproveWIL, answerMessageBox OK |
+| `frmCareer#cmdAddComplexForm_Click` | proven | executed | finding (select-program) | 8 / 2 | admitted | proven, yield 10 | click cmdAddComplexForm, click cmdCancel |
+
+#### live-15: `disc-20261130T025936Z-2dbece7c`, exit 1
+
+- Printed: `Discovery: 608 targets, 10 selected, rank done; 7 proven; capture run 20261130T030644Z-3948f6c4 status 1, coverage valid, 0 failures; rows 14 passed, 2 failed; controls observed 240 -> 251 of 1982, interactions exercised 0 -> 8 of 1053; registry 74 -> 81 entries (7 admitted, 0 duplicates); targets 539 feasible untried, 63 tried, 6 infeasible`
+- Execution: capture run `20261130T030644Z-3948f6c4`, status 1, coverage valid, 0 failures; canonical capture cache 0 hits, 7 misses, 7 stored, so every canonical side ran live.
+- Visual: rows 14 passed, 2 failed.
+
+| Target | Plan outcome | Execution | Visual | Proved (controls / bindings) | Admission | Yield label | Acting actions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `frmCareer#cmdAddPower_Click` | proven | executed | finding (select-power-dialog) | 10 / 2 | admitted | proven, yield 12 | click cmdAddPower, click cmdCancel |
+| `PowerControl#chkDiscounted_CheckedChanged` | invalid-plan | not captured: `action 4 (click): frmCareer has no control 'chkDiscountedAdeptWay'` | none | none | none | invalid-plan, yield 0 | click chkDiscountedAdeptWay |
+| `PowerControl#nudRating_ValueChanged` | abstained | not captured | none | none | none | abstained, yield 0 | none |
+| `SkillControl#cmdImproveSkill_Click` | invalid-plan | not captured: `action 4 (click): frmCareer has no control 'cmdImproveSkill'`; `action 5 (answerMessageBox): no acting action before it since the last tab selection can show a message box` | none | none | none | invalid-plan, yield 0 | click cmdImproveSkill, answerMessageBox OK |
+| `frmCareer#chkActiveCommlink_CheckedChanged` | proven | executed | clear | 1 / 1 | admitted | proven, yield 2 | selectItem treGear, click chkActiveCommlink |
+| `frmCareer#chkGearEquipped_CheckedChanged` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | selectItem treGear, click chkGearEquipped |
+| `frmCareer#cmdAddImprovementGroup_Click` | proven | executed | finding (add-group-dialog) | 0 / 1 | admitted | proven, yield 1 | click cmdAddImprovementGroup, setValue txtValue, click cmdOK |
+| `frmCareer#cmdAddLocation_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddLocation, setValue txtValue, click cmdOK |
+| `frmCareer#cmdAddSpell_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddSpell, answerMessageBox OK |
+| `frmCareer#cmdAddSpirit_Click` | proven | executed | clear | 0 / 1 | admitted | proven, yield 1 | click cmdAddSpirit |
+
+### What the task asked for
+
+- **A scenario that opens a dialog: admitted.** The first was live-3. `frmCareer#cmdAddArmor_Click`, `frmCareer#cmdAddGear_Click` and `frmCareer#cmdAddWeapon_Click` each click the add button in `career-facemage_Sam_career`, capture the opened selection dialog (`frmSelectArmor`, `frmSelectGear`, `frmSelectWeapon`) and close it with `cmdCancel`. Each proved the opener's `Click` and the dialog's `cmdCancel.Click` and 26, 31 and 33 of the dialog's controls (yields 28, 33, 35). Later discoveries admitted further dialog scenarios: the armor bundle text prompt, `frmSelectExoticSkill`, `frmSelectLifestyle`, `frmCreateImprovement`, `frmSelectCalendarStart` twice, `frmExpense`, the vehicle, program and power dialogs, and the improvement group prompt.
+- **A career scenario that spends karma through its confirmation: not admitted.** No discovery admitted a plan that answers `Message_ConfirmKarmaExpense` with `Yes`. What happened:
+  - The rank job scored the attribute improve buttons between 0.05 and 0.65. It selected them only in live-14, which turned all nine `frmCareer#cmdImprove<attribute>_Click` targets into scenario jobs. Every plan used `career-rigger_career` or `career-facemage_Sam_career`, and both fixtures hold 0 karma. The answers state why: the handler then shows `Message_NotEnoughKarma` with an OK button only, a predictable prompt that leaves the character unchanged. The plans click the button and answer `OK`. Eight were admitted, proving `frmCareer.cmdImprove<attribute>.Click` or only controls. Proofs are kept per binding, not per path through the handler, so these bindings are now covered, and their targets will not be offered again for the spending path.
+  - `SkillControl#cmdImproveSkill_Click` got a scenario job in live-15. Its plan (again the 0-karma path, answered with `OK`) was `invalid-plan`: `action 4 (click): frmCareer has no control 'cmdImproveSkill'`. The validator checks controls against the classes of the window the plan acts in, and the controls of a user control hosted in a form (`SkillControl`, `ContactControl`, `PetControl`, `PowerControl`) are not among them. The same reason made the plans of `ContactControl#nudConnection_ValueChanged`, `ContactControl#nudLoyalty_ValueChanged`, `ContactControl#cmdDelete_Click`, `ContactControl#cmdGroup_Click` and other user-control targets invalid. As the validator stands, no karma plan through a skill's improve button can be valid.
+  - Among the fixtures only `Шпала - карьера` (12 karma) holds enough karma for an attribute or skill improvement, and `Skull Carver - career` (5 karma) for a cheap skill improvement. No rank or scenario answer chose them for an improve target.
+
+### Further live findings
+
+These are recorded as observed. This task changed none of them.
+
+- **Multiline text boxes take no `setValue`.** `txtBackground`, `txtConcept`, `txtDescription` and `txtNotes` of `frmCareer` are multiline `TextBox`es. The validator accepts `setValue` on them by their type. The runner fails on both sides with kind `wrong-type` (`'txtNotes' has no editable value.`), because such a box exposes no UI Automation value pattern. The plans were `failed-plan` (live-2), as the design prescribes for a failure both sides share.
+- **Plans without a capture before the acting action prove nothing.** A binding counts only when the capture just before the action showed the control. Several executed plans captured only after their `setValue`, for example `frmCareer#txtEyes_TextChanged` in live-2 and six of the `frmCreate#nud<attribute>_ValueChanged` plans in live-4. They were `not-proven` with yield 0. Plans with a capture before it (`txtAge`, `txtAlias`, `nudLOG`, `nudNuyen`) proved their binding.
+- **Over-approximated openings leave a plan in a union of dialogs.** Calls are resolved by name, so `frmCareer.cmdImproveAGI.Click` and similar bindings are recorded as opening ten selection dialogs (`frmSelectAttribute` … `frmSelectWeaponCategory`). After such a click the validator checks later actions against those dialogs. Plans that went on acting on the form were `invalid-plan`, for example `frmCareer#chkStunCM_CheckedChanged` (live-7) and `PetControl#cmdDelete_Click` (live-6).
+- **Rank answers naming a case that does not exist.** In live-8 and live-11 the rank job's answer named `career-hacker` (once as `career-hacker? no`) for `frmCareer#chkActiveCommlink_CheckedChanged`. The answer failed validation as `invalid_output`, and the discovery ended with exit 2 and no scenario jobs. Two of the fifteen rank jobs failed this way. Both are recorded as failures; the next discovery was a new thread.
+- **Visual differences of the dialogs.** Every admitted dialog capture differs between the sides in its size: the candidate's dialog is 5 pixels taller (for example `select-armor-dialog` 586×405 on the canonical side, 586×410 on the candidate side). Three dialogs are also narrower on the candidate: the two text prompts by 9 pixels (`bundle-dialog` and `add-group-dialog`, 345×125 against 336×130) and `create-improvement-dialog` by 3 (712×251 against 709×256). One full-window capture, `skills-after-exotic` of `frmCareer#cmdAddExoticSkill_Click`, differs in 0.0436% of its pixels. These are visual results of executed scenarios. The scenarios were admitted, and a default `npm start` captures them in its suite. They were not triaged or diagnosed in this task.
+
+### Committed data
+
+Discovery wrote `parity/discovery/registry.json`, `parity/cases/discovered.json` and `parity/discovery/attempts.json` into the working tree. They were reviewed and are committed together. The 79 new entries use only the existing fixtures of `parity/fixtures/characters/`. Their typed values and selected items are character data: an age, an alias, attribute ratings, a nuyen amount, gear, armor, weapon, vehicle and lifestyle names, a tradition, a stream, and group and location names.
+
+### Fixture-tested scope
+
+The fixture and hosted tests of tasks 1.1 to 4.2, recorded in their sections above, cover the behaviour these runs exercised: the plan vocabulary and its validation, the window stack with dialogs and message boxes, `failed-plan` against `execution-failed`, `attempts.json`, untried-first selection, proof keys, yield labels, and the runner's `answerMessageBox`, radio buttons, per-side staging and failure kinds. `npm run workflow:test` passed 808 of 808 with the registry committed. Those results do not stand in for the live evidence below, and the live evidence does not extend them.
+
+### Live evidence
+
+- A green workflow thread (live-1) discovered in its stage, and fourteen discovery threads ran from it on the desktop with every canonical side live.
+- The app accepted acting plans on both sides: `setValue` on text boxes and numeric up-downs, `click` on buttons and check boxes, `selectItem` on combo boxes and tree views, `answerMessageBox` with `OK`, and `contextMenu` once (`frmCareer#ContextMenu_Opening`, `Sell Item` on `cmdDeleteGear`, executed, `not-proven` without a capture before it). Dialogs were opened and closed with `cmdCancel` or `cmdOK`. Three plans typed into a text prompt (`setValue` on `txtValue`) before `cmdOK`, and two proved `frmSelectCalendarStart.cmdOK.Click` and `frmSelectCalendarStart.cmdCancel.Click`. Their captures proved 1047 new controls and 72 bindings.
+- `failed-plan` happened live, with the same kind at the same action on both sides (`wrong-type`, `no-change` and `timeout`). It was kept out of the discoveries' execution failures and recorded on its target in `attempts.json`.
+- `attempts.json` was written after every register step, also when nothing was admitted. Later discoveries selected targets not yet tried, and no target got a second attempt.
+- Every one of the 124 scenario records has its yield label (read from the store): 79 `proven` with a yield above 0, and 12 `not-proven`, 13 `failed-plan`, 18 `invalid-plan` and 2 `abstained`, each with yield 0. No capture was `execution-failed`, so no label has no yield.
+
+### Unverified
+
+- A career scenario that spends karma through its confirmation, answered with `Yes`: no discovery admitted one (see above), so the task's box stays unchecked.
+- An `execution-failed` scenario live: no plan failed on one side only, so exit status 2 for such a failure is fixture-tested only.
+- In a live discovery plan: a radio button `click`, `answerMessageBox` with a button other than `OK`, and `saveReload`, none of which was proposed and run; and a `contextMenu` that proves its strip's `Opening` and its item's `Click`, since the one `contextMenu` plan proved nothing.
+- The loop's saturation decision live: no `npm run loop` ran.
+- The visual differences of the dialogs: not triaged, diagnosed or repaired.
