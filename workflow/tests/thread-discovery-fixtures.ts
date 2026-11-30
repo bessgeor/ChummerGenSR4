@@ -10,15 +10,18 @@ import { SetupError } from "../src/host/setup-error.js";
 export const noDiscovery: ThreadDiscoverySteps = { discover: () => Promise.reject(new Error("discovery is off")) };
 
 /**
- * What a fake discovery thread concludes: its exit status, its scenarios' cases, admissions and visual outcomes, and its
- * document's target count (by default one per scenario), `coverage` and `attempts` (by default none read and no register step).
+ * What a fake discovery thread concludes: its exit status, its scenarios' cases, admissions, visual outcomes and proved
+ * bindings and prompts, and its document's target count (by default one per scenario), `coverage` and `attempts` (by default none read and no register step).
  */
 export type FakeConclusion = {
   readonly exitStatus: number;
   readonly targets?: number;
   readonly coverage?: unknown;
   readonly attempts?: unknown;
-  readonly scenarios: readonly { readonly case: string | null; readonly admission: "admitted" | "duplicate" | "not-admitted" | null; readonly outcome: "clear" | "finding" | null }[];
+  readonly scenarios: readonly {
+    readonly case: string | null; readonly admission: "admitted" | "duplicate" | "not-admitted" | null; readonly outcome: "clear" | "finding" | null;
+    readonly interactions?: readonly string[];
+  }[];
 };
 
 /**
@@ -91,6 +94,7 @@ export class FakeDiscoveryRunner implements DiscoveryRunner {
     const path = join(folder, "discovery.json");
     const scenarios = this.conclusion.scenarios.map((item) => ({
       case: item.case, admission: item.admission, visual: item.outcome === null ? null : { outcome: item.outcome, differing: item.outcome === "finding" ? ["common"] : [] },
+      proofs: item.interactions === undefined ? null : { controls: [], interactions: item.interactions },
     }));
     const admitted = this.conclusion.scenarios.filter((item) => item.admission === "admitted").map((item) => item.case!);
     const coverage = this.conclusion.coverage ?? { before: null, after: null, outOfReach: null };

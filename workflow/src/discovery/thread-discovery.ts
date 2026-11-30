@@ -7,6 +7,7 @@ import { readDocument } from "../steps/read-document.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
 import type { DiscoveryRunner } from "./discovery-runner.js";
 import type { Concluded, DiscoveryOptions } from "./discovery-state.js";
+import { isPromptProof } from "./targets.js";
 
 /** What a workflow thread records of its discovery thread. */
 export type ThreadDiscovery = {
@@ -71,6 +72,7 @@ const DiscoveryResultSchema = z.looseObject({
     case: z.string().nullable(),
     admission: z.string().nullable(),
     visual: z.looseObject({ outcome: z.string() }).nullable(),
+    proofs: z.looseObject({ interactions: z.array(z.string()) }).nullable().optional(),
   })),
 });
 
@@ -95,8 +97,10 @@ export function readThreadDiscovery(threadId: string, concluded: Concluded): Thr
   const document = readDocument(concluded.path, DiscoveryResultSchema);
   const differing = document.scenarios.flatMap((item) => (item.case !== null && item.admission === "admitted" && item.visual?.outcome === "finding" ? [item.case] : []));
   const { before, after } = document.coverage;
+  // A prompt proof leaves the count of exercised bindings as it is, so the proved prompts are counted from the proofs.
+  const prompts = new Set(document.scenarios.flatMap((item) => item.proofs?.interactions.filter(isPromptProof) ?? []));
   const coverage: DiscoveryCoverage | null = before === null || after === null ? null : {
-    proved: { controls: after.controls.observed - before.controls.observed, interactions: after.interactions.exercised - before.interactions.exercised },
+    proved: { controls: after.controls.observed - before.controls.observed, interactions: after.interactions.exercised - before.interactions.exercised, prompts: prompts.size },
     outOfReach: document.coverage.outOfReach ?? null,
     targets: targetCoverage(document),
   };

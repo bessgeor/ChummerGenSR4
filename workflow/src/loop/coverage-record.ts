@@ -22,8 +22,11 @@ export type OutOfReach = z.infer<typeof OutOfReachSchema>;
 export const TargetCoverageSchema = z.strictObject({ feasibleUntried: ids, tried: ids, infeasible: ids, covered: ids.nullable() });
 export type TargetCoverage = z.infer<typeof TargetCoverageSchema>;
 
-/** The controls and bindings a discovery's scenarios proved beyond what the thread's captures observed and exercised. */
-export const ProvedSchema = z.strictObject({ controls: count, interactions: count });
+/**
+ * The controls, bindings and prompts a discovery's scenarios proved beyond what the thread's captures observed, exercised
+ * and proved; `prompts` is absent in a record that did not count them.
+ */
+export const ProvedSchema = z.strictObject({ controls: count, interactions: count, prompts: count.optional() });
 
 /**
  * A thread's coverage, as `outcome.json` and each iteration of `loop.json` record it: the controls and bindings its own

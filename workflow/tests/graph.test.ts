@@ -771,7 +771,7 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
     threadId: discoveryThread, exitStatus: 1, admitted: ["build-x@s1", "build-y@s2"], differing: ["build-x@s1"],
     documentPath: join(setup.root, "discovery", discoveryThread, "discovery.json"),
     coverage: {
-      proved: { controls: 2, interactions: 1 },
+      proved: { controls: 2, interactions: 1, prompts: 0 },
       outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
       targets: { feasibleUntried: ["frmCreate#cmdC_Click"], tried: [], infeasible: [], covered: ["frmCreate/tabSkills"] },
     },
