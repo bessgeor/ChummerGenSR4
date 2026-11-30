@@ -1346,7 +1346,7 @@ Branch `expand-discovery-reach-t4.4`. Fixture tests and the inventory of the app
 
 ### Commands
 
-Final source (after the review fixes):
+Final source (after the second review's fixes):
 
 ```
 npm run workflow:typecheck
@@ -1354,8 +1354,8 @@ npm run workflow:typecheck
 (exit 0)
 
 npm run workflow:test
-# tests 824
-# pass 824
+# tests 832
+# pass 832
 # fail 0
 # cancelled 0
 # skipped 0
@@ -1386,7 +1386,7 @@ Failed runs on earlier states of the source:
 
 | Evidence | Test and what it shows |
 |---|---|
-| `cmdImproveBOD_Click` proved through `Message_NotEnoughKarma` staying a target for its confirmation prompt | `cmdImproveBOD_Click proved through Message_NotEnoughKarma stays a target naming its confirmation prompt`: a career case clicks `cmdImproveBOD` after a capture that shows it, waits and captures a message box with the text of `Message_NotEnoughKarma`. The binding is exercised, and `frmCareer#cmdImproveBOD_Click` is a target with no unexercised binding and the one prompt `Message_ConfirmKarmaExpense` with its English text. `the app's own source: cmdImproveBOD_Click records the karma warning and its confirmation with their English texts`: the inventory of the repository's source records both, the confirmation through `ConfirmKarmaExpense(string strMessage)`, whose text is a parameter |
+| `cmdImproveBOD_Click` proved through `Message_NotEnoughKarma` staying a target for its confirmation prompt | `cmdImproveBOD_Click proved through Message_NotEnoughKarma stays a target naming its confirmation prompt`: a career case clicks `cmdImproveBOD` after a capture that shows it, waits and captures a message box with the text of `Message_NotEnoughKarma`. The binding is exercised, and `frmCareer#cmdImproveBOD_Click` is a target with no unexercised binding and the one prompt `Message_ConfirmKarmaExpense` with its English text. `the app's own source: cmdImproveBOD_Click asks for the karma warning and its confirmation only, …`: in the inventory of the repository's source exactly these two prompts count for the binding, the confirmation through `ConfirmKarmaExpense(string strMessage)`, whose text is a parameter |
 | A prompt proved from a tree | `a prompt is proved from the tree of the capture after the acting action that proved its binding`: the manifest lists `Message_NotEnoughKarma` as `proved` with the proof (case, the capture `no-karma`, `click:cmdImproveBOD`, action 1) and the confirmation as `unproved`. `a message box after another acting action, or one that shows another text, proves no prompt`. `a message box tree's texts are its dialog's text elements, …`: placeholders, computed parts, line breaks and empty fills. `a binding whose every prompt was proved is covered, by the captures or by the registry`: the confirmation captured with its placeholders filled in proves it, and the prompt proof ID `frmCareer.cmdImproveBOD.Click#Message_ConfirmKarmaExpense` in the registry covers it. `a scenario that proves the remaining prompt of an exercised binding proves it by its prompt proof ID, and yields it` (yield 1; the exercised bindings of the coverage stay as they were) |
 | A handler with one prompt | `a handler with one prompt is covered once its binding is exercised, proved prompt or not`: `cmdDelete_Click` shows one prompt; exercised, it is no target although its prompt stays unproved, and unexercised it is a target of its binding without prompts. `a prompt without a text asks for nothing: …`: a computed prompt beside one with a text leaves one prompt that counts |
 | A prompt whose text the language file does not hold | `a prompt whose language string the English language file does not hold fails the inventory, naming the key and the method`: the setup error names `Chummer/frmOdd.cs:<line>`, `frmOdd.Warn`, `Message_Missing` and `en-us.xml` |
@@ -1408,10 +1408,26 @@ A review of `master...HEAD` at level high reported nine findings; each was fixed
 - The rank and scenario prompts did not say what a prompt target is or how a prompt is proved: they now do, as `rank-v5` and `scenario-v4`.
 - Nits: an empty placeholder fill, commas in type arguments of call arguments, parameters behind a constructor initializer, and `\U` escapes.
 
+### Corrections after the second review
+
+- Text a method adds to a message with `+=` was dropped, so the box the app shows could not match (`mnuSpecialCyberzombie_Click`). The additions now stand as any text after what the message starts with, and their language strings are among the prompt's keys and must be in the language file: `what a method adds to a message with += …`, `an added language string the language file does not hold fails the inventory`, `what a helper adds to its parameter follows each text passed to it`, and the app's own source test, whose requirements prompt matches the box with both added lines.
+- A message name filled with `.Replace(…)` where it is passed on was not followed, so the four join and leave confirmations of `chkJoinGroup_CheckedChanged` had no text: `a name filled with .Replace calls is still followed …` and the app's own source test.
+- Calls resolved by name gave most bindings the language, settings and game version load errors, which their code cannot show, so those bindings could never be covered. A prompt reached only through a name several classes define is now recorded as ambiguous and counts for nothing: `a prompt reached only through a name several classes define is ambiguous and asks for nothing`. In the app's own source the ambiguous prompts are those four load messages, and the bindings with several counted prompts are 177 of 1295.
+- A text whose strings and literals hold no letter or digit would have matched nearly any message box; it now has no text: `a text without a letter or digit of its own has none, …`.
+- Following parameters back repeated every path; each name is now read once: `names passed on through many call sites are each read once, …`.
+- A discovery that proved only prompts recorded nothing proved in a thread's coverage; `proved` now counts the prompts: `a discovery that proved only prompts counts them in its coverage, …`.
+- The spec deltas and the design defined proofs and yield without prompts; they now include them.
+
+Failed run on the way (`inventory-prompts.test.ts`, `thread-discovery.test.ts` and `inventory-call-graph.test.ts`; 45 tests, 43 passed, 2 failed), both mistakes in the new test code:
+
+- `a text without a letter or digit of its own has none, so no message box proves it`: `SetupError`, `Chummer/frmOdd.cs:12: a string is not closed on its line.` (the fixture's `"\n"` was unescaped).
+- `a prompt is proved from the tree of the capture after the acting action that proved its binding`: `AssertionError`, `Expected values to be strictly deep-equal`, `+     ambiguous: false,` on each prompt of the manifest, which the expected values did not list yet.
+
 ### Unverified
 
 - No discovery ran live: that agents capture a message box while it is open, and that the runner's tree of a real message box has its text as a text element of a `#32770` dialog, rests on the fixture trees; the runner records the active window, and the capture runner identifies message boxes by that class.
-- Resolving calls by name over-approximates: in the app's own source most bindings that reach `XmlDocument.Load` and similar calls also reach the language and settings file errors, so `frmCareer.cmdImproveBOD.Click` records 6 prompts, and 667 of the 1295 bindings have several prompts with a text. Their targets name prompts that no plan may show.
+- Resolving calls by name still over-approximates: a prompt of a method that only one class defines counts for every binding that reaches it, also when no state of the form shows it, and a message a method shows only through a name several classes define counts for nothing. The 177 bindings with several counted prompts were not each checked against the app.
+- A prompt is proved only from the capture right after the action on the binding's own control. A box that opens after a dialog is accepted or after an earlier box is answered cannot be proved that way: `Message_ConfirmKarmaExpenseSpend` of `frmCareer.cmdAddSpell.Click` shows after `frmSelectSpell` closes, so `frmCareer#cmdAddSpell_Click` stays a target naming it.
 
 ## 5.1 Docs of the actions, validation, targets, reachable and unsafe classes, attempts, saturation and yield
 
