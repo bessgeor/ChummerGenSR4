@@ -58,6 +58,24 @@ const designer = `namespace Chummer
 }
 `;
 
+/** The fixture's character file: a karma-built build character with 25 karma, 1500 nuyen, 400 build points and magic enabled. */
+export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
+<character>
+	<karma>25</karma>
+	<created>False</created>
+	<nuyen>1500</nuyen>
+	<qualities>
+		<quality>
+			<bp>5</bp>
+		</quality>
+	</qualities>
+	<bp>400</bp>
+	<buildmethod>Karma</buildmethod>
+	<magenabled>True</magenabled>
+	<resenabled>False</resenabled>
+</character>
+`;
+
 const code = `namespace Chummer
 {
     public partial class frmCreate : Form
@@ -95,7 +113,7 @@ export async function discoveryRepository(): Promise<{ root: string; paths: Work
   write(root, "bin/data/skills.xml", "<skills/>");
   write(root, "bin/lang/en-us.xml", "<chummer><strings>\n<string><key>Tab_Skills</key><text>Skills</text></string>\n<string><key>Label_Karma</key><text>Karma</text></string>\n</strings></chummer>\n");
   write(root, "parity/inventory/scope.json", JSON.stringify({ classes: { frmCreate: { scope: "active", reason: "the build form" } }, deferredEvents: {} }));
-  write(root, "parity/fixtures/characters/Alpha.chum", "<character/>");
+  write(root, "parity/fixtures/characters/Alpha.chum", alphaCharacter);
   write(root, "parity/cases/characters.json", JSON.stringify({
     startupDelaySeconds: 3, settleMilliseconds: 300, sequences: {}, buildActions: [{ type: "capture", name: "common" }], careerActions: [{ type: "capture", name: "common" }],
     characters: [{ path: "../fixtures/characters/Alpha.chum", mode: "build" }],
@@ -239,6 +257,8 @@ export type Harness = {
   readonly graph: DiscoveryGraph;
   readonly runner: DiscoveryRunner;
   readonly resolveOptions: (args: DiscoverArguments) => DiscoveryOptions;
+  /** How often the capture tools were built. */
+  readonly builds: { count: number };
   run(args?: Partial<DiscoverArguments>): Promise<number>;
   resume(threadId: string): Promise<number>;
 };
@@ -262,8 +282,13 @@ export async function discoveryHarness(
   const folders = discoveryPaths(out);
   const registry = registryPaths(root);
   const quota = new QuotaWaiter("process-1", async (milliseconds) => { waits.push(milliseconds); }, log);
+  const builds = { count: 0 };
   const host: DiscoveryHost = {
-    buildTools: async () => fingerprints, capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
+    buildTools: async () => {
+      builds.count++;
+      return fingerprints;
+    },
+    capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
     environment: async () => options.environment ?? fingerprints.environment,
   };
   const scenarioRun = new ScenarioRun({ repositoryRoot: root, folders, registry, now, log, capture: host.capture, changedInputs: host.changedInputs, environment: host.environment });
@@ -275,12 +300,12 @@ export async function discoveryHarness(
   const settings = resolveAgentSettings({ runBudgetMinutes: options.budgetMinutes ?? 120 });
   const resolveOptions = (args: DiscoverArguments): DiscoveryOptions => ({
     from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: args.threshold, canonicalCache: null, canonicalCacheSource: "off",
-    targets: args.targets, unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
+    targets: args.targets, ...(args.onlyTargets.length > 0 ? { onlyTargets: [...args.onlyTargets] } : {}), ...(args.onlyCase === null ? {} : { onlyCase: args.onlyCase }), unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
   });
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };
   return {
-    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions,
-    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
+    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions, builds,
+    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
     resume: (threadId) => runDiscovery({ kind: "resume", threadId }, dependencies),
   };
 }

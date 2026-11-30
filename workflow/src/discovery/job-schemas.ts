@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const rankPromptVersion = "rank-v5";
-export const scenarioPromptVersion = "scenario-v4";
+export const rankPromptVersion = "rank-v6";
+export const scenarioPromptVersion = "scenario-v5";
 
 export const feasibilities = ["feasible", "uncertain", "infeasible"] as const;
 /** The case-file actions a plan may use; `planActions` in the plan validator gives each its fields, its rule and its case-file action. */

@@ -482,7 +482,7 @@ test("a discovery thread the loop runs gets a line per task, with its target as 
   const reason = `the discovery of workflow thread ${baselineThread}`;
   try {
     await harness.runner.start(threadId, harness.resolveOptions({
-      from: baselineThread, targets: 1, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false,
+      from: baselineThread, targets: 1, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false,
     }), undefined, { folder, log: () => {}, reason });
   } finally {
     monitor.stop();

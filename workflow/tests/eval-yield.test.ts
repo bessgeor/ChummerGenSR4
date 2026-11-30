@@ -430,7 +430,7 @@ test("holdout and activation refuse a yield decision on runs with an execution-f
   /** A development run of the scenario job whose first sample's capture is execution-failed in the baseline. */
   const write = (runId: string, tuned: boolean, failed: boolean, partition: "development" | "test") => {
     writeRun(join(runs, runId), {
-      jobKind: "scenario", partition, capture: captureSettings, tuning: tuned ? configuration : null, promptVersion: tuned ? `scenario-v4+${candidate}` : "scenario-v4",
+      jobKind: "scenario", partition, capture: captureSettings, tuning: tuned ? configuration : null, promptVersion: tuned ? `scenario-v5+${candidate}` : "scenario-v5",
     }, [failed ? null : false, true]);
     if (!failed) return;
     const path = join(runs, runId, "samples", "i0-1.json");
@@ -526,8 +526,8 @@ test("reached needs every control the gold plan acted on, as well as its case an
 
 test("yield is compared like the other metrics, and tuning on it needs runs and cycles with --capture", async () => {
   const root = mkdtempSync(join(tmpdir(), "eval-yield-"));
-  writeRun(join(root, "runs", "y1"), { jobKind: "scenario", promptVersion: "scenario-v4" }, [true, false, true, true]);
-  writeRun(join(root, "runs", "y2"), { jobKind: "scenario", promptVersion: "scenario-v4" }, [true, true, true, true]);
+  writeRun(join(root, "runs", "y1"), { jobKind: "scenario", promptVersion: "scenario-v5" }, [true, false, true, true]);
+  writeRun(join(root, "runs", "y2"), { jobKind: "scenario", promptVersion: "scenario-v5" }, [true, true, true, true]);
   const comparison = compareRuns(join(root, "runs", "y1"), join(root, "runs", "y2"), "yield", new Date());
   deepStrictEqual([comparison.metric, comparison.pairs, comparison.baselineRate, comparison.candidateRate], ["yield", 4, 0.75, 1]);
   throws(() => compareRuns(join(root, "runs", "y1"), join(root, "runs", "y2"), "rootCause", new Date()),
