@@ -149,7 +149,8 @@ const acting: Rule = (action, where, state, vocabulary) => {
   if (closes) {
     if (state.stack.length === 1) return [`${where}: ${action.control} closes ${names(top(state))}, the case's form`];
     // The code that opened the dialog goes on once it closes, and may show a message box then.
-    state.messageBox ||= state.stack.pop()!.openerPrompts;
+    const closed = state.stack.pop()!;
+    state.messageBox ||= closed.openerPrompts;
     return [];
   }
   const known = new Map(vocabulary.classes.map((item) => [item.name, item]));

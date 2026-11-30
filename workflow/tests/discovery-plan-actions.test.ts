@@ -218,6 +218,21 @@ test("a plan that adds gear acts in the dialog the button opens and returns to t
   deepStrictEqual(validatePlan({ ...plan, actions: [act("click", { control: "cmdOK" }), act("capture", { name: "a" })] }, vocabulary), ["action 1 (click): frmCreate has no control 'cmdOK'"]);
 });
 
+test("an OK button that can show a message box returns to the form too, whatever opened its dialog", () => {
+  const prompting: PlanVocabulary = {
+    ...vocabulary,
+    classes: classes.map((item) => (item.name === "frmSelectGear" ? { ...item, bindings: [binding("frmSelectGear", "cmdOK", "Click", { closes: true, prompts: true })] } : item)),
+  };
+  const plan: Plan = {
+    case: "build-Alpha", expect: [],
+    actions: [
+      act("click", { control: "cmdAddGear" }), act("click", { control: "cmdOK" }), act("answerMessageBox", { button: "Yes" }),
+      act("selectTab", { name: "Street Gear" }), act("click", { control: "cmdAddGear" }), act("capture", { name: "again" }),
+    ],
+  };
+  deepStrictEqual(validatePlan(plan, prompting), []);
+});
+
 test("a karma plan answers the confirmation its button shows", () => {
   const plan: Plan = {
     case: "career-Beta", expect: [],
