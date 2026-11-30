@@ -8,6 +8,9 @@ export const CharacterFactsSchema = z.strictObject({
   mode: z.enum(["build", "career"]),
   karma: z.number().int(),
   nuyen: z.number().int(),
+  /** How the character was built: `BP` for build points, else the file's name of the method, such as `Karma`. */
+  buildMethod: z.string().min(1),
+  /** The build points the character was built with (`<bp>`): its allowance, not what is left of it. */
   buildPoints: z.number().int(),
   magicEnabled: z.boolean(),
   resonanceEnabled: z.boolean(),
@@ -15,7 +18,10 @@ export const CharacterFactsSchema = z.strictObject({
 export type CharacterFacts = z.infer<typeof CharacterFactsSchema>;
 
 /** The text of a character file: UTF-16 with its byte order mark, as the app saves it, or UTF-8. */
-function decode(bytes: Buffer): string {
+function decode(bytes: Buffer, path: string): string {
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
+    if (bytes.length % 2 !== 0) throw new SetupError(`The character file ${path} is UTF-16 with an odd number of bytes: it is cut short.`);
+  }
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
   if (bytes[0] === 0xfe && bytes[1] === 0xff) {
     const swapped = Buffer.from(bytes.subarray(2));
@@ -23,7 +29,7 @@ function decode(bytes: Buffer): string {
     return swapped.toString("utf16le");
   }
   const text = bytes.toString("utf8");
-  return text.startsWith("﻿") ? text.slice(1) : text;
+  return text.startsWith("\uFEFF") ? text.slice(1) : text;
 }
 
 /** The text content of each element directly under the root element, first occurrence by name; elements with children are left out. */
@@ -58,11 +64,11 @@ function unescape(value: string): string {
 }
 
 /**
- * Reads the facts of a character file from the elements under its root: `created`, `karma`, `nuyen`, `bp`, `magenabled` and
- * `resenabled`. A file without one of them, or with a value that is not a whole number or `True`/`False`, is a setup error.
+ * Reads the facts of a character file from the elements under its root: `created`, `karma`, `nuyen`, `buildmethod`, `bp`,
+ * `magenabled` and `resenabled`. A file without one of them, or with a value that is not a whole number or `True`/`False`, is a setup error.
  */
 export function readCharacterFacts(path: string): CharacterFacts {
-  const fields = rootFields(decode(readFileSync(path)));
+  const fields = rootFields(decode(readFileSync(path), path));
   const field = (name: string): string => {
     const value = fields.get(name);
     if (value === undefined) throw new SetupError(`The character file ${path} has no <${name}> under its root element.`);
@@ -79,7 +85,7 @@ export function readCharacterFacts(path: string): CharacterFacts {
     return value === "true";
   };
   return {
-    mode: flag("created") ? "career" : "build", karma: whole("karma"), nuyen: whole("nuyen"), buildPoints: whole("bp"),
+    mode: flag("created") ? "career" : "build", karma: whole("karma"), nuyen: whole("nuyen"), buildMethod: field("buildmethod"), buildPoints: whole("bp"),
     magicEnabled: flag("magenabled"), resonanceEnabled: flag("resenabled"),
   };
 }

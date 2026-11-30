@@ -26,7 +26,7 @@ const planOn = (caseName: string): Plan => ({
   actions: [act("capture", { name: "common" }), act("selectTab", { name: "Skills" }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })] as Plan["actions"],
 });
 const ranking = (targetId: string, score: number) => ({ targetId, score, feasibility: "feasible", case: null, reason: "A scenario of these actions shows it." });
-const alphaFacts = { mode: "build", karma: 25, nuyen: 1500, buildPoints: 400, magicEnabled: true, resonanceEnabled: false };
+const alphaFacts = { mode: "build", karma: 25, nuyen: 1500, buildMethod: "Karma", buildPoints: 400, magicEnabled: true, resonanceEnabled: false };
 
 function folderOf(out: string, lines: readonly string[]): string {
   return join(out, "out", "discovery", "threads", threadOf(lines));
@@ -42,19 +42,19 @@ function contextOf<T extends RankContext | ScenarioContext>(out: string, lines: 
 
 test("the facts of a character file come from the elements under its root, also from the app's UTF-16 files", () => {
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Шпала - карьера.chum")), {
-    mode: "career", karma: 12, nuyen: 11025, buildPoints: 400, magicEnabled: true, resonanceEnabled: false,
+    mode: "career", karma: 12, nuyen: 11025, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false,
   });
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "technotest - career.chum")), {
-    mode: "career", karma: 1, nuyen: 60, buildPoints: 400, magicEnabled: false, resonanceEnabled: true,
+    mode: "career", karma: 1, nuyen: 60, buildMethod: "BP", buildPoints: 400, magicEnabled: false, resonanceEnabled: true,
   });
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Diego_v_alpha2_by_bessgeor.chum")), {
-    mode: "build", karma: 0, nuyen: 0, buildPoints: 400, magicEnabled: true, resonanceEnabled: false,
+    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false,
   });
   const folder = scratch();
   // A nested <bp> before the root's own one is not the character's build points.
   writeFileSync(join(folder, "alpha.chum"), alphaCharacter);
   deepStrictEqual(readCharacterFacts(join(folder, "alpha.chum")), alphaFacts);
-  writeFileSync(join(folder, "nested.chum"), "<character><karma>3</karma><created>True</created><nuyen>1</nuyen><magenabled>False</magenabled><resenabled>False</resenabled><gear><bp>7</bp></gear></character>");
+  writeFileSync(join(folder, "nested.chum"), "<character><karma>3</karma><created>True</created><nuyen>1</nuyen><buildmethod>BP</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled><gear><bp>7</bp></gear></character>");
   throws(() => readCharacterFacts(join(folder, "nested.chum")), (error: Error) => error instanceof SetupError && /nested\.chum has no <bp> under its root element/.test(error.message));
   writeFileSync(join(folder, "odd.chum"), "<character><karma>2.5</karma><created>True</created><nuyen>1</nuyen><bp>1</bp><magenabled>False</magenabled><resenabled>False</resenabled></character>");
   throws(() => readCharacterFacts(join(folder, "odd.chum")), (error: Error) => error instanceof SetupError && /<karma>2\.5<\/karma>, which is not a whole number/.test(error.message));
@@ -72,8 +72,8 @@ test("the rank and scenario contexts show each fixture case's facts, and the pro
   deepStrictEqual([rank.schemaVersion, rank.fixtures.map((fixture) => [fixture.case, fixture.facts])], [5, [[fixtureCase, alphaFacts]]]);
   deepStrictEqual(scenario.fixtures.map((fixture) => [fixture.case, fixture.facts]), [[fixtureCase, alphaFacts]]);
   for (const call of harness.agents.calls) {
-    match(call.prompt, /fixtures\[\]\.facts what it says: the mode it was saved in, its karma, nuyen and build points/);
-    match(call.prompt, /"facts": \{\s+"mode": "build",\s+"karma": 25,\s+"nuyen": 1500,\s+"buildPoints": 400,\s+"magicEnabled": true,\s+"resonanceEnabled": false\s+\}/);
+    match(call.prompt, /fixtures\[\]\.facts what it says: the mode it was saved in, its karma and nuyen, its build method and the/);
+    match(call.prompt, /"facts": \{\s+"mode": "build",\s+"karma": 25,\s+"nuyen": 1500,\s+"buildMethod": "Karma",\s+"buildPoints": 400,\s+"magicEnabled": true,\s+"resonanceEnabled": false\s+\}/);
   }
 });
 
@@ -119,12 +119,12 @@ test("--case shows the jobs only that fixture case, so a plan on another case is
 
   const harness = await discoveryHarness(reply("build-Gamma"), undefined, { repository: await withGamma() });
   strictEqual(await harness.run({ onlyCase: "build-Gamma", targets: 1 }), 0, harness.lines.join("\n"));
-  const gammaFacts = { mode: "build", karma: 0, nuyen: 0, buildPoints: 400, magicEnabled: true, resonanceEnabled: false };
+  const gammaFacts = { mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false };
   deepStrictEqual(contextOf<RankContext>(harness.out, harness.lines, "rank").fixtures.map((fixture) => [fixture.case, fixture.facts]), [["build-Gamma", gammaFacts]]);
   deepStrictEqual(contextOf<ScenarioContext>(harness.out, harness.lines, "scenario-1").fixtures.map((fixture) => fixture.case), ["build-Gamma"]);
   const document = documentOf(harness.out, harness.lines);
   match(document.scenarios[0]!.case!, /^build-Gamma@/);
-  ok(harness.lines.includes("Discovery: every plan uses the fixture case build-Gamma."), harness.lines.join("\n"));
+  ok(harness.lines.includes("Discovery: every plan uses the fixture case build-Gamma; 2 targets of its mode or of no case's form."), harness.lines.join("\n"));
 
   const repository = await withGamma();
   const elsewhere = await discoveryHarness(reply(fixtureCase), undefined, { repository });
@@ -135,29 +135,35 @@ test("--case shows the jobs only that fixture case, so a plan on another case is
   deepStrictEqual(Object.values(readAttempts(registryPaths(repository.root).attempts).sources).map((source) => source[skills]!.at(-1)!.outcome), ["job-failed"]);
 });
 
-test("a covered target names the registry's proof, and the named targets keep the targets document's order", () => {
-  const target = (id: string) => ({ id }) as Target;
-  const targets = [target(skills), target(selection)];
+test("a covered target names the registry's proof, the named targets keep the targets document's order, and --case keeps its mode's targets", () => {
+  const target = (id: string, mode: Target["mode"] = "build") => ({ id, mode }) as Target;
+  const career = target("frmCareer#cmdImproveBOD_Click", "career");
+  const dialog = target("frmSelectQuality#cmdOK_Click", null);
+  const targets = [target(skills), career, target(selection), dialog];
   deepStrictEqual(aimedTargets(targets, [], { onlyTargets: [selection, skills] }).map((item) => item.id), [skills, selection]);
-  strictEqual(aimedTargets(targets, [], {}), targets);
+  deepStrictEqual(aimedTargets(targets, [], {}), targets);
   throws(() => aimedTargets(targets, ["frmCreate/tabCommon"], { onlyTargets: ["frmCreate/tabCommon", "x"] }), (error: Error) => error instanceof SetupError
     && error.message === "--target: 'frmCreate/tabCommon' is covered: the registry proved all of it for this source; 'x' is no target of the baseline. targets.json of a discovery without --target lists the targets.");
+  // A build case shows no career form: its targets are left out, and naming one is a setup error; a dialog's target stays.
+  deepStrictEqual(aimedTargets(targets, [], {}, "build").map((item) => item.id), [skills, selection, dialog.id]);
+  deepStrictEqual(aimedTargets(targets, [], {}, "career").map((item) => item.id), [career.id, dialog.id]);
+  throws(() => aimedTargets(targets, [], { onlyTargets: [career.id, dialog.id] }, "build"), (error: Error) => error instanceof SetupError
+    && error.message.startsWith(`--target: '${career.id}' is a target of the career form, which the build case --case names does not open.`));
 });
 
-test("an unknown target and an unknown case are setup errors before any job or build", async () => {
-  const builds: string[] = [];
-  for (const [aim, message] of [
-    [{ onlyTargets: [selection, "frmCreate#cmdNothing_Click"] }, /--target: 'frmCreate#cmdNothing_Click' is no target of the baseline\./],
-    [{ onlyCase: "build-Nobody" }, /--case names 'build-Nobody', which is no fixture case of .*characters\.json; its cases are: build-Alpha\./],
+test("an unknown target, an unknown case and a character file without its facts are setup errors before any job or build", async () => {
+  const missing = await discoveryRepository();
+  writeFileSync(join(missing.root, "parity", "fixtures", "characters", "Alpha.chum"), alphaCharacter.replace("\t<resenabled>False</resenabled>\n", ""));
+  for (const [aim, message, repository] of [
+    [{ onlyTargets: [selection, "frmCreate#cmdNothing_Click"] }, /--target: 'frmCreate#cmdNothing_Click' is no target of the baseline\./, undefined],
+    [{ onlyCase: "build-Nobody" }, /--case names 'build-Nobody', which is no fixture case of .*characters\.json; its cases are: build-Alpha\./, undefined],
+    [{}, /Alpha\.chum has no <resenabled> under its root element/, missing],
   ] as const) {
-    const harness = await discoveryHarness(() => ({ failure: { kind: "infra", message: "no job may run" } }));
+    const harness = await discoveryHarness(() => ({ failure: { kind: "infra", message: "no job may run" } }), undefined, repository === undefined ? {} : { repository });
     strictEqual(await harness.run({ targets: 1, ...aim }), 3, harness.lines.join("\n"));
     ok(harness.lines.some((line) => message.test(line)), harness.lines.join("\n"));
-    strictEqual(harness.agents.calls.length, 0);
-    builds.push(...harness.lines.filter((line) => line.startsWith("Discovery: ")));
+    deepStrictEqual([harness.agents.calls.length, harness.builds.count], [0, 0]);
   }
-  // Neither reached the targets document, which is written after the capture tools are built.
-  deepStrictEqual(builds, []);
 });
 
 test("--target is repeatable and takes the place of --targets; --case takes one case", () => {

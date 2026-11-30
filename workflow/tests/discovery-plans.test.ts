@@ -67,7 +67,7 @@ const targets = computeTargets({ baselineThread: "wf-1", inventory, manifest: ma
 const armor = targets.find((target) => target.id === "frmCreate/tabStreetGear/tabArmor")!;
 const selection = targets.find((target) => target.id === "frmCreate.tabStreetGearTabs#selection")!;
 const fixtures = [{ case: "build-Alpha", mode: "build" as const, form: "frmCreate", file: "Alpha.chum", selectedTabs: ["Skills"], captures: ["common", "skills"], copy: { path: "fixtures/Alpha.chum", sha256: "0".repeat(64) },
-  facts: { mode: "build" as const, karma: 0, nuyen: 0, buildPoints: 400, magicEnabled: false, resonanceEnabled: false } }];
+  facts: { mode: "build" as const, karma: 0, nuyen: 0, buildMethod: "Karma", buildPoints: 400, magicEnabled: false, resonanceEnabled: false } }];
 const fixtureRoot = mkdtempSync(join(tmpdir(), "discovery-fixture-"));
 writeFileSync(join(fixtureRoot, "Alpha.chum"), "<character><karma>0</karma><created>False</created><nuyen>0</nuyen><bp>400</bp><buildmethod>Karma</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled></character>");
 const planned: PlannedCase[] = [{

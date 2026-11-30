@@ -23,6 +23,7 @@ import {
   type RankContext, type ScenarioContext,
 } from "./discovery-context.js";
 import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
+import { readCharacterFacts } from "./character-facts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
@@ -119,14 +120,21 @@ export function shownCases(cases: readonly PlannedCase[], options: Pick<Discover
 }
 
 /**
- * The targets the rank job sees: the ones `--target` named, in the targets document's order, else every target. A named
- * target the document does not hold is a setup error that says whether the registry already covers it.
+ * The targets the rank job sees: the ones `--target` named, in the targets document's order, else every target; with `--case`
+ * only those a case of its mode can show (a target of the other mode's form is left out). A named target the document does not
+ * hold is a setup error that says whether the registry already covers it, and so is a named target of the other mode's form.
  */
-export function aimedTargets(targets: readonly Target[], covered: readonly string[], options: Pick<DiscoveryOptions, "onlyTargets">): readonly Target[] {
+export function aimedTargets(
+  targets: readonly Target[], covered: readonly string[], options: Pick<DiscoveryOptions, "onlyTargets">, caseMode: "build" | "career" | null = null,
+): readonly Target[] {
+  const fits = (target: Target) => caseMode === null || target.mode === null || target.mode === caseMode;
   const named = options.onlyTargets;
-  if (named === undefined) return targets;
-  const problems = named.filter((id) => !targets.some((target) => target.id === id))
-    .map((id) => covered.includes(id) ? `'${id}' is covered: the registry proved all of it for this source` : `'${id}' is no target of the baseline`);
+  if (named === undefined) return targets.filter(fits);
+  const problems = named.map((id) => {
+    const target = targets.find((item) => item.id === id);
+    if (target === undefined) return covered.includes(id) ? `'${id}' is covered: the registry proved all of it for this source` : `'${id}' is no target of the baseline`;
+    return fits(target) ? null : `'${id}' is a target of the ${target.mode} form, which the ${caseMode} case --case names does not open`;
+  }).filter((problem) => problem !== null);
   if (problems.length > 0) throw new SetupError(`--target: ${problems.join("; ")}. targets.json of a discovery without --target lists the targets.`);
   return targets.filter((target) => named.includes(target.id));
 }
@@ -183,17 +191,21 @@ export class DiscoveryService {
     // The baseline's targets that the registry's proofs for this source leave nothing of, which the targets document drops.
     const coveredTargets = computeTargets({ ...targetInput, provedControls: new Set(), provedInteractions: new Set() }).targets
       .filter((target) => isCovered(target, proved)).map((target) => target.id);
-    const ranked = aimedTargets(targets.targets, coveredTargets, options);
+    const ranked = aimedTargets(targets.targets, coveredTargets, options, options.onlyCase === undefined ? null : shown[0]!.mode);
+    // The contexts show the facts of the cases they show; a character file without them stops the thread before the build.
+    if (ranked.length > 0) for (const item of shown) readCharacterFacts(item.fixturePath);
     const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
     log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
     if (options.onlyTargets !== undefined) log(`Discovery: aimed at ${ranked.map((target) => target.id).join(", ")}.`);
-    if (options.onlyCase !== undefined) log(`Discovery: every plan uses the fixture case ${options.onlyCase}.`);
+    if (options.onlyCase !== undefined) {
+      log(`Discovery: every plan uses the fixture case ${options.onlyCase}; ${ranked.length} targets of its mode or of no case's form.`);
+    }
     const prepared = {
       baselineFolder, baselineDigest: baseline.digest, sourceSha256: manifest.sourceSha256, candidateSha256, candidateSource, caseFileSha256, fingerprints, targetsPath: folders.targets, targets: targets.targets.length,
       registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest), outOfReach: targets.outOfReach, coveredTargets,
     };
-    if (targets.targets.length === 0) return { ...prepared, snapshot: null, rankContext: null };
+    if (ranked.length === 0) return { ...prepared, snapshot: null, rankContext: null };
     const snapshot = await createSourceSnapshot(root, folders.source, git);
     requireSameSource(candidateSource, snapshot.compiledIdentity, "the jobs would read another source than the candidate's. Run npm start again.");
     const fixes = readArchivedFixes(fixArchiveOf(fixesRootOf(root)));

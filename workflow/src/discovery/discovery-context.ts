@@ -126,7 +126,7 @@ async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean,
     copyFileSync(item.fixturePath, join(folder, path));
     fixtures.push({
       case: item.name, mode: item.mode, form: formOfMode[item.mode], file: item.characterFile, selectedTabs: selectedTabNames(item.actions), captures: captureNames(item),
-      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(item.fixturePath), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
+      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(join(folder, path)), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
     });
   }
   return fixtures;

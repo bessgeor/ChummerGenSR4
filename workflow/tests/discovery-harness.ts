@@ -58,7 +58,7 @@ const designer = `namespace Chummer
 }
 `;
 
-/** The fixture's character file: a build character with 25 karma, 1500 nuyen, 400 build points and magic enabled. */
+/** The fixture's character file: a karma-built build character with 25 karma, 1500 nuyen, 400 build points and magic enabled. */
 export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
 <character>
 	<karma>25</karma>
@@ -70,6 +70,7 @@ export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
 		</quality>
 	</qualities>
 	<bp>400</bp>
+	<buildmethod>Karma</buildmethod>
 	<magenabled>True</magenabled>
 	<resenabled>False</resenabled>
 </character>
@@ -256,6 +257,8 @@ export type Harness = {
   readonly graph: DiscoveryGraph;
   readonly runner: DiscoveryRunner;
   readonly resolveOptions: (args: DiscoverArguments) => DiscoveryOptions;
+  /** How often the capture tools were built. */
+  readonly builds: { count: number };
   run(args?: Partial<DiscoverArguments>): Promise<number>;
   resume(threadId: string): Promise<number>;
 };
@@ -279,8 +282,13 @@ export async function discoveryHarness(
   const folders = discoveryPaths(out);
   const registry = registryPaths(root);
   const quota = new QuotaWaiter("process-1", async (milliseconds) => { waits.push(milliseconds); }, log);
+  const builds = { count: 0 };
   const host: DiscoveryHost = {
-    buildTools: async () => fingerprints, capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
+    buildTools: async () => {
+      builds.count++;
+      return fingerprints;
+    },
+    capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
     environment: async () => options.environment ?? fingerprints.environment,
   };
   const scenarioRun = new ScenarioRun({ repositoryRoot: root, folders, registry, now, log, capture: host.capture, changedInputs: host.changedInputs, environment: host.environment });
@@ -296,7 +304,7 @@ export async function discoveryHarness(
   });
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };
   return {
-    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions,
+    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions, builds,
     run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
     resume: (threadId) => runDiscovery({ kind: "resume", threadId }, dependencies),
   };
