@@ -1599,3 +1599,90 @@ not ok 1 - a context sealed in an earlier format is left out of a new dataset ve
 ### Unverified
 
 - No live discovery was run for this task: that an agent proposes a plan on a hosted control and that the capture proves its binding rests on the fixture tests above.
+
+## 4.5 Fixture facts in the contexts, `--target` and `--case`
+
+Each fixture case of a sealed rank and scenario context has `facts`, read from its character file's elements under the root (`created`, `karma`, `nuyen`, `buildmethod`, `bp`, `magenabled`, `resenabled`; UTF-16 with its byte order mark, as the app saves it, or UTF-8): the mode it was saved in, karma, nuyen, build method, the build points it was built with, and whether magic and resonance are enabled. A file without one of them, or with a value that is not a whole number or `True`/`False`, is a setup error, raised in `prepare` before the capture tools are built for the cases the contexts show. A thread with no target to rank seals no context and does not read the facts. The contexts are schema version 5 and the prompts, which describe the facts, `rank-v6` and `scenario-v5`.
+
+`npm run discover` takes `--target <id>`, repeatable (at most 10, not with `--targets`): the rank context holds only the named targets with their attempts, and each that the rank does not call `infeasible` gets a scenario job; `targets.json` keeps every target. `--case <case>` puts only that fixture case into the contexts, so a plan on another case fails its job as `invalid_output`, and leaves out the targets of the other mode's form; the targets of every other class, such as a dialog or a user control, stay, also one that the case's form does not open. A named target the baseline does not have, one the registry covers, one of the other mode's form under `--case`, and an unknown case are setup errors (exit 3) before the tools are built and before any job.
+
+All 13 character files of `parity/fixtures/characters/` give their facts (see the first command below), for example `Шпала - карьера.chum`: career, 12 karma, 11025 nuyen, `BP`, 400 build points, magic enabled, resonance not.
+
+### Evidence
+
+`workflow/tests/discovery-aim.test.ts`:
+
+- the facts of `Шпала - карьера.chum`, `technotest - career.chum` and `Diego_v_alpha2_by_bessgeor.chum`, a nested `<bp>` ignored, and the setup errors for a missing element, a value that is not a whole number and a flag that is neither `True` nor `False`;
+- the facts in the sealed rank and scenario contexts (schema version 5) and in the printed prompts;
+- `--target` ranking and selecting only the named target, with its earlier attempt in the rank and scenario contexts, the new attempt added after it and another target's attempt kept in `attempts.json`;
+- `--case` sealing only that case into both contexts and naming the scenario's case after it, and a plan on another case failing its job as `invalid_output` with a `job-failed` attempt and exit 2;
+- a covered target, a target of the other mode's form under `--case`, the targets document's order and the mode filter;
+- an unknown target, an unknown case and a character file without `<resenabled>` exiting with 3 with no job and no build of the tools;
+- the command line: repeatable `--target`, `--target` with `--targets`, a target given twice, `--target` without a value, `--case` twice and 11 targets.
+
+### Commands
+
+Runs 1 and 2 were made before the branch was rebased onto the master that holds 4.3; runs 3 and 4 are on the rebased branch.
+
+The facts of every fixture character file:
+
+```
+node --import tsx --input-type=module -e "import { readdirSync } from 'node:fs'; import { join } from 'node:path'; import { readCharacterFacts } from './workflow/src/discovery/character-facts.ts'; const folder = 'parity/fixtures/characters'; for (const file of readdirSync(folder).sort()) console.log(file, JSON.stringify(readCharacterFacts(join(folder, file))));"
+Diego_v_alpha2_by_bessgeor.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+Skull Carver - career.chum {"mode":"career","karma":5,"nuyen":5683,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+Skull Carver - precareer.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+facemage_Sam.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+facemage_Sam_career.chum {"mode":"career","karma":0,"nuyen":11000,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+hacker4boegspriet.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+rigger.chum {"mode":"build","karma":0,"nuyen":40,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+rigger_career.chum {"mode":"career","karma":0,"nuyen":1400,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+spirit.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+technotest - career.chum {"mode":"career","karma":1,"nuyen":60,"buildMethod":"BP","buildPoints":400,"magicEnabled":false,"resonanceEnabled":true}
+technotest.chum {"mode":"build","karma":0,"nuyen":0,"buildMethod":"BP","buildPoints":400,"magicEnabled":false,"resonanceEnabled":true}
+test_adept.chum {"mode":"career","karma":0,"nuyen":10,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+Шпала - карьера.chum {"mode":"career","karma":12,"nuyen":11025,"buildMethod":"BP","buildPoints":400,"magicEnabled":true,"resonanceEnabled":false}
+(exit 0)
+```
+
+The checks:
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test   (run 1, facts, --target and --case)
+# tests 815
+# pass 815
+# fail 0
+(exit 0)
+
+npm run workflow:test   (run 2, after the review: facts read before the build, build method, --case and the mode)
+# tests 815
+# pass 815
+# fail 0
+(exit 0)
+
+npm run workflow:test   (run 3, rebased; schema version 5, rank-v6, scenario-v5)
+# tests 818
+# pass 818
+# fail 0
+(exit 0)
+
+npm run workflow:test   (run 4, after the wording of AGENTS.md; typecheck run again with it, exit 0)
+# tests 818
+# pass 818
+# fail 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+### Unverified
+
+- No live discovery was run for this task: whether the agents use the facts, and an aimed live discovery, are not shown here.
+- The contexts do not name a binding target's unproved prompts: this task does not deliver that part of the requirement. Naming them on the targets is task 4.4 of this change; both contexts hold each target as `targets.json` has it.
