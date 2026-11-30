@@ -66,9 +66,10 @@ test("every vocabulary rule gives its own reason", () => {
 const targets = computeTargets({ baselineThread: "wf-1", inventory, manifest: manifestWith([]), provedControls: new Set(), provedInteractions: new Set() }).targets;
 const armor = targets.find((target) => target.id === "frmCreate/tabStreetGear/tabArmor")!;
 const selection = targets.find((target) => target.id === "frmCreate.tabStreetGearTabs#selection")!;
-const fixtures = [{ case: "build-Alpha", mode: "build" as const, form: "frmCreate", file: "Alpha.chum", selectedTabs: ["Skills"], captures: ["common", "skills"], copy: { path: "fixtures/Alpha.chum", sha256: "0".repeat(64) } }];
+const fixtures = [{ case: "build-Alpha", mode: "build" as const, form: "frmCreate", file: "Alpha.chum", selectedTabs: ["Skills"], captures: ["common", "skills"], copy: { path: "fixtures/Alpha.chum", sha256: "0".repeat(64) },
+  facts: { mode: "build" as const, karma: 0, nuyen: 0, buildPoints: 400, magicEnabled: false, resonanceEnabled: false } }];
 const fixtureRoot = mkdtempSync(join(tmpdir(), "discovery-fixture-"));
-writeFileSync(join(fixtureRoot, "Alpha.chum"), "<character><buildmethod>Karma</buildmethod></character>");
+writeFileSync(join(fixtureRoot, "Alpha.chum"), "<character><karma>0</karma><created>False</created><nuyen>0</nuyen><bp>400</bp><buildmethod>Karma</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled></character>");
 const planned: PlannedCase[] = [{
   name: "build-Alpha", characterFile: "Alpha.chum", fixturePath: join(fixtureRoot, "Alpha.chum"), mode: "build", startupDelaySeconds: 3, settleMilliseconds: 300, captureFilter: null,
   actions: [{ type: "capture", name: "common" }, { type: "selectTab", name: "Skills" }, { type: "capture", name: "skills" }],
@@ -119,7 +120,7 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   strictEqual(existsSync(join(folder, "priors")), false);
   notStrictEqual(without.hash, hash);
   deepStrictEqual(context.attempts[armor.id]!.map((attempt) => attempt.outcome), ["no-new-proof"]);
-  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v5\n/);
+  match(rankPrompt(context, paths), /^PROMPT_VERSION=rank-v6\n/);
   match(rankPrompt(context, paths), /Targets without an\s+attempt are tried first/);
   match(rankPrompt(context, paths), new RegExp(`in the order of targets\\[\\]: ${targets.length} entries`));
   match(rankPrompt(context, paths), /PRIOR FIXES/);
@@ -139,7 +140,7 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.selectedTabs, context.fixtures[0]!.actions?.length], ["fixtures/build-Alpha.chum", ["Skills"], 3]);
   match(readFileSync(join(folder, "fixtures", "build-Alpha.chum"), "utf8"), /Karma/);
   verifyContextFiles(folder, context);
-  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [4, "vocabulary.json", 2]);
+  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [5, "vocabulary.json", 2]);
   deepStrictEqual(readPlanVocabulary(folder, context), vocabulary.classes);
   const sealedVocabulary = readFileSync(join(folder, "vocabulary.json"), "utf8");
   writeFileSync(join(folder, "vocabulary.json"), "[]");
@@ -150,12 +151,12 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   // Version 3 is the format whose vocabulary lists no hosted user controls: it is refused when the context is read, before any job.
   writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 3 }));
   throws(() => readSealed(folder, hash, ScenarioContextSchema),
-    (error: Error) => error instanceof SetupError && /sealed with schema version 3, but this checkout reads version 4; start a new discovery thread/.test(error.message));
+    (error: Error) => error instanceof SetupError && /sealed with schema version 3, but this checkout reads version 5; start a new discovery thread/.test(error.message));
   writeFileSync(join(folder, "fixtures", "build-Alpha.chum"), "<character/>");
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /changed after it was sealed/.test(error.message));
   strictEqual(hash, discoveryContextHash(context));
   const prompt = scenarioPrompt(context, { ...paths, contextFolder: "C:/scratch/scenario-1" });
-  match(prompt, /^PROMPT_VERSION=scenario-v4\n/);
+  match(prompt, /^PROMPT_VERSION=scenario-v5\n/);
   match(prompt, /"outcome": "failed-plan"/);
   match(prompt, /at most 24 actions/);
   for (const action of ["setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload", "vocabulary.json", "include is not allowed"]) match(prompt, new RegExp(action));

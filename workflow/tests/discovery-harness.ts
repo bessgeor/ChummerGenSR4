@@ -58,6 +58,23 @@ const designer = `namespace Chummer
 }
 `;
 
+/** The fixture's character file: a build character with 25 karma, 1500 nuyen, 400 build points and magic enabled. */
+export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
+<character>
+	<karma>25</karma>
+	<created>False</created>
+	<nuyen>1500</nuyen>
+	<qualities>
+		<quality>
+			<bp>5</bp>
+		</quality>
+	</qualities>
+	<bp>400</bp>
+	<magenabled>True</magenabled>
+	<resenabled>False</resenabled>
+</character>
+`;
+
 const code = `namespace Chummer
 {
     public partial class frmCreate : Form
@@ -95,7 +112,7 @@ export async function discoveryRepository(): Promise<{ root: string; paths: Work
   write(root, "bin/data/skills.xml", "<skills/>");
   write(root, "bin/lang/en-us.xml", "<chummer><strings>\n<string><key>Tab_Skills</key><text>Skills</text></string>\n<string><key>Label_Karma</key><text>Karma</text></string>\n</strings></chummer>\n");
   write(root, "parity/inventory/scope.json", JSON.stringify({ classes: { frmCreate: { scope: "active", reason: "the build form" } }, deferredEvents: {} }));
-  write(root, "parity/fixtures/characters/Alpha.chum", "<character/>");
+  write(root, "parity/fixtures/characters/Alpha.chum", alphaCharacter);
   write(root, "parity/cases/characters.json", JSON.stringify({
     startupDelaySeconds: 3, settleMilliseconds: 300, sequences: {}, buildActions: [{ type: "capture", name: "common" }], careerActions: [{ type: "capture", name: "common" }],
     characters: [{ path: "../fixtures/characters/Alpha.chum", mode: "build" }],
@@ -275,12 +292,12 @@ export async function discoveryHarness(
   const settings = resolveAgentSettings({ runBudgetMinutes: options.budgetMinutes ?? 120 });
   const resolveOptions = (args: DiscoverArguments): DiscoveryOptions => ({
     from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: args.threshold, canonicalCache: null, canonicalCacheSource: "off",
-    targets: args.targets, unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
+    targets: args.targets, ...(args.onlyTargets.length > 0 ? { onlyTargets: [...args.onlyTargets] } : {}), ...(args.onlyCase === null ? {} : { onlyCase: args.onlyCase }), unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
   });
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };
   return {
     root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions,
-    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
+    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
     resume: (threadId) => runDiscovery({ kind: "resume", threadId }, dependencies),
   };
 }

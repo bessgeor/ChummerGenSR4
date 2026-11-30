@@ -20,7 +20,7 @@ const reply = (job: AgentJob<unknown>): Reply => job.kind === "rank"
 
 const threadId = "disc-wf-runner";
 const options = (harness: Harness) => harness.resolveOptions({
-  from: baselineThread, targets: 1, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false,
+  from: baselineThread, targets: 1, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false,
 });
 const isSetupError = (message: RegExp) => (error: unknown) => error instanceof SetupError && message.test(error.message);
 

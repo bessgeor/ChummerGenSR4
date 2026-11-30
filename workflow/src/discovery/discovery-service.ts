@@ -35,7 +35,7 @@ import { classFiles, rankPriors } from "./priors.js";
 import { rankPrompt, scenarioPrompt } from "./prompts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
 import { scenarioName } from "./scenario-cases.js";
-import { computeTargets, isCovered, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
+import { computeTargets, isCovered, TargetsDocumentSchema, type Target, type TargetsDocument } from "./targets.js";
 import { validateRank, validateScenario } from "./validation.js";
 
 export type DiscoveryDependencies = {
@@ -108,6 +108,29 @@ export function fixtureCases(caseFile: string, expectedSha256: string): readonly
   return planCases(caseFile, [], []).cases;
 }
 
+/** The fixture cases the jobs see: the one `--case` named, else every case; a name the case file does not have is a setup error. */
+export function shownCases(cases: readonly PlannedCase[], options: Pick<DiscoveryOptions, "onlyCase" | "caseFile">): readonly PlannedCase[] {
+  if (options.onlyCase === undefined) return cases;
+  const found = cases.filter((item) => item.name === options.onlyCase);
+  if (found.length === 0) {
+    throw new SetupError(`--case names '${options.onlyCase}', which is no fixture case of ${options.caseFile}; its cases are: ${cases.map((item) => item.name).join(", ")}.`);
+  }
+  return found;
+}
+
+/**
+ * The targets the rank job sees: the ones `--target` named, in the targets document's order, else every target. A named
+ * target the document does not hold is a setup error that says whether the registry already covers it.
+ */
+export function aimedTargets(targets: readonly Target[], covered: readonly string[], options: Pick<DiscoveryOptions, "onlyTargets">): readonly Target[] {
+  const named = options.onlyTargets;
+  if (named === undefined) return targets;
+  const problems = named.filter((id) => !targets.some((target) => target.id === id))
+    .map((id) => covered.includes(id) ? `'${id}' is covered: the registry proved all of it for this source` : `'${id}' is no target of the baseline`);
+  if (problems.length > 0) throw new SetupError(`--target: ${problems.join("; ")}. targets.json of a discovery without --target lists the targets.`);
+  return targets.filter((target) => named.includes(target.id));
+}
+
 /** The tab texts of every form the fixtures open in. */
 function tabTexts(cases: readonly PlannedCase[], baseline: Baseline, root: string): Record<string, string[]> {
   const strings = readLanguageStrings(root);
@@ -152,16 +175,20 @@ export class DiscoveryService {
     if (registry !== null && (registry.startupDelaySeconds !== timings.startupDelaySeconds || registry.settleMilliseconds !== timings.settleMilliseconds)) {
       throw new SetupError(`The registry renders its cases with a startup delay of ${registry.startupDelaySeconds} s and a settle time of ${registry.settleMilliseconds} ms, but ${options.caseFile} has ${timings.startupDelaySeconds} s and ${timings.settleMilliseconds} ms: a scenario would be replayed under timings it was not proven with.`);
     }
+    const shown = shownCases(cases, options);
     const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
-    const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     const proved = provedFor(registry, manifest.sourceSha256);
     const targetInput = { baselineThread: options.from, inventory: baseline.inventory, manifest };
     const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions });
     // The baseline's targets that the registry's proofs for this source leave nothing of, which the targets document drops.
     const coveredTargets = computeTargets({ ...targetInput, provedControls: new Set(), provedInteractions: new Set() }).targets
       .filter((target) => isCovered(target, proved)).map((target) => target.id);
+    const ranked = aimedTargets(targets.targets, coveredTargets, options);
+    const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
     log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
+    if (options.onlyTargets !== undefined) log(`Discovery: aimed at ${ranked.map((target) => target.id).join(", ")}.`);
+    if (options.onlyCase !== undefined) log(`Discovery: every plan uses the fixture case ${options.onlyCase}.`);
     const prepared = {
       baselineFolder, baselineDigest: baseline.digest, sourceSha256: manifest.sourceSha256, candidateSha256, candidateSource, caseFileSha256, fingerprints, targetsPath: folders.targets, targets: targets.targets.length,
       registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest), outOfReach: targets.outOfReach, coveredTargets,
@@ -170,15 +197,15 @@ export class DiscoveryService {
     const snapshot = await createSourceSnapshot(root, folders.source, git);
     requireSameSource(candidateSource, snapshot.compiledIdentity, "the jobs would read another source than the candidate's. Run npm start again.");
     const fixes = readArchivedFixes(fixArchiveOf(fixesRootOf(root)));
-    const priors = rankPriors(targets.targets.map((target) => ({
+    const priors = rankPriors(ranked.map((target) => ({
       target, classFiles: classFiles(baseline.inventory.classes.find((item) => item.name === target.class)!),
-      fixtureCases: cases.filter((item) => item.mode === target.mode).map((item) => item.name),
+      fixtureCases: shown.filter((item) => item.mode === target.mode).map((item) => item.name),
     })), fixes);
     const sealed = await sealRankContext({
-      baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(cases, baseline, snapshot.folder),
+      baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(shown, baseline, snapshot.folder),
       vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
-      source: contextSource(snapshot, candidateSha256), targets: targets.targets, fixtures: cases, priors,
-      attempts: Object.fromEntries(targets.targets.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
+      source: contextSource(snapshot, candidateSha256), targets: [...ranked], fixtures: shown, priors,
+      attempts: Object.fromEntries(ranked.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
     }, folders.rank);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
     return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash } };
@@ -217,7 +244,7 @@ export class DiscoveryService {
     const chosen = selectableRankings(output.rankings, attempts).slice(0, state.options.targets);
     const targets = readDocument(prepared.targetsPath, TargetsDocumentSchema) as TargetsDocument;
     const baseline = readBaseline(prepared.baselineFolder, this.dependencies.repositoryRoot, prepared.baselineDigest);
-    const cases = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
+    const cases = shownCases(fixtureCases(state.options.caseFile, prepared.caseFileSha256), state.options);
     const strings = readLanguageStrings(prepared.snapshot.folder);
     const labels = knownLabels(baseline.inventory, baseline.manifest, strings);
     const texts = tabTexts(cases, baseline, prepared.snapshot.folder);

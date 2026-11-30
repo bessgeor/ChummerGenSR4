@@ -8,6 +8,7 @@ import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptSchema } from "./attempts-document.js";
+import { CharacterFactsSchema, readCharacterFacts } from "./character-facts.js";
 import { feasibilities } from "./job-schemas.js";
 import { selectedTabNames } from "./plan-validator.js";
 import type { VocabularyClass } from "./plan-vocabulary.js";
@@ -25,6 +26,8 @@ const FixtureSchema = z.strictObject({
   captures: z.array(z.string()),
   /** The copy of its character file in the context folder (`fixtures/<file>`), with its SHA-256 so the context hash covers it. */
   copy: z.strictObject({ path: z.string().min(1), sha256: z.string() }),
+  /** What its character file says: the mode it was saved in, karma, nuyen, build points and whether magic and resonance are enabled. */
+  facts: CharacterFactsSchema,
   /** Its expanded actions; only a scenario context has them. */
   actions: z.array(ContextActionSchema).optional(),
 });
@@ -36,7 +39,7 @@ const SourceSchema = z.strictObject({
 });
 
 /** The schema version of the contexts this checkout seals and reads. */
-export const contextSchemaVersion = 4;
+export const contextSchemaVersion = 5;
 
 const common = {
   schemaVersion: z.literal(contextSchemaVersion),
@@ -111,7 +114,10 @@ export function readLabels(folder: string, context: Pick<ScenarioContext, "label
   return z.array(z.string()).parse(JSON.parse(readFileSync(path, "utf8")));
 }
 
-/** The fixture cases as a context shows them, each character file copied into `fixtures/` under its case name; with `actions` their expanded actions too. */
+/**
+ * The fixture cases as a context shows them, each character file copied into `fixtures/` under its case name with the facts read from
+ * it; with `actions` their expanded actions too.
+ */
 async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean, folder: string): Promise<ContextFixture[]> {
   mkdirSync(join(folder, "fixtures"), { recursive: true });
   const fixtures: ContextFixture[] = [];
@@ -120,7 +126,7 @@ async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean,
     copyFileSync(item.fixturePath, join(folder, path));
     fixtures.push({
       case: item.name, mode: item.mode, form: formOfMode[item.mode], file: item.characterFile, selectedTabs: selectedTabNames(item.actions), captures: captureNames(item),
-      copy: { path, sha256: await sha256File(join(folder, path)) }, ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
+      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(item.fixturePath), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
     });
   }
   return fixtures;

@@ -20,6 +20,10 @@ export type DiscoveryOptions = {
   readonly canonicalCacheSource: RunOptions["canonicalCacheSource"];
   /** How many targets get a scenario job. */
   readonly targets: number;
+  /** The targets named with `--target`: only they are ranked and selected; absent when none was named. */
+  readonly onlyTargets?: readonly string[];
+  /** The fixture case named with `--case`: the only one the contexts show, so every plan uses it; absent when none was named. */
+  readonly onlyCase?: string;
   readonly unattended: boolean;
   readonly agents: AgentSettings;
   readonly certificates: string;
