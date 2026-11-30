@@ -238,6 +238,22 @@ test("what a helper adds to its parameter follows each text passed to it", () =>
   deepStrictEqual(found.map((prompt) => [prompt.id, prompt.text]), [["\"First\" + …", "First{…}"], ["\"Second\" + …", "Second{…}"]]);
 });
 
+test("a name filled with .Replace calls is still followed to the language strings assigned to it, as an argument or as the shown text", () => {
+  const found = oddPrompts(oddForm(`
+        private void cmdGo_Click(object sender, EventArgs e)
+        {
+            string strMessage = LanguageManager.Instance.GetString("Message_Join");
+            if (sender == null)
+                strMessage = LanguageManager.Instance.GetString("Message_Leave");
+            Confirm(strMessage.Replace("{0}", e.ToString()).Replace("{1}", Name));
+            string strOwn = "Own {0}.";
+            MessageBox.Show((strOwn).Replace("{0}", Name));
+        }
+
+        private void Confirm(string strText) { MessageBox.Show(strText); }`, {}, [["Message_Join", "Join for {0}?"], ["Message_Leave", "Leave for {0}?"]]));
+  deepStrictEqual(found.map((prompt) => [prompt.id, prompt.text]), [["\"Own {0}.\"", "Own {0}."], ["Message_Join", "Join for {0}?"], ["Message_Leave", "Leave for {0}?"]]);
+});
+
 test("a text without a letter or digit of its own has none, so no message box proves it", () => {
   const found = oddPrompts(oddForm(`
         private void cmdGo_Click(object sender, EventArgs e)
@@ -514,4 +530,9 @@ test("the app's own source: cmdImproveBOD_Click asks for the karma warning and i
   const strings = new Map(readLanguageStrings(repositoryRoot).map((entry) => [entry.key, entry.text]));
   const box = cyberzombie[1]!.keys.map((key) => strings.get(key)!).join("\n\t");
   ok(promptMatches(cyberzombie[1]!.text, box), box);
+  // Its confirmations are filled with .Replace where they are passed on.
+  deepStrictEqual(countedPrompts(of("frmCareer.chkJoinGroup.CheckedChanged")).map((prompt) => prompt.id), [
+    "Message_ConfirmKarmaExpenseJoinGroup", "Message_ConfirmKarmaExpenseJoinNetwork", "Message_ConfirmKarmaExpenseLeaveGroup",
+    "Message_ConfirmKarmaExpenseLeaveNetwork", "Message_NotEnoughKarma",
+  ]);
 });

@@ -113,21 +113,15 @@ const languagePrefix: readonly string[] = ["LanguageManager", ".", "Instance", "
 
 /**
  * The key token of the language string an operand reads: `[LanguageManager.Instance.]GetString("<key>")`, optionally
- * followed by `.Replace(…)` calls, which fill the string's placeholders.
+ * followed by `.Replace(…)` calls (see `unreplaced`).
  */
-function languageKey(tokens: readonly Token[]): Token | null {
+function languageKey(operand: readonly Token[]): Token | null {
+  const tokens = unreplaced(operand);
   const prefixed = languagePrefix.every((text, index) => tokens[index]?.text === text);
   const at = prefixed ? languagePrefix.length : 0;
-  if (tokens[at]?.text !== "GetString" || tokens[at + 1]?.text !== "(" || tokens[at + 3]?.text !== ")") return null;
+  if (tokens.length !== at + 4 || tokens[at]!.text !== "GetString" || tokens[at + 1]!.text !== "(" || tokens[at + 3]!.text !== ")") return null;
   const key = tokens[at + 2]!;
-  if (key.kind !== "literal" || key.value === undefined) return null;
-  for (let index = at + 4; index < tokens.length;) {
-    if (tokens[index]?.text !== "." || tokens[index + 1]?.text !== "Replace" || tokens[index + 2]?.text !== "(") return null;
-    const close = closeOf(tokens, index + 2);
-    if (close < 0) return null;
-    index = close + 1;
-  }
-  return key;
+  return key.kind === "literal" && key.value !== undefined ? key : null;
 }
 
 /** The operands of an expression's top-level `+`. */
@@ -150,6 +144,17 @@ function operands(tokens: readonly Token[]): Token[][] {
 function unwrapped(tokens: readonly Token[]): readonly Token[] {
   let current = tokens;
   while (current.length >= 2 && current[0]!.text === "(" && closeOf(current, 0) === current.length - 1) current = current.slice(1, -1);
+  return current;
+}
+
+/** An expression without the `.Replace(…)` calls that end it, which fill the placeholders of the text before them. */
+function unreplaced(tokens: readonly Token[]): readonly Token[] {
+  const current = unwrapped(tokens);
+  for (let index = 1; index + 2 < current.length; index++) {
+    if (current[index]!.text !== "." || current[index + 1]!.text !== "Replace" || current[index + 2]!.text !== "(") continue;
+    // The call whose `)` ends the expression is the last one, outside every other bracket.
+    if (closeOf(current, index + 2) === current.length - 1) return unreplaced(current.slice(0, index));
+  }
   return current;
 }
 
@@ -329,14 +334,14 @@ export class CodeIndex {
   /**
    * The texts an expression of a method may be. A parameter alone is each argument that the walked calls into the method
    * pass for it; another name alone is each expression the method assigns to it (`<name> = …;`); and each takes what the
-   * method adds to that name with `+=`. A name that nothing is passed or assigned to, such as a handler's own parameter, and
-   * any other expression are their own parts (see `partsOf`). Each name of a method is read once, and the texts pass from
-   * name to name until none is new.
+   * method adds to that name with `+=`. A name stays that name under `.Replace(…)` calls (see `unreplaced`). A name that
+   * nothing is passed or assigned to, such as a handler's own parameter, and any other expression are their own parts (see
+   * `partsOf`). Each name of a method is read once, and the texts pass from name to name until none is new.
    */
   private promptTexts(root: TextSource, callers: Walk["callers"]): (readonly PromptPart[])[] {
     const names = new Map<CodeMethod, Map<string, TextName>>();
     const read = ({ method, expression }: TextSource): TextName | readonly PromptPart[] => {
-      const tokens = unwrapped(expression);
+      const tokens = unreplaced(expression);
       if (tokens.length !== 1 || tokens[0]!.kind !== "ident") return partsOf(method, expression);
       const text = tokens[0]!.text;
       const inMethod = names.get(method) ?? new Map<string, TextName>();
