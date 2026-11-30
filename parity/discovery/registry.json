@@ -5816,6 +5816,232 @@
       "admittedUtc": "2026-11-30T00:59:52.794Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-chkinitiationgroup-checkedchanged-7126b664",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationgroup-checkedchanged-7126b664",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-group-checked"
+        }
+      ],
+      "actionsSha256": "ff82326081106b05ff8084c8babd6916628355913b018d5f10ad11c47f4bf27d",
+      "target": "frmCareer#chkInitiationGroup_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblInitiateGradeLabel",
+          "frmCareer.cmdDeleteMetamagic",
+          "frmCareer.cmdAddMetamagic",
+          "frmCareer.treMetamagic",
+          "frmCareer.lblInitiateGrade",
+          "frmCareer.cmdImproveInitiation",
+          "frmCareer.chkInitiationOrdeal",
+          "frmCareer.chkInitiationGroup",
+          "frmCareer.lstInitiation",
+          "frmCareer.lblInitiationHistoryLabel",
+          "frmCareer.lblMetamagicSourceLabel",
+          "frmCareer.txtGroupNotes",
+          "frmCareer.lblGroupNotes",
+          "frmCareer.txtGroupName",
+          "frmCareer.lblGroupName",
+          "frmCareer.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCareer.chkInitiationGroup.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-20261130T054205Z-d1e857fe",
+        "runId": "20261130T055003Z-45a9bafe",
+        "records": [
+          "disc-20261130T054205Z-d1e857fe/rank/1",
+          "disc-20261130T054205Z-d1e857fe/frmCareer#chkInitiationGroup_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T05:53:43.348Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-chkinitiationordeal-checkedchanged-f9f6a119",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationordeal-checkedchanged-f9f6a119",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-ordeal-checked"
+        }
+      ],
+      "actionsSha256": "d459c0582ecebf55cfe932f7a02016fb9610e99c60149df15fb5bca45d9b1c05",
+      "target": "frmCareer#chkInitiationOrdeal_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblInitiateGradeLabel",
+          "frmCareer.cmdDeleteMetamagic",
+          "frmCareer.cmdAddMetamagic",
+          "frmCareer.treMetamagic",
+          "frmCareer.lblInitiateGrade",
+          "frmCareer.cmdImproveInitiation",
+          "frmCareer.chkInitiationOrdeal",
+          "frmCareer.chkInitiationGroup",
+          "frmCareer.lstInitiation",
+          "frmCareer.lblInitiationHistoryLabel",
+          "frmCareer.lblMetamagicSourceLabel",
+          "frmCareer.txtGroupNotes",
+          "frmCareer.lblGroupNotes",
+          "frmCareer.txtGroupName",
+          "frmCareer.lblGroupName",
+          "frmCareer.chkJoinGroup"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-20261130T054205Z-d1e857fe",
+        "runId": "20261130T055003Z-45a9bafe",
+        "records": [
+          "disc-20261130T054205Z-d1e857fe/rank/1",
+          "disc-20261130T054205Z-d1e857fe/frmCareer#chkInitiationOrdeal_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T05:53:43.348Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-chkjoingroup-checkedchanged-db329eb6",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-chkjoingroup-checkedchanged-db329eb6",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-left-group"
+        }
+      ],
+      "actionsSha256": "0d1680704d7e0102df1a6a0ce9f5bc5a86bd3ff43557ad775e8133e080db6dd0",
+      "target": "frmCareer#chkJoinGroup_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblInitiateGradeLabel",
+          "frmCareer.cmdDeleteMetamagic",
+          "frmCareer.cmdAddMetamagic",
+          "frmCareer.treMetamagic",
+          "frmCareer.lblInitiateGrade",
+          "frmCareer.cmdImproveInitiation",
+          "frmCareer.chkInitiationOrdeal",
+          "frmCareer.chkInitiationGroup",
+          "frmCareer.lstInitiation",
+          "frmCareer.lblInitiationHistoryLabel",
+          "frmCareer.lblMetamagicSourceLabel",
+          "frmCareer.txtGroupNotes",
+          "frmCareer.lblGroupNotes",
+          "frmCareer.txtGroupName",
+          "frmCareer.lblGroupName",
+          "frmCareer.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCareer.chkJoinGroup.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-20261130T054205Z-d1e857fe",
+        "runId": "20261130T055003Z-45a9bafe",
+        "records": [
+          "disc-20261130T054205Z-d1e857fe/rank/1",
+          "disc-20261130T054205Z-d1e857fe/frmCareer#chkJoinGroup_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T05:53:43.348Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmdaddarmorbundle-click-3bdd8211",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -6066,6 +6292,160 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:59:52.794Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddmetamagic-click-747c7fd8",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-747c7fd8",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-add-metamagic"
+        }
+      ],
+      "actionsSha256": "fe3c1b286c203d690695364c227609b4664b03a2956bc3b8a88d8b7637be98fa",
+      "target": "frmCareer#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblInitiateGradeLabel",
+          "frmCareer.cmdDeleteMetamagic",
+          "frmCareer.cmdAddMetamagic",
+          "frmCareer.treMetamagic",
+          "frmCareer.lblInitiateGrade",
+          "frmCareer.cmdImproveInitiation",
+          "frmCareer.chkInitiationOrdeal",
+          "frmCareer.chkInitiationGroup",
+          "frmCareer.lstInitiation",
+          "frmCareer.lblInitiationHistoryLabel",
+          "frmCareer.lblMetamagicSourceLabel",
+          "frmCareer.txtGroupNotes",
+          "frmCareer.lblGroupNotes",
+          "frmCareer.txtGroupName",
+          "frmCareer.lblGroupName",
+          "frmCareer.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCareer.cmdAddMetamagic.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-20261130T054205Z-d1e857fe",
+        "runId": "20261130T055003Z-45a9bafe",
+        "records": [
+          "disc-20261130T054205Z-d1e857fe/rank/1",
+          "disc-20261130T054205Z-d1e857fe/frmCareer#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T05:53:43.348Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddvehicle-click-4c2bd094",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddvehicle-click-4c2bd094",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "814e715716e3a6c54c7bf5b092b232b18e8a773e91b9079aea44af1124e0040b",
+      "target": "frmCareer#cmdAddVehicle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectVehicle.chkFreeItem",
+          "frmSelectVehicle.nudMarkup",
+          "frmSelectVehicle.lblMarkupLabel",
+          "frmSelectVehicle.lblMarkupPercentLabel"
+        ],
+        "interactions": [
+          "frmCareer.cmdAddVehicle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "finding",
+        "differing": [
+          "select-vehicle-dialog"
+        ]
+      },
+      "provenance": {
+        "thread": "disc-20261130T054205Z-d1e857fe",
+        "runId": "20261130T055003Z-45a9bafe",
+        "records": [
+          "disc-20261130T054205Z-d1e857fe/rank/1",
+          "disc-20261130T054205Z-d1e857fe/frmCareer#cmdAddVehicle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T05:53:43.348Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tabcharacterinfo-c46e4b15",

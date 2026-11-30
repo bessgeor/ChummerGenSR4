@@ -2807,6 +2807,111 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkinitiationgroup-checkedchanged-7126b664",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-group-checked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationordeal-checkedchanged-f9f6a119",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-ordeal-checked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkjoingroup-checkedchanged-db329eb6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-left-group"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdaddarmorbundle-click-3bdd8211",
       "actions": [
         {
@@ -2947,6 +3052,88 @@
         {
           "type": "capture",
           "name": "lifestyle-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-747c7fd8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-add-metamagic"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddvehicle-click-4c2bd094",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
         }
       ]
     },

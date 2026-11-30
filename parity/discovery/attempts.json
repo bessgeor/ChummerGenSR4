@@ -191,6 +191,27 @@
           "attemptedUtc": "2026-11-30T03:11:13.422Z"
         }
       ],
+      "frmCareer#chkInitiationGroup_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        }
+      ],
+      "frmCareer#chkInitiationOrdeal_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        }
+      ],
+      "frmCareer#chkJoinGroup_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        }
+      ],
       "frmCareer#chkPhysicalCM_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -303,6 +324,20 @@
           "attemptedUtc": "2026-11-30T03:11:13.422Z"
         }
       ],
+      "frmCareer#cmdAddMartialArt_Click": [
+        {
+          "outcome": "execution-failed",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        }
+      ],
+      "frmCareer#cmdAddMetamagic_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        }
+      ],
       "frmCareer#cmdAddPower_Click": [
         {
           "outcome": "admitted",
@@ -329,6 +364,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T025936Z-2dbece7c",
           "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddVehicle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T054205Z-d1e857fe",
+          "attemptedUtc": "2026-11-30T05:53:43.348Z"
         }
       ],
       "frmCareer#cmdAddWeapon_Click": [
