@@ -2509,3 +2509,38 @@ Each discovery's own line (`controls observed 240 -> …`, `interactions exercis
 - Every one of the 130 scenario records has its yield label (read from the store): 84 `proven` with a yield above 0; 12 `not-proven`, 13 `failed-plan`, 18 `invalid-plan` and 2 `abstained`, each with yield 0; and 1 `execution-failed` with no yield.
 
 Discovery wrote `parity/discovery/registry.json`, `parity/cases/discovered.json` and `parity/discovery/attempts.json` into the working tree. They were reviewed and are committed together. The 84 new entries use only the existing fixtures of `parity/fixtures/characters/`. Their typed values and selected items are character data: an age, an alias, attribute ratings, a nuyen amount, gear, armor, weapon, vehicle and lifestyle names, a tradition, a stream, and group and location names. live-16's five entries type and select nothing: they select tabs, click and answer message boxes.
+
+
+## 5.3 Archive
+
+Tasks 1.1 to 5.2 were checked off and each has its section above, with what remains unverified.
+
+### Commands
+
+- `npm run openspec:validate` before the archive: `Totals: 19 passed, 0 failed (19 items)`.
+- `openspec archive expand-discovery-reach --yes` (a global installation of the pinned version, 1.13.2; the worktree had no `node_modules` yet): `Task status: ✓ Complete`, `Totals: + 7, ~ 14, - 0, → 0`, `Specs updated successfully.`, `Change 'expand-discovery-reach' archived as '2026-11-30-expand-discovery-reach'.`
+- The 5.3 box was checked before the archive command ran, so that `✓ Complete` includes this task. The evidence the task names, the validation after the archive, was produced afterwards and is committed together with the box.
+- `npm run openspec:validate` after the archive: `Totals: 18 passed, 0 failed (18 items)`.
+- `npm run workflow:typecheck`: exit 0.
+- `npm run workflow:test`, first run: exit 1, 843 tests, 842 passed, 1 failed:
+
+```
+not ok 460 - two desktop commands run on two lanes at the same time, and a third waits for one of them
+  failureType: 'unhandledRejection'
+  error: "EPERM: operation not permitted, open '<temp>\workflow-lanes-cGOylv\b.lock'"
+  code: 'EPERM'
+  stack: |-
+    async open (node:internal/fs/promises:639:25)
+    async DesktopLane.tryCreate (workflow\src\host\desktop-lane.ts:206:16)
+    async Object.next (workflow\src\host\desktop-lane.ts:113:15)
+    async LanePool.acquire (workflow\src\lanes\lane-pool.ts:109:25)
+```
+
+- `node --import tsx --test workflow/tests/lanes.test.ts`, re-run of the failing file once: 8 tests, 8 passed, 0 failed.
+- `npm run workflow:test`, second run: exit 0, 843 tests, 843 passed, 0 failed.
+
+The archive changes no code. The failure did not recur in either re-run; its cause was not investigated.
+
+### Unverified
+
+- The cause of the one `EPERM` failure of the lanes test.
