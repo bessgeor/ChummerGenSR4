@@ -445,6 +445,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T080102Z-ca1f167d",
           "attemptedUtc": "2026-11-30T08:04:39.471Z"
+        },
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T081943Z-09278674",
+          "attemptedUtc": "2026-11-30T08:24:10.604Z"
         }
       ],
       "frmCareer#cmdAddSpell_Click": [
@@ -482,6 +487,11 @@
           "outcome": "abstained",
           "thread": "disc-20261130T080102Z-ca1f167d",
           "attemptedUtc": "2026-11-30T08:04:39.471Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T081943Z-09278674",
+          "attemptedUtc": "2026-11-30T08:24:10.604Z"
         }
       ],
       "frmCareer#cmdAddSpirit_Click": [
@@ -906,6 +916,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T080102Z-ca1f167d",
           "attemptedUtc": "2026-11-30T08:04:39.471Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T081943Z-09278674",
+          "attemptedUtc": "2026-11-30T08:24:10.604Z"
         }
       ],
       "frmCareer#txtAge_TextChanged": [

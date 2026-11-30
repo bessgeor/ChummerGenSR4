@@ -7500,6 +7500,83 @@
       "admittedUtc": "2026-11-30T07:09:22.523Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddspell-click-f64285e6",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-f64285e6",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-spell-karma"
+        }
+      ],
+      "actionsSha256": "c7583b033f1a2ac589754cd7edb9d1835027df57fbc4b617d6713ee4c493c1dd",
+      "target": "frmCareer#cmdAddSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "finding",
+        "differing": [
+          "confirm-spell-karma"
+        ]
+      },
+      "provenance": {
+        "thread": "disc-20261130T081943Z-09278674",
+        "runId": "20261130T082217Z-26352cec",
+        "records": [
+          "disc-20261130T081943Z-09278674/rank/1",
+          "disc-20261130T081943Z-09278674/frmCareer#cmdAddSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T08:24:10.604Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmdaddvehicle-click-4c2bd094",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -9277,6 +9354,133 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:53:39.673Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tscreatespell-click-ac57cb16",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tscreatespell-click-ac57cb16",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Quick Mend"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-spend"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Second Mend"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        }
+      ],
+      "actionsSha256": "f777b7232d1976bb3a0836d37e28939df7204f9278a9a256acff3932767e5253",
+      "target": "frmCareer#tsCreateSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "finding",
+        "differing": [
+          "confirm-spend",
+          "not-enough-karma"
+        ]
+      },
+      "provenance": {
+        "thread": "disc-20261130T081943Z-09278674",
+        "runId": "20261130T082217Z-26352cec",
+        "records": [
+          "disc-20261130T081943Z-09278674/rank/1",
+          "disc-20261130T081943Z-09278674/frmCareer#tsCreateSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-11-30T08:24:10.604Z"
     }
   ]
 }
