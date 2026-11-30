@@ -1471,3 +1471,109 @@ sha256sum bin/ChummerGenSR4.exe (after the parity tests)
 ### Unverified
 
 - This task changes only documentation; no live discovery or loop run was made for it, so the documented live behaviour (agents proposing acting plans, the captures proving new bindings and dialogs, a loop converging at saturation) rests on the fixture tests of the earlier tasks.
+
+## 4.3 Plans act on the controls of hosted user controls
+
+The source inventory records, per class, the user-control classes it hosts (`hosts`: its designer's fields of such a type and the classes its code creates with `new`, never itself; schema version 4). The plan vocabulary lists, under each active or reachable class, the active and reachable user controls it hosts, directly or through another one (also a deferred one, which is not listed itself), with their controls, menus and bindings (`hosted`). The plan validator resolves an acting action's control among the window class's own controls and those of its hosted classes, with the same type, menu, unsafe, message box and window rules; a control that only a user control the window does not host has is invalid, naming the control and the class that has it. A sealed `vocabulary.json` without `hosted` is a setup error that says to seal the context again. The rank and scenario prompts describe `hosted` and are `rank-v5` and `scenario-v4`.
+
+### Commands
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test   (run 1, before the tests followed the prompt version bump)
+# tests 810
+# pass 800
+# fail 10
+(exit 1)
+```
+
+Failures of run 1, copied from its log (all from the tests still naming `rank-v4`, `scenario-v3` and inventory version 3):
+
+```
+not ok 134 - a baseline inventory of an older schema version is a setup error that says to start a new thread
+    Setup error: ...\threads\wf-baseline\inventory\source-inventory.json has schema version 2, which discovery does not read; start a new thread: run npm start of this checkout, whose inventory writes version 4, and discover from it.
+not ok 251 - tune holdout exits 2 for an execution-failed capture, and propose and activate refuse such runs whatever the metric
+  error: "The tuning configuration tuned-d3e9821eb411: the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4. Roll it back or tune the new prompt."
+not ok 252 - holdout and activation refuse a yield decision on runs with an execution-failed capture
+  error: "The candidate tuned-d3e9821eb411: the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4. Roll it back or tune the new prompt."
+not ok 691 - a new thread stores the active configurations of the job kinds it dispatches; none without a folder
+  error: "...\tuning\active\scenario.json: the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4. Roll it back or tune the new prompt."
+not ok 693 - a stale or invalid active file stops a thread from starting
+    SetupError: ...\tuning\active\rank.json: the tuning configuration tuned-87e4b2bb2617 extends rank-v1, but the code's rank prompt is rank-v5. Roll it back or tune the new prompt.
+not ok 696 - discovery prompts and records the scenario job with its active configuration
+    The input did not match the regular expression /^PROMPT_VERSION=rank-v4\n/. Input: 'PROMPT_VERSION=rank-v5\n' + ...
+not ok 697 - an unattended thread that may discover needs rank and scenario certificates for the configurations it stored
+  error: "...\tuning\active\scenario.json: the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4. Roll it back or tune the new prompt."
+not ok 729 - a configuration made for another prompt version is stale and cannot be used
+    + "the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4"
+    - null
+not ok 731 - discovery prompts carry the tuned version and guidance before the context
+  error: 'false == true'
+not ok 735 - tune add stores a person's configuration once and refuses anything but a configuration
+  error: "...\candidate.json: the tuning configuration tuned-d3e9821eb411 extends scenario-v3, but the code's scenario prompt is scenario-v4. Roll it back or tune the new prompt."
+```
+
+The tests and fixtures then named `rank-v5`, `scenario-v4` and inventory version 4.
+
+```
+npm run workflow:test   (run 2)
+# tests 810
+# pass 809
+# fail 1
+(exit 1)
+```
+
+```
+not ok 352 - a lock nobody refreshes is abandoned even when a process with its ID exists
+  location: '...\workflow\tests\host.test.ts:1:10400'
+  error: "EPERM: operation not permitted, open '...\AppData\Local\Temp\workflow-lane-PXgcOY\lane.lock'"
+    async DesktopLane.tryCreate (...\workflow\src\host\desktop-lane.ts:206:16)
+```
+
+This test touches no code of this task and passed in run 1; run 3, with nothing changed, passed it, so the failure is recorded as a nondeterministic `EPERM` on the test's temporary lock file.
+
+```
+npm run workflow:test   (run 3)
+# tests 810
+# pass 810
+# fail 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+(exit 0)
+```
+
+After the review fixes (traversal through a deferred user control, the setup error for an older sealed vocabulary, generic type arguments of designer fields, the prompt's note on shared names), at 8ef87281 before any rebase:
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test   (run 4)
+# tests 810
+# pass 810
+# fail 0
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe   (no run launched it)
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+### Evidence by the task's line
+
+- `click` on `SkillControl`'s `cmdImproveSkill` in `frmCareer`: `workflow/tests/discovery-plan-actions.test.ts`, "a plan acts on the controls of the user controls its form hosts, listed under the form in the vocabulary". The vocabulary built from an inventory in which `frmCareer` hosts `SkillControl` lists `cmdImproveSkill` and its binding under `frmCareer`'s `hosted`; a career plan that selects Skills, clicks `cmdImproveSkill` and answers the message box its binding can show is valid. The test also checks a click on a hosted label, a hosted unsafe binding, a deferred user control's button and a user control hosted only through another one.
+- A control of a user control the form does not host: the same test. `frmCreate` hosts `SkillControl` but no `SpiritControl`; a build plan that clicks `SpiritControl`'s `cmdBind` is invalid with `action 1 (click): frmCreate has no control 'cmdBind'; SpiritControl has one, which frmCreate does not host`.
+- The inventory of the app's own source: `workflow/tests/inventory-source.test.ts`, "every designer class of the app parses and every handler is found", asserts that `frmCareer` and `frmCreate` both host `ContactControl`, `PetControl`, `PowerControl`, `SkillControl`, `SkillGroupControl` and `SpiritControl`; "a class hosts the user controls its designer declares as fields and its code creates, never itself or a form" covers a designer field, `new` in the code, a qualified `new`, and a class creating itself or a form.
+- An older sealed vocabulary: `workflow/tests/discovery-plans.test.ts`, "a scenario context holds its labels file with its hash, and the prompt states the plan rules".
+
+### Known limitations
+
+- The validator accepts a control name that several classes of the window share (in the app, `cmdImproveSkill` is a control of `SkillControl` and of `SkillGroupControl`, which the Skills tab shows side by side). The capture runner acts on the first element it finds by that name, and the coverage manifest proves nothing for an action whose control the capture before it matched in more than one class, so such a plan may run and prove nothing; the scenario prompt says so.
+- Hosting is read from designer field types and from `new` in the class's own methods: a user control created in a field initializer or by a base class of the app is not recorded, and the tab pages of a hosted user control are not tab texts of the hosting class. No class of the app does either.
+
+### Unverified
+
+- No live discovery was run for this task: that an agent proposes a plan on a hosted control and that the capture proves its binding rests on the fixture tests above.
