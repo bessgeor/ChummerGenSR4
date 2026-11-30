@@ -137,10 +137,5 @@ export function readPlanVocabulary(folder: string, context: { readonly vocabular
   const path = join(folder, context.vocabulary.path);
   if (!existsSync(path)) throw new SetupError(`The vocabulary file ${path} of a sealed context is missing.`);
   if (sha256FileSync(path) !== context.vocabulary.sha256) throw new SetupError(`The vocabulary file ${path} changed after its context was sealed.`);
-  const parsed = PlanVocabularyDocumentSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
-  if (!parsed.success) {
-    throw new SetupError(`The vocabulary file ${path} of a sealed context does not match the plan vocabulary this checkout reads, which lists hosted user controls; `
-      + `seal the context again (a new discovery thread or dataset version): ${z.prettifyError(parsed.error)}`);
-  }
-  return parsed.data;
+  return PlanVocabularyDocumentSchema.parse(JSON.parse(readFileSync(path, "utf8")));
 }

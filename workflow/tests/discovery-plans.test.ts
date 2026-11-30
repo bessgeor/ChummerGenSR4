@@ -13,7 +13,6 @@ import { rankPrompt, scenarioPrompt } from "../src/discovery/prompts.js";
 import { computeTargets } from "../src/discovery/targets.js";
 import { validateRank, validateScenario } from "../src/discovery/validation.js";
 import { SetupError } from "../src/host/setup-error.js";
-import { sha256FileSync } from "../src/steps/fingerprint.js";
 import { inventory, manifestWith } from "./discovery-fixtures.js";
 import { archivedFix, fixRecord } from "./fix-fixtures.js";
 
@@ -140,21 +139,18 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.selectedTabs, context.fixtures[0]!.actions?.length], ["fixtures/build-Alpha.chum", ["Skills"], 3]);
   match(readFileSync(join(folder, "fixtures", "build-Alpha.chum"), "utf8"), /Karma/);
   verifyContextFiles(folder, context);
-  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [3, "vocabulary.json", 2]);
+  deepStrictEqual([context.schemaVersion, context.vocabulary.path, context.vocabulary.classes], [4, "vocabulary.json", 2]);
   deepStrictEqual(readPlanVocabulary(folder, context), vocabulary.classes);
   const sealedVocabulary = readFileSync(join(folder, "vocabulary.json"), "utf8");
   writeFileSync(join(folder, "vocabulary.json"), "[]");
   throws(() => readPlanVocabulary(folder, context), (error: Error) => error instanceof SetupError && /changed after its context was sealed/.test(error.message));
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /vocabulary\.json.*changed after it was sealed/.test(error.message));
-  // A vocabulary sealed before it listed hosted user controls.
-  writeFileSync(join(folder, "vocabulary.json"), JSON.stringify(vocabulary.classes.map(({ hosted: _hosted, ...rest }) => rest)));
-  const older = { ...context, vocabulary: { ...context.vocabulary, sha256: sha256FileSync(join(folder, "vocabulary.json")) } };
-  throws(() => readPlanVocabulary(folder, older), (error: Error) => error instanceof SetupError && /lists hosted user controls; seal the context again/.test(error.message));
   writeFileSync(join(folder, "vocabulary.json"), sealedVocabulary);
   deepStrictEqual(readSealed(folder, hash, ScenarioContextSchema), context);
-  writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 1 }));
+  // Version 3 is the format whose vocabulary lists no hosted user controls: it is refused when the context is read, before any job.
+  writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 3 }));
   throws(() => readSealed(folder, hash, ScenarioContextSchema),
-    (error: Error) => error instanceof SetupError && /sealed with schema version 1, but this checkout reads version 3; start a new discovery thread/.test(error.message));
+    (error: Error) => error instanceof SetupError && /sealed with schema version 3, but this checkout reads version 4; start a new discovery thread/.test(error.message));
   writeFileSync(join(folder, "fixtures", "build-Alpha.chum"), "<character/>");
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /changed after it was sealed/.test(error.message));
   strictEqual(hash, discoveryContextHash(context));

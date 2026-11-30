@@ -7,13 +7,13 @@ import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { discoveryPaths } from "../src/discovery/discovery-paths.js";
-import type { ScenarioContext } from "../src/discovery/discovery-context.js";
+import { discoveryContextHash, type ScenarioContext } from "../src/discovery/discovery-context.js";
 import { certificatePath, certificateProblems, certify } from "../src/evals/certificate.js";
 import { compareRuns } from "../src/evals/comparison.js";
 import { runEvalCommand } from "../src/evals/eval-commands.js";
 import { freezeDiscoveryDataset, loadDiscoveryDataset, mergeGold, type DiscoveryDatasetItem } from "../src/evals/discovery-dataset.js";
 import { failedDiscoveryScores, scoreRank, scoreScenario } from "../src/evals/discovery-scoring.js";
-import { listRecords } from "../src/evals/eval-record.js";
+import { listRecords, putRecord } from "../src/evals/eval-record.js";
 import { startEvalRun, summaryLines } from "../src/evals/eval-run.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
@@ -76,6 +76,22 @@ test("a context that is not JSON stops the freeze with a setup error naming it",
   const context = join(discoveryPaths(harness.out).thread(threadOf(harness.lines)).root, "rank", "context.json");
   writeFileSync(context, readFileSync(context, "utf8").slice(0, 40));
   await rejects(freeze(harness, "rank"), (error: Error) => error instanceof SetupError && error.message.includes(context) && /cannot be read/.test(error.message));
+});
+
+test("a context sealed in an earlier format is left out of a new dataset version, and a dataset that holds one is refused", async () => {
+  const harness = await provenThread();
+  const { folder, dataset } = await freeze(harness, "scenario");
+  // The thread's scenario context and its record as they are when the context has schema version 3.
+  const file = join(discoveryPaths(harness.out).thread(threadOf(harness.lines)).root, "scenario-1", "context.json");
+  const older = { ...JSON.parse(readFileSync(file, "utf8")) as ScenarioContext, schemaVersion: 3 } as unknown as ScenarioContext;
+  writeFileSync(file, JSON.stringify(older));
+  const record = (await listRecords(harness.store)).find((entry) => entry.jobKind === "scenario")!;
+  await putRecord(harness.store, { ...record, contextHash: discoveryContextHash(older) });
+  await rejects(freeze(harness, "scenario"), (error: Error) => error instanceof SetupError && /nothing to freeze/.test(error.message));
+  const copy = join(folder, "contexts", dataset.items[0]!.contextHash, "context.json");
+  writeFileSync(copy, JSON.stringify({ ...JSON.parse(readFileSync(copy, "utf8")) as ScenarioContext, schemaVersion: 3 }));
+  await rejects(loadDiscoveryDataset(folder), (error: Error) => error instanceof SetupError
+    && /sealed with schema version 3, but this checkout reads version 4; freeze a new version of the dataset/.test(error.message));
 });
 
 test("only labelled, succeeded workflow records are frozen, and nothing to freeze is a setup error", async () => {
