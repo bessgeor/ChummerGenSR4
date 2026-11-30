@@ -88,8 +88,16 @@ For each binding the inventory SHALL follow the calls of its handler to methods 
 - **THEN** each of its tree views' context menus include `cmsQuality`, and a plan that opens it on a tree whose nodes do not carry it fails the same way on both sides
 
 ### Requirement: Bindings record their prompts by language string
-For each `MessageBox.Show` a binding's code reaches, the inventory SHALL record the English language string it shows when its text is a `LanguageManager` string, and the literal text otherwise. A prompt whose string key the English language file does not hold SHALL fail the inventory naming the key and the method.
+For each `MessageBox.Show` a binding's code reaches, the inventory SHALL record the English language string it shows when its text is a `LanguageManager` string, and the literal text otherwise. A text passed as a parameter SHALL be each argument the reached calls pass for it, and a name the method assigns SHALL be each text assigned to it. A text joined with `+` SHALL read its parts in order, with `{…}` standing for each part the code computes, and what the method adds to the name with `+=` SHALL stand as one `{…}` after the text the name starts with, with the added language strings among the prompt's keys. A text whose language strings and literals before the additions hold no letter or digit SHALL be recorded without a text. A prompt the code reaches only through calls by a name that several classes define, other than a method of the calling class, a constructor or the subscribers of an event, SHALL be recorded as ambiguous. A prompt whose string key, added ones included, the English language file does not hold SHALL fail the inventory naming the key and the method.
 
 #### Scenario: Karma prompts
 - **WHEN** `cmdImproveBOD_Click` can show `Message_NotEnoughKarma` and the karma expense confirmation
 - **THEN** its binding records both prompts with their English texts
+
+#### Scenario: A message with added lines
+- **WHEN** `mnuSpecialCyberzombie_Click` starts its message with `Message_CyberzombieRequirements`, adds `Message_CyberzombieRequirementsEssence` with `+=` and shows it
+- **THEN** its prompt is the requirements string followed by any text, with both keys
+
+#### Scenario: A load message of another class
+- **WHEN** a handler calls `Load` on an XML document and two classes of the app define a `Load` that shows a message box
+- **THEN** those prompts are recorded as ambiguous
