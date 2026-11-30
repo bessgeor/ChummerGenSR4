@@ -259,7 +259,7 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
   });
   const button = (name: string) => inventoryControl(name, "System.Windows.Forms.Button", "Button");
   const inventory: SourceInventory = {
-    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 6, controls: 7, interactions: 4 },
+    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 8, controls: 9, interactions: 3 },
     classes: [
       { ...inventoryClass("frmCareer", [inventoryControl("tabSkills", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
       { ...inventoryClass("frmCreate", [button("cmdAddSpirit")]), interactions: [], hosts: ["SkillControl"] },
@@ -267,7 +267,8 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
       userControl("SpiritControl", [button("cmdBind")], [click("SpiritControl", "cmdBind", { effects: ["Process.Start"] })]),
       userControl("PetControl", [button("cmdDeletePet")], [], ["ContactControl", "PrintControl"]),
       userControl("ContactControl", [button("cmdDeleteContact")], [click("ContactControl", "cmdDeleteContact", { prompts: true })]),
-      userControl("PrintControl", [button("cmdPrint")], []),
+      userControl("PrintControl", [button("cmdPrint")], [], ["NotesControl"]),
+      userControl("NotesControl", [button("cmdEditNotes")], []),
     ],
   };
   const scope: Scope = {
@@ -276,15 +277,16 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
       frmCareer: { scope: "active", reason: "the career form" }, frmCreate: { scope: "active", reason: "the build form" },
       SkillControl: { scope: "active", reason: "a skill row" }, SpiritControl: { scope: "active", reason: "a spirit row" },
       PetControl: { scope: "active", reason: "a pet row" }, ContactControl: { scope: "active", reason: "a contact row" },
-      PrintControl: { scope: "deferred", reason: "prints the character" },
+      PrintControl: { scope: "deferred", reason: "prints the character" }, NotesControl: { scope: "active", reason: "the notes of a row" },
     },
   };
   const manifest = buildCoverageManifest({ inventory, scope, scopePath: scope.path, plan: [], runs: [] });
   const built = buildPlanVocabulary(inventory, manifest, [{ key: "Tab_Skills", text: "Skills" }]);
   const careerForm = built.find((item) => item.name === "frmCareer")!;
   deepStrictEqual(careerForm.hosted.map((item) => [item.name, item.controls.map((entry) => entry.name)]), [
-    ["ContactControl", ["cmdDeleteContact"]], ["PetControl", ["cmdDeletePet"]], ["SkillControl", ["cmdImproveSkill", "lblSkillName"]], ["SpiritControl", ["cmdBind"]],
-  ], "the user controls it hosts and those they host, without a deferred one");
+    ["ContactControl", ["cmdDeleteContact"]], ["NotesControl", ["cmdEditNotes"]], ["PetControl", ["cmdDeletePet"]], ["SkillControl", ["cmdImproveSkill", "lblSkillName"]],
+    ["SpiritControl", ["cmdBind"]],
+  ], "the user controls it hosts and those they host, also through a deferred one, which is not listed itself");
   deepStrictEqual(careerForm.hosted.find((item) => item.name === "SkillControl")!.bindings, [{
     id: "SkillControl.cmdImproveSkill.Click", control: "cmdImproveSkill", event: "Click", opens: [], prompts: true, closes: false, unsafe: null,
   }]);

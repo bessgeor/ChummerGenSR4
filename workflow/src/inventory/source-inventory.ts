@@ -35,7 +35,7 @@ function nodeMenusOf(item: DesignerClass, index: CodeIndex): string[] {
 function hostsOf(item: DesignerClass, index: CodeIndex, userControls: ReadonlySet<string>): string[] {
   const hosted = new Set<string>();
   for (const control of item.controls) {
-    const type = control.type.slice(control.type.lastIndexOf(".") + 1);
+    const type = control.type.replace(/<.*$/, "").slice(control.type.replace(/<.*$/, "").lastIndexOf(".") + 1);
     if (userControls.has(type)) hosted.add(type);
   }
   for (const created of index.createdBy(item.name)) if (userControls.has(created)) hosted.add(created);

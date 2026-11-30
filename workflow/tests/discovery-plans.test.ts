@@ -13,6 +13,7 @@ import { rankPrompt, scenarioPrompt } from "../src/discovery/prompts.js";
 import { computeTargets } from "../src/discovery/targets.js";
 import { validateRank, validateScenario } from "../src/discovery/validation.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { sha256FileSync } from "../src/steps/fingerprint.js";
 import { inventory, manifestWith } from "./discovery-fixtures.js";
 import { archivedFix, fixRecord } from "./fix-fixtures.js";
 
@@ -145,6 +146,10 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   writeFileSync(join(folder, "vocabulary.json"), "[]");
   throws(() => readPlanVocabulary(folder, context), (error: Error) => error instanceof SetupError && /changed after its context was sealed/.test(error.message));
   throws(() => verifyContextFiles(folder, context), (error: Error) => error instanceof SetupError && /vocabulary\.json.*changed after it was sealed/.test(error.message));
+  // A vocabulary sealed before it listed hosted user controls.
+  writeFileSync(join(folder, "vocabulary.json"), JSON.stringify(vocabulary.classes.map(({ hosted: _hosted, ...rest }) => rest)));
+  const older = { ...context, vocabulary: { ...context.vocabulary, sha256: sha256FileSync(join(folder, "vocabulary.json")) } };
+  throws(() => readPlanVocabulary(folder, older), (error: Error) => error instanceof SetupError && /lists hosted user controls; seal the context again/.test(error.message));
   writeFileSync(join(folder, "vocabulary.json"), sealedVocabulary);
   deepStrictEqual(readSealed(folder, hash, ScenarioContextSchema), context);
   writeFileSync(join(folder, "context.json"), JSON.stringify({ ...context, schemaVersion: 1 }));

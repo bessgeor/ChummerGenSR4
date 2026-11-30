@@ -95,21 +95,22 @@ function classParts(item: InventoryClass, unsafe: ReadonlyMap<string, string>): 
   return { controls, menus, bindings };
 }
 
-/** The active and reachable user-control classes a class hosts, directly or through the ones it hosts, by name. */
+/**
+ * The active and reachable user-control classes a class hosts, directly or through the ones it hosts (also through a deferred
+ * one, whose own controls are not listed), by name.
+ */
 function hostedClasses(item: InventoryClass, byName: ReadonlyMap<string, InventoryClass>, inScope: (name: string) => boolean): InventoryClass[] {
   const seen = new Set<string>([item.name]);
   const queue = [item];
-  const hosted: InventoryClass[] = [];
   for (let next = 0; next < queue.length; next++) {
     for (const name of queue[next]!.hosts) {
       const found = byName.get(name);
-      if (seen.has(name) || found === undefined || !inScope(name)) continue;
+      if (seen.has(name) || found === undefined) continue;
       seen.add(name);
       queue.push(found);
-      hosted.push(found);
     }
   }
-  return hosted.sort((left, right) => ordinal(left.name, right.name));
+  return queue.slice(1).filter((entry) => inScope(entry.name)).sort((left, right) => ordinal(left.name, right.name));
 }
 
 /** The plan vocabulary of the baseline's active and reachable classes, by class name. */
@@ -136,5 +137,10 @@ export function readPlanVocabulary(folder: string, context: { readonly vocabular
   const path = join(folder, context.vocabulary.path);
   if (!existsSync(path)) throw new SetupError(`The vocabulary file ${path} of a sealed context is missing.`);
   if (sha256FileSync(path) !== context.vocabulary.sha256) throw new SetupError(`The vocabulary file ${path} changed after its context was sealed.`);
-  return PlanVocabularyDocumentSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+  const parsed = PlanVocabularyDocumentSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
+  if (!parsed.success) {
+    throw new SetupError(`The vocabulary file ${path} of a sealed context does not match the plan vocabulary this checkout reads, which lists hosted user controls; `
+      + `seal the context again (a new discovery thread or dataset version): ${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 }
