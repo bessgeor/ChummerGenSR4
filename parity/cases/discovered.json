@@ -6,6 +6,444 @@
   "careerActions": [],
   "characters": [
     {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "powercontrol-cf02d3c2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-rows"
+        },
+        {
+          "type": "saveReload"
+        },
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-reloaded"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "skillcontrol-cboknonwledgeskillcategory-selected-3e4331da",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skills-knowledge"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboKnowledgeSkillCategory",
+          "item": "Interest"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-knowledge-category-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-trecyberware-afterselect-c9685e23",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Datajack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-datajack-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-treweapons-afterselect-a8cf3383",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Damage:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cbotradition-selectedindexchanged-3545d7de",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboTradition",
+          "item": "Hermetic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Resist Drain with:"
+        },
+        {
+          "type": "capture",
+          "name": "tradition-hermetic"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddcontact-click-0b1d2c47",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddContact"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-contact-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddspirit-click-b108482f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-spirit"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpirit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-add-spirit"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudlog-valuechanged-fafedc96",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLOG",
+          "value": "2"
+        },
+        {
+          "type": "waitFor",
+          "label": "Logic (LOG)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-log-raised"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudnuyen-valuechanged-d75800f8",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Nuyen"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudNuyen",
+          "value": "30"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Nuyen"
+        },
+        {
+          "type": "capture",
+          "name": "common-nuyen-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcharactertabs-selection-d4eaa9f1",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common"
+        },
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills"
+        },
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgeartabs-selection-bdad7004",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "sg-lifestyle"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "sg-armor"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "sg-weapons"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-trespells-afterselect-14238576",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
       "scenario": "skillcontrol-ef9d2872",
@@ -25,6 +463,1587 @@
         {
           "type": "capture",
           "name": "skills-controls"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "spiritcontrol-437d1c30",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpirit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Spirits"
+        },
+        {
+          "type": "capture",
+          "name": "spells-spirit-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "spiritcontrol-cmddelete-click-fd3fa347",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-and-spirits"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-spirit-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "after-delete-no"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "spiritcontrol-nudservices-valuechanged-a97a101b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudServices",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-services-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spirits-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before-filter"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-filtered"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddgear-click-14b72d2d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-gear-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddknowledgeskill-click-7ed91f00",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddKnowledgeSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-after-add-knowledge"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddlifestyle-click-4b3395ee",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Starting Nuyen:"
+        },
+        {
+          "type": "capture",
+          "name": "select-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddvehicle-click-9a889cb7",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Pilot:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddweapon-click-39fc4126",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Damage:"
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-69d97714",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "right-other-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tabgear-d3e41306",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-gear-tab"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tabpets-9337bd3d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-pets"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-trearmor-afterselect-ecb64edf",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tregear-afterselect-939e5e4b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-tag-eraser-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-trevehicles-afterselect-6fed65a2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Federated-Boeing Kull (Medium)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cbostream-selectedindexchanged-0b73d645",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Stream:"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboStream",
+          "item": "Default"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Stream:"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-stream-default"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddsprite-click-372f0ec5",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "sprites-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSprite"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Sprites"
+        },
+        {
+          "type": "capture",
+          "name": "sprite-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkjoingroup-checkedchanged-d4433d9f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before-join"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "join-group-confirm"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-7198fb8e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-before"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-physical-filled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddimprovement-click-15d52911",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddweek-click-c6243b29",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "capture",
+          "name": "calendar-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeek"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter the year, month, and week number to start the calendar at."
+        },
+        {
+          "type": "capture",
+          "name": "calendar-start-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "calendar-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdchangestartweek-click-938322e5",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeek"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter the year, month, and week number to start the calendar at."
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "capture",
+          "name": "calendar-with-week"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeStartWeek"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter the year, month, and week number to start the calendar at."
+        },
+        {
+          "type": "capture",
+          "name": "change-start-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "capture",
+          "name": "calendar-after-change"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovelog-click-5877701a",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Logic (LOG)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-log"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveLOG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "log-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Logic (LOG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproverea-click-c4181787",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveREA"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovestr-click-a11b5e12",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdkarmagained-click-b6bc563a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "karma-gained-expense"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-tab-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcalendar-80eac0fe",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "calendar-page"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabkarma-83c8cec4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "karma-and-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabnotes-3fb34054",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2500
+        },
+        {
+          "type": "capture",
+          "name": "career-notes-page"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trecyberware-afterselect-5e236489",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Datajack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-datajack-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-treweapons-afterselect-72e33c15",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cboskillfilter-selectedindexchanged-2e630bda",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before-filter"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-filtered"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cbotradition-selectedindexchanged-77051b67",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-tradition"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboTradition",
+          "item": "Hermetic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-tradition"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddarmor-click-c8e979fe",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddcontact-click-b8130c44",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddContact"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-contact-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddenemy-click-6cc4b79a",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "capture",
+          "name": "common-enemy-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddgear-click-aaa08f48",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-gear-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddknowledgeskill-click-80156aeb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddKnowledgeSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "skills-knowledge-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-c95d7e3e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-add"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspirit-click-235c50fc",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpirit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirit-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddweapon-click-2bd1b166",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Included Accessories and Modifications:"
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
         }
       ]
     },
@@ -60,6 +2079,2904 @@
         {
           "type": "capture",
           "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trespells-afterselect-31ba2a1f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-select"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "capture",
+          "name": "spells-stunbolt-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-txtage-textchanged-e6e628a8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAge",
+          "value": "31"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-age"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-txtalias-textchanged-00d7f98b",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAlias",
+          "value": "Sam the Face"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-alias-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "spiritcontrol-chkbound-checkedchanged-d12c246c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-before"
+        },
+        {
+          "type": "click",
+          "control": "chkBound"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-unbound"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "spiritcontrol-nudforce-valuechanged-53d08f98",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudForce",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirits-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkactivecommlink-checkedchanged-d2db434c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Custom Commlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "gear-commlink-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkActiveCommlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "gear-commlink-toggled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkgearequipped-checkedchanged-908e3025",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Neural Amplifiers, Limbic (Rating 3)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 800
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkGearEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-unequipped"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddimprovementgroup-click-e08e3d32",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovementGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "add-group-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Test Group"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-with-group"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddlocation-click-4d6b104f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-location"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLocation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Safehouse"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-location"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveagi-click-772ee1a1",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveAGI"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-agi"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovebod-click-79f83479",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveBOD"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-bod"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovecha-click-b1655976",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Charisma (CHA)"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveCHA"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Charisma (CHA)"
+        },
+        {
+          "type": "capture",
+          "name": "common-improve-cha"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveedg-click-aee93df7",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Edge (EDG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveEDG"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Edge (EDG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-edg"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovelog-click-3b3405d9",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveLOG"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-log"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproverea-click-7d65e585",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveREA"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-rea"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovestr-click-a7da0d5d",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Strength (STR)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Strength (STR)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-str"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovewil-click-7cf5d280",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveWIL"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-improve-wil"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trearmor-afterselect-739d23bb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-suit-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Vashon Island: Steampunk Corset/Vest (Ensemble)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-corset-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tregear-afterselect-66d3ab44",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-select"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Neural Amplifiers, Limbic (Rating 3)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-select"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trelifestyles-afterselect-010360ba",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Rendmond Paradise Valley Ghoul Landing Site"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trevehicles-afterselect-6dcc1dff",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cbocomplexformskill-selectedindexchang-59e375fe",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "techno-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboComplexFormSkill",
+          "item": "Automatics"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "techno-skill-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cbostream-selectedindexchanged-15c1c547",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboStream",
+          "item": "Default"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-stream-default"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddcomplexform-click-3b26aed3",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "select-program"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddsprite-click-20aea69d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Sprites"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSprite"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Sprites"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-sprite-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabtechnomancer-19b5ddb6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Living Persona"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-tab"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trecomplexforms-afterselect-0816f10b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Selected Common Use Complex Forms"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddpower-click-aee41597",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-power-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabadept-152801cb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-tab"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "contactcontrol-cmddelete-click-2fc2c219",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-contact-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "after-delete-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkarmorequipped-checkedchanged-255c607c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Forearm Guards"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkArmorEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-equipped-toggled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationgroup-checkedchanged-7126b664",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-group-checked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationordeal-checkedchanged-f9f6a119",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-ordeal-checked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkjoingroup-checkedchanged-25da20bb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before-leave"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "leave-group-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-no"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkjoingroup-checkedchanged-db329eb6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-left-group"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddarmorbundle-click-3bdd8211",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmorBundle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "bundle-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Test Bundle"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-bundle"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddexoticskill-click-8257dd12",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before-exotic"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddExoticSkill"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select an Exotic Active Skill to add to your character."
+        },
+        {
+          "type": "capture",
+          "name": "select-exotic-skill"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-after-exotic"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddlifestyle-click-b49465be",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "select-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmartialart-click-132aa646",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2500
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-747c7fd8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-add-metamagic"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-484f5491",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 800
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-spell"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-4ae2ad8e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Manabolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Manabolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-spend-spell"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-decline"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-b526c30a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaSpent"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "12"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-no-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddspell-click-f64285e6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-spell-karma"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddvehicle-click-4c2bd094",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovebod-click-317a14db",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "50"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveBOD"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovebod-click-72734639",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "common-attributes"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveBOD"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "bod-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-bod"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovecha-click-32562f63",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "100"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Charisma (CHA)"
+        },
+        {
+          "type": "capture",
+          "name": "common-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveCHA"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-cha-expense"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after-answer"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovecha-click-ce7996cb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Charisma (CHA)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-before-cha"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveCHA"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "cha-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cha"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveedg-click-6b006c1c",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveEDG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "edg-confirm-karma"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveinitiation-click-70302d51",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveint-click-9e5b4f9f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Intuition (INT)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-attributes"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveINT"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "int-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Intuition (INT)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-int"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveint-click-acc0da96",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "100"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveINT"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-improve-int"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-answer"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovelog-click-384fb7fc",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveLOG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-log"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovemag-click-0c0cf69d",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Magic (MAG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-mag"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveMAG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "mag-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovemag-click-4879b454",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "100"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveMAG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "mag-confirm"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproverea-click-d03c08e0",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveREA"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-rea-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovestr-click-e6cfeafe",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-str-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovewil-click-4001652b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "50"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Willpower (WIL)"
+        },
+        {
+          "type": "capture",
+          "name": "common-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveWIL"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-wil-expense"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Willpower (WIL)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimprovewil-click-94cf862f",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Willpower (WIL)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-wil"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveWIL"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "wil-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Willpower (WIL)"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-wil"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdnuyengained-click-af017d3e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-and-nuyen-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdNuyenGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-expense-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-and-nuyen-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcharacterinfo-c46e4b15",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-info-career"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcharactertabs-selection-a92df377",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common"
+        },
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills"
+        },
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgeartabs-selection-bc8ac84b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "sg-lifestyle"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "sg-armor"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "sg-weapons"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "sg-gear"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tscreatespell-click-224aa7cf",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Test Mending"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-spend"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tscreatespell-click-ac57cb16",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-tab"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Quick Mend"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-spend"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Second Mend"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
         }
       ]
     }
