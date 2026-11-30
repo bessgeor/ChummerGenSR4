@@ -1,0 +1,875 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2": {
+      "ContactControl#cmdDelete_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "ContactControl#cmdGroup_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "ContactControl#nudConnection_ValueChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "ContactControl#nudLoyalty_ValueChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "ContactControl#txtContactName_TextChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "PetControl#cmdDelete_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "PetControl#txtName_TextChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "PetControl/-": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "PowerControl#chkDiscountedGeas_CheckedChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "PowerControl#chkDiscounted_CheckedChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "PowerControl#cmdDelete_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "PowerControl#nudRating_ValueChanged": [
+        {
+          "outcome": "abstained",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "PowerControl/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "SkillControl#cboSpec_TextChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "SkillControl#cmdImproveSkill_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "SkillControl#nudSkill_ValueChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "SpiritControl/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCareer#ContextMenu_Opening": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cboComplexFormAttribute_SelectedIndexChanged": [
+        {
+          "outcome": "abstained",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#cboComplexFormSkill_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#cboSkillFilter_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cboStream_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#cboTradition_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#chkActiveCommlink_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#chkArmorEquipped_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#chkCommlinks_CheckedChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#chkGearEquipped_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#chkPhysicalCM_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#chkStunCM_CheckedChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#cmdAddArmorBundle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cmdAddArmor_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddBioware_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cmdAddComplexForm_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdAddContact_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddCyberware_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cmdAddEnemy_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddExoticSkill_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cmdAddGear_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddImprovementGroup_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddImprovement_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#cmdAddKnowledgeSkill_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T004320Z-0d5c9210",
+          "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#cmdAddLocation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddPower_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddQuality_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddSpell_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddSpirit_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T025936Z-2dbece7c",
+          "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#cmdAddWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddWeek_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#cmdChangeStartWeek_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#cmdImproveAGI_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveBOD_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveCHA_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveEDG_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveINT_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveLOG_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveREA_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveSTR_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdImproveWIL_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T024407Z-9105c5fc",
+          "attemptedUtc": "2026-11-30T02:58:57.472Z"
+        }
+      ],
+      "frmCareer#cmdKarmaGained_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#cmdKarmaSpent_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer#treArmor_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treComplexForms_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treCyberware_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCareer#treGear_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treLifestyles_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treQualities_AfterSelect": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treSpells_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCareer#treVehicles_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCareer#treWeapons_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCareer#txtAge_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtAlias_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtBackground_TextChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtCharacterName_TextChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtConcept_TextChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtDescription_TextChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtEyes_TextChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtHair_TextChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtHeight_TextChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer#txtNotes_TextChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261129T235535Z-5acfb2b5",
+          "attemptedUtc": "2026-11-30T00:09:36.909Z"
+        }
+      ],
+      "frmCareer.tabCharacterTabs#selection": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261129T233843Z-694525a4",
+          "attemptedUtc": "2026-11-29T23:55:21.949Z"
+        }
+      ],
+      "frmCareer.tabStreetGearTabs#selection": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261129T233843Z-694525a4",
+          "attemptedUtc": "2026-11-29T23:55:21.949Z"
+        }
+      ],
+      "frmCareer/tabAdept": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCareer/tabCalendar": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer/tabCharacterInfo": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261129T233843Z-694525a4",
+          "attemptedUtc": "2026-11-29T23:55:21.949Z"
+        }
+      ],
+      "frmCareer/tabKarma": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer/tabNotes": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T011432Z-f9fd58b0",
+          "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        }
+      ],
+      "frmCareer/tabTechnomancer": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T015423Z-90c543f6",
+          "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCreate#cboSkillFilter_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cboStream_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#cboTradition_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#chkArmorEquipped_CheckedChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#cmdAddArmor_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdAddContact_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCreate#cmdAddEnemy_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#cmdAddGear_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdAddKnowledgeSkill_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdAddPet_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddSpirit_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddSprite_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T010012Z-e6ba89eb",
+          "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddVehicle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdAddWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#nudAGI_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudBOD_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudCHA_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudEDG_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudINT_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudLOG_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudNuyen_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#nudREA_ValueChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T002834Z-708bcdd1",
+          "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        }
+      ],
+      "frmCreate#treArmor_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#treCyberware_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treGear_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate#treLifestyles_AfterSelect": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treSpells_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treVehicles_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treWeapons_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T021740Z-3fa25dae",
+          "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#txtAlias_TextChanged": [
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-20261130T023154Z-6024066f",
+          "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate.tabCharacterTabs#selection": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261129T233843Z-694525a4",
+          "attemptedUtc": "2026-11-29T23:55:21.949Z"
+        }
+      ],
+      "frmCreate.tabStreetGearTabs#selection": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T001003Z-b7bb38c7",
+          "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCreate/tabOtherInfo": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate/tabStreetGear/tabGear": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmCreate/tabStreetGear/tabPets": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-20261130T013738Z-12666718",
+          "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ]
+    }
+  }
+}
