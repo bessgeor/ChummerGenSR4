@@ -258,7 +258,7 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
     handlerFile: `Chummer/${owner}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: [], effects: [], closes: false, ...fields,
   });
   const button = (name: string) => inventoryControl(name, "System.Windows.Forms.Button", "Button");
-  const shows = [{ id: "\"Sure?\"", text: "Sure?", keys: [] }];
+  const shows = [{ id: "\"Sure?\"", text: "Sure?", keys: [], ambiguous: false }];
   const inventory: SourceInventory = {
     schemaVersion: 5, sourceSha256: "a".repeat(64), languageSha256: null, totals: { classes: 8, controls: 9, interactions: 3 },
     classes: [

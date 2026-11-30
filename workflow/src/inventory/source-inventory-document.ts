@@ -31,18 +31,22 @@ export type InventoryControl = z.infer<typeof InventoryControlSchema>;
 
 /**
  * A message box text a binding's code can show, from its `MessageBox.Show` text argument, a parameter followed back to the
- * arguments the reached calls pass: its `+` parts, each a language string, a string literal or a computed part.
+ * arguments the reached calls pass: its `+` parts, each a language string, a string literal or a computed part, then
+ * whatever the code adds to it with `+=`.
  */
 export const InventoryPromptSchema = z.strictObject({
-  /** The parts joined with ` + `: a language string by its key, a literal quoted as JSON, a computed part by its source. */
+  /** The parts joined with ` + `: a language string by its key, a literal quoted as JSON, a computed part by its source, additions as `…`. */
   id: z.string().min(1),
   /**
    * The English text: language strings from the English language file, literals as written, and `{…}` for each computed
-   * part; null when every part is computed. A language string's placeholders (`{0}`, …) stand for what the code fills in.
+   * part and for the additions; null when the language strings and literals before them hold no letter or digit. A language
+   * string's placeholders (`{0}`, …) stand for what the code fills in.
    */
   text: z.string().min(1).nullable(),
-  /** The language keys of its parts, in order. */
+  /** The language keys of its parts and its additions, in order. */
   keys: z.array(z.string().min(1)),
+  /** Whether the code reaches it only through a call by a name that several classes define, so it may not show it at all. */
+  ambiguous: z.boolean(),
 });
 export type InventoryPrompt = z.infer<typeof InventoryPromptSchema>;
 

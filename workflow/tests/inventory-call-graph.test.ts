@@ -289,7 +289,7 @@ test("creating an object runs its constructors, but not the designer's layout me
 });
 
 test("raising an event the app declares runs the methods the code subscribes to it", () => {
-  deepStrictEqual(binding("ContactControl.cmdDelete.Click").prompts, [{ id: "\"Delete this contact?\"", text: "Delete this contact?", keys: [] }]);
+  deepStrictEqual(binding("ContactControl.cmdDelete.Click").prompts, [{ id: "\"Delete this contact?\"", text: "Delete this contact?", keys: [], ambiguous: false }]);
   deepStrictEqual(binding("ContactControl.cmdDelete.Click").effects, []);
 });
 
@@ -302,7 +302,7 @@ test("closing the main form or a character form is an effect; a dialog closing i
 
 test("a binding records the forms it creates and whether it shows a message box", () => {
   const karma = binding("frmCareer.cmdKarmaGained.Click");
-  deepStrictEqual([karma.opens, karma.prompts, karma.effects], [["frmExpense"], [{ id: "\"Spend karma?\"", text: "Spend karma?", keys: [] }], []]);
+  deepStrictEqual([karma.opens, karma.prompts, karma.effects], [["frmExpense"], [{ id: "\"Spend karma?\"", text: "Spend karma?", keys: [], ambiguous: false }], []]);
   deepStrictEqual(binding("frmMain.mnuHelpAbout.Click").opens, ["frmAbout"]);
   deepStrictEqual(binding("frmMain.mnuFileOpen.Click").opens, ["frmCareer"]);
   deepStrictEqual(binding("frmCareer.tsbSave.Click").prompts, []);

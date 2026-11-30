@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SetupError } from "../host/setup-error.js";
 import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
-import { CodeIndex, ownReceivers, partId, type PromptPart } from "./call-graph.js";
+import { CodeIndex, ownReceivers, partId, type LanguagePart, type ReachedPrompt } from "./call-graph.js";
 import { parseCodeFile, type CodeFile } from "./code-parser.js";
 import { parseDesigner, type DesignerClass } from "./designer-parser.js";
 import { languageFile, readLanguageStrings } from "./language-strings.js";
@@ -47,25 +47,39 @@ function hostsOf(item: DesignerClass, index: CodeIndex, userControls: ReadonlySe
 /** The English text of a language string by its key, or undefined when the language file does not hold it. */
 type EnglishText = (key: string) => string | undefined;
 
+/** A placeholder of a language string, or a part of a text the code fills in. */
+const filled = /\{(?:\d+|…)\}/g;
+
 /**
  * A message box text's ID, English text and keys. A language string reads as the app shows it, with its `\n` as line
- * breaks; a key the English language file does not hold fails the inventory.
+ * breaks; a key the English language file does not hold fails the inventory, also one the code only adds to a text. A text
+ * whose language strings and literals hold no letter or digit has none, as it would match nearly any message box.
  */
-function promptOf(parts: readonly PromptPart[], english: EnglishText): InventoryPrompt {
-  const text = parts.map((part) => {
-    if (part.kind === "literal") return part.text;
-    if (part.kind === "computed") return "{…}";
+function promptOf({ parts, ambiguous }: ReachedPrompt, english: EnglishText): InventoryPrompt {
+  const held = (part: LanguagePart): string => {
     const found = english(part.key);
     if (found === undefined) {
       throw new SetupError(`${part.file}:${part.line}: ${part.method} shows the language string ${part.key} in a message box, and ${languageFile} does not hold it.`);
     }
     return found.replace(/\\n/g, "\n");
-  }).join("");
-  const known = parts.some((part) => part.kind !== "computed");
-  return {
-    id: parts.map(partId).join(" + "), text: known && text.length > 0 ? text : null,
-    keys: parts.flatMap((part) => (part.kind === "language" ? [part.key] : [])),
   };
+  const keys: string[] = [];
+  const read = (part: LanguagePart): string => {
+    keys.push(part.key);
+    return held(part);
+  };
+  const text = parts.map((part) => {
+    switch (part.kind) {
+      case "literal": return part.text;
+      case "computed": return "{…}";
+      case "language": return read(part);
+      case "appended":
+        part.strings.forEach(read);
+        return "{…}";
+    }
+  }).join("");
+  const worded = /[\p{L}\p{N}]/u.test(text.replace(filled, ""));
+  return { id: parts.map(partId).join(" + "), text: worded ? text : null, keys, ambiguous };
 }
 
 /**
@@ -82,7 +96,7 @@ function complete(
     controls: item.controls.map((control) => ({ ...control, formsType: formsTypes.get(control.name)!, nodeMenus: formsTypes.get(control.name) === "TreeView" ? nodeMenus : [] })),
     interactions: item.interactions.map((interaction) => {
       const reach = index.reach(item.name, interaction.handler, formClasses);
-      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts.map((parts) => promptOf(parts, english)), effects: [...reach.effects], closes: reach.closes };
+      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts.map((prompt) => promptOf(prompt, english)), effects: [...reach.effects], closes: reach.closes };
     }),
     hosts: hostsOf(item, index, userControls),
   };

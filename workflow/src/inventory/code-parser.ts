@@ -472,6 +472,8 @@ export type BodyFacts = {
   readonly parameters: readonly string[];
   /** The expressions assigned to each plain name with `<name> = <expression>;`, a declaration's initializer included, in order. */
   readonly assignments: ReadonlyMap<string, readonly (readonly Token[])[]>;
+  /** The expressions added to each plain name with `<name> += <expression>;`, in order; an event subscription is one too. */
+  readonly appends: ReadonlyMap<string, readonly (readonly Token[])[]>;
 };
 
 const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
@@ -524,6 +526,22 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
   let setsDialogResult = false;
   const parameters: string[] = [];
   const assignments = new Map<string, Token[][]>();
+  const appends = new Map<string, Token[][]>();
+  /** Adds to a name's expressions the one that starts at `from` and ends before a `;` or `,` outside its brackets. */
+  const record = (into: Map<string, Token[][]>, name: string, from: number) => {
+    const value: Token[] = [];
+    let depth = 0;
+    for (let at = from; at < end; at++) {
+      const text = tokens[at]!.text;
+      if (text === "(" || text === "[" || text === "{") depth++;
+      else if (text === ")" || text === "]" || text === "}") depth--;
+      if (depth < 0 || (depth === 0 && (text === ";" || text === ","))) break;
+      value.push(tokens[at]!);
+    }
+    into.set(name, [...(into.get(name) ?? []), value]);
+  };
+  /** Whether the name at `index` is no member of another expression. */
+  const plain = (index: number) => tokens[index - 1]?.text !== "." && tokens[index - 1]?.text !== "?.";
   // The parameters: the parenthesized list that ends the header before the body, or before a constructor's `: base(…)` or `: this(…)`.
   let close = start - 1;
   while (close >= 0 && tokens[close]!.text !== ")" && tokens[close]!.text !== ";" && tokens[close]!.text !== "}") close--;
@@ -560,22 +578,12 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     if (token.text === "+=" && index > start && tokens[index - 1]!.kind === "ident") {
       const subscriber = subscribed(tokens, index, end);
       if (subscriber !== null) subscriptions.push({ event: tokens[index - 1]!.text, method: subscriber });
+      if (plain(index - 1)) record(appends, tokens[index - 1]!.text, index + 1);
       continue;
     }
     if (token.kind !== "ident") continue;
     identifiers.add(token.text);
-    if (tokens[index + 1]?.text === "=" && tokens[index - 1]?.text !== "." && tokens[index - 1]?.text !== "?.") {
-      const value: Token[] = [];
-      let depth = 0;
-      for (let at = index + 2; at < end; at++) {
-        const text = tokens[at]!.text;
-        if (text === "(" || text === "[" || text === "{") depth++;
-        else if (text === ")" || text === "]" || text === "}") depth--;
-        if (depth < 0 || (depth === 0 && (text === ";" || text === ","))) break;
-        value.push(tokens[at]!);
-      }
-      assignments.set(token.text, [...(assignments.get(token.text) ?? []), value]);
-    }
+    if (tokens[index + 1]?.text === "=" && plain(index)) record(assignments, token.text, index + 2);
     const next = tokens[index + 1];
     const previous = index > start ? tokens[index - 1] : undefined;
     if (next?.text === "." && tokens[index + 2]?.kind === "ident") {
@@ -630,5 +638,5 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     const receiver = previous !== undefined && (previous.text === "." || previous.text === "?.") ? receiverBefore(tokens, index - 1, start) : [];
     calls.push({ name: token.text, receiver, line: token.line, constructs: false, args: argumentsAt(tokens, open, end) });
   }
-  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions, parameters, assignments };
+  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions, parameters, assignments, appends };
 }

@@ -19,26 +19,74 @@ export const ownReceivers: ReadonlySet<string> = new Set(["this", "base"]);
 /** The designer's layout method: it creates the form's controls and components, and showing none of them is an effect. */
 const layoutMethod = "InitializeComponent";
 
+/** A language string a message box text reads, by its key, with the method and line that name it. */
+export type LanguagePart = { readonly kind: "language"; readonly key: string; readonly method: string; readonly file: string; readonly line: number };
+
 /**
- * One part of the text a message box shows: a language string by its key (with the method and line that name it), literal
- * text, or a part the code computes, by its source.
+ * One part of the text a message box shows: a language string, literal text, a part the code computes, by its source, or
+ * whatever the code adds to a name with `+=`, with the language strings those additions read.
  */
 export type PromptPart =
-  | { readonly kind: "language"; readonly key: string; readonly method: string; readonly file: string; readonly line: number }
+  | LanguagePart
   | { readonly kind: "literal"; readonly text: string }
-  | { readonly kind: "computed"; readonly source: string };
+  | { readonly kind: "computed"; readonly source: string }
+  | { readonly kind: "appended"; readonly strings: readonly LanguagePart[] };
 
 /**
- * What a binding's handler reaches: the form classes it creates, the texts of the message boxes it shows (each as its
- * parts, by their ID), its effects, and whether it closes its own form.
+ * A message box text a handler's code can show, as its parts; `ambiguous` when the code reaches it only through a call by
+ * a name that several classes define.
+ */
+export type ReachedPrompt = { readonly parts: readonly PromptPart[]; readonly ambiguous: boolean };
+
+/**
+ * What a binding's handler reaches: the form classes it creates, the texts of the message boxes it shows (by their ID),
+ * its effects, and whether it closes its own form.
  */
 export type Reach = {
-  readonly opens: readonly string[]; readonly prompts: readonly (readonly PromptPart[])[]; readonly effects: readonly string[]; readonly closes: boolean;
+  readonly opens: readonly string[]; readonly prompts: readonly ReachedPrompt[]; readonly effects: readonly string[]; readonly closes: boolean;
 };
 
-/** How a part names itself in a prompt's ID: a language key, a quoted literal, or the computing source. */
+/** How a part names itself in a prompt's ID: a language key, a quoted literal, the computing source, or `…` for additions. */
 export function partId(part: PromptPart): string {
-  return part.kind === "language" ? part.key : part.kind === "literal" ? JSON.stringify(part.text) : part.source;
+  switch (part.kind) {
+    case "language": return part.key;
+    case "literal": return JSON.stringify(part.text);
+    case "computed": return part.source;
+    case "appended": return "…";
+  }
+}
+
+/** The strings with those of `more` whose key none of them has. */
+function joined(strings: readonly LanguagePart[], more: readonly LanguagePart[]): readonly LanguagePart[] {
+  const keys = new Set(strings.map((item) => item.key));
+  const missing = more.filter((item) => !keys.has(item.key));
+  return missing.length === 0 ? strings : [...strings, ...missing];
+}
+
+/** A text with what is added to it; additions to a text that has some already are one. */
+function withAdditions(parts: readonly PromptPart[], strings: readonly LanguagePart[]): readonly PromptPart[] {
+  const last = parts[parts.length - 1];
+  if (last?.kind !== "appended") return [...parts, { kind: "appended", strings }];
+  return [...parts.slice(0, -1), { kind: "appended", strings: joined(last.strings, strings) }];
+}
+
+/**
+ * Adds a text to the texts by their ID. A text the map holds already takes the language strings that the other's additions
+ * read. Returns whether the map changed.
+ */
+function addText(texts: Map<string, readonly PromptPart[]>, parts: readonly PromptPart[]): boolean {
+  const id = parts.map(partId).join(" + ");
+  const known = texts.get(id);
+  if (known === undefined) {
+    texts.set(id, parts);
+    return true;
+  }
+  const [held, added] = [known[known.length - 1], parts[parts.length - 1]];
+  if (held?.kind !== "appended" || added?.kind !== "appended") return false;
+  const strings = joined(held.strings, added.strings);
+  if (strings === held.strings) return false;
+  texts.set(id, [...known.slice(0, -1), { kind: "appended", strings }]);
+  return true;
 }
 
 /** A token range as source: tokens joined, with a space only between two words, literals by their value. */
@@ -114,6 +162,44 @@ function messageBoxText(call: Call): readonly Token[] | null {
 }
 
 type Edge = { readonly caller: CodeMethod; readonly call: Call };
+
+/** The methods a call may run, and those of them that no other class's method of the same name could stand for. */
+type Resolved = { readonly all: readonly CodeMethod[]; readonly unambiguous: readonly CodeMethod[] };
+
+/** The methods a walk reached, in the order it found them, with the calls it followed into each. */
+type Walk = { readonly methods: readonly CodeMethod[]; readonly callers: ReadonlyMap<CodeMethod, readonly Edge[]> };
+
+/** An expression of a method that a message box text comes from. */
+type TextSource = { readonly method: CodeMethod; readonly expression: readonly Token[] };
+
+/** A name of a method that a message box text passes through: where it takes its texts from, what is added to them, and the texts. */
+type TextName = {
+  readonly from: (TextName | readonly PromptPart[])[];
+  readonly added: readonly LanguagePart[] | null;
+  readonly texts: Map<string, readonly PromptPart[]>;
+};
+
+function isParts(from: TextName | readonly PromptPart[]): from is readonly PromptPart[] {
+  return Array.isArray(from);
+}
+
+/** The parts of an expression: its `+` operands, each a string literal, a language string (see `languageKey`) or a computed part, adjacent computed parts joined. */
+function partsOf(method: CodeMethod, expression: readonly Token[]): PromptPart[] {
+  const parts: PromptPart[] = [];
+  for (const operand of operands(unwrapped(expression)).map(unwrapped)) {
+    const key = languageKey(operand);
+    const literal = operand.length === 1 && operand[0]!.kind === "literal" ? operand[0]!.value : undefined;
+    const part: PromptPart = literal !== undefined
+      ? { kind: "literal", text: literal }
+      : key !== null
+        ? { kind: "language", key: key.value!, method: `${method.className}.${method.name}`, file: method.file, line: key.line }
+        : { kind: "computed", source: sourceOf(operand) };
+    const last = parts[parts.length - 1];
+    if (part.kind === "computed" && last?.kind === "computed") parts[parts.length - 1] = { kind: "computed", source: `${last.source} + ${part.source}` };
+    else parts.push(part);
+  }
+  return parts;
+}
 
 function ordinal(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -202,57 +288,103 @@ export class CodeIndex {
   /**
    * The methods a call may run, resolved by name: a constructor call runs the type's constructors; a call without a
    * receiver or on `this` or `base` runs the calling class's methods of that name, else every class's; any other call runs
-   * every class's. Raising an event the app declares (`Event(…)` or `Event?.Invoke(…)`) also runs its subscribers.
+   * every class's. Raising an event the app declares (`Event(…)` or `Event?.Invoke(…)`) also runs its subscribers. Methods
+   * found by a name that several classes define are ambiguous, as the call runs one of those classes' at most.
    */
-  private resolve(caller: CodeMethod, call: Call): readonly CodeMethod[] {
-    if (call.constructs) return this.methodsOf(call.name, call.name);
-    if (call.name === layoutMethod) return [];
+  private resolve(caller: CodeMethod, call: Call): Resolved {
+    if (call.constructs) {
+      const constructors = this.methodsOf(call.name, call.name);
+      return { all: constructors, unambiguous: constructors };
+    }
+    if (call.name === layoutMethod) return { all: [], unambiguous: [] };
     const own = call.receiver.length === 0 || (call.receiver.length === 1 && ownReceivers.has(call.receiver[0]!)) ? this.methodsOf(caller.className, call.name) : [];
     const methods = own.length > 0 ? own : this.byName.get(call.name) ?? [];
+    const sure = new Set(methods.map((method) => method.className)).size === 1 ? methods : [];
     const raised = call.name === "Invoke" && call.receiver.length > 0 ? call.receiver[call.receiver.length - 1]! : call.name;
-    const subscribed = this.subscribers.get(raised);
-    return subscribed === undefined ? methods : [...methods, ...subscribed];
+    const subscribed = [...this.subscribers.get(raised) ?? []];
+    return { all: [...methods, ...subscribed], unambiguous: [...sure, ...subscribed] };
+  }
+
+  /** The methods reached from `start`, each once, following of each call the methods `follow` names. */
+  private walk(start: readonly CodeMethod[], follow: keyof Resolved): Walk {
+    const visited = new Set<CodeMethod>(start);
+    const methods = [...start];
+    const callers = new Map<CodeMethod, Edge[]>();
+    for (let next = 0; next < methods.length; next++) {
+      const method = methods[next]!;
+      for (const call of this.facts.get(method)!.calls) {
+        for (const target of this.resolve(method, call)[follow]) {
+          const into = callers.get(target) ?? [];
+          into.push({ caller: method, call });
+          callers.set(target, into);
+          if (visited.has(target)) continue;
+          visited.add(target);
+          methods.push(target);
+        }
+      }
+    }
+    return { methods, callers };
   }
 
   /**
-   * The texts an expression of a method may be. A parameter alone is each argument that the reached calls into the method
-   * pass for it (none through a call that passes it back, which only repeats its other texts), and itself when no call passes
-   * it (a handler's own parameters). Another name alone is each expression the method assigns to it (`<name> = …;`), when it
-   * assigns one. Any other expression is its `+` operands, each a string literal, a language string (see `languageKey`) or a
-   * computed part, adjacent computed parts joined.
+   * The texts an expression of a method may be. A parameter alone is each argument that the walked calls into the method
+   * pass for it; another name alone is each expression the method assigns to it (`<name> = …;`); and each takes what the
+   * method adds to that name with `+=`. A name that nothing is passed or assigned to, such as a handler's own parameter, and
+   * any other expression are their own parts (see `partsOf`). Each name of a method is read once, and the texts pass from
+   * name to name until none is new.
    */
-  private promptTexts(method: CodeMethod, expression: readonly Token[], callers: ReadonlyMap<CodeMethod, readonly Edge[]>, seen: ReadonlySet<string>): PromptPart[][] {
-    const tokens = unwrapped(expression);
-    const position = tokens.length === 1 && tokens[0]!.kind === "ident" ? this.facts.get(method)!.parameters.indexOf(tokens[0]!.text) : -1;
-    if (position >= 0) {
-      const key = `${method.file}:${method.line}:${method.name}:${position}`;
-      // A parameter met again on the way back passes nothing new: its other callers give its texts.
-      if (seen.has(key)) return [];
-      const passed = (callers.get(method) ?? []).filter((edge) => edge.call.args[position] !== undefined);
-      const texts = passed.flatMap((edge) => this.promptTexts(edge.caller, edge.call.args[position]!, callers, new Set([...seen, key])));
-      if (texts.length > 0) return texts;
+  private promptTexts(root: TextSource, callers: Walk["callers"]): (readonly PromptPart[])[] {
+    const names = new Map<CodeMethod, Map<string, TextName>>();
+    const read = ({ method, expression }: TextSource): TextName | readonly PromptPart[] => {
+      const tokens = unwrapped(expression);
+      if (tokens.length !== 1 || tokens[0]!.kind !== "ident") return partsOf(method, expression);
+      const text = tokens[0]!.text;
+      const inMethod = names.get(method) ?? new Map<string, TextName>();
+      names.set(method, inMethod);
+      const known = inMethod.get(text);
+      if (known !== undefined) return known;
+      const facts = this.facts.get(method)!;
+      const position = facts.parameters.indexOf(text);
+      const sources: readonly TextSource[] = position < 0
+        ? (facts.assignments.get(text) ?? []).map((value) => ({ method, expression: value }))
+        : (callers.get(method) ?? []).flatMap((edge) => (edge.call.args[position] === undefined ? [] : [{ method: edge.caller, expression: edge.call.args[position]! }]));
+      const appends = facts.appends.get(text);
+      if (sources.length === 0 && appends === undefined) return partsOf(method, expression);
+      const added = appends === undefined ? null : appends.flatMap((value) => partsOf(method, value)).filter((part) => part.kind === "language");
+      const name: TextName = { from: [], added, texts: new Map() };
+      // Known before its sources are read, so that a name met again on the way back is not read again.
+      inMethod.set(text, name);
+      name.from.push(...(sources.length === 0 ? [partsOf(method, expression)] : sources.map(read)));
+      return name;
+    };
+    const first = read(root);
+    if (isParts(first)) return [first];
+    const all = [...names.values()].flatMap((inMethod) => [...inMethod.values()]);
+    for (let changed = true; changed;) {
+      changed = false;
+      for (const name of all) {
+        for (const from of name.from) {
+          for (const parts of isParts(from) ? [from] : [...from.texts.values()]) {
+            if (addText(name.texts, name.added === null ? parts : withAdditions(parts, name.added))) changed = true;
+          }
+        }
+      }
     }
-    const assigned = position < 0 && tokens.length === 1 && tokens[0]!.kind === "ident" ? this.facts.get(method)!.assignments.get(tokens[0]!.text) : undefined;
-    if (assigned !== undefined) {
-      const key = `${method.file}:${method.line}:${method.name}:${tokens[0]!.text}`;
-      if (seen.has(key)) return [];
-      const texts = assigned.flatMap((value) => this.promptTexts(method, value, callers, new Set([...seen, key])));
-      if (texts.length > 0) return texts;
+    // Names that only pass each other on have no text but the name itself.
+    return first.texts.size > 0 ? [...first.texts.values()] : [partsOf(root.method, root.expression)];
+  }
+
+  /** The texts of the message boxes the walked methods show, by their ID. */
+  private promptsOf(walk: Walk): Map<string, readonly PromptPart[]> {
+    const prompts = new Map<string, readonly PromptPart[]>();
+    for (const method of walk.methods) {
+      for (const call of this.facts.get(method)!.calls) {
+        const text = messageBoxText(call);
+        if (text === null) continue;
+        for (const parts of this.promptTexts({ method, expression: text }, walk.callers)) addText(prompts, parts);
+      }
     }
-    const parts: PromptPart[] = [];
-    for (const operand of operands(tokens).map(unwrapped)) {
-      const key = languageKey(operand);
-      const literal = operand.length === 1 && operand[0]!.kind === "literal" ? operand[0]!.value : undefined;
-      const part: PromptPart = literal !== undefined
-        ? { kind: "literal", text: literal }
-        : key !== null
-          ? { kind: "language", key: key.value!, method: `${method.className}.${method.name}`, file: method.file, line: key.line }
-          : { kind: "computed", source: sourceOf(operand) };
-      const last = parts[parts.length - 1];
-      if (part.kind === "computed" && last?.kind === "computed") parts[parts.length - 1] = { kind: "computed", source: `${last.source} + ${part.source}` };
-      else parts.push(part);
-    }
-    return [parts];
+    return prompts;
   }
 
   /** Whether a `Close` or `Dispose` call closes the main form, the form of a character (an MDI child) or one of the MDI children. */
@@ -304,15 +436,10 @@ export class CodeIndex {
     if (known !== undefined) return known;
     const start = this.methodsOf(className, handler);
     if (start.length === 0) throw new SetupError(`The code parser found no method ${handler} in the class ${className}.`);
-    const visited = new Set<CodeMethod>(start);
-    const queue = [...start];
     const opens = new Set<string>();
     const effects = new Set<string>();
-    /** The reached calls into each method, with the method making them. */
-    const callers = new Map<CodeMethod, Edge[]>();
-    const shown: { readonly method: CodeMethod; readonly text: readonly Token[] }[] = [];
-    for (let next = 0; next < queue.length; next++) {
-      const method = queue[next]!;
+    const reached = this.walk(start, "all");
+    for (const method of reached.methods) {
       const facts = this.facts.get(method)!;
       const fields = this.fields.get(method.className);
       for (const created of facts.creates) if (formClasses.has(created)) opens.add(created);
@@ -323,25 +450,14 @@ export class CodeIndex {
       }
       for (const member of effectMembers) if (facts.memberAccesses.has(member)) effects.add(member);
       for (const call of facts.calls) {
-        const text = messageBoxText(call);
-        if (text !== null) shown.push({ method, text });
         if (!call.constructs && closingCalls.has(call.name) && this.closesForm(method, facts, call)) effects.add(call.name);
-        for (const target of this.resolve(method, call)) {
-          const into = callers.get(target) ?? [];
-          into.push({ caller: method, call });
-          callers.set(target, into);
-          if (visited.has(target)) continue;
-          visited.add(target);
-          queue.push(target);
-        }
       }
     }
-    const prompts = new Map<string, readonly PromptPart[]>();
-    for (const item of shown) {
-      for (const parts of this.promptTexts(item.method, item.text, callers, new Set())) prompts.set(parts.map(partId).join(" + "), parts);
-    }
+    const unambiguous = this.promptsOf(this.walk(start, "unambiguous"));
+    const prompts = [...this.promptsOf(reached)].sort(([left], [right]) => ordinal(left, right))
+      .map(([id, parts]): ReachedPrompt => ({ parts, ambiguous: !unambiguous.has(id) }));
     const result: Reach = {
-      opens: [...opens].sort(ordinal), prompts: [...prompts].sort(([left], [right]) => ordinal(left, right)).map(([, parts]) => parts), effects: effectOrder.filter((effect) => effects.has(effect)), closes: this.closesItself(className, handler),
+      opens: [...opens].sort(ordinal), prompts, effects: effectOrder.filter((effect) => effects.has(effect)), closes: this.closesItself(className, handler),
     };
     cache.set(key, result);
     return result;

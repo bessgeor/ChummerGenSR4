@@ -161,7 +161,8 @@ type PromptEvidence = { readonly proof: PromptProof; readonly shown: readonly st
 function promptStatuses(prompts: readonly InventoryPrompt[], evidence: readonly PromptEvidence[]): PromptStatus[] {
   return prompts.map((prompt): PromptStatus => {
     const proofs = evidence.filter((item) => item.shown.some((text) => promptMatches(prompt.text, text))).map((item) => item.proof);
-    return proofs.length === 0 ? { id: prompt.id, text: prompt.text, status: "unproved" } : { id: prompt.id, text: prompt.text, status: "proved", proofs };
+    const fields = { id: prompt.id, text: prompt.text, ambiguous: prompt.ambiguous };
+    return proofs.length === 0 ? { ...fields, status: "unproved" } : { ...fields, status: "proved", proofs };
   });
 }
 

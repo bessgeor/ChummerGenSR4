@@ -90,11 +90,11 @@ export function promptProofId(interaction: string, prompt: string): string {
 
 /**
  * The prompts a binding's coverage asks for: those with a text when its code can show several of them, and none when it can
- * show one or none, which the binding's own proof covers. A prompt without a text (every part of it computed) matches no
- * message box, so no capture can prove it and it asks for nothing.
+ * show one or none, which the binding's own proof covers. A prompt without a text matches no message box, and one reached
+ * only through an ambiguous call may be another class's, so neither asks for anything.
  */
-export function countedPrompts<Prompt extends { readonly text: string | null }>(prompts: readonly Prompt[]): readonly Prompt[] {
-  const shown = prompts.filter((prompt) => prompt.text !== null);
+export function countedPrompts<Prompt extends { readonly text: string | null; readonly ambiguous: boolean }>(prompts: readonly Prompt[]): readonly Prompt[] {
+  const shown = prompts.filter((prompt) => prompt.text !== null && !prompt.ambiguous);
   return shown.length > 1 ? shown : [];
 }
 

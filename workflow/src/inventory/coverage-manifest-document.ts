@@ -66,9 +66,10 @@ const PromptProofSchema = z.strictObject({
 export type PromptProof = z.infer<typeof PromptProofSchema>;
 
 /** A message box text the binding's code can show (see the source inventory's prompts), proved or not. */
+const promptFields = { id: z.string().min(1), text: z.string().min(1).nullable(), ambiguous: z.boolean() };
 const PromptStatusSchema = z.discriminatedUnion("status", [
-  z.strictObject({ id: z.string().min(1), text: z.string().min(1).nullable(), status: z.literal("proved"), proofs: z.array(PromptProofSchema).min(1) }),
-  z.strictObject({ id: z.string().min(1), text: z.string().min(1).nullable(), status: z.literal("unproved") }),
+  z.strictObject({ ...promptFields, status: z.literal("proved"), proofs: z.array(PromptProofSchema).min(1) }),
+  z.strictObject({ ...promptFields, status: z.literal("unproved") }),
 ]);
 export type PromptStatus = z.infer<typeof PromptStatusSchema>;
 

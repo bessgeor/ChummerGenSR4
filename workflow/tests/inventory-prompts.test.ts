@@ -18,6 +18,7 @@ import { CoverageManifestSchema, type CoverageManifest } from "../src/inventory/
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import type { Scope } from "../src/inventory/scope.js";
 import { SourceInventorySchema, type SourceInventory } from "../src/inventory/source-inventory-document.js";
+import { readLanguageStrings } from "../src/inventory/language-strings.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { messageBoxTexts, promptMatches } from "../src/inventory/tree-matching.js";
 import { nodes, scratch, writeRun, type CaseSpec } from "./inventory-fixtures.js";
@@ -127,10 +128,10 @@ function binding(id: string) {
 
 test("a binding records each message box its code can show by language string, a parameter followed back to its argument", () => {
   deepStrictEqual(binding("frmCareer.cmdImproveBOD.Click").prompts, [
-    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"] },
-    { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"] },
+    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
+    { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"], ambiguous: false },
   ]);
-  deepStrictEqual(binding("frmCareer.cmdDelete.Click").prompts, [{ id: "Message_DeleteContact", text: deleteContact, keys: ["Message_DeleteContact"] }]);
+  deepStrictEqual(binding("frmCareer.cmdDelete.Click").prompts, [{ id: "Message_DeleteContact", text: deleteContact, keys: ["Message_DeleteContact"], ambiguous: false }]);
 });
 
 test("string literals keep their values, escapes and doubled quotes decoded; an interpolated string has none", () => {
@@ -139,7 +140,7 @@ test("string literals keep their values, escapes and doubled quotes decoded; an 
 });
 
 test("a literal joined with a computed part records the literal text and stands for the computed part; an owner window comes first", () => {
-  deepStrictEqual(binding("frmCareer.cmdNote.Click").prompts, [{ id: "\"Saved \" + strName + \".\"", text: "Saved {…}.", keys: [] }]);
+  deepStrictEqual(binding("frmCareer.cmdNote.Click").prompts, [{ id: "\"Saved \" + strName + \".\"", text: "Saved {…}.", keys: [], ambiguous: false }]);
 });
 
 test("a parameter no reached call passes, such as a handler's own, is a computed part, and a text of computed parts alone has no text", () => {
@@ -151,7 +152,7 @@ test("a parameter no reached call passes, such as a handler's own, is a computed
         private void Show(string strText) { MessageBox.Show(strText); }`),
   });
   const odd = buildSourceInventory(root, paths).classes[0]!.interactions[0]!;
-  deepStrictEqual(odd.prompts, [{ id: "e.ToString()", text: null, keys: [] }, { id: "sender.ToString()", text: null, keys: [] }]);
+  deepStrictEqual(odd.prompts, [{ id: "e.ToString()", text: null, keys: [], ambiguous: false }, { id: "sender.ToString()", text: null, keys: [], ambiguous: false }]);
 });
 
 test("a name the method assigns is each assigned text; type arguments and a constructor's initializer keep the argument positions", () => {
@@ -188,6 +189,105 @@ test("a prompt whose language string the English language file does not hold fai
   }, [["Message_Other", "Other"]]);
   throws(() => buildSourceInventory(root, paths), (error: unknown) => error instanceof SetupError
     && /Chummer\/frmOdd\.cs:\d+: frmOdd\.Warn shows the language string Message_Missing/.test(error.message) && /en-us\.xml does not hold it/.test(error.message));
+});
+
+/** A form whose one button runs `cmdGo_Click` of the members given, with other files and language strings. */
+function oddForm(members: string, others: Readonly<Record<string, string>> = {}, strings?: readonly (readonly [string, string])[]) {
+  return sourceRoot({ "Chummer/frmOdd.Designer.cs": designer("frmOdd", ["cmdGo"], [["cmdGo", "cmdGo_Click"]]), "Chummer/frmOdd.cs": form("frmOdd", members), ...others }, strings);
+}
+
+function oddPrompts(source: { root: string; paths: string[] }) {
+  return SourceInventorySchema.parse(buildSourceInventory(source.root, source.paths)).classes.find((item) => item.name === "frmOdd")!.interactions[0]!.prompts;
+}
+
+/** A message a method starts with one language string and adds further lines to, as the app's requirement boxes do. */
+const appending = `
+        private void cmdGo_Click(object sender, EventArgs e)
+        {
+            string strMessage = LanguageManager.Instance.GetString("Message_Requirements");
+            if (sender == null)
+                strMessage += "\\n\\t" + LanguageManager.Instance.GetString("Message_Essence");
+            if (e == null)
+                strMessage += "\\n\\t" + LanguageManager.Instance.GetString("Message_Stimulator").Replace("{0}", "one");
+            MessageBox.Show(strMessage);
+        }`;
+const appendingStrings: readonly (readonly [string, string])[] = [
+  ["Message_Requirements", "Requirements not met:"], ["Message_Essence", "Essence below 0"], ["Message_Stimulator", "{0} stimulator"],
+];
+
+test("what a method adds to a message with += follows the text it starts with, and the added language strings are among its keys", () => {
+  const found = oddPrompts(oddForm(appending, {}, appendingStrings));
+  deepStrictEqual(found, [{
+    id: "Message_Requirements + …", text: "Requirements not met:{…}", keys: ["Message_Requirements", "Message_Essence", "Message_Stimulator"], ambiguous: false,
+  }]);
+  ok(promptMatches(found[0]!.text, "Requirements not met:\r\n\tEssence below 0\r\n\tone stimulator"), "the box with both lines");
+  ok(promptMatches(found[0]!.text, "Requirements not met:"), "the box with none");
+  ok(!promptMatches(found[0]!.text, "Something else."));
+});
+
+test("an added language string the language file does not hold fails the inventory", () => {
+  const { root, paths } = oddForm(appending, {}, appendingStrings.filter(([key]) => key !== "Message_Stimulator"));
+  throws(() => buildSourceInventory(root, paths), (error: unknown) => error instanceof SetupError && /frmOdd\.cmdGo_Click shows the language string Message_Stimulator/.test(error.message));
+});
+
+test("what a helper adds to its parameter follows each text passed to it", () => {
+  const found = oddPrompts(oddForm(`
+        private void cmdGo_Click(object sender, EventArgs e) { Tell("First"); Tell("Second"); }
+
+        private void Tell(string strText) { strText += Text; MessageBox.Show(strText); }`));
+  deepStrictEqual(found.map((prompt) => [prompt.id, prompt.text]), [["\"First\" + …", "First{…}"], ["\"Second\" + …", "Second{…}"]]);
+});
+
+test("a text without a letter or digit of its own has none, so no message box proves it", () => {
+  const found = oddPrompts(oddForm(`
+        private void cmdGo_Click(object sender, EventArgs e)
+        {
+            Exception ex = null;
+            MessageBox.Show(ex.Message + "\\n" + ex.StackTrace);
+            MessageBox.Show("" + Text);
+            MessageBox.Show("{0}: " + Name);
+            string strLines = "";
+            strLines += Text;
+            MessageBox.Show(strLines);
+        }`));
+  deepStrictEqual(found.map((prompt) => prompt.text), [null, null, null, null]);
+});
+
+test("names passed on through many call sites are each read once, and names that pass each other on keep every text", () => {
+  const depth = 40;
+  const chain = Array.from({ length: depth }, (_, index) => (index + 1 < depth
+    ? `        private void Step${index}(string strText) { Step${index + 1}(strText); Step${index + 1}(strText); }`
+    : `        private void Step${index}(string strText) { MessageBox.Show(strText); }`)).join("\n");
+  const found = oddPrompts(oddForm(`
+        private void cmdGo_Click(object sender, EventArgs e) { Step0("Deep"); Ping("Ping"); }
+
+        private void Ping(string strText) { MessageBox.Show(strText); Pong(strText); }
+
+        private void Pong(string strAnswer) { Ping(strAnswer); strAnswer += "!"; Ping(strAnswer); MessageBox.Show(strAnswer); }
+${chain}`));
+  deepStrictEqual(found.map((prompt) => prompt.id), ["\"Deep\"", "\"Ping\"", "\"Ping\" + …"]);
+});
+
+/** Two classes that each define `Load` with a message box, one of them also a method only it defines. */
+const loading: Readonly<Record<string, string>> = {
+  "Chummer/Settings.cs": `namespace Chummer\n{\n    public class Settings\n    {\n        public void Load(string strName) { MessageBox.Show("No settings."); MessageBox.Show("Shared."); }\n    }\n}\n`,
+  "Chummer/Language.cs": `namespace Chummer\n{\n    public class Language\n    {\n        public void Load(string strName) { MessageBox.Show("No language."); }\n\n        public void Confirm() { MessageBox.Show("Confirmed by its one class."); }\n    }\n}\n`,
+};
+
+test("a prompt reached only through a name several classes define is ambiguous and asks for nothing", () => {
+  const found = oddPrompts(oddForm(`
+        private void cmdGo_Click(object sender, EventArgs e)
+        {
+            XmlDocument objDocument = new XmlDocument();
+            objDocument.Load("a.xml");
+            _objLanguage.Confirm();
+            MessageBox.Show("Delete?");
+            MessageBox.Show("Shared.");
+        }`, loading));
+  deepStrictEqual(found.map((prompt) => [prompt.text, prompt.ambiguous]), [
+    ["Confirmed by its one class.", false], ["Delete?", false], ["No language.", true], ["No settings.", true], ["Shared.", false],
+  ]);
+  deepStrictEqual(countedPrompts(found).map((prompt) => prompt.text), ["Confirmed by its one class.", "Delete?", "Shared."]);
 });
 
 /** A tree of the career form with its buttons. */
@@ -273,11 +373,11 @@ test("a prompt is proved from the tree of the capture after the acting action th
   const body = interaction(result, "frmCareer.cmdImproveBOD.Click");
   equal(body.status, "exercised");
   deepStrictEqual(body.prompts, [
-    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, status: "unproved" },
-    { id: "Message_NotEnoughKarma", text: notEnoughKarma, status: "proved", proofs: [{ case: "career-a", capture: "no-karma", action: "click:cmdImproveBOD", actionIndex: 1 }] },
+    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, ambiguous: false, status: "unproved" },
+    { id: "Message_NotEnoughKarma", text: notEnoughKarma, ambiguous: false, status: "proved", proofs: [{ case: "career-a", capture: "no-karma", action: "click:cmdImproveBOD", actionIndex: 1 }] },
   ]);
   const remove = interaction(result, "frmCareer.cmdDelete.Click");
-  deepStrictEqual(remove.status === "deferred" ? null : remove.prompts, [{ id: "Message_DeleteContact", text: deleteContact, status: "unproved" }], "its capture shows no message box");
+  deepStrictEqual(remove.status === "deferred" ? null : remove.prompts, [{ id: "Message_DeleteContact", text: deleteContact, ambiguous: false, status: "unproved" }], "its capture shows no message box");
 });
 
 test("a message box after another acting action, or one that shows another text, proves no prompt", () => {
@@ -385,7 +485,7 @@ test("a scenario that proves the remaining prompt of an exercised binding proves
 });
 
 test("a prompt without a text asks for nothing: a binding with one prompt that has a text is covered once it is exercised", () => {
-  const computed = { id: "strMessage", text: null, keys: [] };
+  const computed = { id: "strMessage", text: null, keys: [], ambiguous: false };
   const partly: SourceInventory = {
     ...inventory,
     classes: inventory.classes.map((item) => ({
@@ -401,10 +501,17 @@ test("a prompt without a text asks for nothing: a binding with one prompt that h
   equal(document.targets.some((target) => target.id === "frmCareer#cmdImproveBOD_Click"), false);
 });
 
-test("the app's own source: cmdImproveBOD_Click records the karma warning and its confirmation with their English texts", () => {
+test("the app's own source: cmdImproveBOD_Click asks for the karma warning and its confirmation only, and the cyberzombie requirements match their added lines", () => {
   const app = buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)));
-  const body = app.classes.find((item) => item.name === "frmCareer")!.interactions.find((item) => item.id === "frmCareer.cmdImproveBOD.Click")!;
-  const byId = new Map(body.prompts.map((prompt) => [prompt.id, prompt]));
-  deepStrictEqual(byId.get("Message_NotEnoughKarma"), { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"] });
-  deepStrictEqual(byId.get("Message_ConfirmKarmaExpense"), { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"] });
+  const of = (id: string) => app.classes.find((item) => item.name === "frmCareer")!.interactions.find((item) => item.id === id)!.prompts;
+  deepStrictEqual(countedPrompts(of("frmCareer.cmdImproveBOD.Click")), [
+    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
+    { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"], ambiguous: false },
+  ]);
+  const cyberzombie = countedPrompts(of("frmCareer.mnuSpecialCyberzombie.Click"));
+  deepStrictEqual(cyberzombie.map((prompt) => prompt.id), ["Message_CyberzombieConfirm", "Message_CyberzombieRequirements + …"]);
+  deepStrictEqual(cyberzombie[1]!.keys, ["Message_CyberzombieRequirements", "Message_CyberzombieRequirementsEssence", "Message_CyberzombieRequirementsStimulator"]);
+  const strings = new Map(readLanguageStrings(repositoryRoot).map((entry) => [entry.key, entry.text]));
+  const box = cyberzombie[1]!.keys.map((key) => strings.get(key)!).join("\n\t");
+  ok(promptMatches(cyberzombie[1]!.text, box), box);
 });
