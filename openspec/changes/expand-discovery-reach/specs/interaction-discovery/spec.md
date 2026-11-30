@@ -145,3 +145,28 @@ After every register step, discovery SHALL write `parity/discovery/attempts.json
 #### Scenario: Always infeasible
 - **WHEN** a target is ranked `infeasible` in the latest rank
 - **THEN** it is not counted as feasible untried and gets no scenario job
+
+### Requirement: Plans act on the controls of hosted user controls
+The inventory SHALL record, for each form and user control, the user-control classes it hosts: those its designer declares as fields and those its code creates with `new`. The plan vocabulary SHALL list the controls of hosted classes under the hosting class, and an acting action on such a control SHALL be valid in the window of the hosting class as for the hosting class's own controls.
+
+#### Scenario: Improving a skill
+- **WHEN** a career plan clicks `cmdImproveSkill`, a control of `SkillControl`, which `frmCareer` hosts
+- **THEN** the plan is valid
+
+#### Scenario: A control of a class the form does not host
+- **WHEN** a build plan clicks a control of `SpiritControl` and `frmCreate` hosts no `SpiritControl`
+- **THEN** the plan is `invalid-plan` naming the control
+
+### Requirement: Handlers with several prompts are covered per prompt
+A binding whose code can show more than one message box SHALL be covered only when each of its prompts was proved; until then it SHALL stay a target that names its unproved prompts. A prompt SHALL be proved for a binding when, after a performed acting action on that binding's control, the next performed capture's tree shows a message box whose text is the prompt's English language string.
+
+#### Scenario: Not enough karma first
+- **WHEN** a plan clicks `cmdImproveBOD` on a character without karma and the capture shows `Message_NotEnoughKarma`
+- **THEN** that prompt is proved, and `frmCareer#cmdImproveBOD_Click` stays a target naming its confirmation prompt
+
+### Requirement: A discovery can be aimed and sees each fixture's facts
+The rank and scenario contexts SHALL hold, for each fixture case, its mode, karma, nuyen, build points and whether magic and resonance are enabled, read from its character file, and for each binding target its unproved prompts. `npm run discover` SHALL accept `--target <id>`, repeatable, which selects only the named targets, and `--case <case>`, which limits the plans to that fixture case; an unknown target or case SHALL be a setup error before any job runs.
+
+#### Scenario: Aiming at the karma confirmation
+- **WHEN** `npm run discover -- --from <thread> --target "frmCareer#cmdImproveBOD_Click" --case "career-Шпала - карьера"` runs
+- **THEN** only that target gets a scenario job, the plan must use that case, and the context shows the case's 12 karma
