@@ -156,7 +156,7 @@ test("an action raises its control's focus, check state and drop-down events, so
 
 test("a SplitButton is a button: its WinForms base type takes click", () => {
   const inventory: SourceInventory = {
-    schemaVersion: 5, sourceSha256: "a".repeat(64), totals: { classes: 2, controls: 9, interactions: 1 },
+    schemaVersion: 5, sourceSha256: "a".repeat(64), languageSha256: null, totals: { classes: 2, controls: 9, interactions: 1 },
     classes: [inventoryClass("frmCareer", [
       inventoryControl("tabGear", "System.Windows.Forms.TabPage", "TabPage", { text: "Gear" }),
       inventoryControl("cmdKarmaSplit", "Chummer.SplitButton", "Button"), inventoryControl("treGear", "System.Windows.Forms.TreeView", "TreeView", { nodeMenus: ["cmsGear"] }),
@@ -260,7 +260,7 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
   const button = (name: string) => inventoryControl(name, "System.Windows.Forms.Button", "Button");
   const shows = [{ id: "\"Sure?\"", text: "Sure?", keys: [] }];
   const inventory: SourceInventory = {
-    schemaVersion: 5, sourceSha256: "a".repeat(64), totals: { classes: 8, controls: 9, interactions: 3 },
+    schemaVersion: 5, sourceSha256: "a".repeat(64), languageSha256: null, totals: { classes: 8, controls: 9, interactions: 3 },
     classes: [
       { ...inventoryClass("frmCareer", [inventoryControl("tabSkills", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
       { ...inventoryClass("frmCreate", [button("cmdAddSpirit")]), interactions: [], hosts: ["SkillControl"] },

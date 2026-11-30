@@ -93,6 +93,8 @@ export const SourceInventorySchema = z.strictObject({
   schemaVersion: z.literal(5),
   /** SHA-256 over the lines `path<TAB>SHA-256` of every C# file read (designer, code and the rest of the app's sources), sorted by path. */
   sourceSha256: sha256,
+  /** SHA-256 of the English language file the prompts' texts come from, or null when no prompt shows a language string. */
+  languageSha256: sha256.nullable(),
   classes: z.array(InventoryClassSchema),
   totals: z.strictObject({ classes: z.number().int(), controls: z.number().int(), interactions: z.number().int() }),
 });

@@ -205,6 +205,8 @@ function normalized(text: string): string {
  */
 export function promptMatches(prompt: string | null, shown: string): boolean {
   if (prompt === null) return false;
-  const pattern = normalized(prompt).split(/\{\d+\}|\{…\}/).map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*");
+  // The spaces around a placeholder are optional, as an empty fill leaves one space where the text has two.
+  const pieces = normalized(prompt).split(/\s?(?:\{\d+\}|\{…\})\s?/).map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = pieces.join("\\s?[\\s\\S]*?\\s?");
   return new RegExp(`^${pattern}$`).test(normalized(shown));
 }

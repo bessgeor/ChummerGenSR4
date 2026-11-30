@@ -217,8 +217,9 @@ export class CodeIndex {
   /**
    * The texts an expression of a method may be. A parameter alone is each argument that the reached calls into the method
    * pass for it (none through a call that passes it back, which only repeats its other texts), and itself when no call passes
-   * it (a handler's own parameters); any other expression is its `+` operands, each a
-   * string literal, a language string (see `languageKey`) or a computed part, adjacent computed parts joined.
+   * it (a handler's own parameters). Another name alone is each expression the method assigns to it (`<name> = …;`), when it
+   * assigns one. Any other expression is its `+` operands, each a string literal, a language string (see `languageKey`) or a
+   * computed part, adjacent computed parts joined.
    */
   private promptTexts(method: CodeMethod, expression: readonly Token[], callers: ReadonlyMap<CodeMethod, readonly Edge[]>, seen: ReadonlySet<string>): PromptPart[][] {
     const tokens = unwrapped(expression);
@@ -229,6 +230,13 @@ export class CodeIndex {
       if (seen.has(key)) return [];
       const passed = (callers.get(method) ?? []).filter((edge) => edge.call.args[position] !== undefined);
       const texts = passed.flatMap((edge) => this.promptTexts(edge.caller, edge.call.args[position]!, callers, new Set([...seen, key])));
+      if (texts.length > 0) return texts;
+    }
+    const assigned = position < 0 && tokens.length === 1 && tokens[0]!.kind === "ident" ? this.facts.get(method)!.assignments.get(tokens[0]!.text) : undefined;
+    if (assigned !== undefined) {
+      const key = `${method.file}:${method.line}:${method.name}:${tokens[0]!.text}`;
+      if (seen.has(key)) return [];
+      const texts = assigned.flatMap((value) => this.promptTexts(method, value, callers, new Set([...seen, key])));
       if (texts.length > 0) return texts;
     }
     const parts: PromptPart[] = [];

@@ -59,8 +59,8 @@ test("a proven scenario is admitted with its proofs, its records are labelled an
   deepStrictEqual((await getRecord(harness.store, "rank", document.rank.record!)).labels.discovery?.outcome, "proven");
   ok(harness.lines.some((line) => line.startsWith(`Scenario ${skills}: proven; case build-Alpha@`)), harness.lines.join("\n"));
   ok(harness.lines.some((line) => line.startsWith("Discovery: 2 targets, 1 selected, rank done; 1 proven; capture run")), harness.lines.join("\n"));
-  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v6/);
-  match(harness.agents.calls[1]!.prompt, /^PROMPT_VERSION=scenario-v5/);
+  match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v7/);
+  match(harness.agents.calls[1]!.prompt, /^PROMPT_VERSION=scenario-v6/);
 });
 
 test("two plans with the same fixture case and actions run side by side and the second is a duplicate", async () => {
@@ -214,6 +214,16 @@ test("a baseline inventory of an older schema version is a setup error that says
   const harness = await discoveryHarness(replies(), undefined, { repository });
   strictEqual(await harness.run(), 3);
   ok(harness.lines.some((line) => /source-inventory\.json has schema version 2.*start a new thread.*writes version 5/.test(line)), harness.lines.join("\n"));
+  strictEqual(harness.agents.calls.length, 0);
+});
+
+test("a baseline whose prompts came from another English language file is a setup error that says to run npm start again", async () => {
+  const repository = await discoveryRepository();
+  const inventory = join(repository.paths.threadFolder(baselineThread), "inventory", "source-inventory.json");
+  writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, languageSha256: "d".repeat(64) }));
+  const harness = await discoveryHarness(replies(), undefined, { repository });
+  strictEqual(await harness.run(), 3);
+  ok(harness.lines.some((line) => /The English language file.*differs from the baseline's; run npm start again/.test(line)), harness.lines.join("\n"));
   strictEqual(harness.agents.calls.length, 0);
 });
 

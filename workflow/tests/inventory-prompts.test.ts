@@ -9,7 +9,8 @@ import type { ExecutionCoverage } from "../../contracts/generated/typescript/par
 import type { UiNode } from "../../contracts/generated/typescript/parity-ui-tree.js";
 import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { isProven, proveScenarios, scenarioYield } from "../src/discovery/proof.js";
-import { computeTargets, isCovered, promptProofId } from "../src/discovery/targets.js";
+import { coverageAfter } from "../src/discovery/discovery-document.js";
+import { computeTargets, countedPrompts, isCovered, promptProofId } from "../src/discovery/targets.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { tokenize } from "../src/inventory/code-parser.js";
 import { buildCoverageManifest, type PlannedCaptures } from "../src/inventory/coverage-manifest.js";
@@ -133,8 +134,8 @@ test("a binding records each message box its code can show by language string, a
 });
 
 test("string literals keep their values, escapes and doubled quotes decoded; an interpolated string has none", () => {
-  const values = tokenize("x.cs", String.raw`a("Tab\tend\n\"q\"\u0041", @"C:\dir ""v""", $"{x} y");`).filter((token) => token.kind === "literal").map((token) => token.value);
-  deepStrictEqual(values, ["Tab\tend\n\"q\"A", "C:\\dir \"v\"", undefined]);
+  const values = tokenize("x.cs", String.raw`a("Tab\tend\n\"q\"\u0041\U0001F600", @"C:\dir ""v""", $"{x} y");`).filter((token) => token.kind === "literal").map((token) => token.value);
+  deepStrictEqual(values, ["Tab\tend\n\"q\"A\u{1F600}", "C:\\dir \"v\"", undefined]);
 });
 
 test("a literal joined with a computed part records the literal text and stands for the computed part; an owner window comes first", () => {
@@ -151,6 +152,30 @@ test("a parameter no reached call passes, such as a handler's own, is a computed
   });
   const odd = buildSourceInventory(root, paths).classes[0]!.interactions[0]!;
   deepStrictEqual(odd.prompts, [{ id: "e.ToString()", text: null, keys: [] }, { id: "sender.ToString()", text: null, keys: [] }]);
+});
+
+test("a name the method assigns is each assigned text; type arguments and a constructor's initializer keep the argument positions", () => {
+  const { root, paths } = sourceRoot({
+    "Chummer/frmOdd.Designer.cs": designer("frmOdd", ["cmdGo", "cmdNew"], [["cmdGo", "cmdGo_Click"], ["cmdNew", "cmdNew_Click"]]),
+    "Chummer/frmOdd.cs": form("frmOdd", `
+        private void cmdGo_Click(object sender, EventArgs e)
+        {
+            string strMessage = LanguageManager.Instance.GetString("Message_First");
+            if (sender == null)
+                strMessage = "Second";
+            MessageBox.Show(strMessage);
+            Tell(new Dictionary<string, int>(), LanguageManager.Instance.GetString("Message_Third"));
+        }
+
+        private void Tell(object objOwner, string strText) { MessageBox.Show(strText); }
+
+        private void cmdNew_Click(object sender, EventArgs e) { frmNote frmNew = new frmNote("Fourth"); }`),
+    "Chummer/frmNote.cs": `namespace Chummer\n{\n    public class frmNote\n    {\n        public frmNote(string strText) : this("Title", strText) { MessageBox.Show(strText); }\n\n        public frmNote(string strTitle, string strBody) { }\n    }\n}\n`,
+  }, [["Message_First", "First"], ["Message_Third", "Third"]]);
+  const odd = buildSourceInventory(root, paths).classes.find((item) => item.name === "frmOdd")!;
+  const prompts = (id: string) => odd.interactions.find((item) => item.id === id)!.prompts.map((prompt) => [prompt.id, prompt.text]);
+  deepStrictEqual(prompts("frmOdd.cmdGo.Click"), [["\"Second\"", "Second"], ["Message_First", "First"], ["Message_Third", "Third"]]);
+  deepStrictEqual(prompts("frmOdd.cmdNew.Click"), [["\"Fourth\"", "Fourth"]]);
 });
 
 test("a prompt whose language string the English language file does not hold fails the inventory, naming the key and the method", () => {
@@ -239,6 +264,8 @@ test("a message box tree's texts are its dialog's text elements, and a prompt ma
   ok(!promptMatches(confirmKarma, notEnoughKarma));
   ok(!promptMatches("Saved {…}.", "Saved Ann. Again"), "the whole text must match");
   ok(!promptMatches(null, "anything"));
+  ok(promptMatches("Spend {1} Karma on removing {0}?", "Spend 5 Karma on removing ?"), "an empty fill");
+  ok(promptMatches("a {0} b", "a b"), "an empty fill between two spaces");
 });
 
 test("a prompt is proved from the tree of the capture after the acting action that proved its binding", () => {
@@ -352,6 +379,26 @@ test("a scenario that proves the remaining prompt of an exercised binding proves
     provedInteractions: new Set([promptProofId("frmCareer.cmdImproveBOD.Click", "Message_ConfirmKarmaExpense")]), scenarios: plan([scenario]),
   });
   deepStrictEqual(again.proofs[0]!.proofs.interactions, [], "what the registry proved is no new proof");
+
+  const coverage = { controls: { active: 3, observed: 1 }, interactions: { active: 3, exercised: 1 } };
+  deepStrictEqual(coverageAfter(coverage, proofs), coverage, "a proved prompt leaves the exercised bindings as they were");
+});
+
+test("a prompt without a text asks for nothing: a binding with one prompt that has a text is covered once it is exercised", () => {
+  const computed = { id: "strMessage", text: null, keys: [] };
+  const partly: SourceInventory = {
+    ...inventory,
+    classes: inventory.classes.map((item) => ({
+      ...item,
+      interactions: item.interactions.map((entry) => entry.id !== "frmCareer.cmdImproveBOD.Click" ? entry
+        : { ...entry, prompts: [computed, entry.prompts.find((prompt) => prompt.id === "Message_NotEnoughKarma")!] }),
+    })),
+  };
+  deepStrictEqual(countedPrompts(partly.classes[0]!.interactions.find((entry) => entry.id === "frmCareer.cmdImproveBOD.Click")!.prompts), []);
+  const run = writeRun(scratch(), "run-1", [noKarma]);
+  const result = CoverageManifestSchema.parse(buildCoverageManifest({ inventory: partly, scope, scopePath: scope.path, plan: plan([noKarma]), runs: [readRunObservation(run)] }));
+  const document = computeTargets({ baselineThread: "wf-1", inventory: partly, manifest: result, provedControls: new Set(), provedInteractions: new Set() });
+  equal(document.targets.some((target) => target.id === "frmCareer#cmdImproveBOD_Click"), false);
 });
 
 test("the app's own source: cmdImproveBOD_Click records the karma warning and its confirmation with their English texts", () => {

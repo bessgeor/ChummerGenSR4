@@ -23,7 +23,7 @@ function inventoryClass(name: string, events: readonly string[]): InventoryClass
 }
 
 const inventory: SourceInventory = {
-  schemaVersion: 5, sourceSha256: "0".repeat(64),
+  schemaVersion: 5, sourceSha256: "0".repeat(64), languageSha256: null,
   classes: [inventoryClass("frmCreate", ["Load", "Click"]), inventoryClass("frmSelectGear", ["Click"])],
   totals: { classes: 2, controls: 0, interactions: 3 },
 };

@@ -125,8 +125,12 @@ export function buildSourceInventory(root: string, sourcePaths: readonly string[
   const formClasses = new Set(designers.filter((item) => index.formsType(item.name) === "Form").map((item) => item.name));
   const userControls = new Set(designers.filter((item) => index.formsType(item.name) === "UserControl").map((item) => item.name));
   let strings: ReadonlyMap<string, string> | null = null;
+  let languageSha256: string | null = null;
   const english: EnglishText = (key) => {
-    strings ??= new Map(readLanguageStrings(root).map((entry) => [entry.key, entry.text]));
+    if (strings === null) {
+      strings = new Map(readLanguageStrings(root).map((entry) => [entry.key, entry.text]));
+      languageSha256 = sha256Text(readFileSync(join(root, languageFile), "utf8"));
+    }
     return strings.get(key);
   };
   const classes = designers.map((item) => complete(item, index, formClasses, userControls, english)).sort((left, right) => ordinal(left.name, right.name));
@@ -134,6 +138,7 @@ export function buildSourceInventory(root: string, sourcePaths: readonly string[
   return {
     schemaVersion: 5,
     sourceSha256: sha256Lines(hashed.sort(ordinal)),
+    languageSha256,
     classes,
     totals: {
       classes: classes.length,

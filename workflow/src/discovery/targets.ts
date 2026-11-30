@@ -89,11 +89,18 @@ export function promptProofId(interaction: string, prompt: string): string {
 }
 
 /**
- * The prompts a binding's coverage asks for: each of them when its code can show several message boxes, and none when it
- * can show one or none, whose binding's own proof covers it.
+ * The prompts a binding's coverage asks for: those with a text when its code can show several of them, and none when it can
+ * show one or none, which the binding's own proof covers. A prompt without a text (every part of it computed) matches no
+ * message box, so no capture can prove it and it asks for nothing.
  */
-export function countedPrompts<Prompt>(prompts: readonly Prompt[]): readonly Prompt[] {
-  return prompts.length > 1 ? prompts : [];
+export function countedPrompts<Prompt extends { readonly text: string | null }>(prompts: readonly Prompt[]): readonly Prompt[] {
+  const shown = prompts.filter((prompt) => prompt.text !== null);
+  return shown.length > 1 ? shown : [];
+}
+
+/** Whether a proved binding ID is a prompt proof ID (see `promptProofId`). */
+export function isPromptProof(id: string): boolean {
+  return id.includes("#");
 }
 
 function isType(control: Pick<InventoryControl, "type">, name: string): boolean {

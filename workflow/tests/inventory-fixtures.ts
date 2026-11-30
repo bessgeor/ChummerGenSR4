@@ -30,6 +30,7 @@ function inventoryClass(name: string, controls: InventoryControl[], bindings: [s
 export const inventory: SourceInventory = {
   schemaVersion: 5,
   sourceSha256: "a".repeat(64),
+  languageSha256: null,
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),
     inventoryClass("frmCreate", [

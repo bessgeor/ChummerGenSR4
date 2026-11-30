@@ -69,7 +69,7 @@ test("the rank and scenario contexts show each fixture case's facts, and the pro
   strictEqual(await harness.run({ targets: 1 }), 0, harness.lines.join("\n"));
   const rank = contextOf<RankContext>(harness.out, harness.lines, "rank");
   const scenario = contextOf<ScenarioContext>(harness.out, harness.lines, "scenario-1");
-  deepStrictEqual([rank.schemaVersion, rank.fixtures.map((fixture) => [fixture.case, fixture.facts])], [5, [[fixtureCase, alphaFacts]]]);
+  deepStrictEqual([rank.schemaVersion, rank.fixtures.map((fixture) => [fixture.case, fixture.facts])], [6, [[fixtureCase, alphaFacts]]]);
   deepStrictEqual(scenario.fixtures.map((fixture) => [fixture.case, fixture.facts]), [[fixtureCase, alphaFacts]]);
   for (const call of harness.agents.calls) {
     match(call.prompt, /fixtures\[\]\.facts what it says: the mode it was saved in, its karma and nuyen, its build method and the/);

@@ -11,8 +11,8 @@ const escapes: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "
 /** The value of a string literal's body: a verbatim string doubles its quotes, any other escapes with a backslash. */
 function stringValue(body: string, verbatim: boolean): string {
   if (verbatim) return body.replace(/""/g, '"');
-  return body.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,4}|.)/g, (_, escape: string) => {
-    if (escape.length > 1) return String.fromCharCode(Number.parseInt(escape.slice(1), 16));
+  return body.replace(/\\(U[0-9a-fA-F]{8}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,4}|.)/g, (_, escape: string) => {
+    if (escape.length > 1) return String.fromCodePoint(Number.parseInt(escape.slice(1), 16));
     return escapes[escape] ?? escape;
   });
 }
@@ -355,6 +355,13 @@ function argumentsAt(tokens: readonly Token[], open: number, end: number, generi
   let depth = 0;
   for (let index = open + 1; index < end; index++) {
     const token = tokens[index]!;
+    // In a call, a `<` after a name opens type arguments when a balanced list follows that a call, initializer or member access ends.
+    const typeArguments = !generics && token.text === "<" && tokens[index - 1]?.kind === "ident" ? afterTypeArguments(tokens, index, end) : -1;
+    if (typeArguments >= 0 && ["(", "{", "."].includes(tokens[typeArguments]?.text ?? "")) {
+      current.push(...tokens.slice(index, typeArguments));
+      index = typeArguments - 1;
+      continue;
+    }
     if (token.text === "(" || token.text === "[" || token.text === "{" || (generics && token.text === "<")) depth++;
     else if (generics && token.text === ">") depth--;
     else if (token.text === ")" || token.text === "]" || token.text === "}") {
@@ -461,8 +468,10 @@ export type BodyFacts = {
   readonly menuAssignments: ReadonlyArray<{ readonly root: string; readonly bare: boolean; readonly menu: string; readonly line: number }>;
   /** The methods the body subscribes to events: `<expression>.<event> += [new <Handler>(][this.]<method>[)]`. */
   readonly subscriptions: ReadonlyArray<{ readonly event: string; readonly method: string }>;
-  /** The method's parameter names in order, each the last identifier before its default value. */
+  /** The method's parameter names in order, each the last identifier before its default value; empty for an entry without one. */
   readonly parameters: readonly string[];
+  /** The expressions assigned to each plain name with `<name> = <expression>;`, a declaration's initializer included, in order. */
+  readonly assignments: ReadonlyMap<string, readonly (readonly Token[])[]>;
 };
 
 const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
@@ -514,15 +523,25 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
   let mdiContainer = false;
   let setsDialogResult = false;
   const parameters: string[] = [];
-  // The parameters: the parenthesized list that ends the header before the body.
+  const assignments = new Map<string, Token[][]>();
+  // The parameters: the parenthesized list that ends the header before the body, or before a constructor's `: base(…)` or `: this(…)`.
   let close = start - 1;
   while (close >= 0 && tokens[close]!.text !== ")" && tokens[close]!.text !== ";" && tokens[close]!.text !== "}") close--;
-  if (close >= 0 && tokens[close]!.text === ")") {
+  const openOf = (closer: number) => {
     let depth = 0;
-    let open = close;
+    let open = closer;
     for (; open >= 0; open--) {
       if (tokens[open]!.text === ")") depth++;
       else if (tokens[open]!.text === "(" && --depth === 0) break;
+    }
+    return open;
+  };
+  if (close >= 0 && tokens[close]!.text === ")") {
+    let open = openOf(close);
+    const initializer = open >= 2 && (tokens[open - 1]!.text === "base" || tokens[open - 1]!.text === "this") && tokens[open - 2]!.text === ":";
+    if (initializer && tokens[open - 3]?.text === ")") {
+      close = open - 3;
+      open = openOf(close);
     }
     for (let index = open + 1; index < close; index++) {
       const token = tokens[index]!;
@@ -532,7 +551,8 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     for (const parameter of argumentsAt(tokens, open, close + 1, true)) {
       const assign = parameter.findIndex((token) => token.text === "=");
       const name = (assign < 0 ? parameter : parameter.slice(0, assign)).filter((token) => token.kind === "ident").at(-1);
-      if (name !== undefined) parameters.push(name.text);
+      // An entry without a name keeps its place, so the names after it keep their positions.
+      parameters.push(name?.text ?? "");
     }
   }
   for (let index = start; index < end; index++) {
@@ -544,6 +564,18 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     }
     if (token.kind !== "ident") continue;
     identifiers.add(token.text);
+    if (tokens[index + 1]?.text === "=" && tokens[index - 1]?.text !== "." && tokens[index - 1]?.text !== "?.") {
+      const value: Token[] = [];
+      let depth = 0;
+      for (let at = index + 2; at < end; at++) {
+        const text = tokens[at]!.text;
+        if (text === "(" || text === "[" || text === "{") depth++;
+        else if (text === ")" || text === "]" || text === "}") depth--;
+        if (depth < 0 || (depth === 0 && (text === ";" || text === ","))) break;
+        value.push(tokens[at]!);
+      }
+      assignments.set(token.text, [...(assignments.get(token.text) ?? []), value]);
+    }
     const next = tokens[index + 1];
     const previous = index > start ? tokens[index - 1] : undefined;
     if (next?.text === "." && tokens[index + 2]?.kind === "ident") {
@@ -598,5 +630,5 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     const receiver = previous !== undefined && (previous.text === "." || previous.text === "?.") ? receiverBefore(tokens, index - 1, start) : [];
     calls.push({ name: token.text, receiver, line: token.line, constructs: false, args: argumentsAt(tokens, open, end) });
   }
-  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions, parameters };
+  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions, parameters, assignments };
 }
