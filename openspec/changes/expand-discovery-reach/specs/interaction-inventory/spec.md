@@ -86,3 +86,10 @@ For each binding the inventory SHALL follow the calls of its handler to methods 
 #### Scenario: Menus assigned to tree nodes
 - **WHEN** `frmCareer.cs` assigns `cmsQuality` to the `ContextMenuStrip` of nodes it adds, and `frmCareer` has several tree views
 - **THEN** each of its tree views' context menus include `cmsQuality`, and a plan that opens it on a tree whose nodes do not carry it fails the same way on both sides
+
+### Requirement: Bindings record their prompts by language string
+For each `MessageBox.Show` a binding's code reaches, the inventory SHALL record the English language string it shows when its text is a `LanguageManager` string, and the literal text otherwise. A prompt whose string key the English language file does not hold SHALL fail the inventory naming the key and the method.
+
+#### Scenario: Karma prompts
+- **WHEN** `cmdImproveBOD_Click` can show `Message_NotEnoughKarma` and the karma expense confirmation
+- **THEN** its binding records both prompts with their English texts
