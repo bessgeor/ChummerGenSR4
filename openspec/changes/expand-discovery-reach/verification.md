@@ -1346,7 +1346,7 @@ Branch `expand-discovery-reach-t4.4`. Fixture tests and the inventory of the app
 
 ### Commands
 
-Final source (after the second review's fixes):
+Final source (on top of the hosted user controls and the fixture facts):
 
 ```
 npm run workflow:typecheck
@@ -1354,8 +1354,8 @@ npm run workflow:typecheck
 (exit 0)
 
 npm run workflow:test
-# tests 832
-# pass 832
+# tests 842
+# pass 842
 # fail 0
 # cancelled 0
 # skipped 0
@@ -1422,6 +1422,16 @@ Failed run on the way (`inventory-prompts.test.ts`, `thread-discovery.test.ts` a
 
 - `a text without a letter or digit of its own has none, so no message box proves it`: `SetupError`, `Chummer/frmOdd.cs:12: a string is not closed on its line.` (the fixture's `"\n"` was unescaped).
 - `a prompt is proved from the tree of the capture after the acting action that proved its binding`: `AssertionError`, `Expected values to be strictly deep-equal`, `+     ambiguous: false,` on each prompt of the manifest, which the expected values did not list yet.
+
+### On top of the hosted user controls and the fixture facts
+
+These changes were made before this one landed and raised the same versions, so this change raises each once more: the source inventory is version 5 (hosted user controls and prompts), the discovery context version 6, and the prompts `rank-v7` and `scenario-v6`. The version numbers in the entries above are those of the source they were run on. The figures from the app's own source (1295 bindings, 177 with several counted prompts, the four ambiguous load messages) are unchanged.
+
+Failed runs while combining them:
+
+- `npm run workflow:test` (827 tests, 826 passed, 1 failed): `a context sealed in an earlier format is left out of a new dataset version, and a dataset that holds one is refused`: `The validation function is expected to return "true". Received false`, with the caught `SetupError: <tmp>/context.json was sealed with schema version 3, but this checkout reads version 5; freeze a new version of the dataset.` The test still expected the message to name version 4.
+- `npm run workflow:test` (842 tests, 841 passed, 1 failed): `the rank and scenario contexts show each fixture case's facts, and the prompts say what they are`: `Expected values to be strictly deep-equal`, `+   6,` / `-   5,` for the context's `schemaVersion`; the test now expects 6.
+- `npm run workflow:test` (842 tests, 841 passed, 1 failed): `two desktop commands run on two lanes at the same time, and a third waits for one of them`: `failureType: 'unhandledRejection'`, `error: "EPERM: operation not permitted, open '<tmp>/workflow-lanes-HbifRk/b.lock'"`, from `DesktopLane.tryCreate` (`workflow/src/host/desktop-lane.ts`). This change touches neither the lanes nor their tests. `node --import tsx --test workflow/tests/lanes.test.ts` on the same source passed (8 tests, 8 passed), and the next full run passed (842 of 842): the failure did not repeat.
 
 ### Unverified
 
