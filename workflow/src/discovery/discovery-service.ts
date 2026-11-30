@@ -166,6 +166,9 @@ export class DiscoveryService {
     if (current.sourceSha256 !== manifest.sourceSha256 || baseline.inventory.sourceSha256 !== manifest.sourceSha256) {
       throw new SetupError(`The app's C# source files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
     }
+    if (current.languageSha256 !== baseline.inventory.languageSha256) {
+      throw new SetupError(`The English language file, which gives the texts of the message boxes the baseline's bindings show, differs from the baseline's; run npm start again.`);
+    }
     if (baseline.scope.sha256 !== manifest.scope.sha256) throw new SetupError(`${defaultScopeFile} changed since the baseline; run npm start again.`);
     const candidateSource = recordedCandidateSource(paths);
     requireRecordedSource(candidateSource, "only the workflow's build step records it. Run npm start, which builds it.");

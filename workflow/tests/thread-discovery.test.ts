@@ -46,7 +46,7 @@ test("a finished discovery thread's conclusion is read without running it again"
 test("a discovery's coverage is read from its document: what its proofs added, the bindings out of reach and the rank's targets each in one list", async () => {
   const before = { controls: { active: 10, observed: 3 }, interactions: { active: 8, exercised: 1 } };
   const after = { controls: { active: 10, observed: 5 }, interactions: { active: 8, exercised: 2 } };
-  const proved = { controls: 2, interactions: 1 };
+  const proved = { controls: 2, interactions: 1, prompts: 0 };
   const outOfReach = { total: 3, events: [{ event: "Click", count: 3 }], types: [{ type: "System.Windows.Forms.Label", count: 3 }] };
   // The registry covers t0, which was never ranked, and t3, t5 and t6, which discovery.json lists among the rank's targets by
   // attempt as well; the coverage record lists them as covered only.
@@ -62,10 +62,25 @@ test("a discovery's coverage is read from its document: what its proofs added, t
   // Targets but no register step: the targets by attempt are unknown. No target: only the covered ones are left to list.
   deepStrictEqual(await read({ exitStatus: 0, scenarios: [], targets: 5, coverage: { before, after, outOfReach, coveredTargets } }), { proved, outOfReach, targets: null });
   deepStrictEqual(await read({ exitStatus: 0, scenarios: [], targets: 0, coverage: { before, after: before, outOfReach, coveredTargets } }),
-    { proved: { controls: 0, interactions: 0 }, outOfReach, targets: { feasibleUntried: [], tried: [], infeasible: [], covered: coveredTargets } });
+    { proved: { controls: 0, interactions: 0, prompts: 0 }, outOfReach, targets: { feasibleUntried: [], tried: [], infeasible: [], covered: coveredTargets } });
   // A document from before the covered targets and the bindings out of reach were recorded.
   deepStrictEqual(await read({ exitStatus: 0, scenarios: [], targets: 5, coverage: { before, after }, attempts }),
     { proved, outOfReach: null, targets: { feasibleUntried: ["t1", "t6"], tried: ["t2", "t3"], infeasible: ["t4", "t5"], covered: null } });
+});
+
+test("a discovery that proved only prompts counts them in its coverage, each once, beside the exercised bindings it left as they were", async () => {
+  const counts = { controls: { active: 10, observed: 3 }, interactions: { active: 8, exercised: 1 } };
+  const confirm = "frmCareer.cmdImproveBOD.Click#Message_ConfirmKarmaExpense";
+  const runner = new FakeDiscoveryRunner(scratch(), {
+    exitStatus: 0, targets: 0, coverage: { before: counts, after: counts, outOfReach: null },
+    scenarios: [
+      { case: "career-x@s1", admission: "admitted", outcome: "clear", interactions: [confirm] },
+      { case: "career-y@s2", admission: "duplicate", outcome: "clear", interactions: [confirm, "frmCareer.cmdImproveBOD.Click#Message_NotEnoughKarma"] },
+    ],
+  });
+  runner.finish("disc-wf-1", threadDiscoveryOptions("wf-1", options));
+  const found = await new RunnerDiscovery(runner, () => {}, noPause).discover({ threadId: "wf-1", options });
+  deepStrictEqual(found.coverage?.proved, { controls: 0, interactions: 0, prompts: 2 });
 });
 
 test("a discovery document that cannot be read is a setup error", async () => {

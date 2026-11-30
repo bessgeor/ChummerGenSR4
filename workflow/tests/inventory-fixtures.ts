@@ -21,15 +21,16 @@ function inventoryClass(name: string, controls: InventoryControl[], bindings: [s
     interactions: bindings.map(([target, event], index) => ({
       id: `${name}.${target ?? "(self)"}.${event}`, target, member: null, event, handlerType: "System.EventHandler",
       handler: `${target ?? name}_${event}`, handlerFile: `Chummer/${name}.cs`, handlerLine: index + 10, designerLine: index + 1,
-      opens: [], prompts: false, effects: [], closes: false,
+      opens: [], prompts: [], effects: [], closes: false,
     })),
   };
 }
 
 /** A main window, a character form with nested tab controls and a skill row, a skill row control and a deferred dialog. */
 export const inventory: SourceInventory = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   sourceSha256: "a".repeat(64),
+  languageSha256: null,
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),
     inventoryClass("frmCreate", [

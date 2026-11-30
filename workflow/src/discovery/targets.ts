@@ -37,6 +37,11 @@ export const TargetSchema = z.strictObject({
   tabControl: z.strictObject({ name: z.string().min(1), pages: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })) }).nullable(),
   /** The unexercised binding IDs of a `selection` or `handler` target; empty for `controls`. */
   interactions: z.array(z.string().min(1)),
+  /**
+   * For a `handler` target, the unproved prompts of its bindings that can show several message boxes (see `countedPrompts`),
+   * each with its binding, ID and English text; empty otherwise.
+   */
+  prompts: z.array(z.strictObject({ interaction: z.string().min(1), id: z.string().min(1), text: z.string().min(1).nullable() })),
 });
 export type Target = z.infer<typeof TargetSchema>;
 export type TargetPage = z.infer<typeof PageSchema>;
@@ -45,11 +50,14 @@ const CountSchema = z.number().int().positive();
 
 /** `targets.json`: what discovery may aim at, and what lies out of the action vocabulary's reach. */
 export const TargetsDocumentSchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   baselineThread: z.string().min(1),
   sourceSha256: z.string().regex(/^[0-9a-f]{64}$/),
   targets: z.array(TargetSchema),
-  /** Unobserved controls and unexercised provable bindings that registry entries for this source proved. */
+  /**
+   * Unobserved controls, and provable bindings left unexercised or with unproved prompts, that registry entries for this
+   * source proved in full.
+   */
   coveredByRegistry: z.strictObject({ controls: z.number().int().nonnegative(), interactions: z.number().int().nonnegative() }),
   /**
    * Unexercised bindings no case-file action can prove, in all, per event and per control type: the WinForms type of the
@@ -67,10 +75,33 @@ export type TargetInput = {
   readonly baselineThread: string;
   readonly inventory: SourceInventory;
   readonly manifest: CoverageManifest;
-  /** Control and binding IDs that registry entries for the inventory's source proved. */
+  /** Control IDs, and binding and prompt proof IDs (see `promptProofId`), that registry entries for the inventory's source proved. */
   readonly provedControls: ReadonlySet<string>;
   readonly provedInteractions: ReadonlySet<string>;
 };
+
+/**
+ * The ID a proof of a binding's prompt has among a scenario's or the registry's proved bindings: `<binding>#<prompt>`. Binding
+ * IDs hold no `#`.
+ */
+export function promptProofId(interaction: string, prompt: string): string {
+  return `${interaction}#${prompt}`;
+}
+
+/**
+ * The prompts a binding's coverage asks for: those with a text when its code can show several of them, and none when it can
+ * show one or none, which the binding's own proof covers. A prompt without a text matches no message box, and one reached
+ * only through an ambiguous call may be another class's, so neither asks for anything.
+ */
+export function countedPrompts<Prompt extends { readonly text: string | null; readonly ambiguous: boolean }>(prompts: readonly Prompt[]): readonly Prompt[] {
+  const shown = prompts.filter((prompt) => prompt.text !== null && !prompt.ambiguous);
+  return shown.length > 1 ? shown : [];
+}
+
+/** Whether a proved binding ID is a prompt proof ID (see `promptProofId`). */
+export function isPromptProof(id: string): boolean {
+  return id.includes("#");
+}
 
 function isType(control: Pick<InventoryControl, "type">, name: string): boolean {
   return control.type === name || control.type.endsWith(`.${name}`);
@@ -138,22 +169,24 @@ function sortedCounts(counts: ReadonlyMap<string, number>): [string, number][] {
 
 /**
  * Whether registry proofs leave nothing of a target computed without them: every control of a `controls` target, every
- * binding of any other.
+ * binding and prompt of any other.
  */
 export function isCovered(target: Target, proved: { readonly controls: ReadonlySet<string>; readonly interactions: ReadonlySet<string> }): boolean {
   return target.kind === "controls"
     ? target.controls.every((control) => proved.controls.has(`${target.class}.${control.name}`))
-    : target.interactions.every((id) => proved.interactions.has(id));
+    : target.interactions.every((id) => proved.interactions.has(id)) && target.prompts.every((prompt) => proved.interactions.has(promptProofId(prompt.interaction, prompt.id)));
 }
 
 /**
  * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, tab
- * controls with unexercised selection bindings, and handlers with unexercised provable bindings (see `isProvable`). Every
- * other unexercised binding is out of reach. What the registry proved for this source counts as covered.
+ * controls with unexercised selection bindings, and handlers with provable bindings (see `isProvable`) that are unexercised
+ * or have unproved prompts (see `countedPrompts`). Every other unexercised binding is out of reach. What the registry proved
+ * for this source counts as covered. A selection binding is proved by a tab selection, which no prompt proof follows, so its
+ * prompts count for nothing.
  */
 export function computeTargets(input: TargetInput): TargetsDocument {
   const statuses = new Map(input.manifest.controls.map((control) => [control.id, control.status]));
-  const bindings = new Map(input.manifest.interactions.map((interaction) => [interaction.id, interaction.status]));
+  const bindings = new Map(input.manifest.interactions.map((interaction) => [interaction.id, interaction]));
   const groups = new Map<string, Target>();
   const coveredByRegistry = { controls: 0, interactions: 0 };
   const outOfReachEvents = new Map<string, number>();
@@ -169,21 +202,28 @@ export function computeTargets(input: TargetInput): TargetsDocument {
       }
       const pages = pageChain(item, control);
       const id = targetId(item.name, pages);
-      const target = groups.get(id) ?? { id, kind: "controls" as const, class: item.name, mode, pages, controls: [], tabControl: null, interactions: [] };
+      const target = groups.get(id) ?? { id, kind: "controls" as const, class: item.name, mode, pages, controls: [], tabControl: null, interactions: [], prompts: [] };
       target.controls.push({ name: control.name, type: control.type, text: control.text });
       groups.set(id, target);
     }
     const handlers = new Map<string, InventoryControl[]>();
     for (const interaction of item.interactions) {
-      if (bindings.get(interaction.id) !== "unexercised") continue;
+      const manifested = bindings.get(interaction.id);
+      if (manifested === undefined || manifested.status === "deferred") continue;
       const control = interaction.target === null ? undefined : byName.get(interaction.target);
       const selection = control !== undefined && interaction.member === null && isType(control, "TabControl") && selectionEvents.has(interaction.event);
+      const unproved = selection ? [] : countedPrompts(manifested.prompts).filter((prompt) => prompt.status === "unproved");
+      if (manifested.status === "exercised" && unproved.length === 0) continue;
       if (control === undefined || (!selection && !isProvable(item, interaction))) {
-        increment(outOfReachEvents, interaction.event);
-        increment(outOfReachTypes, control?.formsType ?? lastSegment(item.baseType));
+        if (manifested.status === "unexercised") {
+          increment(outOfReachEvents, interaction.event);
+          increment(outOfReachTypes, control?.formsType ?? lastSegment(item.baseType));
+        }
         continue;
       }
-      if (input.provedInteractions.has(interaction.id)) {
+      const open = manifested.status === "unexercised" && !input.provedInteractions.has(interaction.id);
+      const prompts = unproved.filter((prompt) => !input.provedInteractions.has(promptProofId(interaction.id, prompt.id)));
+      if (!open && prompts.length === 0) {
         coveredByRegistry.interactions++;
         continue;
       }
@@ -192,15 +232,16 @@ export function computeTargets(input: TargetInput): TargetsDocument {
         const target = groups.get(id) ?? {
           id, kind: "selection" as const, class: item.name, mode, pages: pageChain(item, control), controls: [],
           tabControl: { name: control.name, pages: item.controls.filter((entry) => entry.parent === control.name && isType(entry, "TabPage")).map((entry) => ({ name: entry.name, text: entry.text })) },
-          interactions: [],
+          interactions: [], prompts: [],
         };
         target.interactions.push(interaction.id);
         groups.set(id, target);
         continue;
       }
       const id = `${item.name}#${interaction.handler}`;
-      const target = groups.get(id) ?? { id, kind: "handler" as const, class: item.name, mode, pages: [], controls: [], tabControl: null, interactions: [] };
-      target.interactions.push(interaction.id);
+      const target = groups.get(id) ?? { id, kind: "handler" as const, class: item.name, mode, pages: [], controls: [], tabControl: null, interactions: [], prompts: [] };
+      if (open) target.interactions.push(interaction.id);
+      target.prompts.push(...prompts.map((prompt) => ({ interaction: interaction.id, id: prompt.id, text: prompt.text })));
       const controls = handlers.get(id) ?? [];
       if (!controls.includes(control)) {
         controls.push(control);
@@ -212,7 +253,7 @@ export function computeTargets(input: TargetInput): TargetsDocument {
     for (const [id, controls] of handlers) groups.get(id)!.pages = commonPages(controls.flatMap((control) => anchorsOf(item, control).map((anchor) => pageChain(item, anchor))));
   }
   return {
-    schemaVersion: 2, baselineThread: input.baselineThread, sourceSha256: input.inventory.sourceSha256,
+    schemaVersion: 3, baselineThread: input.baselineThread, sourceSha256: input.inventory.sourceSha256,
     targets: [...groups.values()].sort((left, right) => ordinal(left.id, right.id)),
     coveredByRegistry,
     outOfReach: {

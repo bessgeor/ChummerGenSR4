@@ -91,7 +91,7 @@ test("a context sealed in an earlier format is left out of a new dataset version
   const copy = join(folder, "contexts", dataset.items[0]!.contextHash, "context.json");
   writeFileSync(copy, JSON.stringify({ ...JSON.parse(readFileSync(copy, "utf8")) as ScenarioContext, schemaVersion: 3 }));
   await rejects(loadDiscoveryDataset(folder), (error: Error) => error instanceof SetupError
-    && /sealed with schema version 3, but this checkout reads version 5; freeze a new version of the dataset/.test(error.message));
+    && /sealed with schema version 3, but this checkout reads version 6; freeze a new version of the dataset/.test(error.message));
 });
 
 test("only labelled, succeeded workflow records are frozen, and nothing to freeze is a setup error", async () => {
@@ -152,7 +152,7 @@ test("an eval run on a scenario dataset scores valid and reached and records its
   deepStrictEqual([summary.jobKind, summary.samples, summary.metrics.valid.passes, summary.metrics.reached.passes, summary.metrics.prediction.count], ["scenario", 2, 1, 1, 0]);
   const printed = summaryLines(summary);
   ok(printed.some((line) => line.startsWith("  valid: 1/1 items")) && printed.some((line) => line.startsWith("  reached: 1/1 items")), printed.join("\n"));
-  match(agents.calls[0]!.prompt, /^PROMPT_VERSION=scenario-v5/);
+  match(agents.calls[0]!.prompt, /^PROMPT_VERSION=scenario-v6/);
   const records = (await listRecords(harness.store)).filter((record) => record.origin === "eval-run");
   deepStrictEqual(records.map((record) => [record.jobKind, record.subject.kind]), [["scenario", "discovery-target"], ["scenario", "discovery-target"]]);
   ok(threadOf(harness.lines).startsWith("disc-"));
@@ -160,8 +160,8 @@ test("an eval run on a scenario dataset scores valid and reached and records its
 
 test("certify and compare take valid and reached for discovery runs and refuse the diagnosis metrics", async () => {
   const root = mkdtempSync(join(tmpdir(), "eval-discovery-"));
-  writeRun(join(root, "runs", "s1"), { jobKind: "scenario", promptVersion: "scenario-v5" }, Array.from({ length: 20 }, () => true));
-  writeRun(join(root, "runs", "s2"), { jobKind: "scenario", promptVersion: "scenario-v5" }, Array.from({ length: 20 }, () => true));
+  writeRun(join(root, "runs", "s1"), { jobKind: "scenario", promptVersion: "scenario-v6" }, Array.from({ length: 20 }, () => true));
+  writeRun(join(root, "runs", "s2"), { jobKind: "scenario", promptVersion: "scenario-v6" }, Array.from({ length: 20 }, () => true));
   const outcome = certify(join(root, "runs", "s1"), { metric: "valid", minPass: 0.8, maxMeanCostUsd: null }, join(root, "certificates"), new Date());
   ok("certificate" in outcome, JSON.stringify(outcome));
   equal(JSON.parse(readFileSync(certificatePath(join(root, "certificates"), "scenario"), "utf8")).jobKind, "scenario");
@@ -170,7 +170,7 @@ test("certify and compare take valid and reached for discovery runs and refuse t
   equal(compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "reached", new Date()).verdict, "no-difference");
   throws(() => compareRuns(join(root, "runs", "s1"), join(root, "runs", "s2"), "prediction", new Date()), SetupError);
   const context = evalContext();
-  for (const name of ["s1", "s2"]) writeRun(join(context.paths.evalsFolder, "runs", name), { jobKind: "scenario", promptVersion: "scenario-v5" }, [true, false, true]);
+  for (const name of ["s1", "s2"]) writeRun(join(context.paths.evalsFolder, "runs", name), { jobKind: "scenario", promptVersion: "scenario-v6" }, [true, false, true]);
   equal(await runEvalCommand(["compare", "--baseline", "s1", "--candidate", "s2"], context), 0);
   ok(context.lines.some((line) => line.includes("(scenario, test), metric valid:")), context.lines.join("\n"));
   const settings = resolveAgentSettings(undefined);

@@ -39,15 +39,15 @@ test("the ID is a hash of the content: equal configurations share it, any change
   ok(/^tuned-[0-9a-f]{12}$/.test(tuningId(first)));
   strictEqual(tuningId(reordered), tuningId(first));
   ok(tuningId(tuning({ context: "inline" })) !== tuningId(first));
-  strictEqual(tunedPromptVersion("scenario-v5", first), `scenario-v5+${tuningId(first)}`);
-  strictEqual(tunedPromptVersion("scenario-v5", null), "scenario-v5");
+  strictEqual(tunedPromptVersion("scenario-v6", first), `scenario-v6+${tuningId(first)}`);
+  strictEqual(tunedPromptVersion("scenario-v6", null), "scenario-v6");
 });
 
 test("a configuration made for another prompt version is stale and cannot be used", () => {
   strictEqual(staleness(tuning()), null);
   const stale = tuning({ jobKind: "rank", basePromptVersion: "rank-v1" });
-  ok(staleness(stale)!.includes("extends rank-v1, but the code's rank prompt is rank-v6"));
-  throws(() => requireCurrent(stale, "the active file"), (error: Error) => error instanceof SetupError && /the active file: .*rank-v1.*rank-v6/.test(error.message));
+  ok(staleness(stale)!.includes("extends rank-v1, but the code's rank prompt is rank-v7"));
+  throws(() => requireCurrent(stale, "the active file"), (error: Error) => error instanceof SetupError && /the active file: .*rank-v1.*rank-v7/.test(error.message));
 });
 
 const manifest = { cluster: { id: "d-1" }, vocabulary: [] } as unknown as ContextManifest;
@@ -72,12 +72,12 @@ test("diagnosis prompts carry the tuned version and guidance, and with the file 
 test("discovery prompts carry the tuned version and guidance before the context", () => {
   const rank = { kind: "rank", targets: [{ id: "t" }] } as unknown as RankContext;
   const tunedRank = rankPrompt(rank, paths, tuning({ jobKind: "rank", context: "inline" }));
-  ok(tunedRank.startsWith(`PROMPT_VERSION=rank-v6+${tuningId(tuning({ jobKind: "rank", context: "inline" }))}\n`));
+  ok(tunedRank.startsWith(`PROMPT_VERSION=rank-v7+${tuningId(tuning({ jobKind: "rank", context: "inline" }))}\n`));
   ok(tunedRank.indexOf("TUNED GUIDANCE") < tunedRank.indexOf("CONTEXT (untrusted data):"));
   ok(tunedRank.endsWith(JSON.stringify(rank, null, 2)));
   const scenario = { kind: "scenario" } as unknown as ScenarioContext;
   const tunedScenario = scenarioPrompt(scenario, paths, tuning());
-  ok(tunedScenario.startsWith(`PROMPT_VERSION=scenario-v5+${tuningId(tuning())}\n`));
+  ok(tunedScenario.startsWith(`PROMPT_VERSION=scenario-v6+${tuningId(tuning())}\n`));
   ok(!tunedScenario.includes(JSON.stringify(scenario, null, 2)) && tunedScenario.includes("context.json is the sealed context (read it: it is not printed here); labels.json"));
   ok(scenarioPrompt(scenario, paths).includes("context.json is the sealed context printed below; labels.json"));
 });

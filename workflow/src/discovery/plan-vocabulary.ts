@@ -89,7 +89,7 @@ function classParts(item: InventoryClass, unsafe: ReadonlyMap<string, string>): 
   const bindings = item.interactions
     .filter((interaction) => interaction.target !== null && interaction.member === null)
     .map((interaction): VocabularyBinding => ({
-      id: interaction.id, control: interaction.target!, event: interaction.event, opens: [...interaction.opens], prompts: interaction.prompts, closes: interaction.closes,
+      id: interaction.id, control: interaction.target!, event: interaction.event, opens: [...interaction.opens], prompts: interaction.prompts.length > 0, closes: interaction.closes,
       unsafe: unsafe.get(interaction.id) ?? null,
     }));
   return { controls, menus, bindings };

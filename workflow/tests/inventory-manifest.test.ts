@@ -120,7 +120,7 @@ test("the manifest records tuples, observations, proven tab changes and deferral
   deepStrictEqual(interaction("frmCreate.tabStreetGearTabs.SelectedIndexChanged"), {
     id: "frmCreate.tabStreetGearTabs.SelectedIndexChanged", class: "frmCreate", target: "tabStreetGearTabs", event: "SelectedIndexChanged",
     handler: "tabStreetGearTabs_SelectedIndexChanged", handlerFile: "Chummer/frmCreate.cs", handlerLine: 11, status: "exercised",
-    proofs: [{ case: "build-a", from: "lifestyle", to: "armor", fromPage: "Lifestyle", toPage: "Armor" }],
+    proofs: [{ case: "build-a", from: "lifestyle", to: "armor", fromPage: "Lifestyle", toPage: "Armor" }], prompts: [],
   });
   equal(interaction("frmCreate.tabCharacterTabs.SelectedIndexChanged").status, "unexercised");
   equal(interaction("frmCreate.cmdAdd.Click").status, "unexercised");
@@ -202,7 +202,7 @@ const richInventory = {
     controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: "TextBox", nodeMenus: [] }],
     interactions: [...item.interactions, ...["TextChanged", "Leave"].map((event, offset) => ({
       id: `frmCreate.txtName.${event}`, target: "txtName", member: null, event, handlerType: "System.EventHandler",
-      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: false, effects: [], closes: false,
+      handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: [], effects: [], closes: false,
     }))],
   }),
 };
@@ -234,7 +234,7 @@ test("a performed action on a control the capture before it showed proves the ac
   deepStrictEqual(interaction("frmCreate.txtName.TextChanged"), {
     id: "frmCreate.txtName.TextChanged", class: "frmCreate", target: "txtName", event: "TextChanged", handler: "txtName_TextChanged",
     handlerFile: "Chummer/frmCreate.cs", handlerLine: 20, status: "exercised",
-    proofs: [{ case: "build-a", capture: "skills", action: "setValue:txtName=A=B", actionIndex: 2 }],
+    proofs: [{ case: "build-a", capture: "skills", action: "setValue:txtName=A=B", actionIndex: 2 }], prompts: [],
   });
   equal(interaction("frmCreate.txtName.Leave").status, "unexercised");
   // The first click follows another action, not the capture; the second follows the capture through a wait.
@@ -333,7 +333,7 @@ const menuInventory = {
         ["chkJoinGroup", "CheckedChanged"], ["treGear", "AfterSelect"], ["cmsGear", "Opening"], ["tsGearSell", "Click"],
         ["cmsVehicle", "Opening"], ["tsVehicleSell", "Click"], ["tsVehicleName", "Click"]] as const).map(([target, event], offset) => ({
         id: `frmCreate.${target}.${event}`, target, member: null, event, handlerType: "System.EventHandler",
-        handler: `${target}_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 40 + offset, designerLine: 40 + offset, opens: [], prompts: false, effects: [], closes: false,
+        handler: `${target}_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 40 + offset, designerLine: 40 + offset, opens: [], prompts: [], effects: [], closes: false,
       })),
     ],
   }),

@@ -35,7 +35,7 @@ export const RegistryEntrySchema = z.strictObject({
   target: z.string().min(1),
   /** The source inventory's hash the proofs hold for. */
   sourceSha256: sha256,
-  /** Control IDs (`<Class>.<control>`) and binding IDs its run proved, unobserved or unexercised before. */
+  /** Control IDs (`<Class>.<control>`), binding IDs and prompt proof IDs (`<binding>#<prompt>`) its run proved, unobserved, unexercised or unproved before. */
   proofs: z.strictObject({ controls: z.array(z.string().min(1)), interactions: z.array(z.string().min(1)) }),
   visual: z.strictObject({ outcome: z.enum(["clear", "finding"]), differing: z.array(z.string().min(1)) }),
   provenance: z.strictObject({ thread: z.string().min(1), runId: z.string().min(1), records: z.array(z.string().min(1)).min(1) }),

@@ -39,7 +39,7 @@ const SourceSchema = z.strictObject({
 });
 
 /** The schema version of the contexts this checkout seals and reads. */
-export const contextSchemaVersion = 5;
+export const contextSchemaVersion = 6;
 
 const common = {
   schemaVersion: z.literal(contextSchemaVersion),

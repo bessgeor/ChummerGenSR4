@@ -4,6 +4,7 @@ import type { DiscoveryPaths } from "./discovery-paths.js";
 import type { Coverage, DiscoveryStateValue, Registered, ScenarioJob } from "./discovery-state.js";
 import type { ScenarioProof } from "./proof.js";
 import { scenarioOutcome } from "./scenario-run.js";
+import { isPromptProof } from "./targets.js";
 
 /** One selected target's scenario as the document reports it. */
 type ScenarioReport = {
@@ -63,9 +64,11 @@ function scenarioReport(job: ScenarioJob, state: DiscoveryStateValue): ScenarioR
   };
 }
 
-function after(before: Coverage, proofs: readonly ScenarioProof[]): Coverage {
+/** The coverage after a discovery: the baseline's, with the controls and bindings its scenarios proved. */
+export function coverageAfter(before: Coverage, proofs: readonly ScenarioProof[]): Coverage {
   const controls = new Set(proofs.flatMap((proof) => proof.proofs.controls));
-  const interactions = new Set(proofs.flatMap((proof) => proof.proofs.interactions));
+  // A prompt proof proves a prompt of a binding, which leaves the count of exercised bindings as it is.
+  const interactions = new Set(proofs.flatMap((proof) => proof.proofs.interactions.filter((id) => !isPromptProof(id))));
   return {
     controls: { active: before.controls.active, observed: before.controls.observed + controls.size },
     interactions: { active: before.interactions.active, exercised: before.interactions.exercised + interactions.size },
@@ -82,7 +85,7 @@ export function discoveryDocument(state: DiscoveryStateValue, finished: Date): D
     targets: { path: prepared?.targetsPath ?? null, count: prepared?.targets ?? 0, selected: state.selected ?? [] },
     rank: { status: state.rankJob.status, record: state.rankJob.answer?.recordId ?? null, records: state.rankJob.records, failure: state.rankJob.failure, rankings: state.rankJob.answer?.output.rankings ?? null },
     scenarios, run: state.execution,
-    coverage: { before, after: before === null ? null : after(before, Object.values(registered?.proofs ?? {})), outOfReach: prepared?.outOfReach ?? null, coveredTargets: registered?.coveredTargets ?? prepared?.coveredTargets ?? null },
+    coverage: { before, after: before === null ? null : coverageAfter(before, Object.values(registered?.proofs ?? {})), outOfReach: prepared?.outOfReach ?? null, coveredTargets: registered?.coveredTargets ?? prepared?.coveredTargets ?? null },
     registry: { before: prepared?.registryEntries ?? null, after: registered?.registryEntries ?? prepared?.registryEntries ?? null, admitted: registered?.admitted ?? [], duplicates: registered?.duplicates ?? [] },
     attempts: registered?.attempts ?? null, scenarioManifest: registered?.manifestPath ?? null, modelMilliseconds: state.agentMilliseconds,
   };
@@ -122,7 +125,10 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     if (item.execution !== null) parts.push(`execution ${item.execution}`);
     if (item.failedAction !== null) parts.push(`both sides failed action ${item.failedAction.index} ${item.failedAction.action} (${item.failedAction.kind})`);
     if (item.visual !== null) parts.push(`visual ${item.visual.outcome}${item.visual.differing.length > 0 ? ` (${item.visual.differing.join(", ")})` : ""}`);
-    if (item.proofs !== null) parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length} bindings`);
+    if (item.proofs !== null) {
+      const prompts = item.proofs.interactions.filter(isPromptProof).length;
+      parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length - prompts} bindings${prompts > 0 ? ` and ${prompts} prompts` : ""}`);
+    }
     if (item.admission !== null) parts.push(item.admission);
     return parts.join("; ");
   });

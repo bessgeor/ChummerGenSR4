@@ -1340,6 +1340,105 @@ sha256sum bin/ChummerGenSR4.exe
 
 - No live run: no plan was captured on the desktop lane by `run --capture`, so building the capture tools, reading the capture inputs and capturing through the host have run only against fakes, and no agent answered a scenario prompt in an eval run.
 
+## 4.4 Prompts by language string and per-prompt targets
+
+Branch `expand-discovery-reach-t4.4`. Fixture tests and the inventory of the app's own source only; no workflow thread, discovery or capture ran live.
+
+### Commands
+
+Final source (on top of the hosted user controls and the fixture facts):
+
+```
+npm run workflow:typecheck
+> tsc -p workflow
+(exit 0)
+
+npm run workflow:test
+# tests 842
+# pass 842
+# fail 0
+# cancelled 0
+# skipped 0
+(exit 0)
+
+npm run openspec:validate
+Totals: 19 passed, 0 failed (19 items)
+(exit 0)
+
+sha256sum bin/ChummerGenSR4.exe
+9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
+```
+
+Failed runs on earlier states of the source:
+
+- `npm run workflow:test`, run 1, on the first implementation (808 tests, 801 passed, 7 failed). Each failure was a test that still expected the earlier shapes:
+  - `a baseline inventory of an older schema version is a setup error that says to start a new thread`: `AssertionError`, `expected: true, actual: false`; the line was `... source-inventory.json has schema version 2, which discovery does not read; start a new thread: run npm start of this checkout, whose inventory writes version 4, and discover from it.` and the test looked for `writes version 3`.
+  - `a karma button's click is a target of its handler, with every control that handler handles and the page that holds them`: `Expected values to be strictly deep-equal`, the target had `+   prompts: [],`.
+  - `raising an event the app declares runs the methods the code subscribes to it`: `Expected values to be strictly equal`, `+ [ { id: '"Delete this contact?"', keys: [], text: 'Delete this contact?' } ]` / `- true`.
+  - `a binding records the forms it creates and whether it shows a message box`: `Expected values to be strictly deep-equal`, `+ [ { id: '"Spend karma?"', keys: [], text: 'Spend karma?' } ]` / `- true`.
+  - `the app's own source: effects, prompts, opened dialogs, node menus and the committed scope's reachable classes`: `Expected values to be strictly equal`, a list of prompts starting `id: '"Language file " + strFilePath + " could not be loaded."'` where `true` was expected.
+  - `the manifest records tuples, observations, proven tab changes and deferrals` and `a performed action on a control the capture before it showed proves the action's events of that control`: `Expected values to be strictly deep-equal`, the exercised bindings had `+   prompts: [],`.
+
+  The tests now expect the prompt lists; run 2 passed (821 tests, 821 passed, 0 failed).
+- `npm run workflow:test`, run 3, after the review fixes (824 tests, 823 passed, 1 failed). `a scenario context holds its labels file with its hash, and the prompt states the plan rules`: `Expected values to be strictly deep-equal`, `+   4,` / `-   3,` for the context's `schemaVersion`, which the fixes raised to 4; the test's expected version and the version in its expected message are now 4.
+
+### Evidence by the task's line (`workflow/tests/inventory-prompts.test.ts` unless noted)
+
+| Evidence | Test and what it shows |
+|---|---|
+| `cmdImproveBOD_Click` proved through `Message_NotEnoughKarma` staying a target for its confirmation prompt | `cmdImproveBOD_Click proved through Message_NotEnoughKarma stays a target naming its confirmation prompt`: a career case clicks `cmdImproveBOD` after a capture that shows it, waits and captures a message box with the text of `Message_NotEnoughKarma`. The binding is exercised, and `frmCareer#cmdImproveBOD_Click` is a target with no unexercised binding and the one prompt `Message_ConfirmKarmaExpense` with its English text. `the app's own source: cmdImproveBOD_Click asks for the karma warning and its confirmation only, …`: in the inventory of the repository's source exactly these two prompts count for the binding, the confirmation through `ConfirmKarmaExpense(string strMessage)`, whose text is a parameter |
+| A prompt proved from a tree | `a prompt is proved from the tree of the capture after the acting action that proved its binding`: the manifest lists `Message_NotEnoughKarma` as `proved` with the proof (case, the capture `no-karma`, `click:cmdImproveBOD`, action 1) and the confirmation as `unproved`. `a message box after another acting action, or one that shows another text, proves no prompt`. `a message box tree's texts are its dialog's text elements, …`: placeholders, computed parts, line breaks and empty fills. `a binding whose every prompt was proved is covered, by the captures or by the registry`: the confirmation captured with its placeholders filled in proves it, and the prompt proof ID `frmCareer.cmdImproveBOD.Click#Message_ConfirmKarmaExpense` in the registry covers it. `a scenario that proves the remaining prompt of an exercised binding proves it by its prompt proof ID, and yields it` (yield 1; the exercised bindings of the coverage stay as they were) |
+| A handler with one prompt | `a handler with one prompt is covered once its binding is exercised, proved prompt or not`: `cmdDelete_Click` shows one prompt; exercised, it is no target although its prompt stays unproved, and unexercised it is a target of its binding without prompts. `a prompt without a text asks for nothing: …`: a computed prompt beside one with a text leaves one prompt that counts |
+| A prompt whose text the language file does not hold | `a prompt whose language string the English language file does not hold fails the inventory, naming the key and the method`: the setup error names `Chummer/frmOdd.cs:<line>`, `frmOdd.Warn`, `Message_Missing` and `en-us.xml` |
+
+Further tests:
+
+- `a binding records each message box its code can show by language string, a parameter followed back to its argument`; `a literal joined with a computed part …`; `a parameter no reached call passes, such as a handler's own, is a computed part, …`; `a name the method assigns is each assigned text; type arguments and a constructor's initializer keep the argument positions`; `string literals keep their values, …`.
+- `workflow/tests/discovery-graph.test.ts`: `a baseline whose prompts came from another English language file is a setup error that says to run npm start again`.
+- `workflow/tests/inventory-call-graph.test.ts`: the earlier tests of message boxes now check the recorded texts.
+
+### Review
+
+A review of `master...HEAD` at level high reported nine findings; each was fixed:
+
+- Prompt proofs counted as exercised bindings in the discovery's coverage and report line: they are now left out of the exercised count and reported as prompts.
+- Contexts sealed before the targets gained `prompts` passed the context version guard: the context schema version is now 4.
+- Bindings with a prompt that has no text could never be covered: such a prompt now counts for nothing, and a name the method assigns is followed to the texts it assigns, which resolves the common `string strMessage = GetString(…)` pattern.
+- The language file was not part of the baseline guard: the inventory records `languageSha256`, and discovery refuses a baseline whose language file differs.
+- The rank and scenario prompts did not say what a prompt target is or how a prompt is proved: they now do, as `rank-v5` and `scenario-v4`.
+- Nits: an empty placeholder fill, commas in type arguments of call arguments, parameters behind a constructor initializer, and `\U` escapes.
+
+### Corrections after the second review
+
+- Text a method adds to a message with `+=` was dropped, so the box the app shows could not match (`mnuSpecialCyberzombie_Click`). The additions now stand as any text after what the message starts with, and their language strings are among the prompt's keys and must be in the language file: `what a method adds to a message with += …`, `an added language string the language file does not hold fails the inventory`, `what a helper adds to its parameter follows each text passed to it`, and the app's own source test, whose requirements prompt matches the box with both added lines.
+- A message name filled with `.Replace(…)` where it is passed on was not followed, so the four join and leave confirmations of `chkJoinGroup_CheckedChanged` had no text: `a name filled with .Replace calls is still followed …` and the app's own source test.
+- Calls resolved by name gave most bindings the language, settings and game version load errors, which their code cannot show, so those bindings could never be covered. A prompt reached only through a name several classes define is now recorded as ambiguous and counts for nothing: `a prompt reached only through a name several classes define is ambiguous and asks for nothing`. In the app's own source the ambiguous prompts are those four load messages, and the bindings with several counted prompts are 177 of 1295.
+- A text whose strings and literals hold no letter or digit would have matched nearly any message box; it now has no text: `a text without a letter or digit of its own has none, …`.
+- Following parameters back repeated every path; each name is now read once: `names passed on through many call sites are each read once, …`.
+- A discovery that proved only prompts recorded nothing proved in a thread's coverage; `proved` now counts the prompts: `a discovery that proved only prompts counts them in its coverage, …`.
+- The spec deltas and the design defined proofs and yield without prompts; they now include them.
+
+Failed run on the way (`inventory-prompts.test.ts`, `thread-discovery.test.ts` and `inventory-call-graph.test.ts`; 45 tests, 43 passed, 2 failed), both mistakes in the new test code:
+
+- `a text without a letter or digit of its own has none, so no message box proves it`: `SetupError`, `Chummer/frmOdd.cs:12: a string is not closed on its line.` (the fixture's `"\n"` was unescaped).
+- `a prompt is proved from the tree of the capture after the acting action that proved its binding`: `AssertionError`, `Expected values to be strictly deep-equal`, `+     ambiguous: false,` on each prompt of the manifest, which the expected values did not list yet.
+
+### On top of the hosted user controls and the fixture facts
+
+These changes were made before this one landed and raised the same versions, so this change raises each once more: the source inventory is version 5 (hosted user controls and prompts), the discovery context version 6, and the prompts `rank-v7` and `scenario-v6`. The version numbers in the entries above are those of the source they were run on. The figures from the app's own source (1295 bindings, 177 with several counted prompts, the four ambiguous load messages) are unchanged.
+
+Failed runs while combining them:
+
+- `npm run workflow:test` (827 tests, 826 passed, 1 failed): `a context sealed in an earlier format is left out of a new dataset version, and a dataset that holds one is refused`: `The validation function is expected to return "true". Received false`, with the caught `SetupError: <tmp>/context.json was sealed with schema version 3, but this checkout reads version 5; freeze a new version of the dataset.` The test still expected the message to name version 4.
+- `npm run workflow:test` (842 tests, 841 passed, 1 failed): `the rank and scenario contexts show each fixture case's facts, and the prompts say what they are`: `Expected values to be strictly deep-equal`, `+   6,` / `-   5,` for the context's `schemaVersion`; the test now expects 6.
+- `npm run workflow:test` (842 tests, 841 passed, 1 failed): `two desktop commands run on two lanes at the same time, and a third waits for one of them`: `failureType: 'unhandledRejection'`, `error: "EPERM: operation not permitted, open '<tmp>/workflow-lanes-HbifRk/b.lock'"`, from `DesktopLane.tryCreate` (`workflow/src/host/desktop-lane.ts`). This change touches neither the lanes nor their tests. `node --import tsx --test workflow/tests/lanes.test.ts` on the same source passed (8 tests, 8 passed), and the next full run passed (842 of 842): the failure did not repeat.
+
+### Unverified
+
+- No discovery ran live: that agents capture a message box while it is open, and that the runner's tree of a real message box has its text as a text element of a `#32770` dialog, rests on the fixture trees; the runner records the active window, and the capture runner identifies message boxes by that class.
+- Resolving calls by name still over-approximates: a prompt of a method that only one class defines counts for every binding that reaches it, also when no state of the form shows it, and a message a method shows only through a name several classes define counts for nothing. The 177 bindings with several counted prompts were not each checked against the app.
+- A prompt is proved only from the capture right after the action on the binding's own control. A box that opens after a dialog is accepted or after an earlier box is answered cannot be proved that way: `Message_ConfirmKarmaExpenseSpend` of `frmCareer.cmdAddSpell.Click` shows after `frmSelectSpell` closes, so `frmCareer#cmdAddSpell_Click` stays a target naming it.
+
 ## 5.1 Docs of the actions, validation, targets, reachable and unsafe classes, attempts, saturation and yield
 
 `AGENTS.md` and `README.md` now describe what this change delivers:

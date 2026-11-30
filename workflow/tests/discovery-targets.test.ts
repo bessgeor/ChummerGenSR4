@@ -61,7 +61,7 @@ function formControl(name: string, type: string, parent: string | null, extra: P
 function binding(className: string, target: string | null, event: string, handler: string): InventoryInteraction {
   return {
     id: `${className}.${target ?? "(self)"}.${event}`, target, member: null, event, handlerType: "System.EventHandler", handler,
-    handlerFile: `Chummer/${className}.cs`, handlerLine: 1, designerLine: 1, opens: [], prompts: false, effects: [], closes: false,
+    handlerFile: `Chummer/${className}.cs`, handlerLine: 1, designerLine: 1, opens: [], prompts: [], effects: [], closes: false,
   };
 }
 
@@ -130,7 +130,7 @@ test("a karma button's click is a target of its handler, with every control that
     pages: [{ tabControl: "tabCharacterTabs", page: "tabAttributes", text: "Attributes" }],
     controls: [{ name: "cmdImproveBOD", type: "Chummer.SplitButton", text: null }, { name: "cmdImproveAGI", type: "System.Windows.Forms.Button", text: null }],
     tabControl: null,
-    interactions: ["frmCareer.cmdImproveBOD.Click", "frmCareer.cmdImproveAGI.Click"],
+    interactions: ["frmCareer.cmdImproveBOD.Click", "frmCareer.cmdImproveAGI.Click"], prompts: [],
   });
 });
 

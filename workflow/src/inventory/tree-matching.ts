@@ -180,3 +180,33 @@ function tabPageByText(index: ClassIndex, className: string, tabControl: string,
   const found = index.tabPages(className, tabControl).filter((page) => page.text === text);
   return found.length === 1 ? found[0] : undefined;
 }
+
+/** The window class of a standard Windows dialog, which a message box is. */
+const dialogClass = "#32770";
+
+/**
+ * The texts the message boxes of a tree show: the names of the text elements whose parent is a standard dialog window. The
+ * capture runner records the active window, so a capture taken while a message box is open records the message box.
+ */
+export function messageBoxTexts(nodes: readonly UiNode[]): string[] {
+  return nodes.flatMap((node) => {
+    const parent = node.parent === null ? undefined : nodes[node.parent];
+    return parent?.className === dialogClass && node.controlType === "ControlType.Text" && node.name !== "" ? [node.name] : [];
+  });
+}
+
+function normalized(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Whether a message box text is a prompt's English text, whitespace aside: each placeholder (`{0}`, …) and each computed part
+ * (`{…}`) of the prompt stands for any text. A prompt without a text matches nothing.
+ */
+export function promptMatches(prompt: string | null, shown: string): boolean {
+  if (prompt === null) return false;
+  // The spaces around a placeholder are optional, as an empty fill leaves one space where the text has two.
+  const pieces = normalized(prompt).split(/\s?(?:\{\d+\}|\{…\})\s?/).map((piece) => piece.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = pieces.join("\\s?[\\s\\S]*?\\s?");
+  return new RegExp(`^${pattern}$`).test(normalized(shown));
+}
