@@ -10,7 +10,7 @@ import { ScenarioActionSchema } from "../src/discovery/registry-document.js";
 import { validateScenario } from "../src/discovery/validation.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { withoutAccelerators } from "../src/inventory/reach.js";
-import type { InventoryClass, InventoryControl, SourceInventory } from "../src/inventory/source-inventory-document.js";
+import type { InventoryClass, InventoryControl, InventoryInteraction, SourceInventory } from "../src/inventory/source-inventory-document.js";
 import type { Scope } from "../src/inventory/scope.js";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -46,24 +46,28 @@ const classes: VocabularyClass[] = [
       binding("frmCareer", "chkIgnoreRules", "CheckedChanged", { prompts: true }),
       binding("frmCareer", "cmdKarmaGained", "Click", { opens: ["frmExpense"], prompts: true }),
     ],
+    hosted: [],
   },
   {
     name: "frmExpense", scope: "reachable", tabTexts: [],
     controls: [control("nudAmount", "NumericUpDown"), control("txtDescription", "TextBox"), control("cmdOK", "Button")],
     menus: [],
     bindings: [binding("frmExpense", "cmdOK", "Click", { closes: true })],
+    hosted: [],
   },
   {
     name: "frmCreate", scope: "active", tabTexts: ["Street Gear", "Gear"],
     controls: [control("cmdAddGear", "Button", { text: "Add Gear" })],
     menus: [],
     bindings: [binding("frmCreate", "cmdAddGear", "Click", { opens: ["frmSelectGear"] })],
+    hosted: [],
   },
   {
     name: "frmSelectGear", scope: "reachable", tabTexts: [],
     controls: [control("cboCategory", "ComboBox", { dropDownStyle: "DropDownList" }), control("cmdOK", "Button"), control("cmdCancel", "Button", { dialogResult: "Cancel" })],
     menus: [],
     bindings: [binding("frmSelectGear", "cmdOK", "Click", { closes: true })],
+    hosted: [],
   },
 ];
 
@@ -152,7 +156,7 @@ test("an action raises its control's focus, check state and drop-down events, so
 
 test("a SplitButton is a button: its WinForms base type takes click", () => {
   const inventory: SourceInventory = {
-    schemaVersion: 3, sourceSha256: "a".repeat(64), totals: { classes: 2, controls: 9, interactions: 1 },
+    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 2, controls: 9, interactions: 1 },
     classes: [inventoryClass("frmCareer", [
       inventoryControl("tabGear", "System.Windows.Forms.TabPage", "TabPage", { text: "Gear" }),
       inventoryControl("cmdKarmaSplit", "Chummer.SplitButton", "Button"), inventoryControl("treGear", "System.Windows.Forms.TreeView", "TreeView", { nodeMenus: ["cmsGear"] }),
@@ -245,6 +249,63 @@ test("a karma plan through the expense dialog answers the confirmation its opene
   ], "an acting action in the dialog that shows no message box ends the opener's");
 });
 
+test("a plan acts on the controls of the user controls its form hosts, listed under the form in the vocabulary", () => {
+  const userControl = (name: string, controls: InventoryControl[], bindings: InventoryInteraction[], hosts: string[] = []): InventoryClass => ({
+    ...inventoryClass(name, controls), baseType: "UserControl", interactions: bindings, hosts,
+  });
+  const click = (owner: string, target: string, fields: Partial<InventoryInteraction> = {}): InventoryInteraction => ({
+    id: `${owner}.${target}.Click`, target, member: null, event: "Click", handlerType: "System.EventHandler", handler: `${target}_Click`,
+    handlerFile: `Chummer/${owner}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: false, effects: [], closes: false, ...fields,
+  });
+  const button = (name: string) => inventoryControl(name, "System.Windows.Forms.Button", "Button");
+  const inventory: SourceInventory = {
+    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 8, controls: 9, interactions: 3 },
+    classes: [
+      { ...inventoryClass("frmCareer", [inventoryControl("tabSkills", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
+      { ...inventoryClass("frmCreate", [button("cmdAddSpirit")]), interactions: [], hosts: ["SkillControl"] },
+      userControl("SkillControl", [button("cmdImproveSkill"), inventoryControl("lblSkillName", "System.Windows.Forms.Label", "Label")], [click("SkillControl", "cmdImproveSkill", { prompts: true })]),
+      userControl("SpiritControl", [button("cmdBind")], [click("SpiritControl", "cmdBind", { effects: ["Process.Start"] })]),
+      userControl("PetControl", [button("cmdDeletePet")], [], ["ContactControl", "PrintControl"]),
+      userControl("ContactControl", [button("cmdDeleteContact")], [click("ContactControl", "cmdDeleteContact", { prompts: true })]),
+      userControl("PrintControl", [button("cmdPrint")], [], ["NotesControl"]),
+      userControl("NotesControl", [button("cmdEditNotes")], []),
+    ],
+  };
+  const scope: Scope = {
+    path: "scope.json", sha256: "c".repeat(64), deferredEvents: {},
+    classes: {
+      frmCareer: { scope: "active", reason: "the career form" }, frmCreate: { scope: "active", reason: "the build form" },
+      SkillControl: { scope: "active", reason: "a skill row" }, SpiritControl: { scope: "active", reason: "a spirit row" },
+      PetControl: { scope: "active", reason: "a pet row" }, ContactControl: { scope: "active", reason: "a contact row" },
+      PrintControl: { scope: "deferred", reason: "prints the character" }, NotesControl: { scope: "active", reason: "the notes of a row" },
+    },
+  };
+  const manifest = buildCoverageManifest({ inventory, scope, scopePath: scope.path, plan: [], runs: [] });
+  const built = buildPlanVocabulary(inventory, manifest, [{ key: "Tab_Skills", text: "Skills" }]);
+  const careerForm = built.find((item) => item.name === "frmCareer")!;
+  deepStrictEqual(careerForm.hosted.map((item) => [item.name, item.controls.map((entry) => entry.name)]), [
+    ["ContactControl", ["cmdDeleteContact"]], ["NotesControl", ["cmdEditNotes"]], ["PetControl", ["cmdDeletePet"]], ["SkillControl", ["cmdImproveSkill", "lblSkillName"]],
+    ["SpiritControl", ["cmdBind"]],
+  ], "the user controls it hosts and those they host, also through a deferred one, which is not listed itself");
+  deepStrictEqual(careerForm.hosted.find((item) => item.name === "SkillControl")!.bindings, [{
+    id: "SkillControl.cmdImproveSkill.Click", control: "cmdImproveSkill", event: "Click", opens: [], prompts: true, closes: false, unsafe: null,
+  }]);
+  deepStrictEqual(built.find((item) => item.name === "frmCreate")!.hosted.map((item) => item.name), ["SkillControl"]);
+  const hosting: PlanVocabulary = { ...vocabulary, classes: built };
+  const plan = (name: string, ...actions: PlanAction[]) => validatePlan({ case: name, expect: [], actions: [...actions, act("capture", { name: "after" })] }, hosting);
+
+  deepStrictEqual(plan("career-Beta", act("selectTab", { name: "Skills" }), act("click", { control: "cmdImproveSkill" }), act("answerMessageBox", { button: "Yes" })), [],
+    "a click on SkillControl's cmdImproveSkill in frmCareer, answering the message box its binding can show");
+  deepStrictEqual(plan("career-Beta", act("click", { control: "cmdDeleteContact" }), act("answerMessageBox", { button: "No" })), [], "a user control a hosted one hosts");
+  deepStrictEqual(plan("career-Beta", act("click", { control: "lblSkillName" })), ["action 1 (click): lblSkillName of SkillControl, hosted by frmCareer, is a Label, which does not take click"]);
+  deepStrictEqual(plan("career-Beta", act("click", { control: "cmdBind" })), ["action 1 (click): it raises the unsafe binding SpiritControl.cmdBind.Click (unsafe: Process.Start)"]);
+  deepStrictEqual(plan("career-Beta", act("click", { control: "cmdPrint" })), ["action 1 (click): frmCareer has no control 'cmdPrint'"], "a deferred user control is not listed");
+  deepStrictEqual(plan("build-Alpha", act("click", { control: "cmdBind" })), [
+    "action 1 (click): frmCreate has no control 'cmdBind'; SpiritControl has one, which frmCreate does not host",
+  ], "a control of a user control the build form does not host");
+  deepStrictEqual(plan("build-Alpha", act("click", { control: "cmdImproveSkill" })), [], "the build form hosts SkillControl too");
+});
+
 test("a plan action the capture runner's case file schema lacks makes the plan invalid", () => {
   const plan: Plan = { case: "career-Beta", expect: [], actions: [act("click", { control: "cmdImproveBOD" }), act("answerMessageBox", { button: "Yes" }), act("capture", { name: "bod" })] };
   deepStrictEqual(validatePlan(plan, { ...vocabulary, caseActions: new Set([...planActionTypes].filter((type) => type !== "answerMessageBox")) }), [
@@ -260,7 +321,7 @@ function inventoryControl(name: string, type: string, formsType: string, fields:
 
 function inventoryClass(name: string, controls: InventoryControl[]): InventoryClass {
   return {
-    name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls,
+    name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls, hosts: [],
     interactions: [{
       id: `${name}.cmdKarmaSplit.Click`, target: "cmdKarmaSplit", member: null, event: "Click", handlerType: "System.EventHandler", handler: "cmdKarmaSplit_Click",
       handlerFile: `Chummer/${name}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: false, effects: [], closes: false,

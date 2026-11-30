@@ -42,17 +42,30 @@ const VocabularyBindingSchema = z.strictObject({
 });
 export type VocabularyBinding = z.infer<typeof VocabularyBindingSchema>;
 
-const VocabularyClassSchema = z.strictObject({
-  name: z.string().min(1),
-  scope: z.enum(["active", "reachable"]),
-  /** The tab texts a `selectTab` may name while the class is the window a plan acts in. */
-  tabTexts: z.array(z.string()),
+/** The controls of one class a plan may act on, their menus and their bindings. */
+const vocabularyParts = {
   /** Its controls with their WinForms types; `actingTypes` and their menus say which actions each takes. */
   controls: z.array(VocabularyControlSchema),
   /** The context menus those controls open, each with its top-level items and their designer texts. */
   menus: z.array(z.strictObject({ name: z.string().min(1), items: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })) })),
   /** The bindings of its controls, menus and menu items. */
   bindings: z.array(VocabularyBindingSchema),
+};
+
+const VocabularyHostedSchema = z.strictObject({ name: z.string().min(1), ...vocabularyParts });
+export type VocabularyHosted = z.infer<typeof VocabularyHostedSchema>;
+
+const VocabularyClassSchema = z.strictObject({
+  name: z.string().min(1),
+  scope: z.enum(["active", "reachable"]),
+  /** The tab texts a `selectTab` may name while the class is the window a plan acts in. */
+  tabTexts: z.array(z.string()),
+  ...vocabularyParts,
+  /**
+   * The active and reachable user-control classes it hosts, and those they host in turn, each with its controls, menus and
+   * bindings: a plan acts on them in the window of this class.
+   */
+  hosted: z.array(VocabularyHostedSchema),
 });
 export type VocabularyClass = z.infer<typeof VocabularyClassSchema>;
 
@@ -63,7 +76,7 @@ function ordinal(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function classVocabulary(item: InventoryClass, scope: "active" | "reachable", tabTexts: string[], unsafe: ReadonlyMap<string, string>): VocabularyClass {
+function classParts(item: InventoryClass, unsafe: ReadonlyMap<string, string>): Omit<VocabularyHosted, "name"> {
   const controls = item.controls.map((control): VocabularyControl => ({
     name: control.name, type: control.formsType, text: control.text,
     menus: menusOf(control).sort(ordinal),
@@ -79,7 +92,25 @@ function classVocabulary(item: InventoryClass, scope: "active" | "reachable", ta
       id: interaction.id, control: interaction.target!, event: interaction.event, opens: [...interaction.opens], prompts: interaction.prompts, closes: interaction.closes,
       unsafe: unsafe.get(interaction.id) ?? null,
     }));
-  return { name: item.name, scope, tabTexts, controls, menus, bindings };
+  return { controls, menus, bindings };
+}
+
+/**
+ * The active and reachable user-control classes a class hosts, directly or through the ones it hosts (also through a deferred
+ * one, whose own controls are not listed), by name.
+ */
+function hostedClasses(item: InventoryClass, byName: ReadonlyMap<string, InventoryClass>, inScope: (name: string) => boolean): InventoryClass[] {
+  const seen = new Set<string>([item.name]);
+  const queue = [item];
+  for (let next = 0; next < queue.length; next++) {
+    for (const name of queue[next]!.hosts) {
+      const found = byName.get(name);
+      if (seen.has(name) || found === undefined) continue;
+      seen.add(name);
+      queue.push(found);
+    }
+  }
+  return queue.slice(1).filter((entry) => inScope(entry.name)).sort((left, right) => ordinal(left.name, right.name));
 }
 
 /** The plan vocabulary of the baseline's active and reachable classes, by class name. */
@@ -87,13 +118,16 @@ export function buildPlanVocabulary(inventory: SourceInventory, manifest: Covera
   const unsafe = new Map(manifest.interactions.flatMap((interaction) => (interaction.status === "deferred" && interaction.reason.startsWith("unsafe: ")
     ? [[interaction.id, interaction.reason] as const] : [])));
   const scopes = new Map(manifest.classes.map((item) => [item.name, item.scope]));
+  const byName = new Map(inventory.classes.map((item) => [item.name, item]));
+  const inScope = (name: string) => scopes.get(name) === "active" || scopes.get(name) === "reachable";
   return inventory.classes
     .flatMap((item) => {
       const scope = scopes.get(item.name);
       if (scope !== "active" && scope !== "reachable") return [];
       // The language file's tab texts name pages of the classes that have them; a class without tab pages has none to select.
       const tabTexts = item.controls.some((control) => control.formsType === "TabPage") ? knownTabTexts(item.name, inventory, manifest, strings) : [];
-      return [classVocabulary(item, scope, tabTexts, unsafe)];
+      const hosted = hostedClasses(item, byName, inScope).map((entry) => ({ name: entry.name, ...classParts(entry, unsafe) }));
+      return [{ name: item.name, scope, tabTexts, ...classParts(item, unsafe), hosted }];
     })
     .sort((left, right) => ordinal(left.name, right.name));
 }

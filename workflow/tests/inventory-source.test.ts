@@ -165,6 +165,47 @@ test("the inventory lists every class of a source folder with the hash of what i
   throws(() => buildSourceInventory(root, [...paths, "Chummer/Other/frmSample.Designer.cs"]), /frmSample is declared by Chummer\/Other\/frmSample\.Designer\.cs and Chummer\/frmSample\.Designer\.cs/);
 });
 
+test("a class hosts the user controls its designer declares as fields and its code creates, never itself or a form", () => {
+  const root = mkdtempSync(join(tmpdir(), "inventory-hosts-"));
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const userControl = (name: string, body = "") => {
+    write(`Chummer/${name}.Designer.cs`, `namespace Chummer
+{
+    partial class ${name}
+    {
+        private void InitializeComponent()
+        {
+            this.Name = "${name}";
+        }
+    }
+}
+`);
+    write(`Chummer/${name}.cs`, `namespace Chummer
+{
+    public partial class ${name} : UserControl
+    {
+${body}    }
+}
+`);
+  };
+  userControl("SkillControl", "        private void Notes() { frmSample objForm = new frmSample(); }\n");
+  userControl("SpiritControl", "        private void Copy() { SpiritControl objCopy = new SpiritControl(); }\n");
+  userControl("PetControl", "        private void Load() { ContactControl objContact = new Chummer.ContactControl(); }\n");
+  userControl("ContactControl");
+  const hostDesigner = designer
+    .replace("        private System.Windows.Forms.SplitContainer splitMain;", "        private System.Windows.Forms.SplitContainer splitMain;\n        private Chummer.SpiritControl ucSpirit;");
+  write("Chummer/frmSample.Designer.cs", hostDesigner);
+  write("Chummer/frmSample.cs", code.replace("private void cmdAdd_Click(object sender, EventArgs e) { }",
+    "private void cmdAdd_Click(object sender, EventArgs e) { SkillControl objSkill = new SkillControl(); }"));
+  const inventory = buildSourceInventory(root, ["SkillControl", "SpiritControl", "PetControl", "ContactControl", "frmSample"].map((name) => `Chummer/${name}.Designer.cs`));
+  deepStrictEqual(inventory.classes.map((item) => [item.name, item.hosts]), [
+    ["ContactControl", []], ["PetControl", ["ContactControl"]], ["SkillControl", []], ["SpiritControl", []], ["frmSample", ["SkillControl", "SpiritControl"]],
+  ]);
+});
+
 test("every designer class of the app parses and every handler is found", () => {
   const inventory = SourceInventorySchema.parse(buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot))));
   ok(inventory.classes.length >= 60, `only ${inventory.classes.length} classes`);
@@ -172,4 +213,8 @@ test("every designer class of the app parses and every handler is found", () => 
   const create = inventory.classes.find((item) => item.name === "frmCreate")!;
   equal(create.controls.find((item) => item.name === "tabSkills")?.parent, "tabCharacterTabs");
   ok(create.interactions.some((item) => item.id === "frmCreate.tabStreetGearTabs.SelectedIndexChanged"));
+  // The character forms create one user control per skill, skill group, contact, pet, power and spirit in their code.
+  const rows = ["ContactControl", "PetControl", "PowerControl", "SkillControl", "SkillGroupControl", "SpiritControl"];
+  deepStrictEqual(inventory.classes.find((item) => item.name === "frmCareer")!.hosts, rows);
+  deepStrictEqual(create.hosts, rows);
 });

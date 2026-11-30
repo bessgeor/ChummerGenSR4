@@ -70,7 +70,7 @@ function binding(className: string, target: string | null, event: string, handle
  * whose nodes carry a menu, a button with a menu of its own, and a container with two panels; the main window's menu gets an item.
  */
 const career: InventoryClass = {
-  name: "frmCareer", namespace: "Chummer", baseType: "Form", designerFile: "Chummer/frmCareer.Designer.cs", codeFile: "Chummer/frmCareer.cs", instanceName: "frmCareer",
+  name: "frmCareer", namespace: "Chummer", baseType: "Form", designerFile: "Chummer/frmCareer.Designer.cs", codeFile: "Chummer/frmCareer.cs", instanceName: "frmCareer", hosts: [],
   controls: [
     formControl("tabCharacterTabs", "TabControl", "(self)"),
     formControl("tabAttributes", "TabPage", "tabCharacterTabs", { text: "Attributes" }),

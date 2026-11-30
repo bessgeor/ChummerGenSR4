@@ -83,28 +83,34 @@ function textReasons(where: string, field: "value" | "item", text: string | null
 
 /**
  * The bindings an acting action raises and the classes of the current window it applies in, or the reasons it applies in
- * none: the control must be one of the class's whose type takes the action.
+ * none: the control must be one of the class's own or of a user control it hosts, and its type must take the action.
  */
-function resolveControl(action: PlanAction, where: string, window: Window): { classes: VocabularyClass[]; raised: VocabularyBinding[]; controls: VocabularyControl[] } | { reasons: string[] } {
+function resolveControl(action: PlanAction, where: string, window: Window, vocabulary: PlanVocabulary): { classes: VocabularyClass[]; raised: VocabularyBinding[]; controls: VocabularyControl[] } | { reasons: string[] } {
   const name = action.control!;
-  const found = window.classes.flatMap((item) => {
-    const control = item.controls.find((entry) => entry.name === name);
-    return control === undefined ? [] : [{ item, control }];
-  });
-  if (found.length === 0) return { reasons: [`${where}: ${names(window)} has no control '${name}'`] };
+  const found = window.classes.flatMap((item) => [item, ...item.hosted].flatMap((owner) => {
+    const control = owner.controls.find((entry) => entry.name === name);
+    return control === undefined ? [] : [{ item, owner, control }];
+  }));
+  if (found.length === 0) {
+    // A user control another class hosts that has the control: the plan is in a window that does not host it.
+    const elsewhere = [...new Set(vocabulary.classes.flatMap((item) => item.hosted).filter((owner) => owner.controls.some((entry) => entry.name === name)).map((owner) => owner.name))].sort();
+    const hint = elsewhere.length === 0 ? "" : `; ${elsewhere.join(" and ")} ${elsewhere.length === 1 ? "has" : "have"} one, which ${names(window)} does not host`;
+    return { reasons: [`${where}: ${names(window)} has no control '${name}'${hint}`] };
+  }
   const reasons: string[] = [];
   const fitting: { item: VocabularyClass; control: VocabularyControl; raised: VocabularyBinding[] }[] = [];
-  for (const { item, control } of found) {
-    const why = takes(action, control, item);
-    if (typeof why === "string") reasons.push(`${where}: ${control.name} of ${item.name} ${why}`);
+  for (const { item, owner, control } of found) {
+    const why = takes(action, control, owner);
+    const of = owner === item ? item.name : `${owner.name}, hosted by ${item.name},`;
+    if (typeof why === "string") reasons.push(`${where}: ${control.name} of ${of} ${why}`);
     else fitting.push({ item, control, raised: why });
   }
   if (fitting.length === 0) return { reasons };
-  return { classes: fitting.map((entry) => entry.item), raised: fitting.flatMap((entry) => entry.raised), controls: fitting.map((entry) => entry.control) };
+  return { classes: [...new Set(fitting.map((entry) => entry.item))], raised: fitting.flatMap((entry) => entry.raised), controls: fitting.map((entry) => entry.control) };
 }
 
 /** The bindings an action raises on a control that takes it, or why the control does not take it. */
-function takes(action: PlanAction, control: VocabularyControl, item: VocabularyClass): VocabularyBinding[] | string {
+function takes(action: PlanAction, control: VocabularyControl, item: Pick<VocabularyClass, "menus" | "bindings">): VocabularyBinding[] | string {
   if (action.type === "contextMenu") {
     if (control.menus.length === 0) return "has no context menu";
     const wanted = action.item ?? "";
@@ -130,7 +136,7 @@ function takes(action: PlanAction, control: VocabularyControl, item: VocabularyC
 const acting: Rule = (action, where, state, vocabulary) => {
   const reasons = action.type === "setValue" ? textReasons(where, "value", action.value) : action.type === "click" ? [] : textReasons(where, "item", action.item);
   if (action.control === null || (action.type !== "click" && (action.type === "setValue" ? action.value : action.item) === null)) return reasons;
-  const resolved = resolveControl(action, where, top(state));
+  const resolved = resolveControl(action, where, top(state), vocabulary);
   if ("reasons" in resolved) return [...reasons, ...resolved.reasons];
   const unsafe = resolved.raised.filter((binding) => binding.unsafe !== null);
   if (unsafe.length > 0) return [...reasons, ...unsafe.map((binding) => `${where}: it raises the unsafe binding ${binding.id} (${binding.unsafe})`)];

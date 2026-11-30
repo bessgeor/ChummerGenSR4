@@ -63,12 +63,17 @@ export const InventoryClassSchema = z.strictObject({
   instanceName: z.string().min(1).nullable(),
   controls: z.array(InventoryControlSchema),
   interactions: z.array(InventoryInteractionSchema),
+  /**
+   * The inventoried user-control classes it hosts: the types of its designer's fields and the classes its code creates with
+   * `new`, sorted; never the class itself.
+   */
+  hosts: z.array(z.string().min(1)),
 });
 export type InventoryClass = z.infer<typeof InventoryClassSchema>;
 
 /** `source-inventory.json`: every WinForms class of the compiled source with its controls and event bindings. */
 export const SourceInventorySchema = z.strictObject({
-  schemaVersion: z.literal(3),
+  schemaVersion: z.literal(4),
   /** SHA-256 over the lines `path<TAB>SHA-256` of every C# file read (designer, code and the rest of the app's sources), sorted by path. */
   sourceSha256: sha256,
   classes: z.array(InventoryClassSchema),

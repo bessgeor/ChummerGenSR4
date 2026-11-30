@@ -6,7 +6,7 @@ export type DesignerControl = Omit<InventoryControl, "formsType" | "nodeMenus">;
 /** A binding as its designer declares it, before its handler's code is followed. */
 export type DesignerInteraction = Omit<InventoryInteraction, "opens" | "prompts" | "effects" | "closes">;
 /** A class as its designer file declares it. */
-export type DesignerClass = Omit<InventoryClass, "controls" | "interactions"> & {
+export type DesignerClass = Omit<InventoryClass, "controls" | "interactions" | "hosts"> & {
   readonly controls: DesignerControl[];
   readonly interactions: DesignerInteraction[];
 };
