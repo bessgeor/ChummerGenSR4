@@ -1474,7 +1474,7 @@ sha256sum bin/ChummerGenSR4.exe (after the parity tests)
 
 ## 4.3 Plans act on the controls of hosted user controls
 
-The source inventory records, per class, the user-control classes it hosts (`hosts`: its designer's fields of such a type and the classes its code creates with `new`, never itself; schema version 4). The plan vocabulary lists, under each active or reachable class, the active and reachable user controls it hosts, directly or through another one (also a deferred one, which is not listed itself), with their controls, menus and bindings (`hosted`). The plan validator resolves an acting action's control among the window class's own controls and those of its hosted classes, with the same type, menu, unsafe, message box and window rules; a control that only a user control the window does not host has is invalid, naming the control and the class that has it. A sealed `vocabulary.json` without `hosted` is a setup error that says to seal the context again. The rank and scenario prompts describe `hosted` and are `rank-v5` and `scenario-v4`.
+The source inventory records, per class, the user-control classes it hosts (`hosts`: its designer's fields of such a type and the classes its code creates with `new`, never itself; schema version 4). The plan vocabulary lists, under each active or reachable class, the active and reachable user controls it hosts, directly or through another one (also a deferred one, which is not listed itself), with their controls, menus and bindings (`hosted`). The plan validator resolves an acting action's control among the window class's own controls and those of its hosted classes, with the same type, menu, unsafe, message box and window rules; a control that only a user control the window does not host has is invalid, naming the control and the class that has it. The sealed rank and scenario contexts are schema version 4: a context of version 3, whose vocabulary lists no hosted user controls, is left out of a new dataset version, and a discovery thread or dataset that holds one ends with a setup error when it reads it. The rank and scenario prompts describe `hosted` and are `rank-v5` and `scenario-v4`.
 
 ### Commands
 
@@ -1562,12 +1562,34 @@ sha256sum bin/ChummerGenSR4.exe   (no run launched it)
 9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56 *bin/ChummerGenSR4.exe
 ```
 
+A review then found that this format change had kept context schema version 3: a context sealed before it still counted as current, was frozen into new dataset versions and was refused only when its vocabulary was read, after its scenario jobs. The version is now 4, which replaces the setup error for an older sealed vocabulary. At b2bee90b:
+
+```
+npm run workflow:typecheck
+(exit 0)
+
+npm run workflow:test   (run 5)
+# tests 811
+# pass 811
+# fail 0
+(exit 0)
+```
+
+With the version set back to 3 for one run, the new test failed, as it should:
+
+```
+node --import tsx --test --test-name-pattern "earlier format" workflow/tests/eval-discovery.test.ts
+not ok 1 - a context sealed in an earlier format is left out of a new dataset version, and a dataset that holds one is refused
+  error: 'Missing expected rejection.'
+(exit 1)
+```
+
 ### Evidence by the task's line
 
 - `click` on `SkillControl`'s `cmdImproveSkill` in `frmCareer`: `workflow/tests/discovery-plan-actions.test.ts`, "a plan acts on the controls of the user controls its form hosts, listed under the form in the vocabulary". The vocabulary built from an inventory in which `frmCareer` hosts `SkillControl` lists `cmdImproveSkill` and its binding under `frmCareer`'s `hosted`; a career plan that selects Skills, clicks `cmdImproveSkill` and answers the message box its binding can show is valid. The test also checks a click on a hosted label, a hosted unsafe binding, a deferred user control's button and a user control hosted only through another one.
 - A control of a user control the form does not host: the same test. `frmCreate` hosts `SkillControl` but no `SpiritControl`; a build plan that clicks `SpiritControl`'s `cmdBind` is invalid with `action 1 (click): frmCreate has no control 'cmdBind'; SpiritControl has one, which frmCreate does not host`.
 - The inventory of the app's own source: `workflow/tests/inventory-source.test.ts`, "every designer class of the app parses and every handler is found", asserts that `frmCareer` and `frmCreate` both host `ContactControl`, `PetControl`, `PowerControl`, `SkillControl`, `SkillGroupControl` and `SpiritControl`; "a class hosts the user controls its designer declares as fields and its code creates, never itself or a form" covers a designer field, `new` in the code, a qualified `new`, and a class creating itself or a form.
-- An older sealed vocabulary: `workflow/tests/discovery-plans.test.ts`, "a scenario context holds its labels file with its hash, and the prompt states the plan rules".
+- A context sealed in the earlier format: `workflow/tests/discovery-plans.test.ts`, "a scenario context holds its labels file with its hash, and the prompt states the plan rules" (a thread's context), and `workflow/tests/eval-discovery.test.ts`, "a context sealed in an earlier format is left out of a new dataset version, and a dataset that holds one is refused".
 
 ### Known limitations
 
