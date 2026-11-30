@@ -8,6 +8,7 @@ import { readRunObservation } from "../inventory/run-observations.js";
 import type { Scope } from "../inventory/scope.js";
 import type { SourceInventory } from "../inventory/source-inventory-document.js";
 import { readDocument } from "../steps/read-document.js";
+import { countedPrompts, promptProofId } from "./targets.js";
 
 /** The action both sides of a `failed-plan` scenario failed, with the kind both recorded. */
 export type FailedPlanAction = { readonly index: number; readonly action: string; readonly kind: FailureKind };
@@ -37,7 +38,7 @@ export type ProofInput = {
   readonly inventory: SourceInventory;
   readonly scope: Scope;
   readonly baseline: CoverageManifest;
-  /** Control and binding IDs the registry proved for this source, which count as covered already. */
+  /** Control IDs, and binding and prompt proof IDs, the registry proved for this source, which count as covered already. */
   readonly provedControls: ReadonlySet<string>;
   readonly provedInteractions: ReadonlySet<string>;
   /** The run's scenario cases with their planned captures. */
@@ -46,8 +47,9 @@ export type ProofInput = {
 
 /**
  * Reads a scenario run made with UI trees and decides each scenario's execution and visual outcomes and its proofs: the
- * controls the baseline left unobserved that the run's manifest observed in its case, and the selection bindings the
- * baseline left unexercised that it exercised there. A scenario that did not execute proves nothing.
+ * controls the baseline left unobserved that the run's manifest observed in its case, the bindings the baseline left
+ * unexercised that it exercised there, and the prompts that count for a binding (see `countedPrompts`) that the baseline left
+ * unproved and it proved there, by their proof IDs (see `promptProofId`). A scenario that did not execute proves nothing.
  */
 export function proveScenarios(input: ProofInput): { manifest: CoverageManifest; proofs: ScenarioProof[] } {
   const coverage = readDocument(join(input.runFolder, "coverage.json"), ExecutionCoverageSchema);
@@ -56,6 +58,8 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
   const before = {
     controls: new Map(input.baseline.controls.map((control) => [control.id, control.status])),
     interactions: new Map(input.baseline.interactions.map((interaction) => [interaction.id, interaction.status])),
+    prompts: new Map(input.baseline.interactions.flatMap((interaction) => (interaction.status === "deferred" ? []
+      : countedPrompts(interaction.prompts).map((prompt) => [promptProofId(interaction.id, prompt.id), prompt.status] as const)))),
   };
   const proofs = input.scenarios.map((scenario): ScenarioProof => {
     const covered = coverage.cases.find((item) => item.case === scenario.name);
@@ -83,9 +87,14 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
     }
     const controls = manifest.controls.filter((control) => control.status === "observed" && control.seenIn.some((seen) => seen.case === scenario.name)
       && before.controls.get(control.id) === "unobserved" && !input.provedControls.has(control.id)).map((control) => control.id);
-    const interactions = manifest.interactions.filter((interaction) => interaction.status === "exercised" && interaction.proofs.some((proof) => proof.case === scenario.name)
+    const bindings = manifest.interactions.filter((interaction) => interaction.status === "exercised" && interaction.proofs.some((proof) => proof.case === scenario.name)
       && before.interactions.get(interaction.id) === "unexercised" && !input.provedInteractions.has(interaction.id)).map((interaction) => interaction.id);
-    return { case: scenario.name, execution: "executed", failures: [], failedAction: null, visual, proofs: { controls, interactions } };
+    const prompts = manifest.interactions.flatMap((interaction) => (interaction.status === "deferred" ? [] : countedPrompts(interaction.prompts).flatMap((prompt) => {
+      const id = promptProofId(interaction.id, prompt.id);
+      const proved = prompt.status === "proved" && prompt.proofs.some((proof) => proof.case === scenario.name);
+      return proved && before.prompts.get(id) === "unproved" && !input.provedInteractions.has(id) ? [id] : [];
+    })));
+    return { case: scenario.name, execution: "executed", failures: [], failedAction: null, visual, proofs: { controls, interactions: [...bindings, ...prompts] } };
   });
   return { manifest, proofs };
 }

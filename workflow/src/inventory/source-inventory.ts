@@ -2,10 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SetupError } from "../host/setup-error.js";
 import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
-import { CodeIndex, ownReceivers } from "./call-graph.js";
+import { CodeIndex, ownReceivers, partId, type PromptPart } from "./call-graph.js";
 import { parseCodeFile, type CodeFile } from "./code-parser.js";
 import { parseDesigner, type DesignerClass } from "./designer-parser.js";
-import type { InventoryClass, SourceInventory } from "./source-inventory-document.js";
+import { languageFile, readLanguageStrings } from "./language-strings.js";
+import type { InventoryClass, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
 
 const designerSuffix = ".Designer.cs";
 
@@ -43,8 +44,37 @@ function hostsOf(item: DesignerClass, index: CodeIndex, userControls: ReadonlySe
   return [...hosted].sort(ordinal);
 }
 
-/** A designer class completed from the code: each control's WinForms type and node menus, each binding's reach, the user controls it hosts. */
-function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySet<string>, userControls: ReadonlySet<string>): InventoryClass {
+/** The English text of a language string by its key, or undefined when the language file does not hold it. */
+type EnglishText = (key: string) => string | undefined;
+
+/**
+ * A message box text's ID, English text and keys. A language string reads as the app shows it, with its `\n` as line
+ * breaks; a key the English language file does not hold fails the inventory.
+ */
+function promptOf(parts: readonly PromptPart[], english: EnglishText): InventoryPrompt {
+  const text = parts.map((part) => {
+    if (part.kind === "literal") return part.text;
+    if (part.kind === "computed") return "{…}";
+    const found = english(part.key);
+    if (found === undefined) {
+      throw new SetupError(`${part.file}:${part.line}: ${part.method} shows the language string ${part.key} in a message box, and ${languageFile} does not hold it.`);
+    }
+    return found.replace(/\\n/g, "\n");
+  }).join("");
+  const known = parts.some((part) => part.kind !== "computed");
+  return {
+    id: parts.map(partId).join(" + "), text: known && text.length > 0 ? text : null,
+    keys: parts.flatMap((part) => (part.kind === "language" ? [part.key] : [])),
+  };
+}
+
+/**
+ * A designer class completed from the code: each control's WinForms type and node menus, each binding's reach, the user
+ * controls it hosts.
+ */
+function complete(
+  item: DesignerClass, index: CodeIndex, formClasses: ReadonlySet<string>, userControls: ReadonlySet<string>, english: EnglishText,
+): InventoryClass {
   const formsTypes = new Map(item.controls.map((control) => [control.name, index.formsType(control.type)]));
   const nodeMenus = nodeMenusOf(item, index);
   return {
@@ -52,7 +82,7 @@ function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySe
     controls: item.controls.map((control) => ({ ...control, formsType: formsTypes.get(control.name)!, nodeMenus: formsTypes.get(control.name) === "TreeView" ? nodeMenus : [] })),
     interactions: item.interactions.map((interaction) => {
       const reach = index.reach(item.name, interaction.handler, formClasses);
-      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts, effects: [...reach.effects], closes: reach.closes };
+      return { ...interaction, opens: [...reach.opens], prompts: reach.prompts.map((parts) => promptOf(parts, english)), effects: [...reach.effects], closes: reach.closes };
     }),
     hosts: hostsOf(item, index, userControls),
   };
@@ -61,7 +91,8 @@ function complete(item: DesignerClass, index: CodeIndex, formClasses: ReadonlySe
 /**
  * Parses every C# file among the compiled source's paths (relative to `root`, with / separators): the designer files,
  * each with its code file beside it, give the classes with `InitializeComponent`, and every file's methods give the calls
- * each binding's handler reaches. Two classes with one name fail it.
+ * each binding's handler reaches. The English language file under `root` gives the texts of the message boxes those calls
+ * show; it is read only when one shows a language string. Two classes with one name fail it.
  */
 export function buildSourceInventory(root: string, sourcePaths: readonly string[]): SourceInventory {
   const texts = new Map<string, string | null>();
@@ -93,10 +124,15 @@ export function buildSourceInventory(root: string, sourcePaths: readonly string[
   const index = new CodeIndex(files);
   const formClasses = new Set(designers.filter((item) => index.formsType(item.name) === "Form").map((item) => item.name));
   const userControls = new Set(designers.filter((item) => index.formsType(item.name) === "UserControl").map((item) => item.name));
-  const classes = designers.map((item) => complete(item, index, formClasses, userControls)).sort((left, right) => ordinal(left.name, right.name));
+  let strings: ReadonlyMap<string, string> | null = null;
+  const english: EnglishText = (key) => {
+    strings ??= new Map(readLanguageStrings(root).map((entry) => [entry.key, entry.text]));
+    return strings.get(key);
+  };
+  const classes = designers.map((item) => complete(item, index, formClasses, userControls, english)).sort((left, right) => ordinal(left.name, right.name));
   const hashed = [...texts].filter(([, text]) => text !== null).map(([path, text]) => `${path}\t${sha256Text(text!)}`);
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     sourceSha256: sha256Lines(hashed.sort(ordinal)),
     classes,
     totals: {

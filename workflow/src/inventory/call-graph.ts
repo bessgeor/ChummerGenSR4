@@ -1,5 +1,5 @@
 import { SetupError } from "../host/setup-error.js";
-import { bodyFacts, type BodyFacts, type Call, type CodeFile, type CodeMethod } from "./code-parser.js";
+import { bodyFacts, type BodyFacts, type Call, type CodeFile, type CodeMethod, type Token } from "./code-parser.js";
 
 /** Types whose use opens a window or a connection outside the app's forms under test. */
 const effectTypes: readonly string[] = [
@@ -20,10 +20,100 @@ export const ownReceivers: ReadonlySet<string> = new Set(["this", "base"]);
 const layoutMethod = "InitializeComponent";
 
 /**
- * What a binding's handler reaches: the form classes it creates, whether it shows a message box, its effects, and whether
- * it closes its own form.
+ * One part of the text a message box shows: a language string by its key (with the method and line that name it), literal
+ * text, or a part the code computes, by its source.
  */
-export type Reach = { readonly opens: readonly string[]; readonly prompts: boolean; readonly effects: readonly string[]; readonly closes: boolean };
+export type PromptPart =
+  | { readonly kind: "language"; readonly key: string; readonly method: string; readonly file: string; readonly line: number }
+  | { readonly kind: "literal"; readonly text: string }
+  | { readonly kind: "computed"; readonly source: string };
+
+/**
+ * What a binding's handler reaches: the form classes it creates, the texts of the message boxes it shows (each as its
+ * parts, by their ID), its effects, and whether it closes its own form.
+ */
+export type Reach = {
+  readonly opens: readonly string[]; readonly prompts: readonly (readonly PromptPart[])[]; readonly effects: readonly string[]; readonly closes: boolean;
+};
+
+/** How a part names itself in a prompt's ID: a language key, a quoted literal, or the computing source. */
+export function partId(part: PromptPart): string {
+  return part.kind === "language" ? part.key : part.kind === "literal" ? JSON.stringify(part.text) : part.source;
+}
+
+/** A token range as source: tokens joined, with a space only between two words, literals by their value. */
+function sourceOf(tokens: readonly Token[]): string {
+  let text = "";
+  tokens.forEach((token, index) => {
+    if (index > 0 && token.kind !== "punct" && tokens[index - 1]!.kind !== "punct") text += " ";
+    text += token.kind === "literal" && token.value !== undefined ? JSON.stringify(token.value) : token.text;
+  });
+  return text;
+}
+
+/** The index of the `)` that closes the `(` at `open`, or -1. */
+function closeOf(tokens: readonly Token[], open: number): number {
+  let depth = 0;
+  for (let index = open; index < tokens.length; index++) {
+    if (tokens[index]!.text === "(") depth++;
+    else if (tokens[index]!.text === ")" && --depth === 0) return index;
+  }
+  return -1;
+}
+
+const languagePrefix: readonly string[] = ["LanguageManager", ".", "Instance", "."];
+
+/**
+ * The key token of the language string an operand reads: `[LanguageManager.Instance.]GetString("<key>")`, optionally
+ * followed by `.Replace(…)` calls, which fill the string's placeholders.
+ */
+function languageKey(tokens: readonly Token[]): Token | null {
+  const prefixed = languagePrefix.every((text, index) => tokens[index]?.text === text);
+  const at = prefixed ? languagePrefix.length : 0;
+  if (tokens[at]?.text !== "GetString" || tokens[at + 1]?.text !== "(" || tokens[at + 3]?.text !== ")") return null;
+  const key = tokens[at + 2]!;
+  if (key.kind !== "literal" || key.value === undefined) return null;
+  for (let index = at + 4; index < tokens.length;) {
+    if (tokens[index]?.text !== "." || tokens[index + 1]?.text !== "Replace" || tokens[index + 2]?.text !== "(") return null;
+    const close = closeOf(tokens, index + 2);
+    if (close < 0) return null;
+    index = close + 1;
+  }
+  return key;
+}
+
+/** The operands of an expression's top-level `+`. */
+function operands(tokens: readonly Token[]): Token[][] {
+  const found: Token[][] = [[]];
+  let depth = 0;
+  for (const token of tokens) {
+    if (token.text === "(" || token.text === "[" || token.text === "{") depth++;
+    else if (token.text === ")" || token.text === "]" || token.text === "}") depth--;
+    else if (token.text === "+" && depth === 0) {
+      found.push([]);
+      continue;
+    }
+    found[found.length - 1]!.push(token);
+  }
+  return found;
+}
+
+/** An expression without the parentheses that enclose all of it. */
+function unwrapped(tokens: readonly Token[]): readonly Token[] {
+  let current = tokens;
+  while (current.length >= 2 && current[0]!.text === "(" && closeOf(current, 0) === current.length - 1) current = current.slice(1, -1);
+  return current;
+}
+
+/** The text argument of a `MessageBox.Show` call: its first argument, or its second after an owner window `this`. */
+function messageBoxText(call: Call): readonly Token[] | null {
+  if (call.constructs || call.name !== "Show" || call.receiver[call.receiver.length - 1] !== "MessageBox") return null;
+  const [first, second] = call.args;
+  if (first === undefined) return null;
+  return first.length === 1 && first[0]!.text === "this" && second !== undefined ? second : first;
+}
+
+type Edge = { readonly caller: CodeMethod; readonly call: Call };
 
 function ordinal(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -124,6 +214,39 @@ export class CodeIndex {
     return subscribed === undefined ? methods : [...methods, ...subscribed];
   }
 
+  /**
+   * The texts an expression of a method may be. A parameter alone is each argument that the reached calls into the method
+   * pass for it (none through a call that passes it back, which only repeats its other texts), and itself when no call passes
+   * it (a handler's own parameters); any other expression is its `+` operands, each a
+   * string literal, a language string (see `languageKey`) or a computed part, adjacent computed parts joined.
+   */
+  private promptTexts(method: CodeMethod, expression: readonly Token[], callers: ReadonlyMap<CodeMethod, readonly Edge[]>, seen: ReadonlySet<string>): PromptPart[][] {
+    const tokens = unwrapped(expression);
+    const position = tokens.length === 1 && tokens[0]!.kind === "ident" ? this.facts.get(method)!.parameters.indexOf(tokens[0]!.text) : -1;
+    if (position >= 0) {
+      const key = `${method.file}:${method.line}:${method.name}:${position}`;
+      // A parameter met again on the way back passes nothing new: its other callers give its texts.
+      if (seen.has(key)) return [];
+      const passed = (callers.get(method) ?? []).filter((edge) => edge.call.args[position] !== undefined);
+      const texts = passed.flatMap((edge) => this.promptTexts(edge.caller, edge.call.args[position]!, callers, new Set([...seen, key])));
+      if (texts.length > 0) return texts;
+    }
+    const parts: PromptPart[] = [];
+    for (const operand of operands(tokens).map(unwrapped)) {
+      const key = languageKey(operand);
+      const literal = operand.length === 1 && operand[0]!.kind === "literal" ? operand[0]!.value : undefined;
+      const part: PromptPart = literal !== undefined
+        ? { kind: "literal", text: literal }
+        : key !== null
+          ? { kind: "language", key: key.value!, method: `${method.className}.${method.name}`, file: method.file, line: key.line }
+          : { kind: "computed", source: sourceOf(operand) };
+      const last = parts[parts.length - 1];
+      if (part.kind === "computed" && last?.kind === "computed") parts[parts.length - 1] = { kind: "computed", source: `${last.source} + ${part.source}` };
+      else parts.push(part);
+    }
+    return [parts];
+  }
+
   /** Whether a `Close` or `Dispose` call closes the main form, the form of a character (an MDI child) or one of the MDI children. */
   private closesForm(caller: CodeMethod, facts: BodyFacts, call: Call): boolean {
     const receiver = call.receiver;
@@ -177,7 +300,9 @@ export class CodeIndex {
     const queue = [...start];
     const opens = new Set<string>();
     const effects = new Set<string>();
-    let prompts = false;
+    /** The reached calls into each method, with the method making them. */
+    const callers = new Map<CodeMethod, Edge[]>();
+    const shown: { readonly method: CodeMethod; readonly text: readonly Token[] }[] = [];
     for (let next = 0; next < queue.length; next++) {
       const method = queue[next]!;
       const facts = this.facts.get(method)!;
@@ -189,18 +314,26 @@ export class CodeIndex {
         if (fieldType !== undefined && effectTypes.includes(fieldType)) effects.add(fieldType);
       }
       for (const member of effectMembers) if (facts.memberAccesses.has(member)) effects.add(member);
-      if (facts.memberAccesses.has("MessageBox.Show")) prompts = true;
       for (const call of facts.calls) {
+        const text = messageBoxText(call);
+        if (text !== null) shown.push({ method, text });
         if (!call.constructs && closingCalls.has(call.name) && this.closesForm(method, facts, call)) effects.add(call.name);
         for (const target of this.resolve(method, call)) {
+          const into = callers.get(target) ?? [];
+          into.push({ caller: method, call });
+          callers.set(target, into);
           if (visited.has(target)) continue;
           visited.add(target);
           queue.push(target);
         }
       }
     }
+    const prompts = new Map<string, readonly PromptPart[]>();
+    for (const item of shown) {
+      for (const parts of this.promptTexts(item.method, item.text, callers, new Set())) prompts.set(parts.map(partId).join(" + "), parts);
+    }
     const result: Reach = {
-      opens: [...opens].sort(ordinal), prompts, effects: effectOrder.filter((effect) => effects.has(effect)), closes: this.closesItself(className, handler),
+      opens: [...opens].sort(ordinal), prompts: [...prompts].sort(([left], [right]) => ordinal(left, right)).map(([, parts]) => parts), effects: effectOrder.filter((effect) => effects.has(effect)), closes: this.closesItself(className, handler),
     };
     cache.set(key, result);
     return result;

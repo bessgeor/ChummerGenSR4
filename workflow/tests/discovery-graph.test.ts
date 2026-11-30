@@ -213,7 +213,7 @@ test("a baseline inventory of an older schema version is a setup error that says
   writeFileSync(inventory, JSON.stringify({ ...JSON.parse(readFileSync(inventory, "utf8")) as object, schemaVersion: 2 }));
   const harness = await discoveryHarness(replies(), undefined, { repository });
   strictEqual(await harness.run(), 3);
-  ok(harness.lines.some((line) => /source-inventory\.json has schema version 2.*start a new thread.*writes version 4/.test(line)), harness.lines.join("\n"));
+  ok(harness.lines.some((line) => /source-inventory\.json has schema version 2.*start a new thread.*writes version 5/.test(line)), harness.lines.join("\n"));
   strictEqual(harness.agents.calls.length, 0);
 });
 

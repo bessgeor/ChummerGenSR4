@@ -156,7 +156,7 @@ test("an action raises its control's focus, check state and drop-down events, so
 
 test("a SplitButton is a button: its WinForms base type takes click", () => {
   const inventory: SourceInventory = {
-    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 2, controls: 9, interactions: 1 },
+    schemaVersion: 5, sourceSha256: "a".repeat(64), totals: { classes: 2, controls: 9, interactions: 1 },
     classes: [inventoryClass("frmCareer", [
       inventoryControl("tabGear", "System.Windows.Forms.TabPage", "TabPage", { text: "Gear" }),
       inventoryControl("cmdKarmaSplit", "Chummer.SplitButton", "Button"), inventoryControl("treGear", "System.Windows.Forms.TreeView", "TreeView", { nodeMenus: ["cmsGear"] }),
@@ -255,18 +255,19 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
   });
   const click = (owner: string, target: string, fields: Partial<InventoryInteraction> = {}): InventoryInteraction => ({
     id: `${owner}.${target}.Click`, target, member: null, event: "Click", handlerType: "System.EventHandler", handler: `${target}_Click`,
-    handlerFile: `Chummer/${owner}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: false, effects: [], closes: false, ...fields,
+    handlerFile: `Chummer/${owner}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: [], effects: [], closes: false, ...fields,
   });
   const button = (name: string) => inventoryControl(name, "System.Windows.Forms.Button", "Button");
+  const shows = [{ id: "\"Sure?\"", text: "Sure?", keys: [] }];
   const inventory: SourceInventory = {
-    schemaVersion: 4, sourceSha256: "a".repeat(64), totals: { classes: 8, controls: 9, interactions: 3 },
+    schemaVersion: 5, sourceSha256: "a".repeat(64), totals: { classes: 8, controls: 9, interactions: 3 },
     classes: [
       { ...inventoryClass("frmCareer", [inventoryControl("tabSkills", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
       { ...inventoryClass("frmCreate", [button("cmdAddSpirit")]), interactions: [], hosts: ["SkillControl"] },
-      userControl("SkillControl", [button("cmdImproveSkill"), inventoryControl("lblSkillName", "System.Windows.Forms.Label", "Label")], [click("SkillControl", "cmdImproveSkill", { prompts: true })]),
+      userControl("SkillControl", [button("cmdImproveSkill"), inventoryControl("lblSkillName", "System.Windows.Forms.Label", "Label")], [click("SkillControl", "cmdImproveSkill", { prompts: shows })]),
       userControl("SpiritControl", [button("cmdBind")], [click("SpiritControl", "cmdBind", { effects: ["Process.Start"] })]),
       userControl("PetControl", [button("cmdDeletePet")], [], ["ContactControl", "PrintControl"]),
-      userControl("ContactControl", [button("cmdDeleteContact")], [click("ContactControl", "cmdDeleteContact", { prompts: true })]),
+      userControl("ContactControl", [button("cmdDeleteContact")], [click("ContactControl", "cmdDeleteContact", { prompts: shows })]),
       userControl("PrintControl", [button("cmdPrint")], [], ["NotesControl"]),
       userControl("NotesControl", [button("cmdEditNotes")], []),
     ],
@@ -324,7 +325,7 @@ function inventoryClass(name: string, controls: InventoryControl[]): InventoryCl
     name, namespace: "Chummer", baseType: "Form", designerFile: `Chummer/${name}.Designer.cs`, codeFile: `Chummer/${name}.cs`, instanceName: name, controls, hosts: [],
     interactions: [{
       id: `${name}.cmdKarmaSplit.Click`, target: "cmdKarmaSplit", member: null, event: "Click", handlerType: "System.EventHandler", handler: "cmdKarmaSplit_Click",
-      handlerFile: `Chummer/${name}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: false, effects: [], closes: false,
+      handlerFile: `Chummer/${name}.cs`, handlerLine: 10, designerLine: 1, opens: [], prompts: [], effects: [], closes: false,
     }],
   };
 }

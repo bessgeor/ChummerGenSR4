@@ -29,6 +29,23 @@ export const InventoryControlSchema = z.strictObject({
 });
 export type InventoryControl = z.infer<typeof InventoryControlSchema>;
 
+/**
+ * A message box text a binding's code can show, from its `MessageBox.Show` text argument, a parameter followed back to the
+ * arguments the reached calls pass: its `+` parts, each a language string, a string literal or a computed part.
+ */
+export const InventoryPromptSchema = z.strictObject({
+  /** The parts joined with ` + `: a language string by its key, a literal quoted as JSON, a computed part by its source. */
+  id: z.string().min(1),
+  /**
+   * The English text: language strings from the English language file, literals as written, and `{…}` for each computed
+   * part; null when every part is computed. A language string's placeholders (`{0}`, …) stand for what the code fills in.
+   */
+  text: z.string().min(1).nullable(),
+  /** The language keys of its parts, in order. */
+  keys: z.array(z.string().min(1)),
+});
+export type InventoryPrompt = z.infer<typeof InventoryPromptSchema>;
+
 export const InventoryInteractionSchema = z.strictObject({
   /** `<Class>.<target>[.<member>].<Event>`, with `(self)` as the target of the class's own events. */
   id: z.string().min(1),
@@ -44,8 +61,8 @@ export const InventoryInteractionSchema = z.strictObject({
   designerLine: z.number().int().positive(),
   /** The inventoried form classes created by the code its handler reaches through calls resolved by name. */
   opens: z.array(z.string().min(1)),
-  /** Whether that code calls `MessageBox.Show`. */
-  prompts: z.boolean(),
+  /** The texts of the message boxes that code can show (`MessageBox.Show`), by ID; empty when it shows none. */
+  prompts: z.array(InventoryPromptSchema),
   /** The effects of that code that leave the forms under test (file and folder dialogs, processes, printing, network, closing a form). */
   effects: z.array(z.string().min(1)),
   /** Whether the handler closes its own form: it or a method of its class it calls on its instance sets `DialogResult` or calls `Close()`. */
@@ -73,7 +90,7 @@ export type InventoryClass = z.infer<typeof InventoryClassSchema>;
 
 /** `source-inventory.json`: every WinForms class of the compiled source with its controls and event bindings. */
 export const SourceInventorySchema = z.strictObject({
-  schemaVersion: z.literal(4),
+  schemaVersion: z.literal(5),
   /** SHA-256 over the lines `path<TAB>SHA-256` of every C# file read (designer, code and the rest of the app's sources), sorted by path. */
   sourceSha256: sha256,
   classes: z.array(InventoryClassSchema),

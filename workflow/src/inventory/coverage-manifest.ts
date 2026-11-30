@@ -1,10 +1,12 @@
 import { SetupError } from "../host/setup-error.js";
-import type { ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, TabProof, TupleStatus } from "./coverage-manifest-document.js";
+import type {
+  ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, PromptProof, PromptStatus, TabProof, TupleStatus,
+} from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
 import { menuItemsByText } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
-import type { InventoryClass, InventoryControl, SourceInventory } from "./source-inventory-document.js";
-import { ClassIndex, isWindowless, matchTree, type TreeMatch } from "./tree-matching.js";
+import type { InventoryClass, InventoryControl, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
+import { ClassIndex, isWindowless, matchTree, messageBoxTexts, promptMatches, type TreeMatch } from "./tree-matching.js";
 
 /** The events a tab control raises when its selected page changes. */
 export const selectionEvents: ReadonlySet<string> = new Set(["SelectedIndexChanged", "Selected", "Selecting", "Deselecting", "Deselected"]);
@@ -124,14 +126,16 @@ function provedKeys(item: InventoryClass, control: InventoryControl, type: strin
  * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
  */
 function actionProofs(
-  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>, into: Map<string, ActionProof[]>,
+  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
+  into: Map<string, ActionProof[]>, prompted: Map<string, PromptEvidence[]>,
 ): void {
   const byIndex = new Map(matched.map((item) => [item.actionIndex, item]));
+  const passive = (index: number) => passiveActions.some((prefix) => actions[index]!.action.startsWith(prefix));
   actions.forEach((record, position) => {
     const target = record.outcome === "performed" ? actingTarget(record.action) : null;
     if (target === null) return;
     let before = position - 1;
-    while (before >= 0 && passiveActions.some((prefix) => actions[before]!.action.startsWith(prefix))) before--;
+    while (before >= 0 && passive(before)) before--;
     const capture = before < 0 ? undefined : byIndex.get(actions[before]!.index);
     if (capture === undefined) return;
     const controls = [...capture.match.controls].filter((control) => control.slice(control.indexOf(".") + 1) === target.control);
@@ -139,9 +143,25 @@ function actionProofs(
     const owner = classes.get(controls[0]!.slice(0, controls[0]!.indexOf(".")));
     const control = owner?.controls.find((entry) => entry.name === target.control);
     if (owner === undefined || control === undefined) throw new Error(`The tree matched ${controls[0]}, which the inventory does not declare.`);
+    let after = position + 1;
+    while (after < actions.length && passive(after)) after++;
+    const next = after < actions.length ? byIndex.get(actions[after]!.index) : undefined;
+    const shown = next === undefined ? [] : messageBoxTexts(next.nodes!);
     for (const key of provedKeys(owner, control, target.type, target.text)) {
       appendTo(into, key, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
+      if (shown.length > 0) appendTo(prompted, key, { proof: { case: caseName, capture: next!.capture, action: record.action, actionIndex: record.index }, shown });
     }
+  });
+}
+
+/** A capture's message box texts right after an acting action, with only `wait` and `waitFor` between, that proved a binding. */
+type PromptEvidence = { readonly proof: PromptProof; readonly shown: readonly string[] };
+
+/** Each prompt of a binding, proved when a capture after an action that proved the binding shows a message box with its text. */
+function promptStatuses(prompts: readonly InventoryPrompt[], evidence: readonly PromptEvidence[]): PromptStatus[] {
+  return prompts.map((prompt): PromptStatus => {
+    const proofs = evidence.filter((item) => item.shown.some((text) => promptMatches(prompt.text, text))).map((item) => item.proof);
+    return proofs.length === 0 ? { id: prompt.id, text: prompt.text, status: "unproved" } : { id: prompt.id, text: prompt.text, status: "proved", proofs };
   });
 }
 
@@ -160,6 +180,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const seen = new Map<string, Seen[]>();
   const proofs = new Map<string, TabProof[]>();
   const acted = new Map<string, ActionProof[]>();
+  const prompted = new Map<string, PromptEvidence[]>();
   const unresolved: CoverageManifest["unresolved"] = [];
   for (const planned of input.plan) {
     const found = cases.get(planned.name);
@@ -180,7 +201,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       if (item.match.unresolved.length > 0) unresolved.push({ case: planned.name, capture: item.capture, automationIds: [...item.match.unresolved] });
     }
     exerciseProofs(planned.name, matched, found.selectTabs, found.actions, proofs);
-    actionProofs(planned.name, matched, found.actions, byClass, acted);
+    actionProofs(planned.name, matched, found.actions, byClass, acted, prompted);
   }
 
   const controls: ManifestControl[] = [];
@@ -206,11 +227,13 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       const why = classDeferral ?? scope.deferredEvents[interaction.event] ?? reach.unsafe.get(interaction.id) ?? null;
       if (why !== null) return { ...base, status: "deferred", reason: why };
       const direct = interaction.target !== null && interaction.member === null;
+      const key = `${item.name}.${interaction.target}\n${interaction.event}`;
       const proven: ExerciseProof[] = [
         ...(direct && selectionEvents.has(interaction.event) ? proofs.get(`${item.name}.${interaction.target}`) ?? [] : []),
-        ...(direct ? acted.get(`${item.name}.${interaction.target}\n${interaction.event}`) ?? [] : []),
+        ...(direct ? acted.get(key) ?? [] : []),
       ];
-      return proven.length === 0 ? { ...base, status: "unexercised" } : { ...base, status: "exercised", proofs: proven };
+      const prompts = promptStatuses(interaction.prompts, direct ? prompted.get(key) ?? [] : []);
+      return proven.length === 0 ? { ...base, status: "unexercised", prompts } : { ...base, status: "exercised", proofs: proven, prompts };
     });
     controls.push(...classControls);
     interactions.push(...classInteractions);
@@ -227,7 +250,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
 
   const tupleCount = (status: TupleStatus) => tuples.filter((tuple) => tuple.status === status).length;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     sourceSha256: inventory.sourceSha256,
     scope: { path: input.scopePath, sha256: scope.sha256 },
     runs: input.runs.map((run) => ({ runId: run.runId, runFolder: run.runFolder, candidateSha256: run.candidateSha256 })),

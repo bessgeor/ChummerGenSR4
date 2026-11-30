@@ -289,7 +289,7 @@ test("creating an object runs its constructors, but not the designer's layout me
 });
 
 test("raising an event the app declares runs the methods the code subscribes to it", () => {
-  equal(binding("ContactControl.cmdDelete.Click").prompts, true);
+  deepStrictEqual(binding("ContactControl.cmdDelete.Click").prompts, [{ id: "\"Delete this contact?\"", text: "Delete this contact?", keys: [] }]);
   deepStrictEqual(binding("ContactControl.cmdDelete.Click").effects, []);
 });
 
@@ -302,10 +302,10 @@ test("closing the main form or a character form is an effect; a dialog closing i
 
 test("a binding records the forms it creates and whether it shows a message box", () => {
   const karma = binding("frmCareer.cmdKarmaGained.Click");
-  deepStrictEqual([karma.opens, karma.prompts, karma.effects], [["frmExpense"], true, []]);
+  deepStrictEqual([karma.opens, karma.prompts, karma.effects], [["frmExpense"], [{ id: "\"Spend karma?\"", text: "Spend karma?", keys: [] }], []]);
   deepStrictEqual(binding("frmMain.mnuHelpAbout.Click").opens, ["frmAbout"]);
   deepStrictEqual(binding("frmMain.mnuFileOpen.Click").opens, ["frmCareer"]);
-  equal(binding("frmCareer.tsbSave.Click").prompts, false);
+  deepStrictEqual(binding("frmCareer.tsbSave.Click").prompts, []);
 });
 
 test("a menu the code assigns to tree nodes belongs to every tree view of the class, not one the code assigns to a control", () => {
@@ -528,9 +528,9 @@ test("the app's own source: effects, prompts, opened dialogs, node menus and the
   ok(find("frmCareer.mnuFileClose.Click")?.effects.includes("Close"));
   deepStrictEqual(find("frmCareer.cmdKarmaGained.Click")?.effects, []);
   ok(find("frmCareer.cmdKarmaGained.Click")?.opens.includes("frmExpense"));
-  equal(find("frmCareer.cmdKarmaGained.Click")?.prompts, true);
+  ok((find("frmCareer.cmdKarmaGained.Click")?.prompts.length ?? 0) > 0);
   ok(find("frmCareer.cmdAddGear.Click")?.opens.includes("frmSelectGear"));
-  equal(find("ContactControl.cmdDelete.Click")?.prompts, true, "its DeleteContact event's subscriber asks for confirmation");
+  ok(find("ContactControl.cmdDelete.Click")?.prompts.some((prompt) => prompt.id === "Message_DeleteContact"), "its DeleteContact event's subscriber asks for confirmation");
   ok(app.classes.find((item) => item.name === "frmUpdate")!.interactions.some((item) => item.effects.includes("WebClient") || item.effects.includes("HttpWebRequest")));
   const career = app.classes.find((item) => item.name === "frmCareer")!;
   ok(career.controls.find((item) => item.name === "treQualities")?.nodeMenus.includes("cmsQuality"));

@@ -1,7 +1,21 @@
 import { SetupError } from "../host/setup-error.js";
 
-/** A C# token: an identifier or keyword, a punctuator, or a literal (string, character or number) without its value. */
-export type Token = { readonly kind: "ident" | "punct" | "literal"; readonly text: string; readonly line: number };
+/**
+ * A C# token: an identifier or keyword, a punctuator, or a literal (string, character or number). A literal's text stands
+ * for its kind only; a string literal that is not interpolated also carries its `value`.
+ */
+export type Token = { readonly kind: "ident" | "punct" | "literal"; readonly text: string; readonly line: number; readonly value?: string };
+
+const escapes: Readonly<Record<string, string>> = { n: "\n", r: "\r", t: "\t", "0": "\0", a: "\x07", b: "\b", f: "\f", v: "\v" };
+
+/** The value of a string literal's body: a verbatim string doubles its quotes, any other escapes with a backslash. */
+function stringValue(body: string, verbatim: boolean): string {
+  if (verbatim) return body.replace(/""/g, '"');
+  return body.replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{1,4}|.)/g, (_, escape: string) => {
+    if (escape.length > 1) return String.fromCharCode(Number.parseInt(escape.slice(1), 16));
+    return escapes[escape] ?? escape;
+  });
+}
 
 const punctuators = ["=>", "==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "|=", "&=", "^=", "&&", "||", "++", "--", "->", "::", "??", "?."];
 
@@ -74,8 +88,11 @@ export function tokenize(path: string, text: string): Token[] {
     const prefix = /^(?:\$@|@\$|\$|@)?"/.exec(text.slice(position, position + 3));
     if (prefix !== null) {
       advance(prefix[0].length);
-      skipString(prefix[0].includes("@"), start);
-      tokens.push({ kind: "literal", text: '""', line: start });
+      const bodyStart = position;
+      const verbatim = prefix[0].includes("@");
+      skipString(verbatim, start);
+      const value = prefix[0].includes("$") ? undefined : stringValue(text.slice(bodyStart, position - 1), verbatim);
+      tokens.push(value === undefined ? { kind: "literal", text: '""', line: start } : { kind: "literal", text: '""', line: start, value });
       continue;
     }
     if (char === "'") {
@@ -320,9 +337,39 @@ export function parseCodeFile(path: string, text: string): CodeFile {
 
 /**
  * A method call in a body: the method's name and the tokens of the receiver before its dot (empty without one), or a
- * `new <Type>(…)` or `new <Type> { … }`, which calls the type's constructors.
+ * `new <Type>(…)` or `new <Type> { … }`, which calls the type's constructors. `args` holds the tokens of each argument in
+ * its parentheses, empty without them.
  */
-export type Call = { readonly name: string; readonly receiver: readonly string[]; readonly line: number; readonly constructs: boolean };
+export type Call = {
+  readonly name: string; readonly receiver: readonly string[]; readonly line: number; readonly constructs: boolean; readonly args: readonly (readonly Token[])[];
+};
+
+/**
+ * The arguments of the parenthesized list opened at `open`, one per entry between its top-level commas; empty for `()` or
+ * no list. In a parameter list (`generics`), angle brackets enclose type arguments too.
+ */
+function argumentsAt(tokens: readonly Token[], open: number, end: number, generics = false): Token[][] {
+  if (tokens[open]?.text !== "(") return [];
+  const found: Token[][] = [];
+  let current: Token[] = [];
+  let depth = 0;
+  for (let index = open + 1; index < end; index++) {
+    const token = tokens[index]!;
+    if (token.text === "(" || token.text === "[" || token.text === "{" || (generics && token.text === "<")) depth++;
+    else if (generics && token.text === ">") depth--;
+    else if (token.text === ")" || token.text === "]" || token.text === "}") {
+      if (depth === 0) break;
+      depth--;
+    } else if (token.text === "," && depth === 0) {
+      found.push(current);
+      current = [];
+      continue;
+    }
+    current.push(token);
+  }
+  if (current.length > 0 || found.length > 0) found.push(current);
+  return found;
+}
 
 /** The receiver chain before the token at `dot` (a `.` or `?.`): identifiers, dots, and bracketed or parenthesized groups. */
 function receiverBefore(tokens: readonly Token[], dot: number, start: number): string[] {
@@ -414,6 +461,8 @@ export type BodyFacts = {
   readonly menuAssignments: ReadonlyArray<{ readonly root: string; readonly bare: boolean; readonly menu: string; readonly line: number }>;
   /** The methods the body subscribes to events: `<expression>.<event> += [new <Handler>(][this.]<method>[)]`. */
   readonly subscriptions: ReadonlyArray<{ readonly event: string; readonly method: string }>;
+  /** The method's parameter names in order, each the last identifier before its default value. */
+  readonly parameters: readonly string[];
 };
 
 const mdiSources: ReadonlySet<string> = new Set(["MdiChildren", "ActiveMdiChild"]);
@@ -464,6 +513,7 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
   const subscriptions: Array<{ event: string; method: string }> = [];
   let mdiContainer = false;
   let setsDialogResult = false;
+  const parameters: string[] = [];
   // The parameters: the parenthesized list that ends the header before the body.
   let close = start - 1;
   while (close >= 0 && tokens[close]!.text !== ")" && tokens[close]!.text !== ";" && tokens[close]!.text !== "}") close--;
@@ -478,6 +528,11 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
       const token = tokens[index]!;
       const next = tokens[index + 1]?.text;
       if (token.kind === "ident" && tokens[index - 1]?.kind === "ident" && (next === "," || next === ")" || next === "=")) declare(token.text, tokens[index - 1]!.text, false);
+    }
+    for (const parameter of argumentsAt(tokens, open, close + 1, true)) {
+      const assign = parameter.findIndex((token) => token.text === "=");
+      const name = (assign < 0 ? parameter : parameter.slice(0, assign)).filter((token) => token.kind === "ident").at(-1);
+      if (name !== undefined) parameters.push(name.text);
     }
   }
   for (let index = start; index < end; index++) {
@@ -535,13 +590,13 @@ export function bodyFacts(method: CodeMethod): BodyFacts {
     if (isCreated(tokens, index, start)) {
       if (next?.kind !== "punct" || next.text !== ".") creates.add(token.text);
       // `new Type(…)`, or `new Type { … }`, whose object initializer follows the parameterless constructor.
-      if (tokens[open]?.text === "(" || tokens[open]?.text === "{") calls.push({ name: token.text, receiver: [], line: token.line, constructs: true });
+      if (tokens[open]?.text === "(" || tokens[open]?.text === "{") calls.push({ name: token.text, receiver: [], line: token.line, constructs: true, args: argumentsAt(tokens, open, end) });
       continue;
     }
     // A call: `Name(` or, with type arguments, `Name<T>(`.
     if (open < 0 || tokens[open]?.text !== "(" || notCalls.has(token.text)) continue;
     const receiver = previous !== undefined && (previous.text === "." || previous.text === "?.") ? receiverBefore(tokens, index - 1, start) : [];
-    calls.push({ name: token.text, receiver, line: token.line, constructs: false });
+    calls.push({ name: token.text, receiver, line: token.line, constructs: false, args: argumentsAt(tokens, open, end) });
   }
-  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions };
+  return { calls, creates, identifiers, memberAccesses, locals, mdiParentSet, mdiContainer, setsDialogResult, menuAssignments, subscriptions, parameters };
 }
