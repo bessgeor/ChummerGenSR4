@@ -20,13 +20,21 @@ function inert<T>(name: string): T {
   }) as T;
 }
 
+/** The builders of the four graphs over inert steps, for a reader that compiles one on its checkpoints. */
+export const inertGraphs = {
+  loop: () => buildLoopGraph(inert("loop")),
+  workflow: () => buildWorkflowGraph(inert("workflow"), inert("diagnosis"), inert("repair"), inert("widening"), inert("conclude"), inert("discovery")),
+  discovery: () => buildDiscoveryGraph(inert("discovery")),
+  tuning: () => buildTuningGraph(inert("tuning")),
+} satisfies Record<GraphKind, unknown>;
+
 /** The four graphs compiled over inert steps, without a checkpointer. */
 export function structureGraphs() {
   return {
-    loop: buildLoopGraph(inert("loop")).compile(),
-    workflow: buildWorkflowGraph(inert("workflow"), inert("diagnosis"), inert("repair"), inert("widening"), inert("conclude"), inert("discovery")).compile(),
-    discovery: buildDiscoveryGraph(inert("discovery")).compile(),
-    tuning: buildTuningGraph(inert("tuning")).compile(),
+    loop: inertGraphs.loop().compile(),
+    workflow: inertGraphs.workflow().compile(),
+    discovery: inertGraphs.discovery().compile(),
+    tuning: inertGraphs.tuning().compile(),
   } satisfies Record<GraphKind, unknown>;
 }
 

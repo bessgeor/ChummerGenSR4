@@ -25,6 +25,13 @@ test("a rename that fails with a transient lock error is tried again with a doub
   deepStrictEqual(sleeps, [50, 100, 200]);
 });
 
+test("a wait doubles no further than its maximum", () => {
+  const sleeps: number[] = [];
+  const { rename } = failing(["EPERM", "EPERM", "EPERM", "EPERM", null]);
+  renameWithRetry("a", "b", { rename, firstDelayMs: 5, maximumDelayMs: 15, sleep: (ms) => sleeps.push(ms) });
+  deepStrictEqual(sleeps, [5, 10, 15, 15]);
+});
+
 test("another error is thrown at once, and a lock that outlasts every try is thrown", () => {
   const sleeps: number[] = [];
   const other = failing(["ENOENT"]);

@@ -6,8 +6,9 @@ const transient = new Set(["EPERM", "EBUSY", "EACCES"]);
 export type RenameRetry = {
   /** Tries in all, the first included. */
   readonly attempts?: number;
-  /** The wait before the second try; each later wait doubles it. */
+  /** The wait before the second try; each later wait doubles it, up to `maximumDelayMs`. */
   readonly firstDelayMs?: number;
+  readonly maximumDelayMs?: number;
   readonly rename?: (from: string, to: string) => void;
   readonly sleep?: (milliseconds: number) => void;
 };
@@ -33,7 +34,7 @@ export function renameWithRetry(from: string, to: string, options: RenameRetry =
       const code = (error as NodeJS.ErrnoException).code;
       if (attempt >= attempts || code === undefined || !transient.has(code)) throw error;
       sleep(delay);
-      delay *= 2;
+      delay = Math.min(delay * 2, options.maximumDelayMs ?? Infinity);
     }
   }
 }

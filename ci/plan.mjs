@@ -21,7 +21,7 @@ const harmless = [/^[^/]+\.md$/, /^docs\//, /^\.agents\//, /^\.claude\//, /^\.ru
 
 /** The paths each job other than the workflow tests reads. A path in none of the lists, nor harmless, runs everything. */
 const areas = {
-  typecheck: [/^workflow\/.*\.ts$/, /^contracts\/generated\/typescript\//],
+  typecheck: [/^workflow\/.*\.tsx?$/, /^workflow\/.*\/tsconfig\.json$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
   dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
@@ -35,6 +35,7 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  * that locates it and is missing here is taken to read everything.
  */
 export const CHECKOUT_READS = {
+  "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
