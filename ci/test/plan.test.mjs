@@ -23,6 +23,13 @@ test("a source file runs the type check and only the tests that reach it", () =>
   ok(planned.testsPicked < all.length);
 });
 
+test("the dashboard's client runs the type check and the test that bundles it", () => {
+  for (const file of ["App.tsx", "tsconfig.json"]) {
+    const planned = planOf(`workflow/src/dashboard/client/${file}`);
+    deepEqual([jobs(planned), Object.keys(planned.why)], [["typecheck"], ["workflow/tests/dashboard.test.ts"]]);
+  }
+});
+
 test("a file a test starts as a child process counts", () => {
   ok("workflow/tests/checkpoint-database.test.ts" in planOf("workflow/tests/checkpoint-reader.ts").why);
 });
