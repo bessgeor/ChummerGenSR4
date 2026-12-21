@@ -59,10 +59,10 @@ export class ProcessHostRunner implements HostRunner {
 
   async run(command: HostCommand): Promise<number> {
     if (command.resource === "cpu") {
-      if (command.lane === undefined) return this.pool.run(() => this.spawnChild(command));
+      if (command.lane === undefined) return this.pool.run(() => this.spawnChild(command), command);
       const { remote } = this.desktopLanes.lane(command.lane);
       await this.desktopLanes.check(command.signal);
-      if (remote === null) return this.pool.run(() => this.spawnChild(command));
+      if (remote === null) return this.pool.run(() => this.spawnChild(command), command);
       return remote.run({ ...command, desktop: false }, this.repositoryRoot, this.write);
     }
     await this.desktopLanes.check(command.signal);
@@ -72,6 +72,8 @@ export class ProcessHostRunner implements HostRunner {
     let status: number | undefined;
     let failure: unknown;
     try {
+      // A capture on this machine waits for memory with its lane held; a remote lane's machine has its own memory.
+      if (remote === null) await this.pool.memory.wait(command.label, command.signal);
       status = remote === null ? await this.spawnChild(command) : await remote.run({ ...command, desktop: true }, this.repositoryRoot, this.write);
     } catch (error) {
       failure = error;

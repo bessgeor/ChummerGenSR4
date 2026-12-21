@@ -1,3 +1,4 @@
+import { MemoryGate } from "../host/memory-gate.js";
 import { Pool } from "../host/pool.js";
 import { notStarted, wasNotStarted, type AgentJob, type AgentResult, type AgentRunner, type NotStarted, type Provider } from "./agent-job.js";
 
@@ -9,8 +10,8 @@ import { notStarted, wasNotStarted, type AgentJob, type AgentResult, type AgentR
 export class PooledAgentRunner implements AgentRunner {
   private readonly pool: Pool;
 
-  constructor(private readonly adapters: Readonly<Record<Provider, AgentRunner>>, size: number) {
-    this.pool = new Pool(size, "model pool");
+  constructor(private readonly adapters: Readonly<Record<Provider, AgentRunner>>, size: number, memory: MemoryGate = MemoryGate.open()) {
+    this.pool = new Pool(size, "model pool", memory);
   }
 
   run<T>(job: AgentJob<T>): Promise<AgentResult<T> | NotStarted> {
@@ -19,6 +20,6 @@ export class PooledAgentRunner implements AgentRunner {
       const result = await this.adapters[job.choice.provider].run(job);
       if (!wasNotStarted(result)) job.onResult?.(result);
       return result;
-    });
+    }, { label: job.label, signal: job.signal });
   }
 }
