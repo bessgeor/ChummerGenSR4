@@ -1,29 +1,254 @@
+# "plan" decides from the changed files what runs, the jobs after it run side by side, and "gate" is the one check a
+# merge needs. Nothing here has a secret or can write to the repository, and every job runs on GitHub's machines.
+# The parity capture needs an interactive desktop and runs only on a developer machine.
 name: CI
 
 on:
-  push:
   pull_request:
+    # The label skip-ci (below) and a changed base branch take effect without a new push.
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+  push:
+    branches: [master]
+  schedule:
+    - cron: "17 3 * * 1,4" # everything, which also keeps the caches from expiring
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push cancels the older run of the same pull request, or of master. Scheduled and manual runs, a re-run
+  # on master, a label that means nothing to CI and an edited title or text get a group of their own and cancel nothing.
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.run_attempt == '1' && 'push') || github.run_id }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'skip-ci' && format('-label-{0}', github.run_id) || '' }}${{ github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+env:
+  # While a pull request has this label, nothing is planned and gate passes. The push to master after the merge is planned
+  # from the last passing commit, so it runs what was skipped.
+  SKIP_CI: ${{ contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  checks:
-    # Checks that need no interactive desktop; the parity capture itself runs only on a developer machine.
-    runs-on: windows-latest
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to look up the last commit on master whose run passed
+    outputs:
+      plan: ${{ steps.skip.outputs.plan || steps.plan.outputs.plan }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Plan nothing for the label skip-ci
+        id: skip
+        if: env.SKIP_CI == 'true'
+        run: |
+          echo "::warning::This pull request has the label skip-ci: nothing is tested and gate passes. Remove the label to run CI."
+          echo 'plan={"typecheck":false,"contracts":false,"specs":false,"dotnet":false,"shards":[]}' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.SKIP_CI != 'true'
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.SKIP_CI != 'true'
+        with:
+          node-version: 22
+      - name: Test the planner
+        if: env.SKIP_CI != 'true'
+        run: npm run ci:test
+      - name: Plan
+        id: plan
+        if: env.SKIP_CI != 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&per_page=1"
+            if passed=$(gh api "$runs&event=push&status=success" --jq '.workflow_runs[0] // empty | "\(.head_sha) \(.created_at)"') \
+              && failed=$(gh api "$runs&event=schedule&status=failure" --jq '.workflow_runs[0].created_at // empty'); then
+              read -r BASE since <<< "$passed" || true
+              # A scheduled run found what the plans missed, so pushes run everything until one passes.
+              if [[ -n "$failed" && "$failed" > "${since:-}" ]]; then echo "A scheduled run failed since the last passing push"; BASE=""; fi
+              # The re-run of an older commit, or a rewritten branch, has nothing true to compare with.
+              if [ -n "$BASE" ] && { [ "$(git rev-parse HEAD)" = "$BASE" ] || ! git merge-base --is-ancestor "$BASE" HEAD; }; then BASE=""; fi
+            else
+              echo "::warning::Could not look up the last runs: everything runs"; BASE=""
+            fi
+          fi
+          if [ -n "$BASE" ] && git merge-base "$BASE" HEAD > /dev/null; then
+            echo "Changes since $BASE"
+            node ci/plan.mjs --base "$BASE" > plan.json
+          else
+            echo "No commit to compare with: everything runs"
+            node ci/plan.mjs --all > plan.json
+          fi
+          jq -r '"\(.testsPicked) of \(.testsTotal) workflow test files; type check \(.typecheck), contracts \(.contracts), specs \(.specs), .NET \(.dotnet)", (.why | to_entries[] | "  \(.key): \(.value)")' plan.json
+          echo "plan=$(jq -c 'del(.why)' plan.json)" >> "$GITHUB_OUTPUT"
+
+  typecheck:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-dotnet@v4
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run workflow:typecheck
+
+  contracts:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: 10.0.x
-      - name: Install npm dependencies
-        run: npm ci
-      - name: Type-check the workflow
-        run: npm run workflow:typecheck
-      - name: Workflow unit tests
-        run: npm run workflow:test
-      - name: Build the parity tools
-        run: dotnet build parity/Parity.slnx -c Release
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check generated contracts for drift
         run: npm run contracts:check
+      - name: TypeScript round trip
+        run: npm run contracts:test
+
+  specs:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run openspec:validate
+      - run: npm exec --offline -- openspec validate --all --strict && npm exec --offline -- openspec validate --archived
+        working-directory: fixes
+
+  workflow:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).shards[0] != null
+    name: workflow ${{ matrix.shard.name }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.plan).shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node ci/run-tests.mjs coverage $TESTS
+        env:
+          TESTS: ${{ join(matrix.shard.tests, ' ') }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-${{ matrix.shard.name }}
+          path: coverage
+          retention-days: 7
+          if-no-files-found: ignore
+
+  dotnet:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).dotnet
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', '**/*.props') }}
+          restore-keys: nuget-
+      - name: Build the app
+        run: npm run build:candidate
+      - name: Build the parity tools
+        run: dotnet build parity/Parity.slnx -c Release
+      - name: C# tests
+        run: dotnet test parity/Parity.slnx -c Release --no-build
+
+  gate: # also reports the coverage, so that the report needs no machine of its own
+    needs: [plan, typecheck, contracts, specs, workflow, dotnet]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # The coverage only informs, so none of its steps can fail this job.
+      - name: Stored coverage of earlier runs
+        continue-on-error: true
+        if: needs.plan.result == 'success' && env.SKIP_CI != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: coverage
+          key: coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: coverage-
+      - name: Coverage of this run
+        if: needs.workflow.result != 'skipped' && needs.plan.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: coverage
+          merge-multiple: true
+        continue-on-error: true
+      - name: Report the coverage
+        continue-on-error: true
+        if: needs.plan.result == 'success' && env.SKIP_CI != 'true'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          git diff --name-only "${BASE:-HEAD}...HEAD" > changed.txt || : > changed.txt
+          node ci/coverage.mjs coverage --changed changed.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the coverage for later runs
+        continue-on-error: true
+        if: needs.workflow.result != 'skipped' && needs.plan.result == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: coverage
+          key: coverage-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Every planned job passed
+        if: always()
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node ci/gate.mjs
