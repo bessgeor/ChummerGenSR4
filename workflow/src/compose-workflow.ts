@@ -20,6 +20,7 @@ import { buildWorkflowGraph } from "./graph/workflow-graph.js";
 import { runWorkflow, threadProgress, type RunDependencies, type RunRequest, type ThreadProgress } from "./graph/run-workflow.js";
 import { HostSteps } from "./host-steps.js";
 import { CpuPool, defaultCpuPoolSize } from "./host/cpu-pool.js";
+import { processMemoryGate } from "./host/memory-gate.js";
 import { ProcessHostRunner } from "./host/host-runner.js";
 import { controlFilePauses, hostLanePool } from "./lanes/host-lanes.js";
 import { laneDefinitions } from "./lanes/lane-settings.js";
@@ -75,7 +76,9 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
   const definitions = laneDefinitions(profile.lanes);
   const pauses = composition.loopFolder === undefined ? null : controlFilePauses(composition.loopFolder, definitions, log, now);
   const lanes = hostLanePool(definitions, localDataFolder(process.env), log, startAgentWithRider, pauses);
-  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize()),
+  // Model jobs, builds and captures wait at one memory gate while free memory is short.
+  const memory = processMemoryGate(profile.memory, log);
+  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), memory),
     (text) => process.stdout.write(text));
   const stepStore = new StepStore(paths.steps);
   const steps = new HostSteps(paths, host,
@@ -83,7 +86,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     new CompareStep({ paths, host, store: stepStore, log, now, changedInputs }), stepStore, now, createScratchFolder);
 
   // Diagnosis and repair share the model pools and the count of quota waits.
-  const agents = agentRunners(process.env);
+  const agents = agentRunners(process.env, memory);
   const quota = new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log);
   const diagnosis = new DiagnosisService({
     repositoryRoot, threadFolder: paths.threadFolder, agents, quota,

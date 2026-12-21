@@ -74,6 +74,7 @@ export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec
       started = jobs.now();
       return true;
     },
+    giveUpWaiting: () => jobs.budgetSpent() || spec.expired?.() === true,
     onResult: (outcome) => jobs.charge(chargedMilliseconds(spec.label, outcome)),
     ...(jobs.signal === undefined ? {} : { signal: jobs.signal }),
   });

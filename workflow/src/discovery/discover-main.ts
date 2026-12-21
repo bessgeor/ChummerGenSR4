@@ -12,6 +12,7 @@ import { certificateProblems } from "../evals/certificate.js";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { HostSteps } from "../host-steps.js";
 import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
+import { processMemoryGate } from "../host/memory-gate.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { hostLanePool } from "../lanes/host-lanes.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
@@ -61,7 +62,8 @@ async function main(): Promise<number> {
   mkdirSync(folders.root, { recursive: true });
   const now = () => new Date();
   const lanes = hostLanePool(laneDefinitions(profile.lanes), localDataFolder(process.env), log, startAgentWithRider);
-  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize()), (text) => process.stdout.write(text));
+  const memory = processMemoryGate(profile.memory, log);
+  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), memory), (text) => process.stdout.write(text));
   const stepStore = new StepStore(paths.steps);
   const hostSteps = new HostSteps(paths, host,
     new CaptureStep({ paths, host, store: stepStore, log, now, createScratchFolder, changedInputs }),
@@ -71,7 +73,7 @@ async function main(): Promise<number> {
   try {
     const runner = composeDiscovery({
       repositoryRoot, paths, folders, registry: registryPaths(repositoryRoot), git: processGit(repositoryRoot), host: hostDiscovery(paths, host, hostSteps, createScratchFolder),
-      agents: agentRunners(process.env), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log), createScratchFolder, checkpointer, store, now, log,
+      agents: agentRunners(process.env, memory), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log), createScratchFolder, checkpointer, store, now, log,
     });
     return await runDiscovery(command, {
       runner, log, now, signal: interruptSignal(log),

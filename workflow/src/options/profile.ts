@@ -11,6 +11,11 @@ export const ProfileSchema = z.strictObject({
   canonicalCache: z.string().min(1).optional(),
   settingsOverlay: z.string().min(1).optional(),
   cpuPool: z.number().int().min(1).optional(),
+  /**
+   * New model jobs, builds and captures wait while the machine has less than `minFreeMegabytes` of free memory (default
+   * 4096, 0 turns the wait off), checked every `pollSeconds` (default 15); running work goes on.
+   */
+  memory: z.strictObject({ minFreeMegabytes: z.number().int().min(0).optional(), pollSeconds: z.number().positive().max(3600).optional() }).optional(),
   /** The desktop lanes captures run on; one lane on this machine's desktop when absent. */
   lanes: LanesSchema.optional(),
   agents: AgentsProfileSchema.optional(),

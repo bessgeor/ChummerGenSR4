@@ -41,6 +41,11 @@ export type AgentJob<T> = {
   readonly logFile: string;
   /** Aborts when the run stops: the job is stopped and the adapter throws a setup error. */
   readonly signal?: AbortSignal;
+  /**
+   * Asked while the job waits for memory with its place in the model pool; true ends the wait, so a job that `mayStart`
+   * will refuse (its budget or deadline is gone) does not wait out a memory shortage first.
+   */
+  readonly giveUpWaiting?: () => boolean;
   /** Asked when the job gets its place in the model pool; `false` means the job is not started. */
   readonly mayStart?: () => boolean;
   /** Called with the job's result while the job still holds its place in the model pool, before a queued job asks `mayStart`. */
