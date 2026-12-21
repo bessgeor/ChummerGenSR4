@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { notStarted, type AgentFailure, type AgentJob, type AgentResult, type AgentRunner, type NotStarted } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { finishOutput } from "../src/agents/job-output.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import type { CheckCapture, CheckCaptureRequest } from "../src/diagnosis/check-capture.js";
@@ -296,7 +297,7 @@ export function diagnosisHarness(options: HarnessOptions) {
     removeWorktree: (folder) => worktrees.remove(folder),
   });
   const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, noDiscovery).compile({ checkpointer, store });
-  const settings = resolveAgentSettings({ ...(options.budgetMinutes === undefined ? {} : { runBudgetMinutes: options.budgetMinutes }) });
+  const settings = resolveAgentSettings({ ...fixtureAgents, ...(options.budgetMinutes === undefined ? {} : { runBudgetMinutes: options.budgetMinutes }) });
   const dependencies: RunDependencies = {
     graph,
     resolveOptions: (command) => ({

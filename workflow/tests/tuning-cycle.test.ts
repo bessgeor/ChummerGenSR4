@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { freezeDataset, partitionOf } from "../src/evals/dataset.js";
 import { runEvalCommand, type EvalContext } from "../src/evals/eval-commands.js";
 import { readRun } from "../src/evals/eval-run.js";
@@ -116,7 +117,7 @@ test("a cycle that meets an unstarted exposure on another version of its dataset
   const { folder: next } = await freezeDataset(await fixture.threads.input({ name: "tune", testPercent: 50, seed }));
   const before = new Set(readdirSync(join(context.paths.evalsFolder, "tuning", "cycles")));
   // The cycle itself runs on another agent choice (more effort) than the exposure's development runs did.
-  const higher = { ...context, agentSettings: () => resolveAgentSettings({ jobs: { hypothesis: { provider: "claude", effort: "high" } } }) };
+  const higher = { ...context, agentSettings: () => resolveAgentSettings({ ...fixtureAgents, jobs: { ...fixtureAgents.jobs, hypothesis: { provider: "claude", model: null, effort: "high" } } }) };
   equal(await runEvalCommand(["tune", "cycle", "--dataset", next, "--min-pass", "0.3"], higher), 0, context.lines.join("\n"));
   const id = readdirSync(join(context.paths.evalsFolder, "tuning", "cycles")).find((name) => !before.has(name))!;
   const done = readCycle(context.paths.evalsFolder, id);

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { runEvalCommand, type EvalContext } from "../src/evals/eval-commands.js";
 import { listRecords, noLabels, putRecord, type EvalRecord } from "../src/evals/eval-record.js";
@@ -27,7 +28,7 @@ async function gradedThread(reply: (attempt: number) => Reply) {
   const paths = { ...workflowPaths(harness.root), threadFolder: (id: string) => join(harness.root, "threads", id) };
   const context: EvalContext = {
     paths, store: harness.store, git: () => "", branchGit: processBranchGit(harness.root), now: () => new Date("2026-10-02T09:00:00Z"), log: (line) => lines.push(line),
-    agentSettings: () => resolveAgentSettings(undefined), agents: () => grader, certificatesFolder: () => join(harness.root, "certificates"), tuningFolder: () => join(harness.root, "tuning"),
+    agentSettings: () => resolveAgentSettings(fixtureAgents), agents: () => grader, certificatesFolder: () => join(harness.root, "certificates"), tuningFolder: () => join(harness.root, "tuning"),
     autoTuning: () => resolveAutoTuning(undefined), tuningCheckpointer: () => new MemorySaver(),
     quota: new QuotaWaiter("p", async (milliseconds) => {
       sleeps.push(milliseconds);

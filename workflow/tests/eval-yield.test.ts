@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import type { ScenarioContext } from "../src/discovery/discovery-context.js";
 import { discoveryPaths } from "../src/discovery/discovery-paths.js";
@@ -119,7 +120,7 @@ async function evalRun(harness: Harness, folder: string, runsFolder: string, run
   const agents = new FakeAgents(() => ({ answer: answers[next++ % answers.length] }));
   const base = dependencies(harness, runsFolder, runId, options.host);
   const { summary } = await startEvalRun({ ...base, agents: () => agents }, {
-    datasetFolder: folder, partition: "test", repeat: answers.length, name: null, settings: resolveAgentSettings(undefined), tuning: null, capture: options.capture ?? null,
+    datasetFolder: folder, partition: "test", repeat: answers.length, name: null, settings: resolveAgentSettings(fixtureAgents), tuning: null, capture: options.capture ?? null,
   });
   const samples = Array.from({ length: answers.length }, (_, index) => JSON.parse(readFileSync(join(runsFolder, runId, "samples", `${itemOf(folder)}-${index + 1}.json`), "utf8")));
   return { summary, samples, lines: base.lines };

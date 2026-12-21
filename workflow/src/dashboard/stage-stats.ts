@@ -46,7 +46,7 @@ export function p80(values: readonly number[]): number | null {
 
 /** The job kinds whose records stand in for a stage's tasks when the activity log has none. */
 const recordKinds: Partial<Record<StageId, readonly EvalRecord["jobKind"][]>> = {
-  diagnose: ["hypothesis", "challenge"], repair: ["repair"], discovery: ["rank", "scenario"], tune: ["tune"],
+  diagnose: ["hypothesis", "challenge"], repair: ["repair", "review"], discovery: ["rank", "scenario"], tune: ["tune"],
 };
 
 function duration(stage: StageId, input: StatsInput): Duration {
@@ -81,7 +81,8 @@ type RepairTry = { readonly repair: "passed" | "rejected"; readonly widening: "p
 
 /**
  * The finished repair tries by thread and cluster. A planned try leaves a record for its plan and each subtask
- * (`<try>/task-<k>`), all with the try's label, and counts once; a job without a label finished no try.
+ * (`<try>/task-<k>`), and a reviewed try one for its first change and each revision (`<try>/revision-<k>`), all with the
+ * try's label: each try counts once. A job without a label finished no try.
  */
 function repairGroups(records: readonly StatRecord[]): RepairTry[][] {
   const groups = new Map<string, Map<string, RepairTry>>();
@@ -90,7 +91,7 @@ function repairGroups(records: readonly StatRecord[]): RepairTry[][] {
     const key = `${threadId}\u0000${subject}`;
     const tries = groups.get(key) ?? new Map<string, RepairTry>();
     groups.set(key, tries);
-    const id = recordId.replace(/\/task-[^/]+$/, "");
+    const id = recordId.replace(/\/(?:task|revision)-[^/]+$/, "");
     tries.set(id, { repair: labels.repair, widening: labels.widening ?? tries.get(id)?.widening ?? null });
   }
   return [...groups.values()].map((tries) => [...tries.values()]);

@@ -1,6 +1,7 @@
 import { deepStrictEqual, equal, throws } from "node:assert/strict";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import type { CheckResult } from "../src/diagnosis/check.js";
 import type { ClusterDiagnosis } from "../src/diagnosis/cluster-diagnosis.js";
 import { exitStatus } from "../src/graph/run-workflow.js";
@@ -65,7 +66,7 @@ test("the attempt limit and the run budget stop the next attempts", () => {
   deepStrictEqual(retryPlan(rejected, {}, limits), { retry: [], budget: [] });
   deepStrictEqual(retryPlan(rejected, {}, { maxAttempts: 3, budgetSpent: false }), { retry: ["d-1"], budget: [] });
   deepStrictEqual(retryPlan(rejected, {}, { maxAttempts: 3, budgetSpent: true }), { retry: [], budget: ["d-1"] });
-  const options = { repair: { deadlineMinutes: 60, maxAttempts: 3 }, agents: resolveAgentSettings({ runBudgetMinutes: 1 }) } as unknown as RunOptions;
+  const options = { repair: { deadlineMinutes: 60, maxAttempts: 3 }, agents: resolveAgentSettings({ ...fixtureAgents, runBudgetMinutes: 1 }) } as unknown as RunOptions;
   deepStrictEqual(retryLimits(options, 59_999), { maxAttempts: 3, budgetSpent: false });
   deepStrictEqual(retryLimits(options, 60_000), { maxAttempts: 3, budgetSpent: true });
   // A thread stored before the option existed has one attempt per cluster; a thread without repair has none to repeat.

@@ -29,6 +29,9 @@ import { runRecordedJob, type AttemptJobs } from "./repair-job.js";
 import { repairDocument, writeRepairDocument } from "./repair-report.js";
 import { maximumSubtasks } from "./plan-schemas.js";
 import { RepairOutputSchema, repairPromptVersion, validateRepair, type RepairOutput } from "./repair-schemas.js";
+import { ReviewOutputSchema, reviewPrompt, reviewPromptVersion, revisionPrompt, validateReview, type ReviewOutput, type ReviewRound } from "./review.js";
+import type { AgentChoice, AgentFailure } from "../agents/agent-job.js";
+import type { EvalRecord } from "../evals/eval-record.js";
 import { changesOutsideSource, removeWorkspace, stageWorkspace, workspaceIn, WorktreeGuard, type AttemptWorkspace } from "./workspace.js";
 
 export type RepairDependencies = {
@@ -70,6 +73,9 @@ type Ending = {
 };
 
 type FinishedJobs = Extract<JobsOutcome, { kind: "finished" }>;
+
+/** How a try's change is reviewed before its build: the rounds, the reviewer and the commit the change is diffed against. */
+type ReviewSettings = { readonly rounds: number; readonly choice: AgentChoice; readonly source: string };
 
 /** One try of an attempt: its hypothesis, record, branch, workspace and what its jobs are told. */
 type Try = {
@@ -244,6 +250,10 @@ export class RepairService {
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };
     const planned = usesFixChanges(options);
+    // A thread stored before reviews existed has no reviewer and no rounds, and its tries are not reviewed.
+    const reviewChoice = options.agents.jobs.review;
+    const review: ReviewSettings | null = (settings.reviewRounds ?? 0) > 0 && reviewChoice !== undefined
+      ? { rounds: settings.reviewRounds!, choice: reviewChoice, source } : null;
     // A thread stored before attempts had tries repairs from its first confirmed hypothesis alone, as it did.
     const plan = settings.tries === undefined ? tryPlan(hypotheses.slice(0, 1), 1) : tryPlan(hypotheses, triesOf(settings));
     const several = plan.length > 1;
@@ -271,7 +281,7 @@ export class RepairService {
       // Each try goes on to its commit, guard, build and narrow check as soon as its own jobs end; a usage limit anywhere stops the tries not yet judged.
       let usageLimit = false;
       const runs = await settled(tries.map(async (item) => {
-        const outcome = await this.runJobs(item, jobs, manifest, input.diagnosis.contextFolder, source, deadline, planned);
+        const outcome = await this.runJobs(item, jobs, manifest, input.diagnosis.contextFolder, source, deadline, planned, review);
         if (outcome.kind === "quota") {
           usageLimit = true;
           return { outcome, judged: null };
@@ -319,7 +329,8 @@ export class RepairService {
   }
 
   /** A try's model jobs: one repair job, or with fix changes a plan and its subtasks, in the try's own worktree. */
-  private runJobs(item: Try, jobs: AttemptJobs, manifest: ContextManifest, contextFolder: string, source: string, deadline: AttemptDeadline, planned: boolean): Promise<JobsOutcome> {
+  private runJobs(item: Try, jobs: AttemptJobs, manifest: ContextManifest, contextFolder: string, source: string, deadline: AttemptDeadline, planned: boolean,
+    review: ReviewSettings | null): Promise<JobsOutcome> {
     if (planned) {
       return new PlannedAttempt({
         label: item.label, jobs, recordId: item.recordId, brief: item.brief, manifest, workspace: item.workspace, contextFolder, logFile: item.logFile, deadline,
@@ -328,7 +339,7 @@ export class RepairService {
       }).run();
     }
     return this.singleJob(item.label, jobs, item.recordId, item.brief, item.workspace, contextFolder, (folder) => this.dependencies.worktrees.add(folder, item.branch, source),
-      item.logFile(""), deadline, new WorktreeGuard(this.dependencies.worktrees));
+      item.logFile, deadline, new WorktreeGuard(this.dependencies.worktrees), review);
   }
 
   /** A try once its jobs ended without a usage limit: its commit, judged by the guard, the build and the narrow check, and its document. */
@@ -425,7 +436,9 @@ export class RepairService {
 
   /** The single repair job of a try in a thread without fix changes, in the try's writable worktree. */
   private async singleJob(label: string, jobs: AttemptJobs, recordId: string, brief: RepairBrief, workspace: AttemptWorkspace,
-    contextFolder: string, checkout: (folder: string) => void, logFile: string, deadline: AttemptDeadline, guard: WorktreeGuard): Promise<JobsOutcome> {
+    contextFolder: string, checkout: (folder: string) => void, logFiles: (suffix: string) => string, deadline: AttemptDeadline, guard: WorktreeGuard,
+    review: ReviewSettings | null): Promise<JobsOutcome> {
+    const logFile = logFiles("");
     const ran = await runRecordedJob<RepairOutput>(jobs, {
       label, recordId, promptVersion: repairPromptVersion, prompt: repairPrompt(brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
       images: brief.manifest.members.flatMap((member) => [join(workspace.context, member.canonicalCrop), join(workspace.context, member.candidateCrop)]),
@@ -454,10 +467,78 @@ export class RepairService {
     }
     const { record, result } = ran;
     if (!result.ok && result.failure.kind === "quota_exhausted") return { kind: "quota", failure: result.failure, records: [record.recordId], chargedMs: 0 };
-    return {
-      kind: "finished", answer: result.ok ? result.output : null, failure: result.ok ? null : result.failure, rejection: null, records: [record],
-      started: new Date(record.startedUtc), planned: null,
-    };
+    const started = new Date(record.startedUtc);
+    if (!result.ok || result.output.outcome !== "patched" || review === null) {
+      return { kind: "finished", answer: result.ok ? result.output : null, failure: result.ok ? null : result.failure, rejection: null, records: [record], started, planned: null };
+    }
+    const reviewed = await this.reviewRounds(label, jobs, recordId, brief, workspace, contextFolder, logFiles, deadline, guard, review, result.output);
+    const records = [record, ...reviewed.records];
+    if (reviewed.quota !== null) {
+      return { kind: "quota", failure: reviewed.quota, records: records.map((item) => item.recordId), chargedMs: records.slice(0, -1).reduce((sum, item) => sum + item.durationMs, 0) };
+    }
+    return { kind: "finished", answer: reviewed.failure === null ? reviewed.answer : null, failure: reviewed.failure, rejection: null, records, started, planned: null };
+  }
+
+  /**
+   * Up to `review.rounds` rounds of review of a try's change before its build: the reviewer reads the change as a diff
+   * against the try's source, and a revision in the same worktree answers a review that asks for one. A review that
+   * fails, or that the deadline or budget does not let start, leaves the change as it is; the build and the narrow
+   * check still judge it. A revision that fails fails the try.
+   */
+  private async reviewRounds(label: string, jobs: AttemptJobs, recordId: string, brief: RepairBrief, workspace: AttemptWorkspace, contextFolder: string,
+    logFiles: (suffix: string) => string, deadline: AttemptDeadline, guard: WorktreeGuard, review: ReviewSettings, answer: RepairOutput):
+    Promise<{ records: EvalRecord[]; answer: RepairOutput; failure: AgentFailure | null; quota: AgentFailure | null }> {
+    const paths = { sourceFolder: workspace.source, contextFolder: workspace.context };
+    const images = brief.manifest.members.flatMap((member) => [join(workspace.context, member.canonicalCrop), join(workspace.context, member.candidateCrop)]);
+    const timeoutMinutes = () => Math.max(deadline.minutesLeft(), 1 / 60);
+    const outside = () => changesOutsideSource(workspace, contextFolder, guard);
+    const records: EvalRecord[] = [];
+    const earlier: ReviewRound[] = [];
+    let current = answer;
+    for (let round = 1; round <= review.rounds; round++) {
+      const diff = this.dependencies.worktrees.stagedDiff(workspace.source, review.source);
+      const reviewed = await runRecordedJob<ReviewOutput>(jobs, {
+        kind: "review", choice: review.choice, label: `${label} review ${round}`, recordId: `${recordId}/review-${round}`, promptVersion: reviewPromptVersion,
+        prompt: reviewPrompt(brief, paths, diff, round, review.rounds, earlier), images, schema: ReviewOutputSchema, validate: validateReview,
+        workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes, expired: () => deadline.passed,
+        logFile: logFiles(`-review-${round}`), stage: () => undefined, outside,
+      });
+      if (reviewed === null) break;
+      records.push(reviewed.record);
+      if (!reviewed.result.ok) {
+        if (reviewed.result.failure.kind === "quota_exhausted") return { records, answer: current, failure: null, quota: reviewed.result.failure };
+        this.dependencies.log(`${label}: review ${round} failed (${reviewed.result.failure.kind}); the change goes to the build as it is.`);
+        break;
+      }
+      const output = reviewed.result.output;
+      this.dependencies.log(`${label}: review ${round} of ${review.rounds}: ${output.verdict}${output.verdict === "revise" ? ` (${output.findings.length} findings)` : ""}.`);
+      if (output.verdict === "approve") break;
+      const thisRound: ReviewRound = { round, review: output };
+      const revised = await runRecordedJob<RepairOutput>(jobs, {
+        label: `${label} revision ${round}`, recordId: `${recordId}/revision-${round}`, promptVersion: repairPromptVersion,
+        prompt: revisionPrompt(brief, paths, thisRound, earlier), images, schema: RepairOutputSchema, validate: validateRepair,
+        workspace: { folder: workspace.source, readOnly: [workspace.context], writable: true },
+        timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, timeoutMinutes()), expired: () => deadline.passed,
+        logFile: logFiles(`-revision-${round}`), stage: () => undefined, outside,
+      });
+      earlier.push(thisRound);
+      if (revised === null) break;
+      records.push(revised.record);
+      if (!revised.result.ok) {
+        if (revised.result.failure.kind === "quota_exhausted") return { records, answer: current, failure: null, quota: revised.result.failure };
+        return { records, answer: current, failure: revised.result.failure, quota: null };
+      }
+      // A revision that gives up keeps the change the try had; the build and the narrow check still judge it.
+      if (revised.result.output.outcome !== "patched") {
+        this.dependencies.log(`${label}: revision ${round} made no patch (${revised.result.output.reason.slice(0, 200)}); the change goes to the build as it was.`);
+        current = { ...current, files: this.dependencies.worktrees.stagedNames(workspace.source, review.source) };
+        break;
+      }
+      // The answer names every file the change touches against the try's source, whatever the revision listed.
+      const changed = this.dependencies.worktrees.stagedNames(workspace.source, review.source);
+      current = { ...revised.result.output, files: changed };
+    }
+    return { records, answer: current, failure: null, quota: null };
   }
 
   /** `attempt.json` of a finished try; a try whose job never started names the agent its jobs would have had. */

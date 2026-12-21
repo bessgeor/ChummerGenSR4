@@ -25,6 +25,7 @@ import { parseLoopArguments } from "../src/loop-driver/loop-arguments.js";
 import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
 import type { StepContext, StepOutcome } from "../src/steps/step-outcome.js";
 import { noDiscovery } from "./thread-discovery-fixtures.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { agents } from "./tuning-auto-fixtures.js";
 import { openCheckpointSaver } from "../src/graph/checkpoint-database.js";
 import { sqliteCheckpointedThread } from "../src/graph/checkpointed-thread.js";
@@ -143,7 +144,7 @@ export function workflowOn(root: string, lanes: readonly string[], cases: readon
   const graph = buildWorkflowGraph(steps, noDiagnosis, noRepair, noWidening, new Conclude(threadFolder), noDiscovery).compile({ checkpointer, store: new InMemoryStore() });
   const options: RunOptions = {
     caseFile: "cases.json", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: "cache", canonicalCacheSource: "default", noOcr: false, tessdata: null,
-    only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(undefined), unattended: false, certificates: "certificates", repair: null, widening: false,
+    only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(fixtureAgents), unattended: false, certificates: "certificates", repair: null, widening: false,
   };
   const dependencies: RunDependencies = {
     graph, resolveOptions: () => options, prepareThread: (_command, resolved) => resolved, planCases: () => ({ cases: cases.map(plannedCase), excluded: [] }),

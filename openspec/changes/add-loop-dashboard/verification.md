@@ -7,7 +7,7 @@
 | Command | Result |
 | --- | --- |
 | `npm run workflow:typecheck` | Passed (exit 0), the client's type check included. |
-| The files of `npm run workflow:test` | Passed: 868 tests, 868 passed, 0 failed, 0 skipped (exit 0). |
+| The files of `npm run workflow:test` | Passed: 890 tests, 890 passed, 0 failed, 0 skipped (exit 0). |
 | `npm run openspec:validate` | Passed strict validation: 19 passed, 0 failed. |
 | `npm run contracts:check` | Passed: generated contracts up to date (14 files). |
 

@@ -319,11 +319,14 @@ test("rejections per cluster and widenings before rejection count each repair tr
       // A planned try: its plan and its two subtasks, of which only the plan's record has the widening's label.
       repairRecord("wf-1", "d-a", "2", "rejected"), repairRecord("wf-1", "d-a", "2/task-a", "rejected"), repairRecord("wf-1", "d-a", "2/task-b", "rejected"),
       repairRecord("wf-1", "d-b", "1", "passed", "promoted"), repairRecord("wf-1", "d-b", "1/task-a", "passed"),
+      // A reviewed try: its first change, a review and the revision that answers it.
+      repairRecord("wf-1", "d-e", "1/try-1", "rejected"), repairRecord("wf-1", "d-e", "1/try-1/revision-1", "rejected"),
+      { ...repairRecord("wf-1", "d-e", "1/try-1/review-1", "rejected"), jobKind: "review" as const },
       // A cluster repair rejected before any widening, and a job that finished no try.
       repairRecord("wf-1", "d-c", "1", "rejected"), { ...repairRecord("wf-1", "d-d", "1", "rejected"), labels: noLabels },
     ].map(statRecord),
   }));
-  deepStrictEqual(stats.repair.counts, [{ name: "rejections per cluster", value: 1, detail: "max 2 · 3 rejected of 5 tries" }]);
+  deepStrictEqual(stats.repair.counts, [{ name: "rejections per cluster", value: 1, detail: "max 2 · 4 rejected of 6 tries" }]);
   deepStrictEqual(stats.widen.counts, [{ name: "widenings before rejection", value: 1, detail: "2 widenings · 1 promoted" }]);
 });
 
