@@ -65,7 +65,15 @@
 - Cache entries are keyed on the capture runner's assemblies, so every checkout must build them byte for byte: the parity and generated C# sources have their line endings pinned to CRLF in `.gitattributes`. Keep them CRLF when you write these files, and do not commit attributes that change it.
 - The optional local profile (`PARITY_WORKFLOW_PROFILE` or `%LOCALAPPDATA%\ChummerGenSR4\workflow-profile.json`) may set `canonicalCache`, `settingsOverlay`, `cpuPool`, `agents` (see Diagnosis), `certificates` (see Evaluation), `tuning` and `autoTuning` (see Tuning), `lanes` (see Desktop use), `discovery.targets` (see Interaction discovery), `diagnosis.hypotheses` (see Diagnosis), `repair.deadlineMinutes` and `repair.tries` (see Repair) and `repair.maxAttempts` (see Loop).
 - Triage writes `out/workflow/threads/<thread>/triage.json`: discrepancy clusters across cases (same image hash, core at nearly the same place) with identities that stay the same across runs, and the rows and captures without pixel analysis listed apart.
-- `npm run workflow:typecheck` and `npm run workflow:test` check the workflow; CI runs them with the parity build and `contracts:check`.
+- `npm run workflow:typecheck` and `npm run workflow:test` check the workflow.
+
+## Continuous integration
+
+- `.github/workflows/ci.yml` runs for pull requests, pushes to `master`, twice a week in full and by hand; a push to a branch without a pull request runs nothing. `plan` (`ci/plan.mjs`) decides from the changed files what runs, and `gate` is the one check a merge needs: it passes only when every planned job passed.
+- A workflow test file runs when a file it can reach changed. A test source that locates the checkout (`import.meta`, `process.cwd()`) must list the folders it reads in `CHECKOUT_READS` in `ci/plan.mjs`; until it does, its tests run on every change. A new top-level folder runs everything until `areas` in the same file names it. `npm run ci:test` tests the planner.
+- To see what a change would run: `node ci/plan.mjs --base origin/master` (committed changes only).
+- The label `skip-ci` makes a pull request's runs test nothing and lets `gate` pass; the push to `master` after the merge tests the change.
+- CI uses only GitHub's machines, no secrets and a read-only token, and pins actions to commits. The parity capture needs a desktop and never runs there.
 
 ## Interaction inventory
 

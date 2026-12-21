@@ -29,5 +29,5 @@ None.
 
 ## Impact
 
-- New: `ci/plan.mjs`, `ci/run-tests.mjs`, `ci/coverage.mjs`, `ci/test/plan.test.mjs`.
+- New: `ci/plan.mjs`, `ci/run-tests.mjs`, `ci/coverage.mjs`, `ci/gate.mjs`, `ci/test/`.
 - Edited: `.github/workflows/ci.yml`, `package.json` (script `ci:test`), `AGENTS.md`.
