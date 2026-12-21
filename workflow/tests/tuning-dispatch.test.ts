@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { resolveDiscoveryOptions } from "../src/discovery/discover-arguments.js";
 import { certificatePath, certificateProblems, unattendedProblems } from "../src/evals/certificate.js";
 import { promptVersions } from "../src/evals/evaluated-job-kinds.js";
@@ -110,7 +111,8 @@ test("an unattended thread that may discover needs rank and scenario certificate
   const discovering = resolveRunOptions(start(["--unattended", "--no-repair"]), profile, { LOCALAPPDATA: root }, root);
   deepStrictEqual(dispatchedJobKinds(discovering), ["hypothesis", "challenge", "rank", "scenario"]);
   deepStrictEqual(unattendedProblems(discovering).map((problem) => problem.split(":")[0]), ["hypothesis", "challenge", "rank", "scenario"]);
-  const settings = resolveAgentSettings({});
+  // The run has no agents in its profile, so its certificates are for the default agents.
+  const settings = resolveAgentSettings(undefined);
   mkdirSync(certificates, { recursive: true });
   for (const jobKind of ["hypothesis", "challenge", "rank", "scenario"] as const) {
     const choice = settings.jobs[jobKind];
@@ -131,7 +133,7 @@ test("an unattended thread that may discover needs rank and scenario certificate
 
 test("an unattended run needs certificates for the prompt versions it dispatches", () => {
   const folder = scratch();
-  const settings = resolveAgentSettings({});
+  const settings = resolveAgentSettings(fixtureAgents);
   const configuration = tuning({ jobKind: "hypothesis" });
   writeFileSync(certificatePath(folder, "hypothesis"), JSON.stringify({
     schemaVersion: 1, jobKind: "hypothesis", agent: { provider: "claude", model: null, effort: "medium" }, promptVersion: "hypothesis-v2", run: "er-1",

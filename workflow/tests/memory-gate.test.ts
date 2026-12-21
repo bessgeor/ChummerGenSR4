@@ -59,7 +59,7 @@ test("model jobs and CPU work wait at the gate before they start, holding their 
       return { ok: true, output: {} as T, usage: null, durationMs: 1, sessionId: null };
     },
   };
-  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter }, 1, gate);
+  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter, "claude-api": adapter }, 1, gate);
   const job = { label: "hypothesis d-1", choice: { provider: "claude" } } as unknown as AgentJob<unknown>;
   const pending = runner.run(job);
   await new Promise((resolve) => setImmediate(resolve));
