@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { EvalRecordSchema, recordNamespace } from "../src/evals/eval-record.js";
 import { dispatchesRepair, unattendedProblems } from "../src/evals/certificate.js";
 import type { RunOptions } from "../src/options/run-options.js";
@@ -128,7 +129,7 @@ test("a run killed during a narrow check resumes with a new attempt and does not
 test("an unattended run that would repair is refused; --no-repair, --no-diagnosis and --only lift it", () => {
   const options = (overrides: Partial<RunOptions>): RunOptions => ({
     caseFile: "c", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: null, canonicalCacheSource: "off", noOcr: false, tessdata: null,
-    only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(undefined), unattended: true, certificates: scratch(), repair: { deadlineMinutes: 60 }, widening: true, ...overrides,
+    only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(fixtureAgents), unattended: true, certificates: scratch(), repair: { deadlineMinutes: 60 }, widening: true, ...overrides,
   });
   ok(unattendedProblems(options({})).some((problem) => /^repair: .*add --no-repair/.test(problem)));
   ok(!unattendedProblems(options({ repair: null })).some((problem) => problem.startsWith("repair")));

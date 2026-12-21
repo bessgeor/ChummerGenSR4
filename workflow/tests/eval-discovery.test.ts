@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { discoveryPaths } from "../src/discovery/discovery-paths.js";
 import { discoveryContextHash, type ScenarioContext } from "../src/discovery/discovery-context.js";
@@ -148,7 +149,7 @@ test("an eval run on a scenario dataset scores valid and reached and records its
   const { summary } = await startEvalRun({
     store: harness.store, agents: () => agents, quota: new QuotaWaiter("p", async () => undefined), runsFolder: join(harness.out, "runs-eval"),
     createScratchFolder, now: () => new Date("2026-10-03T14:00:00Z"), log: (line) => lines.push(line), newRunId: () => "er-scenario",
-  }, { datasetFolder: folder, partition: "all", repeat: 2, name: null, settings: resolveAgentSettings(undefined), tuning: null });
+  }, { datasetFolder: folder, partition: "all", repeat: 2, name: null, settings: resolveAgentSettings(fixtureAgents), tuning: null });
   deepStrictEqual([summary.jobKind, summary.samples, summary.metrics.valid.passes, summary.metrics.reached.passes, summary.metrics.prediction.count], ["scenario", 2, 1, 1, 0]);
   const printed = summaryLines(summary);
   ok(printed.some((line) => line.startsWith("  valid: 1/1 items")) && printed.some((line) => line.startsWith("  reached: 1/1 items")), printed.join("\n"));
@@ -173,6 +174,6 @@ test("certify and compare take valid and reached for discovery runs and refuse t
   for (const name of ["s1", "s2"]) writeRun(join(context.paths.evalsFolder, "runs", name), { jobKind: "scenario", promptVersion: "scenario-v6" }, [true, false, true]);
   equal(await runEvalCommand(["compare", "--baseline", "s1", "--candidate", "s2"], context), 0);
   ok(context.lines.some((line) => line.includes("(scenario, test), metric valid:")), context.lines.join("\n"));
-  const settings = resolveAgentSettings(undefined);
+  const settings = resolveAgentSettings(fixtureAgents);
   deepStrictEqual(certificateProblems(join(root, "certificates"), ["rank", "scenario"], settings).map((line) => line.split(":")[0]), ["rank"]);
 });

@@ -8,6 +8,7 @@ import type { ExecutionCoverage, FailureKind } from "../../contracts/generated/t
 import type { UiNode } from "../../contracts/generated/typescript/parity-ui-tree.js";
 import { notStarted, type AgentFailure, type AgentJob, type AgentResult, type AgentRunner, type NotStarted } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { finishOutput } from "../src/agents/job-output.js";
 import { planCases } from "../src/cases/case-plan.js";
 import { recordCandidateSha256, recordCandidateSource } from "../src/diagnosis/candidate-source.js";
@@ -297,7 +298,7 @@ export async function discoveryHarness(
     repositoryRoot: root, paths, folders, registry, git: processGit(root), host, agents: () => agents, quota, createScratchFolder, checkpointer: new MemorySaver(), store, now, log,
   });
   const graph = runner.graph;
-  const settings = resolveAgentSettings({ runBudgetMinutes: options.budgetMinutes ?? 120 });
+  const settings = resolveAgentSettings({ ...fixtureAgents, runBudgetMinutes: options.budgetMinutes ?? 120 });
   const resolveOptions = (args: DiscoverArguments): DiscoveryOptions => ({
     from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: args.threshold, canonicalCache: null, canonicalCacheSource: "off",
     targets: args.targets, ...(args.onlyTargets.length > 0 ? { onlyTargets: [...args.onlyTargets] } : {}), ...(args.onlyCase === null ? {} : { onlyCase: args.onlyCase }), unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),

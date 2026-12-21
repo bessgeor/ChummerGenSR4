@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { Explanation, HypothesisOutput, ChallengeOutput } from "../src/diagnosis/job-schemas.js";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import type { EvalContext } from "../src/evals/eval-commands.js";
 import { noLabels, type EvalRecord } from "../src/evals/eval-record.js";
@@ -86,7 +87,7 @@ export function evalContext(overrides: Partial<EvalContext> = {}): EvalContext &
   const paths = overrides.paths ?? workflowPaths(scratch("workflow-eval-"));
   return {
     paths, branchGit: processBranchGit(paths.repositoryRoot), store: new InMemoryStore(), git: () => "", now: () => new Date("2026-10-02T09:00:00Z"),
-    log: (line) => lines.push(line), agentSettings: () => resolveAgentSettings(undefined), agents: () => agents, certificatesFolder: () => certificates,
+    log: (line) => lines.push(line), agentSettings: () => resolveAgentSettings(fixtureAgents), agents: () => agents, certificatesFolder: () => certificates,
     tuningFolder: () => tuning, autoTuning: () => resolveAutoTuning(undefined), tuningCheckpointer: () => checkpointer,
     quota: new QuotaWaiter("p", async () => undefined), createScratchFolder, lines,
     ...overrides,

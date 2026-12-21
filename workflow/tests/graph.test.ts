@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore, MemorySaver, type StateSnapshot } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import { memoryCheckpointedThread } from "./memory-checkpointed-thread.js";
 import { buildFlatGraph } from "./flat-graph.js";
@@ -210,7 +211,7 @@ function harness(cases: string[], steps = new FakeSteps(), checkpointer = new Me
     resolveOptions: (command) => (discovery === undefined ? {
       caseFile: "cases.json", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: "cache",
       canonicalCacheSource: "default", noOcr: false, tessdata: null, only: command.arguments.only, recapture: false,
-      diagnosis: false, agents: resolveAgentSettings(undefined), unattended: false, certificates: "certificates", repair: null, widening: false,
+      diagnosis: false, agents: resolveAgentSettings(fixtureAgents), unattended: false, certificates: "certificates", repair: null, widening: false,
     } : { ...resolveRunOptions(command.arguments, discovery.profile ?? {}, { LOCALAPPDATA: discovery.root }, discovery.root), repair: null, widening: false }),
     prepareThread: (_command, options) => options,
     planCases: () => ({ cases: cases.map(plannedCase), excluded: [] }),
