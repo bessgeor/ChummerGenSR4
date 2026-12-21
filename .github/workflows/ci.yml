@@ -5,8 +5,8 @@ name: CI
 
 on:
   pull_request:
-    # The label skip-ci (below) takes effect without a new push.
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    # The label skip-ci (below) and a changed base branch take effect without a new push.
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
   push:
     branches: [master]
   schedule:
@@ -17,9 +17,9 @@ permissions:
   contents: read
 
 concurrency:
-  # A newer push cancels the older run of the same pull request, or of master. Scheduled and manual runs, and a label
-  # that means nothing to CI, get a group of their own and cancel nothing.
-  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && 'push') || github.run_id }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'skip-ci' && format('-label-{0}', github.run_id) || '' }}
+  # A newer push cancels the older run of the same pull request, or of master. Scheduled and manual runs, a re-run
+  # on master, a label that means nothing to CI and an edited title or text get a group of their own and cancel nothing.
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.run_attempt == '1' && 'push') || github.run_id }}${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'skip-ci' && format('-label-{0}', github.run_id) || '' }}${{ github.event.action == 'edited' && !github.event.changes.base && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -70,8 +70,17 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" = push ]; then
-            BASE=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') \
-              || { echo "::warning::Could not look up the last passing run: everything runs"; BASE=""; }
+            runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$GITHUB_REF_NAME&per_page=1"
+            if passed=$(gh api "$runs&event=push&status=success" --jq '.workflow_runs[0] // empty | "\(.head_sha) \(.created_at)"') \
+              && failed=$(gh api "$runs&event=schedule&status=failure" --jq '.workflow_runs[0].created_at // empty'); then
+              read -r BASE since <<< "$passed" || true
+              # A scheduled run found what the plans missed, so pushes run everything until one passes.
+              if [[ -n "$failed" && "$failed" > "${since:-}" ]]; then echo "A scheduled run failed since the last passing push"; BASE=""; fi
+              # The re-run of an older commit, or a rewritten branch, has nothing true to compare with.
+              if [ -n "$BASE" ] && { [ "$(git rev-parse HEAD)" = "$BASE" ] || ! git merge-base --is-ancestor "$BASE" HEAD; }; then BASE=""; fi
+            else
+              echo "::warning::Could not look up the last runs: everything runs"; BASE=""
+            fi
           fi
           if [ -n "$BASE" ] && git merge-base "$BASE" HEAD > /dev/null; then
             echo "Changes since $BASE"
@@ -204,7 +213,9 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # The coverage only informs, so none of its steps can fail this job.
       - name: Stored coverage of earlier runs
+        continue-on-error: true
         if: needs.plan.result == 'success' && env.SKIP_CI != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -218,8 +229,9 @@ jobs:
           pattern: coverage-*
           path: coverage
           merge-multiple: true
-        continue-on-error: true # only the report needs it; a failed test job fails the last step
+        continue-on-error: true
       - name: Report the coverage
+        continue-on-error: true
         if: needs.plan.result == 'success' && env.SKIP_CI != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -229,6 +241,7 @@ jobs:
           git diff --name-only "${BASE:-HEAD}...HEAD" > changed.txt || : > changed.txt
           node ci/coverage.mjs coverage --changed changed.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the coverage for later runs
+        continue-on-error: true
         if: needs.workflow.result != 'skipped' && needs.plan.result == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

@@ -3,7 +3,8 @@
 //
 // A workflow test file runs when a file it can reach changed. It reaches what its sources name with a relative path
 // (imports, and files started as a child process) and the folders CHECKOUT_READS declares. Whatever cannot be placed
-// runs everything, so a gap in these rules costs time and never hides a failure.
+// runs everything. A wrong entry in the lists below can still hide a failure until the next full run: keep them true to
+// what the tests read.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -23,7 +24,7 @@ const areas = {
   typecheck: [/^workflow\/.*\.ts$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
-  dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/],
+  dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */

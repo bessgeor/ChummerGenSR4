@@ -70,7 +70,7 @@
 ## Continuous integration
 
 - `.github/workflows/ci.yml` runs for pull requests, pushes to `master`, twice a week in full and by hand; a push to a branch without a pull request runs nothing. `plan` (`ci/plan.mjs`) decides from the changed files what runs, and `gate` is the one check a merge needs: it passes only when every planned job passed.
-- A workflow test file runs when a file it can reach changed. A test source that locates the checkout (`import.meta`, `process.cwd()`) must list the folders it reads in `CHECKOUT_READS` in `ci/plan.mjs`; until it does, its tests run on every change. A new top-level folder runs everything until `areas` in the same file names it. `npm run ci:test` tests the planner.
+- A workflow test file runs when a file it can reach changed. A test source that locates the checkout (`import.meta`, `process.cwd()`) must list the folders it reads in `CHECKOUT_READS` in `ci/plan.mjs`; until it does, its tests run on every change. Update the entry when the file starts to read another folder, and never read the checkout through a bare relative path: the planner sees neither. Act on a red scheduled run: it found what a plan missed. A new top-level folder runs everything until `areas` in the same file names it. `npm run ci:test` tests the planner.
 - To see what a change would run: `node ci/plan.mjs --base origin/master` (committed changes only).
 - The label `skip-ci` makes a pull request's runs test nothing and lets `gate` pass; the push to `master` after the merge tests the change.
 - CI uses only GitHub's machines, no secrets and a read-only token, and pins actions to commits. The parity capture needs a desktop and never runs there.

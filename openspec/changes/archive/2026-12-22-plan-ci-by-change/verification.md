@@ -4,7 +4,7 @@
 
 | Command | Result |
 | --- | --- |
-| `npm run ci:test` | 17 tests, 17 passed. |
+| `npm run ci:test` | 18 tests, 18 passed. |
 | `node ci/run-tests.mjs <folder> <every workflow test file>`, 16 at a time, on a developer machine | 81 of 81 test files passed in 3 min 33 s. |
 | `node ci/coverage.mjs <folder>` on that run's output | 98.1 % (25227 of 25727 lines), from 81 of 81 test files. |
 | `npm run contracts:check`, `npm run contracts:test`, `npm run workflow:typecheck`, `npm run openspec:validate`, `npm run fixes:validate` | Passed. |
@@ -19,6 +19,10 @@ What the planner picks for a change of one file:
 | `workflow/src/fixes/fix-archiver.ts` | typecheck | 62 of 81 |
 | `openspec/config.yaml` | specs | 0 |
 | `README.md` | none | 0 |
+
+## Review
+
+An independent review of the pull request found that a C# test compares the canonical hash in `AGENTS.md`, while a change of that file planned nothing. It now runs the .NET job. Also changed after the review: a new base branch starts a run, a re-run of an older commit on `master` and a push after a failed scheduled run run everything, and a failure of the coverage report cannot fail `gate`.
 
 ## Live evidence
 
