@@ -23,6 +23,10 @@ export type AttemptJobs = {
 
 /** One recorded repair job: its prompt, output schema, folders and record. */
 export type RecordedJobSpec<T> = {
+  /** The job's kind: a repair job unless it says otherwise, such as the review of a repair's change. */
+  readonly kind?: "repair" | "review";
+  /** The job's provider, model and effort when they are not the attempt's, as a review's are not. */
+  readonly choice?: AgentChoice;
   readonly label: string;
   readonly recordId: string;
   readonly promptVersion: string;
@@ -57,13 +61,15 @@ export function chargedMilliseconds(label: string, result: AgentResult<unknown>)
 export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec<T>): Promise<RecordedJob<T> | null> {
   let started = jobs.now();
   // The adapter reads the time limit when the job runs, after `mayStart` set it.
-  const choice = { ...jobs.choice, timeoutMinutes: jobs.choice.timeoutMinutes };
+  const kind = spec.kind ?? "repair";
+  const chosen = spec.choice ?? jobs.choice;
+  const choice = { ...chosen, timeoutMinutes: chosen.timeoutMinutes };
   const ran = await jobs.runner.run<T>({
-    kind: "repair", label: spec.label, prompt: spec.prompt, images: spec.images, schema: spec.schema, validate: spec.validate,
+    kind, label: spec.label, prompt: spec.prompt, images: spec.images, schema: spec.schema, validate: spec.validate,
     workspace: spec.workspace, choice, logFile: spec.logFile,
     mayStart: () => {
       if (jobs.budgetSpent() || spec.expired?.() === true) return false;
-      choice.timeoutMinutes = spec.timeoutMinutes();
+      choice.timeoutMinutes = Math.min(chosen.timeoutMinutes, spec.timeoutMinutes());
       spec.stage();
       started = jobs.now();
       return true;
@@ -77,9 +83,9 @@ export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec
   const result: AgentResult<T> = outside.length === 0 ? ran
     : { ok: false, failure: { kind: "infra", message: `${spec.label}: the job changed what only its worktree's files may change: ${outside.join("; ")}.` }, usage: ran.usage, durationMs: ran.durationMs, sessionId: ran.sessionId };
   const record: EvalRecord = {
-    schemaVersion: 2, recordId: spec.recordId, jobKind: "repair", origin: "workflow", threadId: jobs.threadId, subject: { kind: "discrepancy-cluster", id: jobs.clusterId },
+    schemaVersion: 2, recordId: spec.recordId, jobKind: kind, origin: "workflow", threadId: jobs.threadId, subject: { kind: "discrepancy-cluster", id: jobs.clusterId },
     challenged: null, contextHash: jobs.contextHash, promptVersion: spec.promptVersion,
-    agent: { provider: jobs.choice.provider, model: jobs.choice.model, effort: jobs.choice.effort },
+    agent: { provider: chosen.provider, model: chosen.model, effort: chosen.effort },
     startedUtc: started.toISOString(), finishedUtc: jobs.now().toISOString(), durationMs: measuredDuration(spec.label, result), usage: result.usage,
     result: result.ok ? { status: "succeeded", message: null } : { status: result.failure.kind, message: result.failure.message },
     output: result.ok ? result.output : null, labels: noLabels,

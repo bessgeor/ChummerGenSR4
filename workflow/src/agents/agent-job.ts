@@ -1,9 +1,11 @@
 import type { z } from "zod";
 
-export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune"] as const;
+/** `review`: a review of a repair job's change before its build, which a revision of the change answers. */
+export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune", "review"] as const;
 export type JobKind = (typeof jobKinds)[number];
 
-export const providers = ["claude", "codex"] as const;
+/** `claude` runs the Claude Code CLI under the subscription; `claude-api` calls the Claude API with an API key. */
+export const providers = ["claude", "codex", "claude-api"] as const;
 export type Provider = (typeof providers)[number];
 
 export const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -12,7 +14,7 @@ export type Effort = (typeof efforts)[number];
 /** Which provider, model and effort run a job kind, and how long one job may take. */
 export type AgentChoice = {
   readonly provider: Provider;
-  /** The model name, or null for the CLI's default model. */
+  /** The model name, or null for the provider's default model. */
   readonly model: string | null;
   readonly effort: Effort;
   readonly timeoutMinutes: number;
@@ -57,7 +59,12 @@ export type AgentUsage = {
 export const failureKinds = ["invalid_output", "refused", "quota_exhausted", "timeout", "infra"] as const;
 export type AgentFailureKind = (typeof failureKinds)[number];
 
-export type AgentFailure = { readonly kind: AgentFailureKind; readonly message: string };
+export type AgentFailure = {
+  readonly kind: AgentFailureKind;
+  readonly message: string;
+  /** Running the job again on another backend would not help or would be unsafe: a request the API rejects as invalid, or a job that already changed files. */
+  readonly noFallback?: true;
+};
 
 type Common = {
   readonly usage: AgentUsage | null;

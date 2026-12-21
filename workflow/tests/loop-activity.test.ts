@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import type { ComposedWorkflow } from "../src/compose-workflow.js";
 import { buildWorkflowGraph, type DiagnosisSteps, type InventoryInput, type LoopSteps as ConcludeSteps, type RepairSteps, type WideningSteps, type WorkflowSteps } from "../src/graph/workflow-graph.js";
@@ -146,7 +147,7 @@ function workflowOn(root: string, lanes: readonly string[], cases: readonly stri
   const graph = buildWorkflowGraph(steps, noDiagnosis, noRepair, noWidening, new Conclude(threadFolder), noDiscovery).compile({ checkpointer, store: new InMemoryStore() });
   const options: RunOptions = {
     caseFile: "cases.json", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: "cache", canonicalCacheSource: "default", noOcr: false, tessdata: null,
-    only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(undefined), unattended: false, certificates: "certificates", repair: null, widening: false,
+    only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(fixtureAgents), unattended: false, certificates: "certificates", repair: null, widening: false,
   };
   const dependencies: RunDependencies = {
     graph, resolveOptions: () => options, prepareThread: (_command, resolved) => resolved, planCases: () => ({ cases: cases.map(plannedCase), excluded: [] }),

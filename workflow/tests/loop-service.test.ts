@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import type { ThreadDiscovery } from "../src/discovery/thread-discovery.js";
 import type { InventorySummary } from "../src/inventory/inventory-service.js";
@@ -17,7 +18,7 @@ import { triageDocument } from "./diagnosis-fixtures.js";
 
 const options: RunOptions = {
   caseFile: "cases.json", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: null, canonicalCacheSource: "default", noOcr: false,
-  tessdata: null, only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(undefined), unattended: false, certificates: "certificates", repair: null,
+  tessdata: null, only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(fixtureAgents), unattended: false, certificates: "certificates", repair: null,
   widening: false,
 };
 

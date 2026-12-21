@@ -75,7 +75,16 @@ export type RepairSettings = {
   readonly maxAttempts?: number;
   /** How many tries an attempt makes per confirmed hypothesis; absent in a thread stored before it existed, which has 1. */
   readonly tries?: number;
+  /**
+   * How many rounds of review a repair try's change gets before its build, each answered by a revision when the reviewer
+   * asks for one; absent in a thread stored before reviews existed, which has none.
+   */
+  readonly reviewRounds?: number;
 };
+
+/** The most review rounds a repair try gets. */
+export const maximumReviewRounds = 3;
+export const defaultReviewRounds = 3;
 
 /** The tuning folder: the profile's `tuning`, else `workflow/evals/tuning`. */
 export function tuningFolder(profile: Profile, repositoryRoot: string): string {
@@ -125,7 +134,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     recapture: args.recapture,
     diagnosis: !args.noDiagnosis,
     hypotheses: profile.diagnosis?.hypotheses ?? defaultHypotheses,
-    agents: resolveAgentSettings(profile.agents),
+    agents: resolveAgentSettings(profile.agents, env),
     unattended: args.unattended,
     certificates: resolve(repositoryRoot, profile.certificates ?? join("workflow", "evals", "certificates")),
     // Only the job kinds the thread dispatches: a stale configuration of another kind does not stop it.
@@ -134,6 +143,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
       deadlineMinutes: profile.repair?.deadlineMinutes ?? defaultRepairDeadlineMinutes,
       maxAttempts: profile.repair?.maxAttempts ?? defaultRepairMaxAttempts,
       tries: profile.repair?.tries ?? defaultRepairTries,
+      reviewRounds: profile.repair?.reviewRounds ?? defaultReviewRounds,
     },
     widening: !args.noRepair && !args.noWidening,
     fixChanges: args.fixChanges,

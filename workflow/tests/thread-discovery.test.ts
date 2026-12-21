@@ -8,6 +8,7 @@ import type { Pause } from "../src/loop/loop-control.js";
 /** A discovery that a loop does not run records no pause. */
 const noPause = () => {};
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { discoveryThreadId, RunnerDiscovery, threadDiscoveryOptions } from "../src/discovery/thread-discovery.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { RunOptions } from "../src/options/run-options.js";
@@ -16,7 +17,7 @@ import { tuning } from "./tuning-fixtures.js";
 
 const options: RunOptions = {
   caseFile: "suite-cases.json", cases: ["a"], captures: ["common"], settingsOverlay: "overlay", threshold: 0.001, canonicalCache: "cache", canonicalCacheSource: "profile",
-  noOcr: false, tessdata: null, only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(undefined), unattended: true, certificates: "certificates",
+  noOcr: false, tessdata: null, only: null, recapture: false, diagnosis: true, agents: resolveAgentSettings(fixtureAgents), unattended: true, certificates: "certificates",
   tuning: { hypothesis: tuning({ jobKind: "hypothesis" }), scenario: tuning({ jobKind: "scenario" }) }, repair: null, widening: false,
   discovery: { caseFile: "characters.json", targets: 4 },
 };

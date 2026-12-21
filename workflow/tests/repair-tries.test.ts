@@ -12,6 +12,7 @@ import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { nextAttempts } from "../src/loop/retry.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import type { AttemptDocument, TryDocument } from "../src/repair/attempt-archive.js";
 import { mergeRepairs, type CheckExecution, type ClusterRepair } from "../src/repair/cluster-repair.js";
 import { repairStatus } from "../src/repair/repair-report.js";
@@ -241,7 +242,7 @@ test("a spent budget stops the tries that did not start: the attempt passes or i
   for (const build of [0, 1]) {
     const setup = await diagnosed({ tries: 2, poolSize: 1, durationMs: 60_000, reply: (call) => patchedReply({ "Chummer/frmCreate.cs": "class frmCreate { int x; }" })(call), build: () => build });
     const base = setup.input(setup.repairs[cluster]!);
-    const input = { ...base, spentMs: 0, options: { ...base.options, agents: resolveAgentSettings({ runBudgetMinutes: 1 }) } };
+    const input = { ...base, spentMs: 0, options: { ...base.options, agents: resolveAgentSettings({ ...fixtureAgents, runBudgetMinutes: 1 }) } };
     const step = await setup.service.repair(input, setup.store);
     const attempt = step.update.attempt!;
     equal(setup.agents.calls.filter((call) => call.kind === "repair").length, 1);

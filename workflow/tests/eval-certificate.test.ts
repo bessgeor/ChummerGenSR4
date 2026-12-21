@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { certificatePath, certificateProblems, certify, unattendedProblems, type Certificate } from "../src/evals/certificate.js";
 import { runEvalCommand } from "../src/evals/eval-commands.js";
 import { parseArguments } from "../src/options/arguments.js";
@@ -81,7 +82,7 @@ function writeCertificate(folder: string, jobKind: "hypothesis" | "challenge", o
 
 test("the gate names each job kind without a valid certificate for the run's configuration", () => {
   const folder = join(scratch("workflow-gate-"), "certificates");
-  const settings = resolveAgentSettings(undefined);
+  const settings = resolveAgentSettings(fixtureAgents);
   deepStrictEqual(certificateProblems(folder, ["hypothesis", "challenge"], settings).map((line) => line.split(" (")[0]), ["hypothesis: no certificate", "challenge: no certificate"]);
   writeCertificate(folder, "hypothesis", { agent: { provider: "claude", model: null, effort: "low" } });
   writeFileSync(certificatePath(folder, "challenge"), "{");

@@ -41,12 +41,17 @@ type Setup = {
   readonly spots?: typeof twoClusters;
   /** Git refuses to remove any worktree, as it does for one a process holds. */
   readonly refuseWorktreeRemoval?: boolean;
+  /** The reviewer's replies; an approval by default. */
+  readonly review?: (call: JobCall, attempt: number) => Reply;
+  /** The review rounds of the thread's repair settings; none by default. */
+  readonly reviewRounds?: number;
 };
 
 /** A thread whose diagnosis confirmed one cluster, and a repair service over it with fake agents and a fake host. */
 async function diagnosed(setup: Setup = {}) {
   let repairReply = setup.reply ?? patchedReply({ "Chummer/frmCreate.cs": repairedSource });
-  const agents = new FakeAgents((call, attempt) => (call.kind === "repair" ? repairReply(call, attempt)
+  const review = setup.review ?? (() => ({ answer: { verdict: "approve", findings: [], summary: "Sound." } }));
+  const agents = new FakeAgents((call, attempt) => (call.kind === "repair" ? repairReply(call, attempt) : call.kind === "review" ? review(call, attempt)
     : { answer: call.kind === "hypothesis" ? hypothesisAnswer() : challengeAnswer() }));
   const harness = diagnosisHarness({ spots: setup.spots ?? [twoClusters[0]!], agents });
   equal(await harness.start(), 1);
@@ -65,7 +70,7 @@ async function diagnosed(setup: Setup = {}) {
   });
   const repairs = service.prepare(threadId, state.clusters, state.diagnosisCheck);
   const input = (repair: ClusterRepair, overrides: Partial<RepairInput> = {}): RepairInput => ({
-    threadId, options: { ...state.options, repair: { deadlineMinutes: setup.deadlineMinutes ?? 60 } }, repair, diagnosis: state.clusters[repair.clusterId]!,
+    threadId, options: { ...state.options, repair: { deadlineMinutes: setup.deadlineMinutes ?? 60, ...(setup.reviewRounds === undefined ? {} : { reviewRounds: setup.reviewRounds }) } }, repair, diagnosis: state.clusters[repair.clusterId]!,
     check: state.diagnosisCheck!, spentMs: state.agentMilliseconds, ...overrides,
   });
   return {
@@ -398,4 +403,64 @@ test("a worktree git cannot remove and that stays registered ends the run after 
   await rejects(failing.service.repair(failing.input(failing.repairs[cluster]!), failing.store),
     (error: Error) => error instanceof SetupError && /scratch folder holds stash\.cs/.test(error.message));
   ok(failing.lines.some((line) => /the worktree .* could not be removed \(git worktree remove failed: a process holds the folder\)/.test(line)));
+});
+test("a patched change is reviewed before its build, revised when the reviewer asks, and each job is recorded", async () => {
+  const revised = "class frmCreate { int restored; int reviewed; }";
+  let reviews = 0;
+  const setup = await diagnosed({
+    reviewRounds: 3,
+    review: () => (++reviews === 1
+      ? { answer: { verdict: "revise", findings: ["Keep the field private."], summary: "Close, one change." } }
+      : { answer: { verdict: "approve", findings: [], summary: "Sound." } }),
+    reply: (call) => patchedReply({ "Chummer/frmCreate.cs": call.prompt.includes("REVIEW (round 1") ? revised : repairedSource })(call),
+  });
+  const step = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  const recordId = `${setup.threadId}/${cluster}/repair/1`;
+  equal(step.update.status, "passed");
+  deepStrictEqual(step.update.records, [recordId, `${recordId}/review-1`, `${recordId}/revision-1`, `${recordId}/review-2`]);
+  const kinds = setup.agents.calls.filter((call) => call.kind === "repair" || call.kind === "review").map((call) => call.kind);
+  deepStrictEqual(kinds, ["repair", "review", "repair", "review"]);
+  const firstReview = setup.agents.calls.find((call) => call.kind === "review")!;
+  ok(firstReview.prompt.includes("Chummer/frmCreate.cs") && firstReview.prompt.includes("restored"), "the review sees the change as a diff");
+  const secondReview = setup.agents.calls.filter((call) => call.kind === "review")[1]!;
+  ok(secondReview.prompt.includes("Keep the field private."), "a later round sees the earlier ones");
+  deepStrictEqual(setup.host.builtSources, [revised]);
+  const stored = EvalRecordSchema.parse((await setup.store.get(recordNamespace("review"), `${recordId}/review-1`))!.value);
+  equal(stored.jobKind, "review");
+  ok(setup.lines.some((line) => line.includes("review 1 of 3: revise")));
+});
+
+test("reviews stop after their rounds, and a failed review leaves the change to the build", async () => {
+  const always = await diagnosed({ reviewRounds: 2, review: () => ({ answer: { verdict: "revise", findings: ["Again."], summary: "No." } }) });
+  const step = await always.service.repair(always.input(always.repairs[cluster]!), always.store);
+  equal(step.update.records!.length, 5);
+  equal(step.update.status, "passed");
+  const failing = await diagnosed({ reviewRounds: 3, review: () => ({ failure: { kind: "invalid_output", message: "bad review" } }) });
+  const failed = await failing.service.repair(failing.input(failing.repairs[cluster]!), failing.store);
+  equal(failed.update.status, "passed");
+  equal(failed.update.records!.length, 2);
+});
+
+test("a revision's answer names every file of the change, and a revision that gives up keeps the change", async () => {
+  const setup = await diagnosed({
+    reviewRounds: 1,
+    review: () => ({ answer: { verdict: "revise", findings: ["Also fix the other form."], summary: "One more." } }),
+    reply: (call) => (call.prompt.includes("REVIEW (round 1")
+      ? patchedReply({ "Chummer/frmOther.cs": "class frmOther { }" })(call)
+      : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)),
+  });
+  const step = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  equal(step.update.status, "passed", step.update.attempt?.reason ?? "");
+  deepStrictEqual([...documentOf(step.update.attempt!.folder).answer!.files].sort(), ["Chummer/frmCreate.cs", "Chummer/frmOther.cs"]);
+
+  const giving = await diagnosed({
+    reviewRounds: 1,
+    review: () => ({ answer: { verdict: "revise", findings: ["Rewrite it."], summary: "No." } }),
+    reply: (call) => (call.prompt.includes("REVIEW (round 1")
+      ? { answer: { outcome: "no_patch", reason: "The change is right as it is.", summary: "Kept.", files: [] } }
+      : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)),
+  });
+  const kept = await giving.service.repair(giving.input(giving.repairs[cluster]!), giving.store);
+  equal(kept.update.status, "passed", kept.update.attempt?.reason ?? "");
+  deepStrictEqual(giving.host.builtSources, [repairedSource]);
 });

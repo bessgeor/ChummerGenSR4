@@ -83,11 +83,11 @@ test("the pooled runner picks the job's provider and never runs more jobs than i
       return { ok: true, output: { answer: 1 } as T, usage: null, durationMs: 20, sessionId: null };
     },
   });
-  const runner = new PooledAgentRunner({ claude: adapter("claude"), codex: adapter("codex") }, 2);
+  const runner = new PooledAgentRunner({ claude: adapter("claude"), codex: adapter("codex"), "claude-api": adapter("claude-api") }, 2);
   await Promise.all([fakeJob("claude"), fakeJob("codex"), fakeJob("claude"), fakeJob("codex"), fakeJob("claude")].map((job) => runner.run(job)));
   equal(peak, 2);
   deepStrictEqual(calls.filter((name) => name === "claude").length, 3);
-  throws(() => new PooledAgentRunner({ claude: adapter("a"), codex: adapter("b") }, 0), /model pool size/);
+  throws(() => new PooledAgentRunner({ claude: adapter("a"), codex: adapter("b"), "claude-api": adapter("c") }, 0), /model pool size/);
 });
 
 test("the pooled runner asks mayStart when a job gets its place and does not start a job that is told no", async () => {
@@ -101,7 +101,7 @@ test("the pooled runner asks mayStart when a job gets its place and does not sta
       return { ok: true, output: { answer: 1 } as T, usage: null, durationMs: 20, sessionId: null };
     },
   };
-  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter }, 1);
+  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter, "claude-api": adapter }, 1);
   // Only the first job may start: the others ask after it finished, when the first one has used what there was.
   const asked: number[] = [];
   const jobs = ["a", "b", "c"].map((label) => ({ ...fakeJob("claude"), label, mayStart: () => { asked.push(finished); return finished === 0; } }));
@@ -133,19 +133,21 @@ test("one runner, and so one model pool, serves the same agent settings", () => 
   ok(runners(settings) !== runners(resolveAgentSettings({ modelPool: 3 })));
 });
 
-test("without a profile, hypotheses, grades and repairs run on Claude and challenges on Codex", () => {
+test("without a profile, hypotheses, grades, repairs and reviews run on the Claude API and challenges on Codex", () => {
   const settings = resolveAgentSettings(undefined);
-  deepStrictEqual(settings.jobs.hypothesis, { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 });
+  deepStrictEqual(settings.jobs.hypothesis, { provider: "claude-api", model: "claude-fable-5-2", effort: "high", timeoutMinutes: 30 });
   deepStrictEqual(settings.jobs.challenge, { provider: "codex", model: null, effort: "medium", timeoutMinutes: 30 });
-  deepStrictEqual(settings.jobs.grade, { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 });
-  deepStrictEqual(settings.jobs.repair, { provider: "claude", model: null, effort: "high", timeoutMinutes: 30 });
+  deepStrictEqual(settings.jobs.grade, { provider: "claude-api", model: null, effort: "medium", timeoutMinutes: 30 });
+  deepStrictEqual(settings.jobs.repair, { provider: "claude-api", model: "claude-sonnet-5-6", effort: "high", timeoutMinutes: 30 });
+  deepStrictEqual(settings.jobs.review, { provider: "claude-api", model: "claude-opus-5-6", effort: "high", timeoutMinutes: 30 });
+  deepStrictEqual(resolveAgentSettings(undefined, { PARITY_CLAUDE_BACKEND: "cli" }).jobs.grade, { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 });
   deepStrictEqual(resolveAgentSettings({ jobs: { repair: { provider: "codex", timeoutMinutes: 45 } } }).jobs.repair, { provider: "codex", model: null, effort: "high", timeoutMinutes: 45 });
   deepStrictEqual(resolveAgentSettings({ jobs: { grade: { provider: "codex", effort: "low" } } }).jobs.grade, { provider: "codex", model: null, effort: "low", timeoutMinutes: 30 });
   deepStrictEqual([settings.modelPool, settings.runBudgetMinutes, settings.executables], [2, 120, { claude: "claude", codex: null }]);
   const configured = resolveAgentSettings({
     jobs: { challenge: { provider: "claude", model: "sonnet" } }, modelPool: 3, runBudgetMinutes: 10, executables: { claude: "c.exe" },
   });
-  deepStrictEqual(configured.jobs.challenge, { provider: "claude", model: "sonnet", effort: "medium", timeoutMinutes: 30 });
+  deepStrictEqual(configured.jobs.challenge, { provider: "claude-api", model: "sonnet", effort: "medium", timeoutMinutes: 30 });
   deepStrictEqual([configured.modelPool, configured.runBudgetMinutes, configured.executables], [3, 10, { claude: "c.exe", codex: null }]);
 });
 
@@ -155,7 +157,7 @@ test("the profile's agents part is validated strictly", () => {
   deepStrictEqual(loadProfile({ PARITY_WORKFLOW_PROFILE: path }).agents, { jobs: { hypothesis: { provider: "codex", effort: "high" } }, modelPool: 1 });
   for (const agents of [
     { jobs: { challenge: { provider: "other" } } },
-    { jobs: { review: { provider: "claude" } } },
+    { jobs: { verify: { provider: "claude" } } },
     { jobs: { hypothesis: { provider: "claude", effort: "extreme" } } },
     { modelPool: 0 },
     { runBudgetMinutes: -1 },
