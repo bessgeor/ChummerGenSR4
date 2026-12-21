@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GraphDrawings, LaneView, LoopView, Snapshot, StageId, StageView, TaskView } from "../snapshot.js";
 import { fetchGraphs, fetchSnapshot, postControl } from "./api.js";
 import { formatCount, formatDuration, since } from "./format.js";
@@ -123,11 +123,24 @@ export function App() {
   const [tab, setTab] = useState<"stages" | "nodes">("stages");
   const [now, setNow] = useState(Date.now());
 
+  // The latest read asked for and the latest one shown, and the loop to show: an answer that comes late, or is of a loop no longer selected, is dropped.
+  const reads = useRef({ asked: 0, shown: 0 });
+  const wanted = useRef<string | null>(null);
+
   const refresh = useCallback(async () => {
+    const turn = ++reads.current.asked;
+    const outdated = () => {
+      if (wanted.current !== selectedLoop || turn < reads.current.shown) return true;
+      reads.current.shown = turn;
+      return false;
+    };
     try {
-      setSnapshot(await fetchSnapshot(selectedLoop));
+      const read = await fetchSnapshot(selectedLoop);
+      if (outdated()) return;
+      setSnapshot(read);
       setFailure(null);
     } catch (error) {
+      if (outdated()) return;
       setFailure(`The dashboard cannot read its snapshot: ${(error as Error).message}`);
     }
   }, [selectedLoop]);
@@ -163,7 +176,7 @@ export function App() {
   const problems = [...own.map((message) => ({ source: "dashboard", message })), ...snapshot.problems];
   return (
     <main className="app">
-      <LoopHeader snapshot={snapshot} selected={selectedLoop} onSelect={(loop) => { setRefusal(null); setSelectedLoop(loop); }} onControl={control} />
+      <LoopHeader snapshot={snapshot} selected={selectedLoop} onSelect={(loop) => { wanted.current = loop; setRefusal(null); setSelectedLoop(loop); }} onControl={control} />
       {problems.length > 0 ? (
         <section className="problems" role="alert">
           {problems.map((problem, index) => <div key={index}><b>{problem.source}</b>: {problem.message}</div>)}

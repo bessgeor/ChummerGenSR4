@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: npm run dashboard serves the loop dashboard locally
-`npm run dashboard` SHALL serve the dashboard on 127.0.0.1 only, on `--port` (default 4318), until Ctrl+C, and print its address. It SHALL bundle the page's React client with esbuild when it starts, and a bundle that fails to build or a port it cannot listen on SHALL end it with status 3 and the error. The page SHALL load nothing from the network. Every request SHALL name the server by its loopback address and, when the browser sends an origin, come from a page of this server; any other request SHALL be refused with 403.
+`npm run dashboard` SHALL serve the dashboard on 127.0.0.1 only, on `--port` (default 4318), until Ctrl+C, and print its address. It SHALL bundle the page's React client with esbuild when it starts, and a bundle that fails to build or a port it cannot listen on SHALL end it with status 3 and the error. The page SHALL load nothing from the network. Every request SHALL name the server by its loopback address and, when the browser sends an origin, come from a page of this server; any other request SHALL be refused with 403. The server SHALL forbid other pages to show it in a frame.
 
 #### Scenario: Started
 - **WHEN** `npm run dashboard` runs with port 4318 free
@@ -23,18 +23,26 @@ The page SHALL draw the stages start thread, capture and compare, discovery, dia
 - **THEN** the drawing has a subgraph for each stage drawn by LangGraph, and the repair node inside the repair subgraph is marked
 
 ### Requirement: The page shows what runs now from LangGraph's state
-For each thread that may be running, the dashboard SHALL read the thread's state with `getState()` on its graph's checkpoints, opened read-only, with the running stages' own states (`subgraphs: true`): a task of the next step without a result, an error or an interrupt is running since the checkpoint's creation, and a task with an interrupt is paused. A pushed task's case or cluster SHALL be read from the checkpoint's pending send, and a capture's lane from the loop's state. The threads that may be running SHALL be the loop's own and those of its threads that have not ended; a node that runs another graph's thread SHALL be marked in its graph's drawing and SHALL NOT be listed or counted beside that thread's own tasks. The tasks of a loop that no process runs SHALL be shown as pending and SHALL NOT count as running; without a loop, the dashboard SHALL list the threads with pending tasks and say that it cannot tell a running thread from an interrupted one, and show them as pending. Each stage with running tasks SHALL be highlighted with their count, and the page SHALL list each running and paused task with its graph, thread, node, case or cluster, lane and time running. A thread whose state cannot be read SHALL be listed as an error with the message, not left out.
+For each thread that may be running, the dashboard SHALL read the thread's state with `getState()` on its graph's checkpoints, opened read-only, with the running stages' own states (`subgraphs: true`): a task of the next step that has not written its result is open since the checkpoint's creation. An open task of a loop that a process runs SHALL be shown as running while the loop is not paused, also when it stopped at an earlier pause or failed before the thread was resumed; as paused once the loop is paused; and, while the loop is pausing, as paused when it stopped at a pause and no lane is busy with it. A pushed task's case or cluster SHALL be read from the checkpoint's pending send, and a capture's lane from the loop's state. The threads that may be running SHALL be the loop's own and those of its threads that have not ended; a node that runs another graph's thread SHALL be marked in its graph's drawing and SHALL NOT be listed or counted beside that thread's own tasks. The tasks of a loop that no process runs SHALL be shown as pending and SHALL NOT count as running; without a loop, the dashboard SHALL list the threads with pending tasks and say that it cannot tell a running thread from an interrupted one, and show them as pending. Each stage with running tasks SHALL be highlighted with their count, and the page SHALL list each running and paused task with its graph, thread, node, case or cluster, lane and time running. A thread whose state cannot be read SHALL be listed as an error with the message, not left out.
 
 #### Scenario: Two cases and a repair running
 - **WHEN** a workflow thread of the loop captures one case, compares another and repairs a cluster
 - **THEN** capture and compare shows 2 running and repair shows 1 running, with each case name, the cluster and the lane of the capture
+
+#### Scenario: Resumed after a pause
+- **WHEN** the loop is unpaused and a repair that had stopped at the pause runs again beside one that has finished since
+- **THEN** the page shows that repair as running and does not list the finished one
+
+#### Scenario: Resumed after a failure
+- **WHEN** a task inside a stage failed and the resumed loop runs it again
+- **THEN** the page shows the task as running in its stage
 
 #### Scenario: Unreadable checkpoints
 - **WHEN** a graph's checkpoint file cannot be opened
 - **THEN** the page shows an error naming the file and the message, and no stage of that graph shows a running count
 
 ### Requirement: The page shows each stage's stats
-For each stage the page SHALL show the p80 duration of its tasks: the nearest-rank 80th percentile of the finished tasks of the stage in the loop's activity log (by the stage of each line's namespace; every task of the discovery graph is discovery and of the tuning graph tune), each lasting from start to finish less its paused time, leaving out routing nodes, waits for a usage limit, tasks that stopped at a pause, and tasks that run a stage's subgraph or another graph's thread; when the log has no task of the stage, of the durations of its eval records (hypothesis and challenge for diagnose, repair for repair, rank and scenario for discovery, tune for tune), naming that source; else none. It SHALL show these counts, over the loop's threads, or over every workflow and discovery thread without a loop: threads started; discrepancies, clusters and new clusters from the threads' triage totals; scenarios run and discoveries made (scenario records labelled `proven`); hypotheses made, by check outcome; repair tries, rejected tries, and rejected tries per cluster (labelled repair records grouped by thread and cluster, the records of one planned try counted once), mean and maximum; widenings, promotions, and the mean number of widenings of the groups that ended without a promotion (widenings before rejection); fixes merged and merges failed from the threads' outcomes; and tunings run. A stat without data SHALL be shown as missing, never as zero, and a document or store that cannot be read SHALL be shown as an error with its path and message.
+For each stage the page SHALL show the p80 duration of its tasks: the nearest-rank 80th percentile of the finished tasks of the stage in the loop's activity log (by the stage of each line's namespace; every task of the discovery graph is discovery and of the tuning graph tune), each lasting from start to finish less its paused time, leaving out routing nodes, waits for a usage limit, tasks that stopped at a pause, and tasks that run a stage's subgraph or another graph's thread; when the log has no task of the stage, of the durations of its succeeded eval records (hypothesis and challenge for diagnose, repair for repair, rank and scenario for discovery, and without a loop tune for tune), naming that source; else none. It SHALL show these counts, over the loop's threads, or over every workflow and discovery thread without a loop: threads started; discrepancies, clusters and new clusters from the threads' triage totals; scenarios run and discoveries made (scenario records labelled `proven`); hypotheses made, by check outcome, leaving out jobs that failed or abstained; repair tries, rejected tries, and rejected tries per cluster (labelled repair records grouped by thread and cluster, the records of one planned try counted once), mean and maximum; widenings, promotions, and the mean number of widenings of the groups that ended without a promotion (widenings before rejection); fixes merged and merges failed from the threads' outcomes; and tunings run. A stat without data SHALL be shown as missing, never as zero, and a document or store that cannot be read SHALL be shown as an error with its path and message.
 
 #### Scenario: p80 from the activity log
 - **WHEN** the activity log holds five finished repair tasks of 4, 6, 8, 10 and 30 minutes, one of them paused for 2 minutes of its 10
@@ -50,7 +58,7 @@ For each stage the page SHALL show the p80 duration of its tasks: the nearest-ra
 
 #### Scenario: Unreadable triage
 - **WHEN** a thread's `triage.json` does not match its schema
-- **THEN** the page shows an error naming the file, and the discrepancy count says it leaves that thread out
+- **THEN** the page shows an error naming the file, and the discrepancy count says it leaves that thread out, and the counts of fixes merged say nothing about it
 
 ### Requirement: The page pauses and resumes the loop and each lane
 The page SHALL show the loop's status (`running`, `pausing` while paused with tasks still running, `paused`, `ended` with its outcome, or `interrupted` when it has not ended and no process holds its lock) and, for each desktop lane, whether it is paused and the task it runs. A pause or resume of the loop or of one lane SHALL do what `npm run loop -- --pause` and `--unpause` do, keeping the other flags and writing an agent lane's flag to its folder, and SHALL require the token of the page that showed the button. A control for an ended loop, for an unknown loop or for a lane the loop does not have SHALL be refused with an error message that stays on the page until the next control, and SHALL write nothing. The dashboard SHALL NOT stop, start or resume a thread in any other way.
@@ -58,6 +66,10 @@ The page SHALL show the loop's status (`running`, `pausing` while paused with ta
 #### Scenario: Pause the loop
 - **WHEN** the loop is running a capture and a repair and the user presses Pause loop
 - **THEN** the control file says the loop is paused and the page shows it as pausing until both tasks have finished, then as paused
+
+#### Scenario: The page reads while the loop writes
+- **WHEN** the dashboard reads a document of the loop at the moment the loop replaces it
+- **THEN** the loop tries again until it has replaced the document, and goes on
 
 #### Scenario: Pause a lane
 - **WHEN** the user presses Pause lane on lane `vm` while it captures a case

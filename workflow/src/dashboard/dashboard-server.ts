@@ -16,7 +16,11 @@ export type DashboardDependencies = DashboardSources & {
 const maximumBody = 4 * 1024;
 
 function send(response: ServerResponse, status: number, type: string, body: string): void {
-  response.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" });
+  response.writeHead(status, {
+    "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff",
+    // No other page may show this one in a frame, where a click could be led onto a control.
+    "x-frame-options": "DENY", "content-security-policy": "frame-ancestors 'none'",
+  });
   response.end(body);
 }
 
@@ -60,9 +64,13 @@ export function createDashboardServer(dependencies: DashboardDependencies): Serv
   // Pages that ask while a snapshot is taken share it, so slow reads do not pile up.
   const taking = new Map<string | null, Promise<Snapshot>>();
   const snapshot = (loop: string | null): Promise<Snapshot> => {
-    const current = taking.get(loop) ?? takeSnapshot(dependencies, loop).finally(() => taking.delete(loop));
-    taking.set(loop, current);
-    return current;
+    const shared = taking.get(loop);
+    if (shared !== undefined) return shared;
+    const taken = takeSnapshot(dependencies, loop).finally(() => {
+      if (taking.get(loop) === taken) taking.delete(loop);
+    });
+    taking.set(loop, taken);
+    return taken;
   };
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     requireOwnOrigin(request);
@@ -98,6 +106,8 @@ export function createDashboardServer(dependencies: DashboardDependencies): Serv
       const parsed = ControlRequestSchema.safeParse(body);
       if (!parsed.success) throw new HttpError(400, `The control is not valid: ${z.prettifyError(parsed.error)}`);
       const control = applyControl(dependencies, parsed.data);
+      // A snapshot begun before the control may not show it.
+      taking.clear();
       const { loop, lane, paused } = parsed.data;
       dependencies.log(`Dashboard: ${paused ? "paused" : "resumed"} ${lane === null ? "loop" : `lane ${lane} of loop`} ${loop}.`);
       sendJson(response, 200, control);

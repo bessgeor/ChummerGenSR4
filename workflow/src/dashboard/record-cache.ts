@@ -3,9 +3,10 @@ import type { SqliteStore } from "../store/sqlite-store.js";
 import type { StatRecord } from "./stage-stats.js";
 
 /** The parts of an eval record the stats use. */
-export function statRecord({ recordId, jobKind, origin, threadId, subject, durationMs, labels }: EvalRecord): StatRecord {
+export function statRecord({ recordId, jobKind, origin, threadId, subject, durationMs, result, output, labels }: EvalRecord): StatRecord {
   return {
-    recordId, jobKind, origin, threadId, subject: subject.id, durationMs,
+    recordId, jobKind, origin, threadId, subject: subject.id, durationMs, succeeded: result.status === "succeeded",
+    abstained: (output as { readonly outcome?: unknown } | null)?.outcome === "abstain",
     labels: { check: labels.check, repair: labels.repair?.outcome ?? null, widening: labels.widening?.outcome ?? null, discovery: labels.discovery?.outcome ?? null },
   };
 }

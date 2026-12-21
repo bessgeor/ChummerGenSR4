@@ -13,6 +13,9 @@ export type ThreadFacts = {
 /** What the stats use of an eval record. */
 export type StatRecord = Pick<EvalRecord, "recordId" | "jobKind" | "origin" | "threadId" | "durationMs"> & {
   readonly subject: string;
+  readonly succeeded: boolean;
+  /** The job answered that it has no hypothesis or plan. */
+  readonly abstained: boolean;
   readonly labels: {
     readonly check: CheckLabel | null;
     readonly repair: "passed" | "rejected" | null;
@@ -25,8 +28,8 @@ export type StatRecord = Pick<EvalRecord, "recordId" | "jobKind" | "origin" | "t
 export type StatsInput = {
   /** Workflow threads in scope. */
   readonly threads: readonly ThreadFacts[];
-  /** Threads whose triage or outcome could not be read: counted as left out. */
-  readonly unreadableThreads: number;
+  /** Threads whose triage or outcome could not be read: counted as left out of the counts from that document. */
+  readonly unreadable: { readonly triage: number; readonly outcome: number };
   readonly records: readonly StatRecord[];
   /** Finished tasks of the loop's activity log; null without a loop (or when the log cannot be read). */
   readonly activity: readonly ActivityLine[] | null;
@@ -51,7 +54,7 @@ function duration(stage: StageId, input: StatsInput): Duration {
     .map((line) => Math.max(0, Date.parse(line.finishedUtc) - Date.parse(line.startedUtc) - line.pausedMs));
   if (logged.length > 0) return { p80Ms: p80(logged), samples: logged.length, source: "activity" };
   const kinds = recordKinds[stage] ?? [];
-  const recorded = input.records.filter((record) => record.origin === "workflow" && kinds.includes(record.jobKind)).map((record) => record.durationMs);
+  const recorded = input.records.filter((record) => record.origin === "workflow" && record.succeeded && kinds.includes(record.jobKind)).map((record) => record.durationMs);
   if (recorded.length > 0) return { p80Ms: p80(recorded), samples: recorded.length, source: "records" };
   return { p80Ms: null, samples: 0, source: null };
 }
@@ -69,9 +72,9 @@ function sum(values: readonly number[]): Count {
   return values.length === 0 ? null : values.reduce((total, value) => total + value, 0);
 }
 
-/** A note on the counts of thread documents when some could not be read. */
-function leftOut(input: StatsInput): string | null {
-  return input.unreadableThreads === 0 ? null : `leaves out ${input.unreadableThreads} unreadable ${input.unreadableThreads === 1 ? "thread" : "threads"}`;
+/** A note on the counts of a thread document that some threads have unreadable. */
+function leftOut(unreadable: number): string | null {
+  return unreadable === 0 ? null : `leaves out ${unreadable} unreadable ${unreadable === 1 ? "thread" : "threads"}`;
 }
 
 type RepairTry = { readonly repair: "passed" | "rejected"; readonly widening: "promoted" | "rejected" | null };
@@ -101,7 +104,7 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
       return [count("threads", input.threads.length)];
     case "capture":
       return [
-        count("discrepancies", sum(triaged.map((triage) => triage.discrepancies)), leftOut(input)),
+        count("discrepancies", sum(triaged.map((triage) => triage.discrepancies)), leftOut(input.unreadable.triage)),
         count("clusters", sum(triaged.map((triage) => triage.clusters)), triaged.length === 0 ? null : `${sum(triaged.map((triage) => triage.newClusters))} new`),
       ];
     case "discovery": {
@@ -113,7 +116,7 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
       ];
     }
     case "diagnose": {
-      const hypotheses = workflow.filter((record) => record.jobKind === "hypothesis");
+      const hypotheses = workflow.filter((record) => record.jobKind === "hypothesis" && record.succeeded && !record.abstained);
       return [count("hypotheses", hypotheses.length === 0 ? null : hypotheses.length, tally(hypotheses.flatMap((record) => record.labels.check ?? [])))];
     }
     case "repair": {
@@ -140,7 +143,10 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
       const all = concluded.flat();
       return [
         count("fixes merged", concluded.length === 0 ? null : all.filter((disposition) => disposition === "fixed").length,
-          concluded.length === 0 ? null : `${all.filter((disposition) => disposition === "merge_failed").length} merges failed · ${concluded.length} threads concluded`),
+          [
+            concluded.length === 0 ? null : `${all.filter((disposition) => disposition === "merge_failed").length} merges failed · ${concluded.length} threads concluded`,
+            leftOut(input.unreadable.outcome),
+          ].filter((part) => part !== null).join(" · ") || null),
       ];
     }
     case "tune":

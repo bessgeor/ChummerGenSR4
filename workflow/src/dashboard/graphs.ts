@@ -27,6 +27,9 @@ export type GraphSource = {
 /** A graph's checkpoint file opened for reading: the database, the saver and the graph compiled on it. */
 type Opened = { readonly database: Database.Database; readonly saver: SqliteSaver; readonly graph: InspectableGraph };
 
+/** The writes LangGraph keeps of a task that has not finished: what it stopped or failed with, and what it resumes with. */
+const unfinishedWrites: readonly string[] = ["__error__", "__interrupt__", "__resume__", "__scheduled__"];
+
 /** A graph of the loop for reading: its structure, and its threads once its checkpoint file exists. */
 export class GraphReader {
   /** The graph without checkpoints, for its drawing and its nodes. */
@@ -46,14 +49,19 @@ export class GraphReader {
   private open(): Opened | null {
     if (this.opened !== null || !existsSync(this.source.checkpoints)) return this.opened;
     const database = new Database(this.source.checkpoints, { readonly: true, fileMustExist: true, timeout: checkpointBusyTimeoutMs });
-    // The saver creates its tables with its first operation; until then there is no thread, and a read-only one cannot create them.
-    const tables = database.prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('checkpoints', 'writes')").pluck().get();
-    if (tables !== 2) {
+    try {
+      // The saver creates its tables with its first operation; until then there is no thread, and a read-only one cannot create them.
+      const tables = database.prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('checkpoints', 'writes')").pluck().get();
+      if (tables !== 2) {
+        database.close();
+        return null;
+      }
+      const saver = new SqliteSaver(database);
+      return this.opened = { database, saver, graph: this.source.compile(saver) };
+    } catch (error) {
       database.close();
-      return null;
+      throw error;
     }
-    const saver = new SqliteSaver(database);
-    return this.opened = { database, saver, graph: this.source.compile(saver) };
   }
 
   /** LangGraph's own drawing of the compiled graph with its subgraphs drawn inside it (`xray`): each stage subgraph is a Mermaid subgraph. */
@@ -98,26 +106,30 @@ export class GraphReader {
   }
 
   /**
-   * The thread's tasks of its next step that have not finished: running, or paused at an interrupt. A task that runs a
-   * subgraph, such as a stage, stands for that subgraph's own open tasks, read from the subgraph's state in its namespace.
+   * The thread's tasks of its next step that have not finished: `paused` when they once stopped at an interrupt, else
+   * `running`. LangGraph keeps a task's interrupt and error until its step ends, also while the task runs again, so only
+   * what the task wrote says that it finished. A task that runs a subgraph, such as a stage, stands for that subgraph's
+   * own open tasks, read from the subgraph's state in its namespace.
    * A pushed task's subject comes from the send its path points at in that checkpoint's pending sends.
    */
   async openTasks(thread: string): Promise<TaskView[]> {
     const opened = this.open();
     if (opened === null) return [];
-    return this.tasksOf(opened.saver, thread, await opened.graph.getState({ configurable: { thread_id: thread } }, { subgraphs: true }), []);
+    return this.tasksOf(opened, thread, await opened.graph.getState({ configurable: { thread_id: thread } }, { subgraphs: true }), []);
   }
 
-  private async tasksOf(saver: SqliteSaver, thread: string, snapshot: StateSnapshot, path: readonly string[]): Promise<TaskView[]> {
+  private async tasksOf(opened: Opened, thread: string, snapshot: StateSnapshot, path: readonly string[]): Promise<TaskView[]> {
     if (snapshot.tasks.length === 0) return [];
-    const tuple = await saver.getTuple(snapshot.config);
+    const tuple = await opened.saver.getTuple(snapshot.config);
     const sends = (tuple?.checkpoint.channel_values as Record<string, unknown> | undefined)?.["__pregel_tasks"];
     const since = snapshot.createdAt ?? new Date(0).toISOString();
     const tasks: TaskView[] = [];
     for (const task of snapshot.tasks) {
-      if (task.result !== undefined || task.error !== undefined) continue;
-      if (task.state !== undefined && "tasks" in task.state) {
-        tasks.push(...await this.tasksOf(saver, thread, task.state, [...path, task.name]));
+      if (tuple?.pendingWrites?.some(([id, channel]) => id === task.id && !unfinishedWrites.includes(channel))) continue;
+      const state = task.state !== undefined && "tasks" in task.state ? task.state
+        : task.error !== undefined ? await this.failedSubgraph(opened, thread, snapshot, `${task.name}:${task.id}`) : null;
+      if (state !== null) {
+        tasks.push(...await this.tasksOf(opened, thread, state, [...path, task.name]));
         continue;
       }
       const at = task.path ?? [];
@@ -128,6 +140,13 @@ export class GraphReader {
       });
     }
     return tasks;
+  }
+
+  /** The state of the subgraph a failed task runs, which LangGraph leaves out of the task; null when the task runs none. */
+  private async failedSubgraph({ saver, graph }: Opened, thread: string, parent: StateSnapshot, task: string): Promise<StateSnapshot | null> {
+    const outer = parent.config.configurable?.["checkpoint_ns"] as string | undefined;
+    const config = { configurable: { thread_id: thread, checkpoint_ns: outer ? `${outer}|${task}` : task } };
+    return await saver.getTuple(config) === undefined ? null : graph.getState(config, { subgraphs: true });
   }
 
   close(): void {

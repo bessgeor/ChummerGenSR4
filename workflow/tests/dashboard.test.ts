@@ -1,5 +1,5 @@
-import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -18,7 +18,7 @@ import { FileCache } from "../src/dashboard/file-cache.js";
 import { recordReader, statRecord } from "../src/dashboard/record-cache.js";
 import { acquireExclusiveLock, exclusivelyLocked } from "../src/host/exclusive-lock.js";
 import {
-  appendActivity, controlPath, LanePausedSchema, lanePausedPath, readControl, readLoopState, setPaused, writeLoopState, type ActivityLine, type LoopState,
+  appendActivity, controlPath, invokePausable, LanePausedSchema, lanePausedPath, pausable, readControl, readLoopState, setPaused, writeLoopState, type ActivityLine, type LoopState,
 } from "../src/loop/loop-control.js";
 import { loopPaths, readLoopDocument, writeLoopDocument, type LoopDocument } from "../src/loop-driver/loop-document.js";
 import { p80, stageStats, type StatsInput } from "../src/dashboard/stage-stats.js";
@@ -83,7 +83,7 @@ function testGraph() {
   return { build, release: () => release() };
 }
 
-test("running tasks and their subjects come from the checkpoint of a thread another process runs", async () => {
+test("running tasks and their subjects come from the checkpoint of a thread that runs", async () => {
   const root = scratch("dashboard-live-");
   const checkpoints = join(root, "checkpoints.sqlite");
   const graph = testGraph();
@@ -113,6 +113,138 @@ test("running tasks and their subjects come from the checkpoint of a thread anot
   reader.close();
 });
 
+/** A thread `wf-1` of the fixture loop whose `repair` stage repairs the clusters `d-a` and `d-b` side by side, each as `repair` says. */
+function repairThread(fixture: ReturnType<typeof fixtureRoot>, repair: (cluster: string) => Promise<void>) {
+  const State = Annotation.Root({ done: Annotation<string[]>({ reducer: (left, right) => [...left, ...right], default: () => [] }) });
+  const build = () => new StateGraph(State)
+    .addNode("repair", new StateGraph(State)
+      .addNode("prepare_repair", () => ({}))
+      .addNode("repair", pausable(async (state: { clusterId: string }) => {
+        await repair(state.clusterId);
+        return { done: [state.clusterId] };
+      }))
+      .addEdge(START, "prepare_repair")
+      .addConditionalEdges("prepare_repair", () => ["d-a", "d-b"].map((clusterId) => new Send("repair", { clusterId })), ["repair"])
+      .addEdge("repair", END)
+      .compile())
+    .addEdge(START, "repair")
+    .addEdge("repair", END);
+  const checkpoints = join(fixture.root, "checkpoints.sqlite");
+  const saver = SqliteSaver.fromConnString(checkpoints);
+  const graph = build().compile({ checkpointer: saver });
+  const reader = new GraphReader({ kind: "workflow", checkpoints, compile: (checkpointer) => build().compile(checkpointer === undefined ? {} : { checkpointer }) });
+  const release = acquireExclusiveLock(fixture.sources.loops.lock(fixtureLoop), "test");
+  return {
+    run: (input: { done: string[] } | null) => invokePausable(graph, input, { configurable: { thread_id: "wf-1" } }, { folder: fixture.folder, log: () => {}, pollMilliseconds: 5 }, "wf-1", "workflow"),
+    open: async () => {
+      const snapshot = await takeSnapshot({ ...fixture.sources, graphs: [reader] }, null);
+      deepStrictEqual(snapshot.problems, []);
+      return snapshot.tasks.map((task) => `${task.path.join("/")}/${task.node} ${task.subject} ${task.state}`).sort();
+    },
+    close: () => {
+      release();
+      reader.close();
+      saver.db.close();
+    },
+  };
+}
+
+/** A promise and what resolves it. */
+function gate() {
+  let open = () => {};
+  const opened = new Promise<void>((resolve) => { open = resolve; });
+  return { opened, open: () => open() };
+}
+
+test("a task that stopped at a pause runs again once the loop is unpaused, and is gone when it finished", async () => {
+  const fixture = fixtureRoot();
+  const held = gate();
+  const entered: string[] = [];
+  const thread = repairThread(fixture, async (cluster) => {
+    entered.push(cluster);
+    if (cluster === "d-b") await held.opened;
+  });
+  setPaused(fixture.folder, null, true, new Date());
+  const running = thread.run({ done: [] });
+  try {
+    await until(() => existsSync(join(fixture.root, "checkpoints.sqlite")));
+    let open: string[] = [];
+    for (let attempt = 0; attempt < 200 && open.length < 2; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      open = await thread.open();
+    }
+    writeLoopState(fixture.folder, loopState(true, false));
+    deepStrictEqual(await thread.open(), ["repair/repair d-a paused", "repair/repair d-b paused"]);
+    setPaused(fixture.folder, null, false, new Date());
+    await until(() => entered.length === 2);
+    for (let attempt = 0; attempt < 200 && open.length !== 1; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      open = await thread.open();
+    }
+    // LangGraph still keeps both tasks' interrupts here: the step has not ended.
+    deepStrictEqual(open, ["repair/repair d-b running"]);
+    // Paused again, the task a lane is busy with still runs.
+    setPaused(fixture.folder, null, true, new Date());
+    writeLoopState(fixture.folder, { ...loopState(false, true), lanes: { desktop: { paused: false, busy: { thread: "wf-1", node: "repair", subject: "d-b" } } } });
+    deepStrictEqual(await thread.open(), ["repair/repair d-b running"]);
+    setPaused(fixture.folder, null, false, new Date());
+    held.open();
+    await running;
+    deepStrictEqual(await thread.open(), []);
+  } finally {
+    setPaused(fixture.folder, null, false, new Date());
+    held.open();
+    await running;
+    thread.close();
+  }
+});
+
+test("a task that failed is listed again while a resumed thread runs it, inside its stage", async () => {
+  const fixture = fixtureRoot();
+  const held = gate();
+  let tries = 0;
+  const thread = repairThread(fixture, async (cluster) => {
+    if (cluster !== "d-a") return;
+    // The first try fails after the other cluster's repair finished.
+    if (++tries === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      throw new Error("the repair failed");
+    }
+    await held.opened;
+  });
+  try {
+    await rejects(thread.run({ done: [] }), /the repair failed/);
+    const resumed = thread.run(null);
+    await until(() => tries === 2);
+    deepStrictEqual(await thread.open(), ["repair/repair d-a running"]);
+    held.open();
+    await resumed;
+    deepStrictEqual(await thread.open(), []);
+  } finally {
+    held.open();
+    thread.close();
+  }
+});
+
+test("a checkpoint file that is no database is a problem that names it, and is not held open", async () => {
+  const fixture = fixtureRoot();
+  const checkpoints = join(fixture.root, "broken.sqlite");
+  writeFileSync(checkpoints, "not a database ".repeat(100));
+  const reader = new GraphReader({ ...graphSources(fixture.root).find((source) => source.kind === "workflow")!, checkpoints });
+  const release = acquireExclusiveLock(fixture.sources.loops.lock(fixtureLoop), "test");
+  try {
+    const snapshot = await takeSnapshot({ ...fixture.sources, graphs: [reader], records: () => Promise.reject(new Error("the store is locked")) }, null);
+    deepStrictEqual(snapshot.problems.map((problem) => problem.source), [`${checkpoints} thread wf-1`, "store.sqlite"]);
+    match(snapshot.problems[0]!.message, /not a database/);
+    ok(snapshot.stages.every((stage) => stage.running === 0));
+    // Windows does not delete a file that is still open.
+    rmSync(checkpoints);
+  } finally {
+    release();
+    reader.close();
+  }
+});
+
 test("p80 is the nearest-rank 80th percentile", () => {
   equal(p80([]), null);
   equal(p80([5]), 5);
@@ -121,7 +253,7 @@ test("p80 is the nearest-rank 80th percentile", () => {
 });
 
 function statsInput(overrides: Partial<StatsInput> = {}): StatsInput {
-  return { threads: [], unreadableThreads: 0, records: [], activity: null, tunings: null, ...overrides };
+  return { threads: [], unreadable: { triage: 0, outcome: 0 }, records: [], activity: null, tunings: null, ...overrides };
 }
 
 function activity(node: string, minutes: number, pausedMinutes = 0, overrides: Partial<ActivityLine> = {}): ActivityLine {
@@ -160,6 +292,7 @@ test("a stage without logged tasks falls back to the workflow's eval records", (
     records: [
       record({ durationMs: 2 * minute }), record({ recordId: "wf-1/d-0000000000000100/challenge/1", jobKind: "challenge", durationMs: 3 * minute }),
       record({ recordId: "run-1/x/hypothesis/1", origin: "eval-run", durationMs: 99 * minute }),
+      record({ recordId: "wf-1/x/hypothesis/2", result: { status: "quota_exhausted", message: "limit" }, output: null, durationMs: 99 * minute }),
     ].map(statRecord),
   }));
   deepStrictEqual(stats.diagnose.duration, { p80Ms: 3 * minute, samples: 2, source: "records" });
@@ -204,9 +337,12 @@ test("counts without data are missing, never zero", () => {
       { thread: "wf-1", triage: { discrepancies: 7, clusters: 3, newClusters: 1 }, dispositions: ["fixed", "merge_failed", "refuted"] },
       { thread: "wf-2", triage: null, dispositions: null },
     ],
-    unreadableThreads: 1, tunings: 2,
+    unreadable: { triage: 1, outcome: 2 }, tunings: 2,
     records: [
       record({ labels: { ...noLabels, check: "confirmed" } }), record({ recordId: "wf-1/d-2/hypothesis/1", labels: { ...noLabels, check: "refuted" } }),
+      // A job that failed and one that abstained made no hypothesis.
+      record({ recordId: "wf-1/d-3/hypothesis/1", result: { status: "quota_exhausted", message: "limit" }, output: null }),
+      record({ recordId: "wf-1/d-4/hypothesis/1", output: { outcome: "abstain", reason: "no lead", explanation: null } }),
       record({ recordId: "disc-1/t-1/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "proven", differing: 0, yield: null, provedBefore: null, measuredUnder: null, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
       record({ recordId: "disc-1/t-2/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "not-proven", differing: 0, yield: null, provedBefore: null, measuredUnder: null, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
     ].map(statRecord),
@@ -216,7 +352,7 @@ test("counts without data are missing, never zero", () => {
   ]);
   deepStrictEqual(counted.diagnose.counts, [{ name: "hypotheses", value: 2, detail: "1 confirmed · 1 refuted" }]);
   deepStrictEqual(counted.discovery.counts, [{ name: "discoveries", value: 1, detail: "of 2 scenarios" }]);
-  deepStrictEqual(counted.conclude.counts, [{ name: "fixes merged", value: 1, detail: "1 merges failed · 1 threads concluded" }]);
+  deepStrictEqual(counted.conclude.counts, [{ name: "fixes merged", value: 1, detail: "1 merges failed · 1 threads concluded · leaves out 2 unreadable threads" }]);
   deepStrictEqual(counted.tune.counts, [{ name: "tunings run", value: 2, detail: null }]);
 });
 
@@ -276,7 +412,7 @@ function fixtureRoot(status: LoopDocument["status"] = "running") {
   const sources: DashboardSources = {
     loops, lanes: () => [{ name: "desktop", kind: "local" }, { name: "vm", kind: "agent", folder: agentFolder, rider: null }, { name: "spare", kind: "local" }],
     threadFolder, threadsRoot: join(root, "out", "workflow", "threads"), tuningCycles: join(root, "out", "evals", "tuning", "cycles"),
-    records: recordReader(store), files: new FileCache(), graphs: [], now: () => new Date("2026-10-25T10:06:00.000Z"),
+    records: recordReader(store), store: "store.sqlite", files: new FileCache(), graphs: [], now: () => new Date("2026-10-25T10:06:00.000Z"),
   };
   return { root, folder, agentFolder, sources, store };
 }
@@ -430,7 +566,9 @@ test("the server serves the page, the snapshot and the controls only to its own 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
-    const page = await (await fetch(`${base}/`)).text();
+    const shell = await fetch(`${base}/`);
+    deepStrictEqual([shell.headers.get("x-frame-options"), shell.headers.get("content-security-policy")], ["DENY", "frame-ancestors 'none'"]);
+    const page = await shell.text();
     const token = /name="dashboard-token" content="([0-9a-f]+)"/.exec(page)![1]!;
     equal(await (await fetch(`${base}/app.js`)).text(), "console.log('bundle')");
     equal(((await (await fetch(`${base}/api/snapshot`)).json()) as { loop: { id: string } }).loop.id, fixtureLoop);
@@ -445,6 +583,35 @@ test("the server serves the page, the snapshot and the controls only to its own 
     deepStrictEqual(lines, ["Dashboard: paused lane desktop of loop loop-20261025T100000Z-0001."]);
     equal((await fetch(`${base}/nothing`)).status, 404);
   } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test("pages that ask at once share a snapshot, but one begun before a control is not given to a page that asks after it", async () => {
+  const fixture = fixtureRoot();
+  const held = gate();
+  let taken = 0;
+  const records = async () => {
+    if (++taken === 1) await held.opened;
+    return [];
+  };
+  const server = createDashboardServer({ ...fixture.sources, records, bundle: "", log: () => {} });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const paused = async () => ((await (await fetch(`${base}/api/snapshot`)).json()) as { loop: { paused: boolean } }).loop.paused;
+  try {
+    const token = /content="([0-9a-f]+)"/.exec(await (await fetch(`${base}/`)).text())![1]!;
+    const before = [paused(), paused()];
+    await until(() => taken === 1);
+    const body = JSON.stringify({ loop: fixtureLoop, lane: null, paused: true });
+    equal((await fetch(`${base}/api/control`, { method: "POST", body, headers: { "x-dashboard-token": token } })).status, 200);
+    equal(await paused(), true);
+    held.open();
+    await Promise.all(before);
+    equal(taken, 2);
+  } finally {
+    held.open();
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

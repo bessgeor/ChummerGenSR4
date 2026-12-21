@@ -27,7 +27,7 @@ async function main(): Promise<number> {
   const graphs = graphSources(repositoryRoot).map((source) => new GraphReader(source));
   const server = createDashboardServer({
     loops: loopPaths(repositoryRoot), lanes: () => laneDefinitions(loadProfile(process.env).lanes), threadFolder: paths.threadFolder, threadsRoot: join(paths.workflowFolder, "threads"),
-    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), records: recordReader(store), files: new FileCache(), graphs, bundle, now: () => new Date(), log: (line) => console.log(line),
+    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), records: recordReader(store), store: paths.store, files: new FileCache(), graphs, bundle, now: () => new Date(), log: (line) => console.log(line),
   });
   await new Promise<void>((resolveListen, reject) => {
     server.once("error", (error) => reject(new SetupError(`The dashboard cannot listen on 127.0.0.1:${port}: ${error.message}`)));

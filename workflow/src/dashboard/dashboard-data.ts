@@ -8,7 +8,7 @@ import { checkLoopId, readLoopDocument, type LoopDocument, type LoopPaths } from
 import { readDocument } from "../steps/read-document.js";
 import type { FileCache } from "./file-cache.js";
 import type { GraphReader } from "./graphs.js";
-import { stageStats, type StatRecord, type ThreadFacts } from "./stage-stats.js";
+import { stageStats, type StatRecord, type StatsInput, type ThreadFacts } from "./stage-stats.js";
 import { hostedGraph, stageTitles } from "./stages.js";
 import { stageIds, type LaneView, type StageId, type LoopStatus, type LoopView, type Problem, type Snapshot, type TaskView } from "./snapshot.js";
 
@@ -24,6 +24,8 @@ export type DashboardSources = {
   /** `out/evals/tuning/cycles/`: every tuning cycle, for the stats without a loop. */
   readonly tuningCycles: string;
   readonly records: () => Promise<readonly StatRecord[]>;
+  /** The file `records` reads, named when it cannot be read. */
+  readonly store: string;
   readonly files: FileCache;
   readonly graphs: readonly GraphReader[];
   readonly now: () => Date;
@@ -103,6 +105,17 @@ function lanes({ state, control, held }: LoopFacts): LaneView[] {
   }));
 }
 
+/**
+ * What a task of a loop that a process runs does now. LangGraph keeps a task's interrupt until its step ends, so it says
+ * nothing once the loop is unpaused: then every open task runs. While the loop pauses, a task that stopped at an interrupt
+ * waits, unless a lane is busy with it; once the loop is paused, every task waits.
+ */
+function heldState(task: TaskView, lane: string | null, { control, state }: LoopFacts): TaskView["state"] {
+  if (!(control?.paused ?? state?.paused ?? false)) return "running";
+  if (state?.paused === true) return "paused";
+  return lane === null ? task.state : "running";
+}
+
 /** The tasks of each graph's threads that may be running, with the lane a capture runs on; of a loop that has ended, none. */
 async function openTasks(sources: DashboardSources, loopId: string | null, loop: LoopFacts | null, problems: Problem[]): Promise<TaskView[]> {
   if (loop !== null && loop.document.status !== "running") return [];
@@ -124,20 +137,24 @@ async function openTasks(sources: DashboardSources, loopId: string | null, loop:
   const own = loop === null ? tasks : tasks.map((task) => ({ ...task, hosting: tasks.some((other) => other.graph === hostedGraph(task.graph, task.node)) }));
   if (loop === null || !loop.held) return own.map((task) => ({ ...task, state: "pending" as const }));
   const busy = Object.entries(loop.state?.lanes ?? {});
-  return own.map((task) => ({
-    ...task, lane: busy.find(([, lane]) => lane.busy?.thread === task.thread && lane.busy.node === task.node && lane.busy.subject === task.subject)?.[0] ?? null,
-  }));
+  return own.map((task) => {
+    const lane = busy.find(([, { busy: held }]) => held?.thread === task.thread && held.node === task.node && held.subject === task.subject)?.[0] ?? null;
+    return { ...task, lane, state: heldState(task, lane, loop) };
+  });
 }
 
-function threadFacts(sources: DashboardSources, threads: readonly string[], problems: Problem[]): { facts: ThreadFacts[]; unreadable: number } {
-  let unreadable = 0;
-  const document = <T>(path: string, read: (path: string) => T) => attempt(path, () => sources.files.read(path, read), problems);
+function threadFacts(sources: DashboardSources, threads: readonly string[], problems: Problem[]): { facts: ThreadFacts[]; unreadable: StatsInput["unreadable"] } {
+  const unreadable = { triage: 0, outcome: 0 };
+  const document = <T>(kind: keyof typeof unreadable, path: string, read: (path: string) => T) => {
+    const before = problems.length;
+    const found = attempt(path, () => sources.files.read(path, read), problems);
+    if (problems.length > before) unreadable[kind]++;
+    return found;
+  };
   const facts = threads.map((thread): ThreadFacts => {
     const folder = sources.threadFolder(thread);
-    const before = problems.length;
-    const triage = document(join(folder, "triage.json"), (path) => readDocument(path, TriageTotalsSchema).totals);
-    const outcome = document(join(folder, "outcome.json"), (path) => readDocument(path, OutcomeClustersSchema));
-    if (problems.length > before) unreadable++;
+    const triage = document("triage", join(folder, "triage.json"), (path) => readDocument(path, TriageTotalsSchema).totals);
+    const outcome = document("outcome", join(folder, "outcome.json"), (path) => readDocument(path, OutcomeClustersSchema));
     return { thread, triage, dispositions: outcome === null ? null : outcome.clusters.map((cluster) => cluster.disposition) };
   });
   return { facts, unreadable };
@@ -157,13 +174,13 @@ export async function takeSnapshot(sources: DashboardSources, requested: string 
   try {
     records = await sources.records();
   } catch (error) {
-    problems.push({ source: "eval records", message: (error as Error).message });
+    problems.push({ source: sources.store, message: (error as Error).message });
   }
   const inLoop = new Set(threads.map((thread) => thread.thread));
   const workflowThreads = everything ? folders(sources.threadsRoot) : threads.filter((thread) => thread.graph === "workflow").map((thread) => thread.thread);
   const { facts, unreadable } = threadFacts(sources, workflowThreads, problems);
   const stats = stageStats({
-    threads: facts, unreadableThreads: unreadable,
+    threads: facts, unreadable,
     records: everything ? records : records.filter((record) => inLoop.has(record.threadId)),
     activity: loop?.activity ?? null,
     tunings: everything ? folders(sources.tuningCycles).length : threads.filter((thread) => thread.graph === "tuning").length,
