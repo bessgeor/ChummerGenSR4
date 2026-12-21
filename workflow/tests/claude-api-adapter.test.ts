@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok, rejects, throws } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -219,7 +219,7 @@ test("the API falls back to the subscription CLI on a usage limit or an API it c
   });
   for (const kind of ["quota_exhausted", "infra"] as const) {
     ran.length = 0;
-    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job());
+    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job({ choice: { provider: "claude-api", model: null, effort: "high", timeoutMinutes: 10 } }));
     ok(!wasNotStarted(result) && result.ok);
     deepStrictEqual(ran, ["api:claude-api:log", "cli:claude:fallback-log"]);
     equal(result.durationMs, 200);
@@ -227,8 +227,78 @@ test("the API falls back to the subscription CLI on a usage limit or an API it c
   }
   for (const kind of ["invalid_output", "refused", "timeout"] as const) {
     ran.length = 0;
-    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job());
+    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job({ choice: { provider: "claude-api", model: null, effort: "high", timeoutMinutes: 10 } }));
     ok(!wasNotStarted(result) && !result.ok);
     deepStrictEqual(ran, ["api:claude-api:log"]);
   }
+});
+
+test("Glob and Grep stay inside the job's folders, whatever the pattern or a link says", () => {
+  const outside = mkdtempSync(join(tmpdir(), "workflow-claude-api-outside-"));
+  writeFileSync(join(outside, "secret.txt"), "TOPSECRET\n");
+  const folder = mkdtempSync(join(tmpdir(), "workflow-claude-api-"));
+  writeFileSync(join(folder, "own.txt"), "mine\n");
+  symlinkSync(join(outside, "secret.txt"), join(folder, "link.txt"));
+  symlinkSync(outside, join(folder, "linked-folder"));
+  const tools = new FileTools({ workspace: { folder, readOnly: [] } });
+  const relativeOut = join("..", outside.split(/[\\/]/).pop()!, "*");
+  for (const pattern of [relativeOut, join(outside, "*")]) {
+    const result = tools.run("Glob", { pattern });
+    equal(result.isError, true, pattern);
+  }
+  equal(tools.run("Grep", { pattern: "SECRET", glob: relativeOut, output_mode: "content" }).isError, true);
+  const searched = String(tools.run("Grep", { pattern: "SECRET|mine", output_mode: "content" }).content);
+  ok(searched.includes("own.txt") && !searched.includes("TOPSECRET"), searched);
+  ok(!String(tools.run("Glob", { pattern: "**/*" }).content).includes("secret"));
+});
+
+test("no job may write git's own data, a link, or through a link that leads nowhere", () => {
+  const outside = mkdtempSync(join(tmpdir(), "workflow-claude-api-outside-"));
+  const folder = mkdtempSync(join(tmpdir(), "workflow-claude-api-"));
+  writeFileSync(join(folder, ".git"), "gitdir: /repo/.git/worktrees/a\n");
+  symlinkSync(join(outside, "new.txt"), join(folder, "dangling"));
+  writeFileSync(join(outside, "target.txt"), "x");
+  symlinkSync(join(outside, "target.txt"), join(folder, "link.txt"));
+  const tools = new FileTools({ workspace: { folder, readOnly: [], writable: true } });
+  equal(tools.run("Write", { file_path: ".git", content: "gitdir: ./x" }).isError, true);
+  equal(tools.run("Write", { file_path: ".GIT/config", content: "x" }).isError, true);
+  equal(tools.run("Write", { file_path: "dangling", content: "x" }).isError, true);
+  equal(existsSync(join(outside, "new.txt")), false);
+  equal(tools.run("Write", { file_path: "link.txt", content: "y" }).isError, true);
+  equal(readFileSync(join(outside, "target.txt"), "utf8"), "x");
+  equal(tools.changed, false);
+  equal(tools.run("Write", { file_path: "ok.txt", content: "z" }).isError, false);
+  equal(tools.changed, true);
+});
+
+test("an invalid request, or a writable job that already changed files, does not fall back", async () => {
+  const headers = new Headers();
+  const invalid = new Anthropic.BadRequestError(400, { type: "error", error: { type: "invalid_request_error", message: "unknown model" } }, "unknown model", headers);
+  const rejected = failureOf((await runWith([invalid])).result);
+  deepStrictEqual([rejected.kind, rejected.noFallback], ["infra", true]);
+
+  const given = job({ workspace: { folder: mkdtempSync(join(tmpdir(), "workflow-claude-api-")), readOnly: [], writable: true } });
+  const lost = await runWith([message([call("Write", { file_path: "a.cs", content: "x" })]), new Error("socket hang up")], given);
+  deepStrictEqual([failureOf(lost.result).kind, failureOf(lost.result).noFallback], ["infra", true]);
+});
+
+test("the fallback gets what is left of the job's time limit, and none when too little is left", async () => {
+  const limits: number[] = [];
+  const api = (durationMs: number): AgentRunner => ({
+    async run<T>(): Promise<AgentResult<T>> {
+      return { ok: false, failure: { kind: "infra", message: "down" }, usage: null, durationMs, sessionId: null };
+    },
+  });
+  const cli: AgentRunner = {
+    async run<T>(given: AgentJob<T>): Promise<AgentResult<T>> {
+      limits.push(given.choice.timeoutMinutes);
+      return { ok: true, output: { answer: 1 } as T, usage: null, durationMs: 1, sessionId: null };
+    },
+  };
+  const given = job({ choice: { provider: "claude-api", model: null, effort: "high", timeoutMinutes: 10 } });
+  ok(await new FallbackAgentRunner(api(4 * 60_000), cli, () => undefined).run(given));
+  deepStrictEqual(limits, [6]);
+  const late = await new FallbackAgentRunner(api(9.5 * 60_000), cli, () => undefined).run(given);
+  ok(!wasNotStarted(late) && !late.ok);
+  deepStrictEqual(limits, [6]);
 });

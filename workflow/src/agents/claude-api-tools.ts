@@ -1,4 +1,4 @@
-import { existsSync, globSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -13,6 +13,9 @@ const readLimit = 2000;
 const lineLimit = 2000;
 const fileSizeLimit = 2 * 1024 * 1024;
 const matchLimit = 500;
+/** The most files a Glob or Grep walks, and the longest line Grep tests, so one search cannot hold the process for long. */
+const walkLimit = 20_000;
+const grepLineLimit = 10_000;
 const imageTypes: Readonly<Record<string, "image/png" | "image/jpeg" | "image/gif" | "image/webp">> = {
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
 };
@@ -76,14 +79,28 @@ export function fileTools<T>(job: AgentJob<T>): Anthropic.Beta.Messages.BetaTool
   return job.workspace.writable === true ? [...readOnlyTools, ...writeTools] : [...readOnlyTools];
 }
 
+class ToolError extends Error {}
+
 const caseless = process.platform === "win32";
 const key = (path: string) => (caseless ? path.toLowerCase() : path);
 
-/** The real path of `path`, or of its nearest existing folder with the rest appended, so links cannot lead out. */
+function isDanglingLink(path: string): boolean {
+  try {
+    return lstatSync(path).isSymbolicLink() && !existsSync(path);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The real path of `path`, or of its nearest existing folder with the rest appended, so links cannot lead out; a
+ * link that leads nowhere is refused, since writing through it would create its target wherever it points.
+ */
 function realPath(path: string): string {
   let existing = path;
   const rest: string[] = [];
   while (!existsSync(existing)) {
+    if (isDanglingLink(existing)) throw new ToolError(`${path} goes through a link that leads nowhere.`);
     const parent = dirname(existing);
     if (parent === existing) break;
     rest.unshift(existing.slice(parent.length).replace(/^[\\/]+/, ""));
@@ -93,12 +110,15 @@ function realPath(path: string): string {
   return rest.length === 0 ? real : resolve(real, ...rest);
 }
 
+/** Whether a path inside `root` is in, or is, a git folder or a worktree's `.git` file, which no job may touch. */
+function inGitFolder(root: string, path: string): boolean {
+  return relative(key(root), key(path)).split(/[\\/]/).some((part) => part.toLowerCase() === ".git");
+}
+
 function isInside(root: string, path: string): boolean {
   const between = relative(key(root), key(path));
   return between === "" || (!between.startsWith(`..${sep}`) && between !== ".." && !isAbsolute(between));
 }
-
-class ToolError extends Error {}
 
 /**
  * Runs the file tools of one job, confined to its folders: reads in the working folder and the read-only folders,
@@ -107,6 +127,8 @@ class ToolError extends Error {}
 export class FileTools {
   private readonly readable: string[];
   private readonly writable: string | null;
+  /** Whether an Edit or Write of this job changed a file. */
+  changed = false;
 
   constructor(private readonly job: Pick<AgentJob<unknown>, "workspace">) {
     this.readable = [job.workspace.folder, ...job.workspace.readOnly].map((folder) => realPath(resolve(folder)));
@@ -139,6 +161,8 @@ export class FileTools {
     const full = realPath(resolve(this.job.workspace.folder, path));
     if (this.writable === null) throw new ToolError("This job may not change files.");
     if (!isInside(this.writable, full)) throw new ToolError(`${path} is outside the working folder, the only folder this job may change.`);
+    if (inGitFolder(this.writable, full)) throw new ToolError(`${path} is git's own data, which no job may change.`);
+    if (existsSync(full) && lstatSync(full).isSymbolicLink()) throw new ToolError(`${path} is a link; change the file it leads to instead.`);
     return full;
   }
 
@@ -161,14 +185,29 @@ export class FileTools {
     return text(body + more);
   }
 
+  /** The files under `path` that match `pattern`, each checked by its real path: a pattern or a link cannot lead out of the job's folders. */
   private files(input: { path?: string | undefined; pattern?: string | undefined }): { root: string; files: string[] } {
     const root = this.resolveReadable(input.path ?? ".");
     const stats = statOf(root);
     if (stats.isFile()) return { root: dirname(root), files: [root] };
-    const matched = globSync(input.pattern ?? "**/*", { cwd: root, exclude: (entry) => entry === ".git" || entry === "node_modules" })
-      .map((entry) => resolve(root, entry))
-      .filter((file) => { try { return statSync(file).isFile(); } catch { return false; } });
-    return { root, files: matched.sort() };
+    const pattern = input.pattern ?? "**/*";
+    if (isAbsolute(pattern) || /^[A-Za-z]:/.test(pattern) || pattern.split(/[\\/]/).includes("..")) {
+      throw new ToolError("A pattern is relative to path and has no .. part; give the folder as path instead.");
+    }
+    const files: string[] = [];
+    for (const entry of globSync(pattern, { cwd: root, exclude: (name) => name === ".git" || name === "node_modules" })) {
+      if (files.length >= walkLimit) break;
+      const file = resolve(root, entry);
+      let real: string;
+      try {
+        if (!statSync(file).isFile()) continue;
+        real = realpathSync(file);
+      } catch {
+        continue;
+      }
+      if (this.readable.some((folder) => isInside(folder, real))) files.push(file);
+    }
+    return { root, files: files.sort() };
   }
 
   private glob(input: z.infer<typeof GlobInput>): string {
@@ -191,7 +230,7 @@ export class FileTools {
     for (const file of files) {
       if (found.length >= matchLimit) break;
       if (statSync(file).size > fileSizeLimit) continue;
-      const lines = readFileSync(file, "utf8").split(/\r?\n/);
+      const lines = readFileSync(file, "utf8").split(/\r?\n/).map((line) => (line.length > grepLineLimit ? line.slice(0, grepLineLimit) : line));
       if (!content) {
         if (lines.some((line) => expression.test(line))) found.push(file);
         continue;
@@ -213,6 +252,7 @@ export class FileTools {
     if (count > 1 && input.replace_all !== true) throw new ToolError(`old_string occurs ${count} times in ${input.file_path}; give more context or set replace_all.`);
     const after = input.replace_all === true ? before.split(input.old_string).join(input.new_string) : before.replace(input.old_string, () => input.new_string);
     writeFileSync(path, after);
+    this.changed = true;
     return `Edited ${input.file_path} (${input.replace_all === true ? count : 1} replacement${count > 1 && input.replace_all === true ? "s" : ""}).`;
   }
 
@@ -221,6 +261,7 @@ export class FileTools {
     if (existsSync(path) && statSync(path).isDirectory()) throw new ToolError(`${input.file_path} is a folder.`);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, input.content);
+    this.changed = true;
     return `Wrote ${input.file_path}.`;
   }
 }

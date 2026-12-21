@@ -119,6 +119,12 @@ export class Worktrees {
     return this.git(["diff", "--cached", "--no-renames", "--no-color", commit], { worktree: folder });
   }
 
+  /** Stages every change of the worktree and returns the paths that differ from `commit`, with / separators. */
+  stagedNames(folder: string, commit: string): string[] {
+    this.git(["add", "--all"], { worktree: folder });
+    return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit], { worktree: folder }).split("\0").filter((path) => path.length > 0);
+  }
+
   /** The staged files of the worktree that differ from `commit` within `paths`. */
   stagedAgainst(folder: string, commit: string, paths: readonly string[]): string[] {
     return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit, "--", ...paths], { worktree: folder }).split("\0").filter((path) => path.length > 0);

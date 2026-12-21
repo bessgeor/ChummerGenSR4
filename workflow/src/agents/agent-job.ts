@@ -59,7 +59,12 @@ export type AgentUsage = {
 export const failureKinds = ["invalid_output", "refused", "quota_exhausted", "timeout", "infra"] as const;
 export type AgentFailureKind = (typeof failureKinds)[number];
 
-export type AgentFailure = { readonly kind: AgentFailureKind; readonly message: string };
+export type AgentFailure = {
+  readonly kind: AgentFailureKind;
+  readonly message: string;
+  /** Running the job again on another backend would not help or would be unsafe: a request the API rejects as invalid, or a job that already changed files. */
+  readonly noFallback?: true;
+};
 
 type Common = {
   readonly usage: AgentUsage | null;

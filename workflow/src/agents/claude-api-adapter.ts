@@ -92,7 +92,10 @@ function failureOfError(label: string, error: unknown): AgentFailure {
   }
   if (error instanceof Anthropic.APIError) {
     const status = typeof error.status === "number" ? error.status : null;
-    return failure(classifyFailure(error.message, status), `${label}: the Claude API failed (status ${status ?? "none"}): ${error.message}`);
+    const failed = failure(classifyFailure(error.message, status), `${label}: the Claude API failed (status ${status ?? "none"}): ${error.message}`);
+    // A request the API rejects as invalid (an unknown model, a model the organization may not use, a bad image or schema)
+    // fails the same way on every try: it is a configuration error to fix, not a reason to bill the subscription instead.
+    return status !== null && [400, 404, 413, 422].includes(status) ? { ...failed, noFallback: true } : failed;
   }
   return failure("infra", `${label}: the Claude API could not be reached: ${(error as Error).message}`);
 }
@@ -127,6 +130,14 @@ export class ClaudeApiAdapter implements AgentRunner {
       }
     }
     const client = this.client;
+    let tools: FileTools;
+    let answer: ReturnType<typeof answerSchema>;
+    try {
+      tools = new FileTools(job);
+      answer = answerSchema(job);
+    } catch (error) {
+      return finish({ ok: false, failure: failure("infra", `${job.label}: the job's tools cannot be prepared: ${(error as Error).message}`), });
+    }
     const controller = new AbortController();
     let timedOut = false;
     let stopped = false;
@@ -141,8 +152,6 @@ export class ClaudeApiAdapter implements AgentRunner {
     };
     job.signal?.addEventListener("abort", abort, { once: true });
 
-    const tools = new FileTools(job);
-    const answer = answerSchema(job);
     const model = claudeApiModel(job.choice.model);
     const fallback = fallbackModels.has(model);
     const params: Omit<StreamParams, "stream" | "messages"> = {
@@ -176,6 +185,10 @@ export class ClaudeApiAdapter implements AgentRunner {
       } else outcome = { ok: false, failure: failureOfError(job.label, error) };
     }
     await this.close(log, timer, job, abort);
+    // A run stopped after the last reply still ends as stopped, as the CLI adapter's does.
+    if (stopped) throw new SetupError(`${job.label}: the Claude API job was stopped because the run was stopped.`);
+    // A writable job that already changed files is not run again elsewhere, which would start from a half-made change.
+    if (!outcome.ok && tools.changed) outcome = { ok: false, failure: { ...outcome.failure, noFallback: true } };
     return finish(outcome);
   }
 

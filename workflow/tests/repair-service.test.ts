@@ -440,3 +440,27 @@ test("reviews stop after their rounds, and a failed review leaves the change to 
   equal(failed.update.status, "passed");
   equal(failed.update.records!.length, 2);
 });
+
+test("a revision's answer names every file of the change, and a revision that gives up keeps the change", async () => {
+  const setup = await diagnosed({
+    reviewRounds: 1,
+    review: () => ({ answer: { verdict: "revise", findings: ["Also fix the other form."], summary: "One more." } }),
+    reply: (call) => (call.prompt.includes("REVIEW (round 1")
+      ? patchedReply({ "Chummer/frmOther.cs": "class frmOther { }" })(call)
+      : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)),
+  });
+  const step = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  equal(step.update.status, "passed", step.update.attempt?.reason ?? "");
+  deepStrictEqual([...documentOf(step.update.attempt!.folder).answer!.files].sort(), ["Chummer/frmCreate.cs", "Chummer/frmOther.cs"]);
+
+  const giving = await diagnosed({
+    reviewRounds: 1,
+    review: () => ({ answer: { verdict: "revise", findings: ["Rewrite it."], summary: "No." } }),
+    reply: (call) => (call.prompt.includes("REVIEW (round 1")
+      ? { answer: { outcome: "no_patch", reason: "The change is right as it is.", summary: "Kept.", files: [] } }
+      : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)),
+  });
+  const kept = await giving.service.repair(giving.input(giving.repairs[cluster]!), giving.store);
+  equal(kept.update.status, "passed", kept.update.attempt?.reason ?? "");
+  deepStrictEqual(giving.host.builtSources, [repairedSource]);
+});

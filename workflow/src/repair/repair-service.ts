@@ -528,8 +528,15 @@ export class RepairService {
         if (revised.result.failure.kind === "quota_exhausted") return { records, answer: current, failure: null, quota: revised.result.failure };
         return { records, answer: current, failure: revised.result.failure, quota: null };
       }
-      current = revised.result.output;
-      if (current.outcome !== "patched") break;
+      // A revision that gives up keeps the change the try had; the build and the narrow check still judge it.
+      if (revised.result.output.outcome !== "patched") {
+        this.dependencies.log(`${label}: revision ${round} made no patch (${revised.result.output.reason.slice(0, 200)}); the change goes to the build as it was.`);
+        current = { ...current, files: this.dependencies.worktrees.stagedNames(workspace.source, review.source) };
+        break;
+      }
+      // The answer names every file the change touches against the try's source, whatever the revision listed.
+      const changed = this.dependencies.worktrees.stagedNames(workspace.source, review.source);
+      current = { ...revised.result.output, files: changed };
     }
     return { records, answer: current, failure: null, quota: null };
   }
