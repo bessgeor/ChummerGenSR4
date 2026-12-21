@@ -1,4 +1,4 @@
-import { MemoryGate } from "./memory-gate.js";
+import { MemoryGate, type MemoryWait } from "./memory-gate.js";
 
 /**
  * A counting semaphore for work inside this process: child processes or model jobs. Work that got its place still
@@ -14,14 +14,14 @@ export class Pool {
     }
   }
 
-  async run<T>(work: () => Promise<T>, gate?: { readonly label: string; readonly signal?: AbortSignal | undefined }): Promise<T> {
+  async run<T>(work: () => Promise<T>, gate?: { readonly label: string } & MemoryWait): Promise<T> {
     if (this.active >= this.size) {
       await new Promise<void>((resolve) => this.waiting.push(resolve));
     } else {
       this.active++;
     }
     try {
-      if (gate !== undefined) await this.memory.wait(gate.label, gate.signal);
+      if (gate !== undefined) await this.memory.wait(gate.label, gate);
       return await work();
     } finally {
       const next = this.waiting.shift();

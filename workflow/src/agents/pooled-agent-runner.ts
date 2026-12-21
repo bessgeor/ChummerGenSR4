@@ -20,6 +20,6 @@ export class PooledAgentRunner implements AgentRunner {
       const result = await this.adapters[job.choice.provider].run(job);
       if (!wasNotStarted(result)) job.onResult?.(result);
       return result;
-    }, { label: job.label, signal: job.signal });
+    }, { label: job.label, signal: job.signal, giveUp: job.giveUpWaiting });
   }
 }
