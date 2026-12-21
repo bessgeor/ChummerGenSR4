@@ -1,0 +1,92 @@
+import { deepEqual, equal, notEqual, ok } from "node:assert/strict";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { addLcov, share } from "../coverage.mjs";
+import { CHECKOUT_READS, inputKey, plan, readCheckout, shards, testFiles } from "../plan.mjs";
+
+const checkout = readCheckout(resolve(import.meta.dirname, "..", ".."));
+const all = testFiles(checkout.files);
+const planOf = (...changed) => plan({ ...checkout, changed });
+const jobs = (planned) => ["typecheck", "contracts", "specs", "dotnet"].filter((job) => planned[job]);
+const everyJob = ["typecheck", "contracts", "specs", "dotnet"];
+
+test("a document runs nothing", () => {
+  const planned = planOf("README.md", "docs/rider-mcp.md");
+  deepEqual([jobs(planned), planned.shards], [[], []]);
+});
+
+test("a source file runs the type check and only the tests that reach it", () => {
+  const planned = planOf("workflow/src/triage/clusters.ts");
+  deepEqual(jobs(planned), ["typecheck"]);
+  ok("workflow/tests/triage.test.ts" in planned.why);
+  ok(!("workflow/tests/rename-with-retry.test.ts" in planned.why));
+  ok(planned.testsPicked < all.length);
+});
+
+test("a file a test starts as a child process counts", () => {
+  ok("workflow/tests/checkpoint-database.test.ts" in planOf("workflow/tests/checkpoint-reader.ts").why);
+});
+
+test("app code runs the .NET job and the tests that read the app", () => {
+  const planned = planOf("Core/Character.cs");
+  deepEqual(jobs(planned), ["dotnet"]);
+  ok("workflow/tests/inventory-scope.test.ts" in planned.why);
+  ok(!("workflow/tests/loop-graph.test.ts" in planned.why));
+});
+
+test("a schema runs the contract, type and .NET checks that depend on it", () => {
+  deepEqual(jobs(planOf("contracts/schemas/parity-cases.schema.json")), ["contracts", "dotnet"]);
+  deepEqual(jobs(planOf("contracts/generated/typescript/parity-cases.ts")), ["typecheck", "contracts", "dotnet"]);
+});
+
+test("specs run only their validation, and the fixes also the tests that read them", () => {
+  const specs = planOf("openspec/config.yaml");
+  deepEqual([jobs(specs), specs.testsPicked], [["specs"], 0]);
+  ok("workflow/tests/fix-changes.test.ts" in planOf("fixes/openspec/config.yaml").why);
+});
+
+test("what cannot be placed, shared files and a full run run everything", () => {
+  for (const planned of [planOf("new-folder/file.txt"), planOf("package.json"), planOf("ci/plan.mjs"), planOf(".github/workflows/ci.yml"), plan({ ...checkout, changed: null })]) {
+    deepEqual([jobs(planned), planned.testsPicked], [everyJob, all.length]);
+  }
+});
+
+test("a workflow file that no test reaches, also a deleted one, runs every test", () => {
+  equal(planOf("workflow/src/gone.ts").testsPicked, all.length);
+});
+
+test("a file that locates the checkout and is not declared is taken to read everything", () => {
+  const files = new Set(["workflow/tests/new.test.ts", "Core/Character.cs"]);
+  const read = (file) => (file.endsWith("new.test.ts") ? "const root = join(import.meta.dirname, '..');" : "");
+  equal(plan({ files, read, changed: ["Core/Character.cs"] }).testsPicked, 1);
+});
+
+test("every declared reader and folder exists", () => {
+  for (const [file, folders] of Object.entries(CHECKOUT_READS)) {
+    ok(checkout.files.has(file), file);
+    for (const folder of folders) ok([...checkout.files].some((tracked) => tracked.startsWith(folder)), folder);
+  }
+});
+
+test("every test file is in exactly one shard, and few tests take one machine", () => {
+  const spread = shards(all, 4);
+  equal(spread.length, 4);
+  deepEqual(spread.flatMap((shard) => shard.tests).sort(), all);
+  equal(shards(all.slice(0, 1), 4).length, 1);
+  deepEqual(shards([], 4), []);
+});
+
+test("an input key follows the files a test reaches and no others", () => {
+  const key = (file) => inputKey("workflow/tests/triage.test.ts", { ...checkout, blobs: new Map(checkout.blobs).set(file, "changed") });
+  const now = inputKey("workflow/tests/triage.test.ts", checkout);
+  notEqual(key("workflow/src/triage/clusters.ts"), now);
+  notEqual(key("contracts/examples/parity-compare-report.example.json"), now);
+  equal(key("README.md"), now);
+});
+
+test("coverage adds up the hits of several tests", () => {
+  const covered = addLcov("SF:a.ts\nDA:1,0\nDA:2,3\nend_of_record\n", new Map());
+  addLcov("SF:a.ts\nDA:1,2\nDA:3,0\nend_of_record\n", covered);
+  equal(share(covered.values()), "66.7 % (2 of 3 lines)");
+  equal(share([]), "none");
+});
