@@ -26,13 +26,18 @@ import { RepairService } from "../src/repair/repair-service.js";
 import { FakeRepairHost } from "./repair-fixtures.js";
 import { FakeWideningHost } from "./widening-fixtures.js";
 import { captureNames } from "../src/cases/case-plan.js";
-import { processBranchGit, type BranchGit } from "../src/widening/accepted-branch.js";
+import { processBranchGit, type BranchGit } from "../src/git/branch-git.js";
+import { Worktrees } from "../src/git/worktrees.js";
+import { headBranch, integrate } from "../src/git/integration.js";
 import { WideningService, type WideningDependencies } from "../src/widening/widening-service.js";
 import { LoopService } from "../src/loop/loop-service.js";
+import { recordThreadPause } from "../src/loop/thread-pauses.js";
+import type { PauseGate } from "../src/loop/loop-control.js";
 import { fixesRootOf, openSpecArchiver, processOpenSpecCli, type FixChangeArchiver } from "../src/fixes/fix-archiver.js";
 import { plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import type { DispatchedTuning } from "../src/tuning/tuning.js";
 import { noDiscovery } from "./thread-discovery-fixtures.js";
+import { memoryCheckpointedThread } from "./memory-checkpointed-thread.js";
 
 export const hypothesisAnswer = (claim = "The Skills tab label moved in frmCreate."): HypothesisOutput => ({
   outcome: "hypothesis", reason: "The crops show a shifted label.",
@@ -59,7 +64,10 @@ export const challengeAnswer = (): ChallengeOutput => ({
 export type Reply = { readonly answer: unknown } | { readonly failure: AgentFailure } | { readonly hang: true };
 
 export type JobCall = {
-  readonly kind: string; readonly cluster: string; readonly prompt: string; readonly images: readonly string[]; readonly provider: string;
+  readonly kind: string; readonly cluster: string;
+  /** The cluster's hypothesis a diagnosis job is for, from its label: 1 unless the label names another. */
+  readonly variant: number;
+  readonly prompt: string; readonly images: readonly string[]; readonly provider: string; readonly timeoutMinutes: number;
   /** The job's folders and what they held while the job ran. */
   readonly workspace: { readonly folder: string; readonly readOnly: readonly string[]; readonly contextFiles: readonly string[]; readonly snapshotFiles: readonly string[] };
 };
@@ -106,12 +114,12 @@ export class FakeAgents implements AgentRunner {
       return notStarted;
     }
     const call: JobCall = {
-      kind: job.kind, cluster: job.label.split(" ")[1]!, prompt: job.prompt, images: job.images, provider: job.choice.provider,
+      kind: job.kind, cluster: job.label.split(" ")[1]!, variant: Number(/ #(\d+)$/.exec(job.label)?.[1] ?? 1), prompt: job.prompt, images: job.images, provider: job.choice.provider, timeoutMinutes: job.choice.timeoutMinutes,
       workspace: { ...job.workspace, contextFiles: readdirSync(job.workspace.folder), snapshotFiles: job.workspace.readOnly[0] === undefined ? [] : readdirSync(job.workspace.readOnly[0]) },
     };
     this.calls.push(call);
-    const attempt = this.calls.filter((other) => other.kind === call.kind && other.cluster === call.cluster).length;
-    this.events.push(`${job.kind} ${call.cluster} start`);
+    const attempt = this.calls.filter((other) => other.kind === call.kind && other.cluster === call.cluster && other.variant === call.variant).length;
+    this.events.push(`${job.label} start`);
     try {
       await delay(15);
       const reply = this.reply(call, attempt);
@@ -130,7 +138,7 @@ export class FakeAgents implements AgentRunner {
       return result;
     } finally {
       this.release();
-      this.events.push(`${job.kind} ${call.cluster} end`);
+      this.events.push(`${job.label} end`);
     }
   }
 }
@@ -171,10 +179,12 @@ export type HarnessOptions = {
   readonly candidateSource?: string;
   /** Runs after triage, before diagnosis, with the fixture repository's folder: an edit made between the build and the diagnosis. */
   readonly afterTriage?: (repository: string) => void;
+  /** How many hypotheses each cluster gets; a new thread's options lack the field when absent, like a thread stored before it existed. */
+  readonly hypotheses?: number;
   /** The active configurations a new thread stores in its options. */
   readonly tuning?: DispatchedTuning;
   /** Turns repair on (it is off by default here), with this deadline and fake host for builds and narrow checks. */
-  readonly repair?: { readonly deadlineMinutes: number; readonly maxAttempts?: number; readonly host: (root: string) => FakeRepairHost };
+  readonly repair?: { readonly deadlineMinutes: number; readonly maxAttempts?: number; readonly tries?: number; readonly host: (root: string) => FakeRepairHost };
   /**
    * Turns widening on (with repair; off by default here), with a fake host for builds and captures, more build cases
    * for the case file, and a wrapper around the git of the accepted branch.
@@ -188,6 +198,8 @@ export type HarnessOptions = {
     /** The fix change archiver; by default the real OpenSpec CLI with this checkout's fixes root. */
     readonly archive?: FixChangeArchiver;
   };
+  /** Runs when the thread concludes, before its fixes are merged, with the fixture repository's folder. */
+  readonly beforeMerge?: (repository: string) => void;
 };
 
 /** A workflow whose host steps are fakes over fixture run folders, with the real diagnosis service and fake agents. */
@@ -200,6 +212,8 @@ export function diagnosisHarness(options: HarnessOptions) {
   const agents = options.agents ?? new FakeAgents();
   const sleeps: number[] = [];
   const lines: string[] = [];
+  /** The threads whose start got as far as writing what the thread needs. */
+  const prepared: string[] = [];
   const log = (line: string) => lines.push(line);
   const steps: WorkflowSteps = {
     captureLanes: 1,
@@ -254,24 +268,34 @@ export function diagnosisHarness(options: HarnessOptions) {
     }, checkCapture, createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T12:00:00Z"), log,
   });
   const repairHost = options.repair?.host(root) ?? new FakeRepairHost(root);
+  const plainGit = processBranchGit(sourceRepository);
+  const branchGit = options.widening?.git?.(plainGit) ?? plainGit;
+  const worktrees = new Worktrees(branchGit, sourceRepository);
   const repair = new RepairService({
     threadFolder: (threadId) => join(root, "threads", threadId), agents: () => agents, quota, build: repairHost.build, narrowCheck: repairHost.narrowCheck,
-    createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date(), log,
+    createScratchFolder: options.createScratchFolder ?? createScratchFolder, git: branchGit, worktrees, now: () => new Date(), log,
   });
   const allCases = [...cases, ...(options.widening?.extraCases ?? []).map((name) => plannedCase(root, name))];
   const caseCaptures = (caseName: string) => captureNames(allCases.find((item) => item.name === caseName)!);
   const wideningHost = options.widening?.host(root, caseCaptures) ?? new FakeWideningHost(root, caseCaptures);
-  const branchGit = processBranchGit(sourceRepository);
   const widening = new WideningService({
     threadFolder: (threadId) => join(root, "threads", threadId), build: wideningHost.build, capture: wideningHost.capture, allCases: () => allCases,
-    git: options.widening?.git?.(branchGit) ?? branchGit, now: () => new Date("2026-10-01T13:00:00Z"), log,
+    git: branchGit, worktrees, now: () => new Date("2026-10-01T13:00:00Z"), log,
     // The fixture repository has no fixes root; the real one of this checkout holds the schema.
     fixes: { root: fixesRootOf(fixesRepository), archive: options.widening?.archive ?? openSpecArchiver(processOpenSpecCli(fixesRepository)) },
     inputs: options.widening?.inputs ?? { environment: async () => "environment-1", changed: async () => [] },
   });
   const checkpointer = options.checkpointer ?? new MemorySaver();
   const store = options.store ?? new InMemoryStore();
-  const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, new LoopService({ threadFolder: (threadId) => join(root, "threads", threadId), now: () => new Date("2026-10-01T14:00:00Z") }), noDiscovery).compile({ checkpointer, store });
+  const loop = new LoopService({
+    threadFolder: (threadId) => join(root, "threads", threadId), now: () => new Date("2026-10-01T14:00:00Z"),
+    integrate: (request) => {
+      options.beforeMerge?.(sourceRepository);
+      return integrate(branchGit, worktrees, request);
+    },
+    removeWorktree: (folder) => worktrees.remove(folder),
+  });
+  const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, noDiscovery).compile({ checkpointer, store });
   const settings = resolveAgentSettings({ ...(options.budgetMinutes === undefined ? {} : { runBudgetMinutes: options.budgetMinutes }) });
   const dependencies: RunDependencies = {
     graph,
@@ -279,20 +303,31 @@ export function diagnosisHarness(options: HarnessOptions) {
       caseFile: join(root, "cases.json"), cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: "cache",
       canonicalCacheSource: "default", noOcr: false, tessdata: null, only: command.arguments.only, recapture: false,
       diagnosis: !command.arguments.noDiagnosis, agents: settings, unattended: command.arguments.unattended, certificates: join(root, "certificates"),
-      repair: options.repair === undefined || command.arguments.noRepair ? null : { deadlineMinutes: options.repair.deadlineMinutes, maxAttempts: options.repair.maxAttempts ?? 1 },
+      repair: options.repair === undefined || command.arguments.noRepair ? null : {
+        deadlineMinutes: options.repair.deadlineMinutes, maxAttempts: options.repair.maxAttempts ?? 1, ...(options.repair.tries === undefined ? {} : { tries: options.repair.tries }),
+      },
       widening: options.repair !== undefined && options.widening !== undefined && !command.arguments.noRepair && !command.arguments.noWidening,
-      fixChanges: command.arguments.fixChanges, ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
+      fixChanges: command.arguments.fixChanges, ...(options.hypotheses === undefined ? {} : { hypotheses: options.hypotheses }), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
     }),
+    prepareThread: (_command, resolved, threadId) => {
+      prepared.push(threadId);
+      return resolved;
+    },
     planCases: () => ({ cases: cases.filter((item) => folders[item.name] !== undefined), excluded: [] }),
     readCase: () => details,
     certificateProblems: unattendedProblems,
+    threadTraces: () => [],
+    checkpointedThread: (threadId) => memoryCheckpointedThread(checkpointer, threadId),
+    recordPause: (threadId, pause) => recordThreadPause(join(root, "threads", threadId), pause),
+    head: () => headBranch(plainGit),
     log,
     now: () => new Date("2026-10-01T12:00:00Z"),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
   };
   return {
-    root, agents, sleeps, checks, reportReads, lines, store, checkpointer, graph, repairHost, wideningHost, sourceRepository,
-    start: (overrides: Partial<Arguments> = {}) => runWorkflow({ kind: "start", arguments: { ...baseArguments, ...overrides } }, dependencies),
+    root, agents, sleeps, checks, reportReads, lines, prepared, store, checkpointer, graph, repairHost, wideningHost, sourceRepository,
+    start: (overrides: Partial<Arguments> = {}, loopControl?: PauseGate) =>
+      runWorkflow({ kind: "start", arguments: { ...baseArguments, ...overrides } }, dependencies, loopControl === undefined ? {} : { loopControl }),
     resume: (threadId: string) => runWorkflow({ kind: "resume", threadId }, dependencies),
     threadId: () => /Thread (wf-\S+):/.exec(lines.join("\n"))?.[1] ?? "",
     /** The thread's latest state: a thread stopped inside a stage holds it in that stage's checkpoint. */

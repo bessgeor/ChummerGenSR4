@@ -1,7 +1,21 @@
 import * as z from "zod";
 
+// The role of the message box button answerMessageBox presses.
+
+export const MessageBoxButtonSchema = z.enum([
+    "Abort",
+    "Cancel",
+    "Ignore",
+    "No",
+    "OK",
+    "Retry",
+    "Yes",
+]);
+export type MessageBoxButton = z.infer<typeof MessageBoxButtonSchema>;
+
 
 export const CaseActionTypeSchema = z.enum([
+    "answerMessageBox",
     "capture",
     "click",
     "contextMenu",
@@ -24,6 +38,7 @@ export const CharacterModeSchema = z.enum([
 export type CharacterMode = z.infer<typeof CharacterModeSchema>;
 
 export const CaseActionSchema = z.object({
+    "button": MessageBoxButtonSchema.optional(),
     "control": z.string().optional(),
     "item": z.string().optional(),
     "label": z.string().optional(),

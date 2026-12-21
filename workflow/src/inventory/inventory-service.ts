@@ -10,13 +10,15 @@ import { CoverageManifestSchema, type CoverageManifest } from "./coverage-manife
 import { readRunObservation } from "./run-observations.js";
 import { readScope } from "./scope.js";
 import { SourceInventorySchema } from "./source-inventory-document.js";
-import { buildSourceInventory, designerPaths } from "./source-inventory.js";
+import { buildSourceInventory } from "./source-inventory.js";
 
 /** What the run's report says about the inventory; the documents hold the rest. */
 export type InventorySummary = {
   readonly folder: string;
   readonly classes: number;
   readonly activeClasses: number;
+  /** The reachable classes, whose controls and bindings the totals count with the active ones; a summary stored without it has none to report. */
+  readonly reachableClasses?: number;
   readonly controls: { readonly active: number; readonly observed: number };
   readonly interactions: { readonly active: number; readonly exercised: number };
   readonly tuples: { readonly planned: number; readonly observed: number };
@@ -51,7 +53,8 @@ export function inventoryLines(summary: InventorySummary | null | undefined, tri
 }
 
 export function describeInventory(summary: InventorySummary): string {
-  return `Inventory: ${summary.classes} classes (${summary.activeClasses} active), controls observed ${summary.controls.observed}/${summary.controls.active}, `
+  const reachable = summary.reachableClasses === undefined ? "" : `, ${summary.reachableClasses} reachable`;
+  return `Inventory: ${summary.classes} classes (${summary.activeClasses} active${reachable}), controls observed ${summary.controls.observed}/${summary.controls.active}, `
     + `interactions exercised ${summary.interactions.exercised}/${summary.interactions.active}, tuples observed ${summary.tuples.observed}/${summary.tuples.planned}, `
     + `unresolved ${summary.unresolved}; ${summary.folder}`;
 }
@@ -59,7 +62,7 @@ export function describeInventory(summary: InventorySummary): string {
 function summarize(folder: string, manifest: CoverageManifest): InventorySummary {
   const { totals } = manifest;
   return {
-    folder, classes: totals.classes, activeClasses: totals.activeClasses,
+    folder, classes: totals.classes, activeClasses: totals.activeClasses, reachableClasses: totals.reachableClasses,
     controls: { active: totals.controls.active, observed: totals.controls.observed },
     interactions: { active: totals.interactions.active, exercised: totals.interactions.exercised },
     tuples: { planned: totals.tuples.planned, observed: totals.tuples.observed },
@@ -87,7 +90,7 @@ export async function writeInventory(request: InventoryRequest): Promise<Invento
     requireRecordedSource(request.candidateSource, "only the workflow's build step records it. Build it with npm start.");
     requireSameSource(request.candidateSource, await compiledIdentityOfPaths(repositoryRoot, sourcePaths), "the UI trees do not show this source. Restore the source the candidate was built from, or start a new run of npm start, which builds it again.");
   }
-  const inventory = buildSourceInventory(repositoryRoot, designerPaths(sourcePaths));
+  const inventory = buildSourceInventory(repositoryRoot, sourcePaths);
   const scopeFile = resolve(repositoryRoot, request.scopeFile);
   const scope = readScope(scopeFile);
   const inside = relative(repositoryRoot, scopeFile);

@@ -24,6 +24,8 @@ export type RunOptions = {
   readonly recapture: boolean;
   /** Whether triage's clusters are diagnosed (--no-diagnosis turns it off). */
   readonly diagnosis: boolean;
+  /** How many hypotheses each cluster gets (the profile's `diagnosis.hypotheses`); absent in a thread stored before it existed, which has 1. */
+  readonly hypotheses?: number;
   readonly agents: AgentSettings;
   /** Diagnosis dispatches only job kinds with a certificate for their configuration (--unattended). */
   readonly unattended: boolean;
@@ -55,6 +57,13 @@ export type DiscoverySettings = {
 
 export const defaultDiscoveryTargets = 3;
 
+export const defaultHypotheses = 1;
+
+/** How many hypotheses each cluster of a thread gets. */
+export function hypothesesOf(options: RunOptions): number {
+  return options.hypotheses ?? defaultHypotheses;
+}
+
 /** Whether a thread works in fix changes: priors in diagnosis, planned repair and a fix change with every promotion. */
 export function usesFixChanges(options: RunOptions): boolean {
   return options.fixChanges === true;
@@ -64,6 +73,8 @@ export type RepairSettings = {
   readonly deadlineMinutes: number;
   /** How many attempts a cluster may get in a thread, the first included; absent in a thread stored before it existed, which has 1. */
   readonly maxAttempts?: number;
+  /** How many tries an attempt makes per confirmed hypothesis; absent in a thread stored before it existed, which has 1. */
+  readonly tries?: number;
 };
 
 /** The tuning folder: the profile's `tuning`, else `workflow/evals/tuning`. */
@@ -73,6 +84,14 @@ export function tuningFolder(profile: Profile, repositoryRoot: string): string {
 
 export const defaultRepairDeadlineMinutes = 60;
 export const defaultRepairMaxAttempts = 2;
+export const defaultRepairTries = 1;
+/** The most tries one attempt makes, whatever its hypotheses and `repair.tries`. */
+export const maximumTries = 6;
+
+/** How many tries an attempt makes per confirmed hypothesis of its cluster. */
+export function triesOf(settings: RepairSettings): number {
+  return settings.tries ?? defaultRepairTries;
+}
 
 function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<RunOptions, "canonicalCache" | "canonicalCacheSource"> {
   if (args.liveCanonical) return { canonicalCache: null, canonicalCacheSource: "off" };
@@ -105,6 +124,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     only: args.only,
     recapture: args.recapture,
     diagnosis: !args.noDiagnosis,
+    hypotheses: profile.diagnosis?.hypotheses ?? defaultHypotheses,
     agents: resolveAgentSettings(profile.agents),
     unattended: args.unattended,
     certificates: resolve(repositoryRoot, profile.certificates ?? join("workflow", "evals", "certificates")),
@@ -113,6 +133,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     repair: args.noRepair ? null : {
       deadlineMinutes: profile.repair?.deadlineMinutes ?? defaultRepairDeadlineMinutes,
       maxAttempts: profile.repair?.maxAttempts ?? defaultRepairMaxAttempts,
+      tries: profile.repair?.tries ?? defaultRepairTries,
     },
     widening: !args.noRepair && !args.noWidening,
     fixChanges: args.fixChanges,

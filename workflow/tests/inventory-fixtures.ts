@@ -11,24 +11,26 @@ import type { InventoryClass, InventoryControl, SourceInventory } from "../src/i
 const examples = join(resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."), "contracts", "examples");
 
 function control(name: string, type: string, parent: string | null, text: string | null = null): InventoryControl {
-  return { name, type, parent, line: 1, text, tag: null, contextMenu: null };
+  return { name, type, parent, line: 1, text, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: type.slice(type.lastIndexOf(".") + 1), nodeMenus: [] };
 }
 
 function inventoryClass(name: string, controls: InventoryControl[], bindings: [string | null, string][]): InventoryClass {
   return {
     name, namespace: "Chummer", baseType: name.endsWith("Control") ? "UserControl" : "Form", designerFile: `Chummer/${name}.Designer.cs`,
-    codeFile: `Chummer/${name}.cs`, instanceName: name, controls,
+    codeFile: `Chummer/${name}.cs`, instanceName: name, controls, hosts: [],
     interactions: bindings.map(([target, event], index) => ({
       id: `${name}.${target ?? "(self)"}.${event}`, target, member: null, event, handlerType: "System.EventHandler",
       handler: `${target ?? name}_${event}`, handlerFile: `Chummer/${name}.cs`, handlerLine: index + 10, designerLine: index + 1,
+      opens: [], prompts: [], effects: [], closes: false,
     })),
   };
 }
 
 /** A main window, a character form with nested tab controls and a skill row, a skill row control and a deferred dialog. */
 export const inventory: SourceInventory = {
-  schemaVersion: 1,
+  schemaVersion: 5,
   sourceSha256: "a".repeat(64),
+  languageSha256: null,
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),
     inventoryClass("frmCreate", [

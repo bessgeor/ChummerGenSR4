@@ -22,9 +22,12 @@ const TupleSchema = z.strictObject({
 
 const ClassSummarySchema = z.strictObject({
   name: z.string().min(1),
-  scope: z.enum(["active", "deferred"]),
+  /** `reachable` for a deferred class that a provable binding without an effect of an active or reachable class opens. */
+  scope: z.enum(["active", "deferred", "reachable"]),
   reason,
-  /** The class's controls but the windowless ones; every one of a deferred class's is deferred. */
+  /** For a reachable class, the bindings that open it; empty otherwise. */
+  entries: z.array(z.string().min(1)),
+  /** The class's controls but the windowless ones; every one of a deferred class's is deferred, none of a reachable class's. */
   controls: count,
   observedControls: count,
   windowlessControls: count,
@@ -53,13 +56,30 @@ export type ActionProof = z.infer<typeof ActionProofSchema>;
 const ProofSchema = z.union([TabProofSchema, ActionProofSchema]);
 export type ExerciseProof = z.infer<typeof ProofSchema>;
 
+/**
+ * A performed acting action on the binding's control, as in an action proof, and the next capture, with only `wait` and
+ * `waitFor` between, whose tree shows a message box with the prompt's text.
+ */
+const PromptProofSchema = z.strictObject({
+  case: z.string().min(1), capture: z.string().min(1), action: z.string().min(1), actionIndex: z.number().int().nonnegative(),
+});
+export type PromptProof = z.infer<typeof PromptProofSchema>;
+
+/** A message box text the binding's code can show (see the source inventory's prompts), proved or not. */
+const promptFields = { id: z.string().min(1), text: z.string().min(1).nullable(), ambiguous: z.boolean() };
+const PromptStatusSchema = z.discriminatedUnion("status", [
+  z.strictObject({ ...promptFields, status: z.literal("proved"), proofs: z.array(PromptProofSchema).min(1) }),
+  z.strictObject({ ...promptFields, status: z.literal("unproved") }),
+]);
+export type PromptStatus = z.infer<typeof PromptStatusSchema>;
+
 const interactionFields = {
   id: z.string().min(1), class: z.string().min(1), target: z.string().min(1).nullable(), event: z.string().min(1),
   handler: z.string().min(1), handlerFile: z.string().min(1), handlerLine: z.number().int().positive(),
 };
 const InteractionSchema = z.discriminatedUnion("status", [
-  z.strictObject({ ...interactionFields, status: z.literal("exercised"), proofs: z.array(ProofSchema).min(1) }),
-  z.strictObject({ ...interactionFields, status: z.literal("unexercised") }),
+  z.strictObject({ ...interactionFields, status: z.literal("exercised"), proofs: z.array(ProofSchema).min(1), prompts: z.array(PromptStatusSchema) }),
+  z.strictObject({ ...interactionFields, status: z.literal("unexercised"), prompts: z.array(PromptStatusSchema) }),
   z.strictObject({ ...interactionFields, status: z.literal("deferred"), reason }),
 ]);
 export type ManifestInteraction = z.infer<typeof InteractionSchema>;
@@ -68,7 +88,7 @@ const UnresolvedSchema = z.strictObject({ case: z.string().min(1), capture: z.st
 
 /** `coverage-manifest.json`: the inventory and scope joined with what the capture runs proved. */
 export const CoverageManifestSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(3),
   /** The source inventory's `sourceSha256`. */
   sourceSha256: sha256,
   scope: z.strictObject({ path: z.string().min(1), sha256 }),
@@ -81,6 +101,7 @@ export const CoverageManifestSchema = z.strictObject({
   totals: z.strictObject({
     classes: count,
     activeClasses: count,
+    reachableClasses: count,
     controls: z.strictObject({ active: count, observed: count, windowless: count, deferred: count }),
     interactions: z.strictObject({ active: count, exercised: count, deferred: count }),
     tuples: z.strictObject({

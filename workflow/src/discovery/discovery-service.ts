@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
-import type { z } from "zod";
+import { z } from "zod";
 import { caseName, planCases, type PlannedCase } from "../cases/case-plan.js";
 import { recordedCandidateSha256, recordedCandidateSource, requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import { compiledSourceIdentity, compiledSourcePaths, createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
@@ -12,29 +12,32 @@ import { CoverageManifestSchema, type CoverageManifest } from "../inventory/cove
 import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { readScope, type Scope } from "../inventory/scope.js";
 import { SourceInventorySchema, type SourceInventory } from "../inventory/source-inventory-document.js";
-import { buildSourceInventory, designerPaths } from "../inventory/source-inventory.js";
+import { buildSourceInventory } from "../inventory/source-inventory.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { WorkflowPaths } from "../paths.js";
 import { sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import {
-  contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
+  contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, requireContextVersion, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
   type RankContext, type ScenarioContext,
 } from "./discovery-context.js";
+import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
+import { readCharacterFacts } from "./character-facts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
 import { dispatchedTuningOf, tunedPromptVersion } from "../tuning/tuning.js";
 import { RankOutputSchema, rankPromptVersion, ScenarioOutputSchema, scenarioPromptVersion, type RankOutput, type ScenarioOutput } from "./job-schemas.js";
 import { knownLabels, knownTabTexts, readLanguageStrings } from "./known-texts.js";
-import { scenarioActions, validatePlan } from "./plan-validator.js";
+import { buildPlanVocabulary, readPlanVocabulary } from "./plan-vocabulary.js";
+import { caseFileActions, scenarioActions, validatePlan } from "./plan-validator.js";
 import { classFiles, rankPriors } from "./priors.js";
 import { rankPrompt, scenarioPrompt } from "./prompts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
 import { scenarioName } from "./scenario-cases.js";
-import { computeTargets, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
-import { selectableRankings, validateRank, validateScenario } from "./validation.js";
+import { computeTargets, isCovered, TargetsDocumentSchema, type Target, type TargetsDocument } from "./targets.js";
+import { validateRank, validateScenario } from "./validation.js";
 
 export type DiscoveryDependencies = {
   readonly repositoryRoot: string;
@@ -65,6 +68,13 @@ export type Baseline = { readonly inventory: SourceInventory; readonly manifest:
 /** The SHA-256 of the baseline's two documents, which every later read must find unchanged. */
 export type BaselineDigest = { readonly inventory: string; readonly manifest: string };
 
+/** A baseline document of another schema version gets an error that says how to replace it, not a list of every field that differs. */
+function requireReadableVersion(path: string, current: number): void {
+  const found = readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion;
+  if (found === current) return;
+  throw new SetupError(`${path} has schema version ${found}, which discovery does not read; start a new thread: run npm start of this checkout, whose inventory writes version ${current}, and discover from it.`);
+}
+
 /**
  * Reads the baseline's documents and the scope. With a digest, documents that changed since `prepare` checked them, or a scope that
  * differs from the manifest's, are a setup error: targets, contexts and proofs must all be measured against the same baseline.
@@ -77,6 +87,8 @@ export function readBaseline(folder: string, repositoryRoot: string, digest?: Ba
   if (digest !== undefined && (found.inventory !== digest.inventory || found.manifest !== digest.manifest)) {
     throw new SetupError(`The baseline documents in ${folder} changed since the thread started; start a new thread.`);
   }
+  requireReadableVersion(join(folder, "source-inventory.json"), SourceInventorySchema.shape.schemaVersion.value);
+  requireReadableVersion(join(folder, "coverage-manifest.json"), CoverageManifestSchema.shape.schemaVersion.value);
   const baseline = {
     inventory: readDocument(join(folder, "source-inventory.json"), SourceInventorySchema),
     manifest: readDocument(join(folder, "coverage-manifest.json"), CoverageManifestSchema),
@@ -95,6 +107,36 @@ function coverageOf(manifest: CoverageManifest): Coverage {
 export function fixtureCases(caseFile: string, expectedSha256: string): readonly PlannedCase[] {
   if (sha256Text(readFileSync(caseFile, "utf8")) !== expectedSha256) throw new SetupError(`The case file ${caseFile} changed since the thread started; start a new thread.`);
   return planCases(caseFile, [], []).cases;
+}
+
+/** The fixture cases the jobs see: the one `--case` named, else every case; a name the case file does not have is a setup error. */
+export function shownCases(cases: readonly PlannedCase[], options: Pick<DiscoveryOptions, "onlyCase" | "caseFile">): readonly PlannedCase[] {
+  if (options.onlyCase === undefined) return cases;
+  const found = cases.filter((item) => item.name === options.onlyCase);
+  if (found.length === 0) {
+    throw new SetupError(`--case names '${options.onlyCase}', which is no fixture case of ${options.caseFile}; its cases are: ${cases.map((item) => item.name).join(", ")}.`);
+  }
+  return found;
+}
+
+/**
+ * The targets the rank job sees: the ones `--target` named, in the targets document's order, else every target; with `--case`
+ * only those a case of its mode can show (a target of the other mode's form is left out). A named target the document does not
+ * hold is a setup error that says whether the registry already covers it, and so is a named target of the other mode's form.
+ */
+export function aimedTargets(
+  targets: readonly Target[], covered: readonly string[], options: Pick<DiscoveryOptions, "onlyTargets">, caseMode: "build" | "career" | null = null,
+): readonly Target[] {
+  const fits = (target: Target) => caseMode === null || target.mode === null || target.mode === caseMode;
+  const named = options.onlyTargets;
+  if (named === undefined) return targets.filter(fits);
+  const problems = named.map((id) => {
+    const target = targets.find((item) => item.id === id);
+    if (target === undefined) return covered.includes(id) ? `'${id}' is covered: the registry proved all of it for this source` : `'${id}' is no target of the baseline`;
+    return fits(target) ? null : `'${id}' is a target of the ${target.mode} form, which the ${caseMode} case --case names does not open`;
+  }).filter((problem) => problem !== null);
+  if (problems.length > 0) throw new SetupError(`--target: ${problems.join("; ")}. targets.json of a discovery without --target lists the targets.`);
+  return targets.filter((target) => named.includes(target.id));
 }
 
 /** The tab texts of every form the fixtures open in. */
@@ -120,9 +162,12 @@ export class DiscoveryService {
     const baseline = readBaseline(baselineFolder, root);
     const { manifest } = baseline;
     if (manifest.runs.length === 0) throw new SetupError(`The baseline ${baselineFolder} read no capture run, so it observed nothing.`);
-    const current = buildSourceInventory(root, designerPaths(compiledSourcePaths(root, git)));
+    const current = buildSourceInventory(root, compiledSourcePaths(root, git));
     if (current.sourceSha256 !== manifest.sourceSha256 || baseline.inventory.sourceSha256 !== manifest.sourceSha256) {
-      throw new SetupError(`The designer and code files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
+      throw new SetupError(`The app's C# source files differ from the baseline's (source hash now ${current.sourceSha256.slice(0, 12)}, baseline ${manifest.sourceSha256.slice(0, 12)}); run npm start again.`);
+    }
+    if (current.languageSha256 !== baseline.inventory.languageSha256) {
+      throw new SetupError(`The English language file, which gives the texts of the message boxes the baseline's bindings show, differs from the baseline's; run npm start again.`);
     }
     if (baseline.scope.sha256 !== manifest.scope.sha256) throw new SetupError(`${defaultScopeFile} changed since the baseline; run npm start again.`);
     const candidateSource = recordedCandidateSource(paths);
@@ -141,26 +186,41 @@ export class DiscoveryService {
     if (registry !== null && (registry.startupDelaySeconds !== timings.startupDelaySeconds || registry.settleMilliseconds !== timings.settleMilliseconds)) {
       throw new SetupError(`The registry renders its cases with a startup delay of ${registry.startupDelaySeconds} s and a settle time of ${registry.settleMilliseconds} ms, but ${options.caseFile} has ${timings.startupDelaySeconds} s and ${timings.settleMilliseconds} ms: a scenario would be replayed under timings it was not proven with.`);
     }
-    const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
+    const shown = shownCases(cases, options);
+    const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
     const proved = provedFor(registry, manifest.sourceSha256);
-    const targets = computeTargets({ baselineThread: options.from, inventory: baseline.inventory, manifest, provedControls: proved.controls, provedInteractions: proved.interactions });
+    const targetInput = { baselineThread: options.from, inventory: baseline.inventory, manifest };
+    const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions });
+    // The baseline's targets that the registry's proofs for this source leave nothing of, which the targets document drops.
+    const coveredTargets = computeTargets({ ...targetInput, provedControls: new Set(), provedInteractions: new Set() }).targets
+      .filter((target) => isCovered(target, proved)).map((target) => target.id);
+    const ranked = aimedTargets(targets.targets, coveredTargets, options, options.onlyCase === undefined ? null : shown[0]!.mode);
+    // The contexts show the facts of the cases they show; a character file without them stops the thread before the build.
+    if (ranked.length > 0) for (const item of shown) readCharacterFacts(item.fixturePath);
+    const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
-    log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.reduce((sum, item) => sum + item.count, 0)} bindings out of the actions' reach.`);
+    log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
+    if (options.onlyTargets !== undefined) log(`Discovery: aimed at ${ranked.map((target) => target.id).join(", ")}.`);
+    if (options.onlyCase !== undefined) {
+      log(`Discovery: every plan uses the fixture case ${options.onlyCase}; ${ranked.length} targets of its mode or of no case's form.`);
+    }
     const prepared = {
       baselineFolder, baselineDigest: baseline.digest, sourceSha256: manifest.sourceSha256, candidateSha256, candidateSource, caseFileSha256, fingerprints, targetsPath: folders.targets, targets: targets.targets.length,
-      registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest),
+      registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest), outOfReach: targets.outOfReach, coveredTargets,
     };
-    if (targets.targets.length === 0) return { ...prepared, snapshot: null, rankContext: null };
+    if (ranked.length === 0) return { ...prepared, snapshot: null, rankContext: null };
     const snapshot = await createSourceSnapshot(root, folders.source, git);
     requireSameSource(candidateSource, snapshot.compiledIdentity, "the jobs would read another source than the candidate's. Run npm start again.");
     const fixes = readArchivedFixes(fixArchiveOf(fixesRootOf(root)));
-    const priors = rankPriors(targets.targets.map((target) => ({
+    const priors = rankPriors(ranked.map((target) => ({
       target, classFiles: classFiles(baseline.inventory.classes.find((item) => item.name === target.class)!),
-      fixtureCases: cases.filter((item) => item.mode === target.mode).map((item) => item.name),
+      fixtureCases: shown.filter((item) => item.mode === target.mode).map((item) => item.name),
     })), fixes);
     const sealed = await sealRankContext({
-      baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(cases, baseline, snapshot.folder),
-      source: contextSource(snapshot, candidateSha256), targets: targets.targets, fixtures: cases, priors,
+      baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(shown, baseline, snapshot.folder),
+      vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
+      source: contextSource(snapshot, candidateSha256), targets: [...ranked], fixtures: shown, priors,
+      attempts: Object.fromEntries(ranked.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
     }, folders.rank);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
     return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash } };
@@ -190,17 +250,20 @@ export class DiscoveryService {
     return { rank: step.state, chargedMs: step.chargedMs };
   }
 
-  /** Selects the best targets that are not infeasible and seals a scenario context for each. */
+  /** Selects the targets that are not infeasible, untried ones first by the attempts the rank saw, and seals a scenario context for each. */
   async select(state: DiscoveryStateValue): Promise<{ selected: string[]; scenarios: Record<string, ScenarioJob> }> {
     const prepared = this.prepared(state);
     const output = state.rankJob.answer?.output;
     if (output === undefined) throw new Error("Selection ran without a rank answer.");
-    const chosen = selectableRankings(output).slice(0, state.options.targets);
+    const { attempts } = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
+    const chosen = selectableRankings(output.rankings, attempts).slice(0, state.options.targets);
     const targets = readDocument(prepared.targetsPath, TargetsDocumentSchema) as TargetsDocument;
     const baseline = readBaseline(prepared.baselineFolder, this.dependencies.repositoryRoot, prepared.baselineDigest);
-    const cases = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
-    const labels = knownLabels(baseline.inventory, baseline.manifest, readLanguageStrings(prepared.snapshot.folder));
+    const cases = shownCases(fixtureCases(state.options.caseFile, prepared.caseFileSha256), state.options);
+    const strings = readLanguageStrings(prepared.snapshot.folder);
+    const labels = knownLabels(baseline.inventory, baseline.manifest, strings);
     const texts = tabTexts(cases, baseline, prepared.snapshot.folder);
+    const vocabulary = buildPlanVocabulary(baseline.inventory, baseline.manifest, strings);
     const scenarios: Record<string, ScenarioJob> = {};
     for (const [position, ranking] of chosen.entries()) {
       const target = targets.targets.find((item) => item.id === ranking.targetId)!;
@@ -208,8 +271,8 @@ export class DiscoveryService {
       const sealed = await sealScenarioContext({
         baselineThread: state.options.from, sourceSha256: prepared.sourceSha256, tabTexts: texts,
         source: { folder: "../source", identity: prepared.snapshot.identity, commit: prepared.snapshot.commit, candidate: prepared.candidateSha256 },
-        target, rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
-        fixtures: cases, labels,
+        target, attempts: [...(attempts[target.id] ?? [])], rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
+        fixtures: cases, labels, vocabulary,
       }, folder);
       scenarios[target.id] = {
         ...pendingJob<ScenarioOutput>(), targetId: target.id, index: position + 1, contextFolder: folder, contextHash: sealed.hash, ranking,
@@ -250,7 +313,7 @@ export class DiscoveryService {
       if (job.status !== "done" || plan == null) continue;
       const context = readSealed(job.contextFolder, job.contextHash, ScenarioContextSchema);
       const labels = new Set(readLabels(job.contextFolder, context));
-      const reasons = validatePlan(plan, { fixtures: context.fixtures, tabTexts: context.tabTexts, labels });
+      const reasons = validatePlan(plan, { fixtures: context.fixtures, labels, classes: readPlanVocabulary(job.contextFolder, context), caseActions: caseFileActions });
       if (reasons.length > 0) {
         this.dependencies.log(`scenario ${job.targetId}: invalid plan: ${reasons.join("; ")}.`);
         updates[job.targetId] = { targetId: job.targetId, validation: reasons };
@@ -267,6 +330,7 @@ export class DiscoveryService {
 
 /** A sealed context, read again; one that changed since it was sealed is a setup error. */
 export function readSealed<T extends RankContext | ScenarioContext>(folder: string, hash: string, schema: z.ZodType<T>): T {
+  requireContextVersion(join(folder, "context.json"), "start a new discovery thread");
   const context = readDocument(join(folder, "context.json"), schema);
   if (discoveryContextHash(context) !== hash) throw new SetupError(`The context in ${folder} changed after it was sealed.`);
   verifyContextFiles(folder, context);

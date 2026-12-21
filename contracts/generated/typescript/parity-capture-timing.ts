@@ -3,6 +3,7 @@ import * as z from "zod";
 
 export const OperationSchema = z.enum([
     "activate",
+    "answerMessageBox",
     "capture",
     "click",
     "close",

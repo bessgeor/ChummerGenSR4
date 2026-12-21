@@ -6,8 +6,12 @@ import { canonicalJson, ContextActionSchema } from "../diagnosis/context.js";
 import type { SourceSnapshot } from "../diagnosis/source-snapshot.js";
 import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
+import { readDocument } from "../steps/read-document.js";
+import { AttemptSchema } from "./attempts-document.js";
+import { CharacterFactsSchema, readCharacterFacts } from "./character-facts.js";
 import { feasibilities } from "./job-schemas.js";
 import { selectedTabNames } from "./plan-validator.js";
+import type { VocabularyClass } from "./plan-vocabulary.js";
 import type { RankedPrior } from "./priors.js";
 import { formOfMode, TargetSchema } from "./targets.js";
 
@@ -22,6 +26,8 @@ const FixtureSchema = z.strictObject({
   captures: z.array(z.string()),
   /** The copy of its character file in the context folder (`fixtures/<file>`), with its SHA-256 so the context hash covers it. */
   copy: z.strictObject({ path: z.string().min(1), sha256: z.string() }),
+  /** What its character file says: the mode it was saved in, karma, nuyen, build points and whether magic and resonance are enabled. */
+  facts: CharacterFactsSchema,
   /** Its expanded actions; only a scenario context has them. */
   actions: z.array(ContextActionSchema).optional(),
 });
@@ -32,21 +38,31 @@ const SourceSchema = z.strictObject({
   folder: z.string(), identity: z.string(), commit: z.string(), candidate: z.string(),
 });
 
+/** The schema version of the contexts this checkout seals and reads. */
+export const contextSchemaVersion = 6;
+
 const common = {
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(contextSchemaVersion),
   baselineThread: z.string().min(1),
   /** The source inventory's hash. */
   sourceSha256: z.string(),
-  /** The tab texts a `selectTab` may name, by form class. */
+  /** The tab texts a `selectTab` may name in the fixture cases' forms, by form class. */
   tabTexts: z.record(z.string(), z.array(z.string())),
+  /**
+   * `vocabulary.json` in the context folder: the controls, context menus, tab texts and bindings of every active and reachable class,
+   * with its SHA-256 so the context hash covers it.
+   */
+  vocabulary: z.strictObject({ path: z.literal("vocabulary.json"), sha256: z.string(), classes: z.number().int().nonnegative() }),
   source: SourceSchema,
 };
 
-/** The sealed context of the rank job: every target, the fixtures and the priors. */
+/** The sealed context of the rank job: every target with its attempts, the fixtures and the priors. */
 export const RankContextSchema = z.strictObject({
   ...common,
   kind: z.literal("rank"),
   targets: z.array(TargetSchema).min(1),
+  /** Every target's earlier scenario jobs on this source, by target ID; empty for a target never tried. */
+  attempts: z.record(z.string(), z.array(AttemptSchema)),
   fixtures: z.array(FixtureSchema).min(1),
   priors: z.array(z.strictObject({
     /** The archived change's folder name; its files are in `priors/<name>/`. */
@@ -57,11 +73,13 @@ export const RankContextSchema = z.strictObject({
 });
 export type RankContext = z.infer<typeof RankContextSchema>;
 
-/** The sealed context of one scenario job: its target, its rank, the fixtures with their actions and the known labels. */
+/** The sealed context of one scenario job: its target with its attempts, its rank, the fixtures with their actions and the known labels. */
 export const ScenarioContextSchema = z.strictObject({
   ...common,
   kind: z.literal("scenario"),
   target: TargetSchema,
+  /** The target's earlier scenario jobs on this source. */
+  attempts: z.array(AttemptSchema),
   rank: z.strictObject({ score: z.number(), feasibility: z.enum(feasibilities), case: z.string().nullable(), reason: z.string() }),
   fixtures: z.array(FixtureSchema).min(1),
   /** `labels.json` in the context folder: every text a `waitFor` may name, with its SHA-256 so the context hash covers it. */
@@ -73,6 +91,16 @@ export type DiscoveryContext = RankContext | ScenarioContext;
 
 /** A sealed context of either job kind. */
 export const DiscoveryContextSchema = z.discriminatedUnion("kind", [RankContextSchema, ScenarioContextSchema]);
+
+/**
+ * Fails with a setup error that says how to recover when a sealed `context.json` has another schema version than this checkout's,
+ * instead of listing every field that differs; `remedy` says what to make anew.
+ */
+export function requireContextVersion(path: string, remedy: string): void {
+  const found = readDocument(path, z.looseObject({ schemaVersion: z.number() })).schemaVersion;
+  if (found === contextSchemaVersion) return;
+  throw new SetupError(`${path} was sealed with schema version ${found}, but this checkout reads version ${contextSchemaVersion}; ${remedy}.`);
+}
 
 export function discoveryContextHash(context: DiscoveryContext): string {
   return sha256Text(canonicalJson(context));
@@ -86,7 +114,10 @@ export function readLabels(folder: string, context: Pick<ScenarioContext, "label
   return z.array(z.string()).parse(JSON.parse(readFileSync(path, "utf8")));
 }
 
-/** The fixture cases as a context shows them, each character file copied into `fixtures/` under its case name; with `actions` their expanded actions too. */
+/**
+ * The fixture cases as a context shows them, each character file copied into `fixtures/` under its case name with the facts read from
+ * it; with `actions` their expanded actions too.
+ */
 async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean, folder: string): Promise<ContextFixture[]> {
   mkdirSync(join(folder, "fixtures"), { recursive: true });
   const fixtures: ContextFixture[] = [];
@@ -95,7 +126,7 @@ async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean,
     copyFileSync(item.fixturePath, join(folder, path));
     fixtures.push({
       case: item.name, mode: item.mode, form: formOfMode[item.mode], file: item.characterFile, selectedTabs: selectedTabNames(item.actions), captures: captureNames(item),
-      copy: { path, sha256: await sha256File(join(folder, path)) }, ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
+      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(join(folder, path)), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
     });
   }
   return fixtures;
@@ -106,10 +137,11 @@ export function formOfCase(item: Pick<PlannedCase, "mode">): string {
   return formOfMode[item.mode];
 }
 
-/** Fails unless every file a sealed context lists (fixture copies, prior artifacts, the labels file) has the SHA-256 it records. */
+/** Fails unless every file a sealed context lists (fixture copies, prior artifacts, the vocabulary and labels files) has the SHA-256 it records. */
 export function verifyContextFiles(folder: string, context: DiscoveryContext): void {
   const files = [
-    ...context.fixtures.map((fixture) => fixture.copy), ...(context.kind === "rank" ? (context.priors ?? []).flatMap((prior) => prior.artifacts) : [context.labels]),
+    ...context.fixtures.map((fixture) => fixture.copy), context.vocabulary,
+    ...(context.kind === "rank" ? (context.priors ?? []).flatMap((prior) => prior.artifacts) : [context.labels]),
   ];
   for (const file of files) {
     const path = join(folder, file.path);
@@ -146,31 +178,43 @@ async function sealPriors(priors: readonly RankedPrior[], folder: string): Promi
   return sealed;
 }
 
-export type RankContextInput = Omit<RankContext, "schemaVersion" | "kind" | "priors" | "fixtures"> & { readonly priors: readonly RankedPrior[]; readonly fixtures: readonly PlannedCase[] };
+/** Writes `vocabulary.json` into a context folder and returns its manifest entry. */
+async function sealVocabulary(vocabulary: readonly VocabularyClass[], folder: string): Promise<RankContext["vocabulary"]> {
+  writeFileSync(join(folder, "vocabulary.json"), `${JSON.stringify(vocabulary, null, 2)}
+`);
+  return { path: "vocabulary.json", sha256: await sha256File(join(folder, "vocabulary.json")), classes: vocabulary.length };
+}
 
-/** Writes the rank job's context folder (`context.json` and `priors/`) and returns its manifest and hash. */
+export type RankContextInput = Omit<RankContext, "schemaVersion" | "kind" | "priors" | "fixtures" | "vocabulary"> & {
+  readonly priors: readonly RankedPrior[]; readonly fixtures: readonly PlannedCase[]; readonly vocabulary: readonly VocabularyClass[];
+};
+
+/** Writes the rank job's context folder (`context.json`, `vocabulary.json` and `priors/`) and returns its manifest and hash. */
 export async function sealRankContext(input: RankContextInput, folder: string): Promise<{ context: RankContext; hash: string }> {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const { priors, fixtures, ...rest } = input;
+  const { priors, fixtures, vocabulary, ...rest } = input;
   const sealedPriors = await sealPriors(priors, folder);
   const context = RankContextSchema.parse({
-    schemaVersion: 1, kind: "rank", ...rest, fixtures: await sealFixtures(fixtures, false, folder), ...(sealedPriors === undefined ? {} : { priors: sealedPriors }),
+    schemaVersion: contextSchemaVersion, kind: "rank", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, false, folder),
+    ...(sealedPriors === undefined ? {} : { priors: sealedPriors }),
   });
   writeFileSync(join(folder, "context.json"), `${JSON.stringify(context, null, 2)}\n`);
   return { context, hash: discoveryContextHash(context) };
 }
 
-export type ScenarioContextInput = Omit<ScenarioContext, "schemaVersion" | "kind" | "labels" | "fixtures"> & { readonly labels: readonly string[]; readonly fixtures: readonly PlannedCase[] };
+export type ScenarioContextInput = Omit<ScenarioContext, "schemaVersion" | "kind" | "labels" | "fixtures" | "vocabulary"> & {
+  readonly labels: readonly string[]; readonly fixtures: readonly PlannedCase[]; readonly vocabulary: readonly VocabularyClass[];
+};
 
-/** Writes a scenario job's context folder (`context.json` and `labels.json`) and returns its manifest and hash. */
+/** Writes a scenario job's context folder (`context.json`, `vocabulary.json` and `labels.json`) and returns its manifest and hash. */
 export async function sealScenarioContext(input: ScenarioContextInput, folder: string): Promise<{ context: ScenarioContext; hash: string }> {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const { labels, fixtures, ...rest } = input;
+  const { labels, fixtures, vocabulary, ...rest } = input;
   writeFileSync(join(folder, "labels.json"), `${JSON.stringify(labels, null, 2)}\n`);
   const context = ScenarioContextSchema.parse({
-    schemaVersion: 1, kind: "scenario", ...rest, fixtures: await sealFixtures(fixtures, true, folder), labels: { path: "labels.json", sha256: await sha256File(join(folder, "labels.json")), count: labels.length },
+    schemaVersion: contextSchemaVersion, kind: "scenario", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, true, folder), labels: { path: "labels.json", sha256: await sha256File(join(folder, "labels.json")), count: labels.length },
   });
   writeFileSync(join(folder, "context.json"), `${JSON.stringify(context, null, 2)}\n`);
   return { context, hash: discoveryContextHash(context) };

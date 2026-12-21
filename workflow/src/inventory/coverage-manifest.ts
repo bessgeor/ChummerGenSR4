@@ -1,26 +1,37 @@
 import { SetupError } from "../host/setup-error.js";
-import type { ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, TabProof, TupleStatus } from "./coverage-manifest-document.js";
+import type {
+  ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, PromptProof, PromptStatus, TabProof, TupleStatus,
+} from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
+import { menuItemsByText } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
-import type { SourceInventory } from "./source-inventory-document.js";
-import { ClassIndex, isWindowless, matchTree, type TreeMatch } from "./tree-matching.js";
+import type { InventoryClass, InventoryControl, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
+import { ClassIndex, isWindowless, matchTree, messageBoxTexts, promptMatches, type TreeMatch } from "./tree-matching.js";
 
 /** The events a tab control raises when its selected page changes. */
 export const selectionEvents: ReadonlySet<string> = new Set(["SelectedIndexChanged", "Selected", "Selecting", "Deselecting", "Deselected"]);
 
-/** The events each acting action raises on its control; the capture runner fails the action when it changed nothing. */
-export const actionEvents: Readonly<Record<string, readonly string[]>> = {
-  setValue: ["TextChanged", "ValueChanged"],
-  click: ["Click"],
-  selectItem: ["SelectedIndexChanged", "SelectedValueChanged", "AfterSelect"],
-};
+/** The actions that act on a named control: `<type>:<control>` or `<type>:<control>=<text>`. */
+const actingTypes: ReadonlySet<string> = new Set(["setValue", "click", "selectItem", "contextMenu"]);
+
+/**
+ * The events a `setValue`, `click` or `selectItem` raises on its control, by the control's WinForms type: a click raises
+ * `Click`, and `CheckedChanged` on a check box or radio button too. The capture runner fails the action when it changed nothing.
+ */
+export function actionEvents(type: "setValue" | "click" | "selectItem", formsType: string): readonly string[] {
+  switch (type) {
+    case "setValue": return ["TextChanged", "ValueChanged"];
+    case "click": return formsType === "CheckBox" || formsType === "RadioButton" ? ["Click", "CheckedChanged"] : ["Click"];
+    case "selectItem": return ["SelectedIndexChanged", "SelectedValueChanged", "AfterSelect"];
+  }
+}
 
 /** Actions that may stand between an acting action and the capture that shows its control. */
 const passiveActions: readonly string[] = ["wait:", "waitFor:"];
 
 /** Whether an action changes the app other than by selecting a tab: it may change the visible page by itself. */
 function changesTheApp(action: string): boolean {
-  return actingTarget(action) !== null || action.startsWith("contextMenu:") || action === "saveReload";
+  return actingTarget(action) !== null || action.startsWith("answerMessageBox:") || action === "saveReload";
 }
 
 /** A case as planned: its captures in action order. */
@@ -86,35 +97,72 @@ function exerciseProofs(
   }
 }
 
-/** An acting action's type and control, from its description `<type>:<control>` or `<type>:<control>=<text>`. */
-function actingTarget(action: string): { readonly type: string; readonly control: string } | null {
+/** An acting action's type, control and text, from its description `<type>:<control>` or `<type>:<control>=<text>`. */
+function actingTarget(action: string): { readonly type: string; readonly control: string; readonly text: string | null } | null {
   const colon = action.indexOf(":");
   const type = action.slice(0, colon);
-  if (colon < 0 || actionEvents[type] === undefined) return null;
+  if (colon < 0 || !actingTypes.has(type)) return null;
   const rest = action.slice(colon + 1);
   const equals = rest.indexOf("=");
-  return { type, control: equals < 0 ? rest : rest.slice(0, equals) };
+  return equals < 0 ? { type, control: rest, text: null } : { type, control: rest.slice(0, equals), text: rest.slice(equals + 1) };
 }
 
 /**
- * The proofs of performed `setValue`, `click` and `selectItem` actions, keyed `<Class>.<control>\n<event>`: the latest
- * performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the control
- * in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
+ * The binding keys `<Class>.<control>\n<event>` an acting action proves on a control of a class. A `contextMenu` proves
+ * the `Click` of the one item of the control's context menus with the invoked text and the `Opening` of that item's menu
+ * (see `menuItemsByText`), and nothing of the control itself.
  */
-function actionProofs(caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], into: Map<string, ActionProof[]>): void {
+function provedKeys(item: InventoryClass, control: InventoryControl, type: string, text: string | null): string[] {
+  if (type !== "contextMenu") {
+    return actionEvents(type as "setValue" | "click" | "selectItem", control.formsType).map((event) => `${item.name}.${control.name}\n${event}`);
+  }
+  const found = text === null ? undefined : menuItemsByText(item, control).get(text);
+  return found === undefined ? [] : [`${item.name}.${found.menu}\nOpening`, `${item.name}.${found.item}\nClick`];
+}
+
+/**
+ * The proofs of performed `setValue`, `click`, `selectItem` and `contextMenu` actions, keyed `<Class>.<control>\n<event>`:
+ * the latest performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the
+ * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
+ */
+function actionProofs(
+  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
+  into: Map<string, ActionProof[]>, prompted: Map<string, PromptEvidence[]>,
+): void {
   const byIndex = new Map(matched.map((item) => [item.actionIndex, item]));
+  const passive = (index: number) => passiveActions.some((prefix) => actions[index]!.action.startsWith(prefix));
   actions.forEach((record, position) => {
     const target = record.outcome === "performed" ? actingTarget(record.action) : null;
     if (target === null) return;
     let before = position - 1;
-    while (before >= 0 && passiveActions.some((prefix) => actions[before]!.action.startsWith(prefix))) before--;
+    while (before >= 0 && passive(before)) before--;
     const capture = before < 0 ? undefined : byIndex.get(actions[before]!.index);
     if (capture === undefined) return;
     const controls = [...capture.match.controls].filter((control) => control.slice(control.indexOf(".") + 1) === target.control);
     if (controls.length !== 1) return;
-    for (const event of actionEvents[target.type]!) {
-      appendTo(into, `${controls[0]}\n${event}`, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
+    const owner = classes.get(controls[0]!.slice(0, controls[0]!.indexOf(".")));
+    const control = owner?.controls.find((entry) => entry.name === target.control);
+    if (owner === undefined || control === undefined) throw new Error(`The tree matched ${controls[0]}, which the inventory does not declare.`);
+    let after = position + 1;
+    while (after < actions.length && passive(after)) after++;
+    const next = after < actions.length ? byIndex.get(actions[after]!.index) : undefined;
+    const shown = next === undefined ? [] : messageBoxTexts(next.nodes!);
+    for (const key of provedKeys(owner, control, target.type, target.text)) {
+      appendTo(into, key, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
+      if (shown.length > 0) appendTo(prompted, key, { proof: { case: caseName, capture: next!.capture, action: record.action, actionIndex: record.index }, shown });
     }
+  });
+}
+
+/** A capture's message box texts right after an acting action, with only `wait` and `waitFor` between, that proved a binding. */
+type PromptEvidence = { readonly proof: PromptProof; readonly shown: readonly string[] };
+
+/** Each prompt of a binding, proved when a capture after an action that proved the binding shows a message box with its text. */
+function promptStatuses(prompts: readonly InventoryPrompt[], evidence: readonly PromptEvidence[]): PromptStatus[] {
+  return prompts.map((prompt): PromptStatus => {
+    const proofs = evidence.filter((item) => item.shown.some((text) => promptMatches(prompt.text, text))).map((item) => item.proof);
+    const fields = { id: prompt.id, text: prompt.text, ambiguous: prompt.ambiguous };
+    return proofs.length === 0 ? { ...fields, status: "unproved" } : { ...fields, status: "proved", proofs };
   });
 }
 
@@ -124,14 +172,16 @@ function actionProofs(caseName: string, matched: readonly Matched[], actions: re
  */
 export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const { inventory, scope } = input;
-  checkScope(scope, inventory, input.scopePath);
+  const reach = checkScope(scope, inventory, input.scopePath);
   const index = new ClassIndex(inventory.classes);
   const cases = runsByCase(input.plan, input.runs);
+  const byClass = new Map(inventory.classes.map((item) => [item.name, item]));
 
   const tuples: CoverageManifest["tuples"] = [];
   const seen = new Map<string, Seen[]>();
   const proofs = new Map<string, TabProof[]>();
   const acted = new Map<string, ActionProof[]>();
+  const prompted = new Map<string, PromptEvidence[]>();
   const unresolved: CoverageManifest["unresolved"] = [];
   for (const planned of input.plan) {
     const found = cases.get(planned.name);
@@ -152,7 +202,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       if (item.match.unresolved.length > 0) unresolved.push({ case: planned.name, capture: item.capture, automationIds: [...item.match.unresolved] });
     }
     exerciseProofs(planned.name, matched, found.selectTabs, found.actions, proofs);
-    actionProofs(planned.name, matched, found.actions, acted);
+    actionProofs(planned.name, matched, found.actions, byClass, acted, prompted);
   }
 
   const controls: ManifestControl[] = [];
@@ -160,7 +210,9 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const classes: CoverageManifest["classes"] = [];
   for (const item of inventory.classes) {
     const declared = scope.classes[item.name]!;
-    const classDeferral = deferral(scope, item.name, null);
+    const entries = reach.reachable.get(item.name);
+    const classScope = entries === undefined ? declared.scope : "reachable";
+    const classDeferral = entries === undefined ? deferral(scope, item.name, null) : null;
     const classControls = item.controls.map((control): ManifestControl => {
       const base = { id: `${item.name}.${control.name}`, class: item.name, name: control.name, type: control.type };
       if (classDeferral !== null) return { ...base, status: "deferred", reason: classDeferral };
@@ -173,19 +225,21 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
         id: interaction.id, class: item.name, target: interaction.target, event: interaction.event,
         handler: interaction.handler, handlerFile: interaction.handlerFile, handlerLine: interaction.handlerLine,
       };
-      const why = deferral(scope, item.name, interaction.event);
+      const why = classDeferral ?? scope.deferredEvents[interaction.event] ?? reach.unsafe.get(interaction.id) ?? null;
       if (why !== null) return { ...base, status: "deferred", reason: why };
       const direct = interaction.target !== null && interaction.member === null;
+      const key = `${item.name}.${interaction.target}\n${interaction.event}`;
       const proven: ExerciseProof[] = [
         ...(direct && selectionEvents.has(interaction.event) ? proofs.get(`${item.name}.${interaction.target}`) ?? [] : []),
-        ...(direct ? acted.get(`${item.name}.${interaction.target}\n${interaction.event}`) ?? [] : []),
+        ...(direct ? acted.get(key) ?? [] : []),
       ];
-      return proven.length === 0 ? { ...base, status: "unexercised" } : { ...base, status: "exercised", proofs: proven };
+      const prompts = promptStatuses(interaction.prompts, direct ? prompted.get(key) ?? [] : []);
+      return proven.length === 0 ? { ...base, status: "unexercised", prompts } : { ...base, status: "exercised", proofs: proven, prompts };
     });
     controls.push(...classControls);
     interactions.push(...classInteractions);
     classes.push({
-      name: item.name, scope: declared.scope, reason: declared.reason,
+      name: item.name, scope: classScope, reason: declared.reason, entries: entries === undefined ? [] : [...entries],
       controls: classControls.filter((control) => control.status !== "windowless").length,
       observedControls: classControls.filter((control) => control.status === "observed").length,
       windowlessControls: classControls.filter((control) => control.status === "windowless").length,
@@ -197,7 +251,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
 
   const tupleCount = (status: TupleStatus) => tuples.filter((tuple) => tuple.status === status).length;
   return {
-    schemaVersion: 1,
+    schemaVersion: 3,
     sourceSha256: inventory.sourceSha256,
     scope: { path: input.scopePath, sha256: scope.sha256 },
     runs: input.runs.map((run) => ({ runId: run.runId, runFolder: run.runFolder, candidateSha256: run.candidateSha256 })),
@@ -205,6 +259,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     totals: {
       classes: classes.length,
       activeClasses: classes.filter((item) => item.scope === "active").length,
+      reachableClasses: classes.filter((item) => item.scope === "reachable").length,
       controls: {
         active: controls.filter((control) => control.status === "observed" || control.status === "unobserved").length,
         observed: controls.filter((control) => control.status === "observed").length,

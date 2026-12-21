@@ -75,7 +75,7 @@ internal sealed class DialogSafeCaller
             if (kept.Call.Exception is { } failure)
             {
                 Exception inner = failure.InnerExceptions.Count == 1 ? failure.InnerExceptions[0] : failure;
-                throw new InvalidOperationException(
+                throw new KeptCallFailedException(
                     $"{kept.Description} failed after it had opened a window: {inner.GetType().Name}: {inner.Message}", inner);
             }
         }
@@ -88,6 +88,9 @@ internal sealed class DialogSafeCaller
             ExceptionDispatchInfo.Capture(failure.InnerExceptions.Count == 1 ? failure.InnerExceptions[0] : failure).Throw();
         }
     }
+
+    /// <summary>A kept call ended with a failure; the inner exception is its failure.</summary>
+    internal sealed class KeptCallFailedException(string message, Exception inner) : InvalidOperationException(message, inner);
 
     /// <summary>A call still running after its action, and the window that was active when it started.</summary>
     private sealed record KeptCall(string Description, Task Call, IntPtr Window);

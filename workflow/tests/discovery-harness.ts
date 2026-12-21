@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import type { CaptureResults } from "../../contracts/generated/typescript/parity-capture-results.js";
-import type { ExecutionCoverage } from "../../contracts/generated/typescript/parity-execution-coverage.js";
+import type { ExecutionCoverage, FailureKind } from "../../contracts/generated/typescript/parity-execution-coverage.js";
 import type { UiNode } from "../../contracts/generated/typescript/parity-ui-tree.js";
 import { notStarted, type AgentFailure, type AgentJob, type AgentResult, type AgentRunner, type NotStarted } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
@@ -24,7 +24,7 @@ import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import { readScope } from "../src/inventory/scope.js";
-import { buildSourceInventory, designerPaths } from "../src/inventory/source-inventory.js";
+import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import type { WorkflowPaths } from "../src/paths.js";
 import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
 import { nodes, tabItem, writeRun, type CaseSpec } from "./inventory-fixtures.js";
@@ -56,6 +56,24 @@ const designer = `namespace Chummer
         private System.Windows.Forms.Label lblKarma;
     }
 }
+`;
+
+/** The fixture's character file: a karma-built build character with 25 karma, 1500 nuyen, 400 build points and magic enabled. */
+export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
+<character>
+	<karma>25</karma>
+	<created>False</created>
+	<nuyen>1500</nuyen>
+	<qualities>
+		<quality>
+			<bp>5</bp>
+		</quality>
+	</qualities>
+	<bp>400</bp>
+	<buildmethod>Karma</buildmethod>
+	<magenabled>True</magenabled>
+	<resenabled>False</resenabled>
+</character>
 `;
 
 const code = `namespace Chummer
@@ -95,7 +113,7 @@ export async function discoveryRepository(): Promise<{ root: string; paths: Work
   write(root, "bin/data/skills.xml", "<skills/>");
   write(root, "bin/lang/en-us.xml", "<chummer><strings>\n<string><key>Tab_Skills</key><text>Skills</text></string>\n<string><key>Label_Karma</key><text>Karma</text></string>\n</strings></chummer>\n");
   write(root, "parity/inventory/scope.json", JSON.stringify({ classes: { frmCreate: { scope: "active", reason: "the build form" } }, deferredEvents: {} }));
-  write(root, "parity/fixtures/characters/Alpha.chum", "<character/>");
+  write(root, "parity/fixtures/characters/Alpha.chum", alphaCharacter);
   write(root, "parity/cases/characters.json", JSON.stringify({
     startupDelaySeconds: 3, settleMilliseconds: 300, sequences: {}, buildActions: [{ type: "capture", name: "common" }], careerActions: [{ type: "capture", name: "common" }],
     characters: [{ path: "../fixtures/characters/Alpha.chum", mode: "build" }],
@@ -114,7 +132,7 @@ export async function discoveryRepository(): Promise<{ root: string; paths: Work
   mkdirSync(paths.candidateApp, { recursive: true });
   recordCandidateSource(paths, await compiledSourceIdentity(root, processGit(root)));
   recordCandidateSha256(paths, candidateSha256);
-  const inventory = buildSourceInventory(root, designerPaths(compiledSourcePaths(root, processGit(root))));
+  const inventory = buildSourceInventory(root, compiledSourcePaths(root, processGit(root)));
   const scope = readScope(join(root, "parity", "inventory", "scope.json"));
   const run = writeRun(join(out, "runs"), "20261003T100000Z-baseline", [{
     case: fixtureCase, actions: [{ action: "capture:common", outcome: "performed" }], captures: [{ capture: "common", outcome: "performed", tree: formTree("Common") }],
@@ -157,7 +175,11 @@ export class FakeCapture {
   constructor(
     private readonly out: string,
     private readonly treeFor: (caseName: string, capture: string) => UiNode[],
-    private readonly options: { failed?: string; differing?: readonly string[]; status?: 0 | 1 | 2; /** Thrown by the first call only. */ error?: Error; /** The candidate SHA-256 the run's summary records. */ candidateSha256?: string } = {},
+    private readonly options: {
+      failed?: string; differing?: readonly string[]; status?: 0 | 1 | 2; /** Thrown by the first call only. */ error?: Error; /** The candidate SHA-256 the run's summary records. */ candidateSha256?: string;
+      /** The failures of a case's sides: each side named fails the action at `index` with its kind and runs nothing after it. */
+      sideFailures?: (caseName: string) => Partial<Record<"canonical" | "candidate", { readonly index: number; readonly kind: FailureKind }>> | undefined;
+    } = {},
   ) {}
 
   async run(caseFile: string, cases: readonly string[]): Promise<{ status: 0 | 1 | 2; runFolder: string }> {
@@ -172,19 +194,38 @@ export class FakeCapture {
     const runId = `20261003T12000${this.calls.length}Z-scenario`;
     const folder = writeRun(join(this.out, "runs"), runId, specs);
     const coverage = JSON.parse(readFileSync(join(folder, "coverage.json"), "utf8")) as ExecutionCoverage;
+    const invalidReasons: string[] = [];
     for (const item of coverage.cases) {
-      item.sides = item.sides.map((side) => ({
-        ...side, contiguous: true, notRun: 0,
-        failures: item.case === this.options.failed && side.side === "candidate" ? [{ index: 1, action: "waitFor:Karma", reason: "TimeoutException: timed out" }] : [],
-      }));
+      const actions = specs.find((spec) => spec.case === item.case)!.actions;
+      item.plannedActions = actions.length;
+      item.sides = item.sides.map((side) => {
+        const failed = this.options.sideFailures?.(item.case)?.[side.side];
+        if (failed !== undefined) {
+          invalidReasons.push(`failure:${item.case}/${side.side}`);
+          return {
+            ...side, contiguous: true, notRun: actions.length - failed.index - 1,
+            failures: [{ index: failed.index, action: actions[failed.index]!.action, reason: `${failed.kind} on ${side.side}`, kind: failed.kind }],
+          };
+        }
+        const candidateFailed = item.case === this.options.failed && side.side === "candidate";
+        if (candidateFailed) invalidReasons.push(`failure:${item.case}/candidate`);
+        return {
+          ...side, contiguous: true, notRun: 0,
+          failures: candidateFailed ? [{ index: 1, action: "waitFor:Karma", reason: "TimeoutException: timed out", kind: "timeout" as const }] : [],
+        };
+      });
     }
-    coverage.valid = this.options.failed === undefined;
-    coverage.invalidReasons = this.options.failed === undefined ? [] : [`failure:${this.options.failed}/candidate`];
-    coverage.totals = { ...coverage.totals, failures: this.options.failed === undefined ? 0 : 1 };
+    coverage.valid = invalidReasons.length === 0;
+    coverage.invalidReasons = invalidReasons;
+    coverage.totals = { ...coverage.totals, failures: invalidReasons.length };
     writeFileSync(join(folder, "coverage.json"), JSON.stringify(coverage));
     const results: CaptureResults = {
       runId, threshold: 0.00004,
-      results: specs.flatMap((item) => item.captures.map((capture) => {
+      // The runner has a row for a capture both sides performed: none after a side's failed action.
+      results: specs.flatMap((item) => item.captures.filter((capture) => {
+        const failed = Object.values(this.options.sideFailures?.(item.case) ?? {}).map((failure) => failure.index);
+        return item.actions.findIndex((action) => action.action === `capture:${capture.capture}`) < Math.min(item.actions.length, ...failed);
+      }).map((capture) => {
         const differs = this.options.differing?.includes(`${item.case}/${capture.capture}`) ?? false;
         return { case: item.case, characterFile: "Alpha.chum", mode: "build" as const, capture: capture.capture, passed: !differs, reason: differs ? "visual-difference" as const : "within-threshold" as const, difference: differs ? 0.01 : 0 };
       })),
@@ -195,11 +236,11 @@ export class FakeCapture {
       summary.candidate.sha256 = this.options.candidateSha256;
       writeFileSync(join(folder, "summary.json"), JSON.stringify(summary));
     }
-    return { status: this.options.status ?? (this.options.failed !== undefined ? 2 : this.options.differing !== undefined ? 1 : 0), runFolder: folder };
+    return { status: this.options.status ?? (invalidReasons.length > 0 ? 2 : this.options.differing !== undefined ? 1 : 0), runFolder: folder };
   }
 }
 
-const fingerprints = {
+export const fingerprints = {
   canonicalExecutable: "e", canonicalSupportStat: "s", candidate: "k", overlay: "none", captureTools: "t", compareTools: "t", tessdata: "default",
   canonicalSupport: "s", candidateSource: "x", environment: "v",
 } satisfies InputFingerprints;
@@ -216,6 +257,8 @@ export type Harness = {
   readonly graph: DiscoveryGraph;
   readonly runner: DiscoveryRunner;
   readonly resolveOptions: (args: DiscoverArguments) => DiscoveryOptions;
+  /** How often the capture tools were built. */
+  readonly builds: { count: number };
   run(args?: Partial<DiscoverArguments>): Promise<number>;
   resume(threadId: string): Promise<number>;
 };
@@ -239,8 +282,13 @@ export async function discoveryHarness(
   const folders = discoveryPaths(out);
   const registry = registryPaths(root);
   const quota = new QuotaWaiter("process-1", async (milliseconds) => { waits.push(milliseconds); }, log);
+  const builds = { count: 0 };
   const host: DiscoveryHost = {
-    buildTools: async () => fingerprints, capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
+    buildTools: async () => {
+      builds.count++;
+      return fingerprints;
+    },
+    capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
     environment: async () => options.environment ?? fingerprints.environment,
   };
   const scenarioRun = new ScenarioRun({ repositoryRoot: root, folders, registry, now, log, capture: host.capture, changedInputs: host.changedInputs, environment: host.environment });
@@ -251,13 +299,13 @@ export async function discoveryHarness(
   const graph = runner.graph;
   const settings = resolveAgentSettings({ runBudgetMinutes: options.budgetMinutes ?? 120 });
   const resolveOptions = (args: DiscoverArguments): DiscoveryOptions => ({
-    from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: null, canonicalCache: null, canonicalCacheSource: "off",
-    targets: args.targets, unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
+    from: args.from, caseFile: args.caseFile ?? join(root, "parity", "cases", "characters.json"), settingsOverlay: null, threshold: args.threshold, canonicalCache: null, canonicalCacheSource: "off",
+    targets: args.targets, ...(args.onlyTargets.length > 0 ? { onlyTargets: [...args.onlyTargets] } : {}), ...(args.onlyCase === null ? {} : { onlyCase: args.onlyCase }), unattended: false, agents: settings, certificates: join(out, "certificates"), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
   });
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };
   return {
-    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions,
-    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
+    root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions, builds,
+    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
     resume: (threadId) => runDiscovery({ kind: "resume", threadId }, dependencies),
   };
 }

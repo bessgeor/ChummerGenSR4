@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { InMemoryStore, MemorySaver, type StateSnapshot } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
+import { memoryCheckpointedThread } from "./memory-checkpointed-thread.js";
 import { buildFlatGraph } from "./flat-graph.js";
 import { buildLegacyCaseGraph } from "./legacy-case-graph.js";
 import { buildWorkflowGraph, discovers, nodeMode, stageIds, type DiagnosisSteps, type InventoryInput, type LoopSteps, type RepairSteps, type WideningSteps, type WorkflowSteps } from "../src/graph/workflow-graph.js";
@@ -13,13 +14,14 @@ import { inventoryLines, type InventorySummary } from "../src/inventory/inventor
 import type { WorkflowStateValue } from "../src/graph/workflow-state.js";
 import type { Conclusion, ConcludeInput } from "../src/loop/loop-service.js";
 import type { OutcomeDocument } from "../src/loop/outcome.js";
-import { exitStatus, runWorkflow, type RunDependencies } from "../src/graph/run-workflow.js";
+import { exitStatus, runWorkflow, threadProgress, type RunDependencies, type RunRequest } from "../src/graph/run-workflow.js";
+import type { Pause } from "../src/loop/loop-control.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { Arguments, NodeName } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { Profile } from "../src/options/profile.js";
 import { RunnerDiscovery } from "../src/discovery/thread-discovery.js";
-import { FakeDiscoveryRunner, noDiscovery } from "./thread-discovery-fixtures.js";
+import { FakeDiscoveryRunner, noDiscovery, type FakeConclusion } from "./thread-discovery-fixtures.js";
 import type { CompareReport } from "../../contracts/generated/typescript/parity-compare-report.js";
 import type { CaseDetails } from "../src/steps/case-details.js";
 import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
@@ -94,7 +96,7 @@ class FakeSteps implements WorkflowSteps {
     this.calls.push(`inventory ${input.candidateSource} ${Object.keys(input.captures).sort().join(",")}`);
     if (this.failInventory) throw new SetupError("The scope file does not match the source.");
     return {
-      folder: "inventory", classes: 3, activeClasses: 2, controls: { active: 10, observed: 4 }, interactions: { active: 6, exercised: 1 },
+      folder: "inventory", classes: 3, activeClasses: 2, reachableClasses: 1, controls: { active: 10, observed: 4 }, interactions: { active: 6, exercised: 1 },
       tuples: { planned: input.plan.length, observed: input.plan.length }, unresolved: 2,
     };
   }
@@ -156,13 +158,16 @@ const noWidening: WideningSteps = {
 /** Records each conclusion; the loop itself is tested with the diagnosis harness. */
 class FakeLoop implements LoopSteps {
   readonly concluded: string[] = [];
+  readonly inputs: ConcludeInput[] = [];
 
   conclude(input: ConcludeInput): Conclusion {
     this.concluded.push(input.threadId);
+    this.inputs.push(input);
     const document: OutcomeDocument = {
       threadId: input.threadId, outcome: "verified_for_scope", scope: { cases: input.plan.map((item) => item.name), captures: null },
-      problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null,
-      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null }, concludedUtc: "2026-10-01T12:00:00Z",
+      problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null, merge: null,
+      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: input.discovery, coverage: null,
+      concludedUtc: "2026-10-01T12:00:00Z",
     };
     return { document, path: "outcome.json" };
   }
@@ -195,9 +200,10 @@ function recordingDiagnosis(diagnosed: string[]): DiagnosisSteps {
 function harness(cases: string[], steps = new FakeSteps(), checkpointer = new MemorySaver(), signal?: AbortSignal, discovery?: Discovering) {
   const loop = new FakeLoop();
   const lines: string[] = [];
+  const pauses: { threadId: string; pause: Pause }[] = [];
   const log = (line: string) => lines.push(line);
   const graph = buildWorkflowGraph(steps, discovery === undefined ? noDiagnosis : recordingDiagnosis(discovery.diagnosed), noRepair, noWidening, loop,
-    discovery === undefined ? noDiscovery : new RunnerDiscovery(discovery.runner, log)).compile({ checkpointer, store: new InMemoryStore() });
+    discovery === undefined ? noDiscovery : new RunnerDiscovery(discovery.runner, log, (threadId, pause) => pauses.push({ threadId, pause }))).compile({ checkpointer, store: new InMemoryStore() });
   const readCalls: [string, boolean][] = [];
   const dependencies: RunDependencies = {
     graph,
@@ -206,8 +212,13 @@ function harness(cases: string[], steps = new FakeSteps(), checkpointer = new Me
       canonicalCacheSource: "default", noOcr: false, tessdata: null, only: command.arguments.only, recapture: false,
       diagnosis: false, agents: resolveAgentSettings(undefined), unattended: false, certificates: "certificates", repair: null, widening: false,
     } : { ...resolveRunOptions(command.arguments, discovery.profile ?? {}, { LOCALAPPDATA: discovery.root }, discovery.root), repair: null, widening: false }),
+    prepareThread: (_command, options) => options,
     planCases: () => ({ cases: cases.map(plannedCase), excluded: [] }),
     certificateProblems: () => [],
+    head: () => ({ branch: "main", commit: "c0ffee" }),
+    threadTraces: () => [],
+    checkpointedThread: (threadId) => memoryCheckpointedThread(checkpointer, threadId),
+    recordPause: (threadId, pause) => pauses.push({ threadId, pause }),
     readCase: (runFolder, compared) => {
       readCalls.push([runFolder, compared]);
       return fakeDetails(runFolder, compared);
@@ -216,9 +227,10 @@ function harness(cases: string[], steps = new FakeSteps(), checkpointer = new Me
     now: () => new Date("2026-10-01T12:00:00Z"),
     ...(signal === undefined ? {} : { signal }),
   };
-  const startRun = (only: NodeName | null = null, overrides: Partial<Arguments> = {}) => runWorkflow({ kind: "start", arguments: { ...baseArguments, only, ...overrides } }, dependencies);
+  const startRun = (only: NodeName | null = null, overrides: Partial<Arguments> = {}, request: RunRequest = {}) =>
+    runWorkflow({ kind: "start", arguments: { ...baseArguments, only, ...overrides } }, dependencies, request);
   const threadId = () => /Thread (wf-\S+):/.exec(lines.join("\n"))?.[1] ?? "";
-  return { steps, lines, dependencies, startRun, threadId, checkpointer, readCalls, loop };
+  return { steps, lines, dependencies, startRun, threadId, checkpointer, readCalls, loop, pauses };
 }
 
 test("compare of each case overlaps the capture of the next, and triage and the inventory run last", async () => {
@@ -267,6 +279,129 @@ test("a finished or unknown thread cannot be resumed", async () => {
   equal(run.steps.calls.length, calls);
 });
 
+test("a thread's progress is new without a checkpoint, unfinished after a setup error and finished with its run's exit status", async () => {
+  const steps = new FakeSteps();
+  steps.failCapture = "b";
+  steps.captureStatus = { a: 1 };
+  const run = harness(["a", "b"], steps);
+  const given = "wf-20261001T120000Z-progress";
+  const traces = (threadId: string) => [`its folder threads/${threadId}`];
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given, run.dependencies.threadTraces), { kind: "new", traces: [] });
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given, traces), { kind: "new", traces: [`its folder threads/${given}`] });
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: given }), 3);
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given, traces), { kind: "unfinished" });
+  steps.failCapture = null;
+  equal(await runWorkflow({ kind: "resume", threadId: given }, run.dependencies), 1);
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given, traces), { kind: "finished", exitStatus: 1 });
+  // The ID is exact: another case is another thread.
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given.toUpperCase(), run.dependencies.threadTraces), { kind: "new", traces: [] });
+});
+
+test("a workflow thread stopped before its input was applied has not started: its progress is new, with its checkpoint among its traces", async () => {
+  const interrupted = new AbortController();
+  /** Interrupts the run just after the checkpoint of its input is saved. */
+  class InterruptedAtItsInput extends MemorySaver {
+    override async put(...args: Parameters<MemorySaver["put"]>): ReturnType<MemorySaver["put"]> {
+      const saved = await super.put(...args);
+      if (args[2].source === "input") interrupted.abort();
+      return saved;
+    }
+  }
+  const given = "wf-20261001T120000Z-input";
+  const run = harness(["a"], new FakeSteps(), new InterruptedAtItsInput(), interrupted.signal);
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: given }), 3);
+  const state = await run.dependencies.graph.getState({ configurable: { thread_id: given } });
+  deepStrictEqual([state.config.configurable?.["checkpoint_id"] !== undefined, run.steps.calls], [true, []]);
+  // Its ID holds a checkpoint nothing can resume.
+  const { signal: _interrupted, ...uninterrupted } = run.dependencies;
+  equal(await runWorkflow({ kind: "resume", threadId: given }, uninterrupted), 3);
+  ok(run.lines.includes(`Setup error: There is no thread ${given} to resume.`), run.lines.join("\n"));
+  deepStrictEqual(await threadProgress(run.dependencies.graph, given, run.dependencies.threadTraces), { kind: "new", traces: ["its checkpoint without its input"] });
+});
+
+test("a start given a new thread ID runs its thread under that ID", async () => {
+  const run = harness(["a"]);
+  const given = "wf-20261001T120000Z-given";
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: given }), 0);
+  equal(run.threadId(), given);
+  ok(run.lines.includes(`Thread ${given} finished: exit 0.`), run.lines.join("\n"));
+  const state = await run.dependencies.graph.getState({ configurable: { thread_id: given } });
+  equal((state.values as WorkflowStateValue).threadId, given);
+  deepStrictEqual(state.next, []);
+  deepStrictEqual(run.steps.calls.filter((call) => call.startsWith("capture")), ["capture a run"]);
+});
+
+test("a start given the ID of a thread that exists is refused and leaves that thread as it was", async () => {
+  const steps = new FakeSteps();
+  steps.failCapture = "b";
+  const run = harness(["a", "b"], steps);
+  equal(await run.startRun(), 3);
+  const existing = run.threadId();
+  const before = await run.dependencies.graph.getState({ configurable: { thread_id: existing } });
+  steps.failCapture = null;
+  steps.calls.length = 0;
+  run.lines.length = 0;
+
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: existing }), 3);
+  ok(run.lines.some((line) => line.includes(`Thread ${existing} exists already`)), run.lines.join("\n"));
+  equal(steps.calls.length, 0, steps.calls.join(", "));
+  const after = await run.dependencies.graph.getState({ configurable: { thread_id: existing } });
+  equal(after.config.configurable?.["checkpoint_id"], before.config.configurable?.["checkpoint_id"]);
+
+  // The refused start changed nothing, so the thread still resumes where it stopped.
+  equal(await runWorkflow({ kind: "resume", threadId: existing }, run.dependencies), 0);
+  deepStrictEqual(steps.calls.filter((call) => call.startsWith("capture")), ["capture b run"]);
+  // A finished thread's ID is taken too.
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: existing }), 3);
+});
+
+test("a start given an ID that is not one path segment is refused before anything runs", async () => {
+  const run = harness(["a"]);
+  // Not one path segment, not a ref component git accepts (`..`, a trailing dot or `.lock`) and Windows device names.
+  const refused = ["", "../wf-x", "wf x", "-wf", "a..b", "wf.lock", "wf.", "CON", "nul.txt", "Lpt1"];
+  for (const threadId of refused) {
+    equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId }), 3);
+  }
+  equal(run.lines.filter((line) => line.includes("is not a thread ID")).length, refused.length, run.lines.join("\n"));
+  deepStrictEqual(run.steps.calls, []);
+});
+
+test("a start given an ID that differs from an existing thread's only in case is refused", async () => {
+  const steps = new FakeSteps();
+  steps.failCapture = "b";
+  const run = harness(["a", "b"], steps);
+  equal(await run.startRun(), 3);
+  const existing = run.threadId();
+  steps.calls.length = 0;
+  run.lines.length = 0;
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, run.dependencies, { threadId: existing.toLowerCase() }), 3);
+  ok(run.lines.some((line) => line.includes(`Thread ${existing} exists already`)), run.lines.join("\n"));
+  equal(steps.calls.length, 0, steps.calls.join(", "));
+});
+
+test("a start given an ID that a folder or a branch uses is refused before anything runs", async () => {
+  const run = harness(["a"]);
+  const used: RunDependencies = { ...run.dependencies, threadTraces: (threadId) => (threadId === "wf-used" ? ["the branch accepted/wf-used"] : []) };
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, used, { threadId: "wf-used" }), 3);
+  ok(run.lines.some((line) => line.includes("wf-used is in use already: the branch accepted/wf-used")), run.lines.join("\n"));
+  equal(run.steps.calls.length, 0, run.steps.calls.join(", "));
+  equal(await runWorkflow({ kind: "start", arguments: baseArguments }, used, { threadId: "wf-free" }), 0);
+});
+
+test("a resume takes the thread of its command and refuses a given thread ID", async () => {
+  const steps = new FakeSteps();
+  steps.failCapture = "b";
+  const run = harness(["a", "b"], steps);
+  equal(await run.startRun(), 3);
+  const existing = run.threadId();
+  steps.failCapture = null;
+  steps.calls.length = 0;
+  run.lines.length = 0;
+  equal(await runWorkflow({ kind: "resume", threadId: existing }, run.dependencies, { threadId: "wf-other" }), 3);
+  ok(run.lines.some((line) => line.includes("only a start takes a given thread ID")), run.lines.join("\n"));
+  equal(steps.calls.length, 0, steps.calls.join(", "));
+});
+
 test("--only runs one node, reuses the nodes before it and skips the nodes after it", async () => {
   deepStrictEqual([nodeMode("capture", "triage"), nodeMode("compare", "triage"), nodeMode("triage", "capture")], ["reuse-only", "reuse-only", "skip"]);
   const capture = harness(["a", "b"]);
@@ -292,7 +427,7 @@ test("the inventory's totals follow the triage totals in the report", async () =
   const run = harness(["a"]);
   equal(await run.startRun(), 0);
   const triage = run.lines.findIndex((line) => line.startsWith("Triage: "));
-  equal(run.lines[triage + 1], "Inventory: 3 classes (2 active), controls observed 4/10, interactions exercised 1/6, tuples observed 1/1, unresolved 2; inventory");
+  equal(run.lines[triage + 1], "Inventory: 3 classes (2 active, 1 reachable), controls observed 4/10, interactions exercised 1/6, tuples observed 1/1, unresolved 2; inventory");
 });
 
 test("an inventory setup error ends the run with 3, and the resumed thread runs the inventory again without triaging again", async () => {
@@ -317,7 +452,7 @@ test("a thread stored before the inventory existed skips it and its report says 
   const { inventorySummary: _absent, ...stored }: WorkflowStateValue = {
     threadId: "wf-old", options, plan: [plannedCase("a")], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, inventorySummary: null,
     clusters: {}, agentMilliseconds: 0, diagnosisCheck: null, diagnosisPath: null, repairs: {}, repairPath: null, widenings: {}, earlierWidenings: [], accepted: null,
-    wideningPath: null, threadDiscovery: null, startedUtc: null, outcome: null, outcomePath: null,
+    wideningPath: null, threadDiscovery: null, startedUtc: null, base: { branch: "main", commit: "c0ffee" }, outcome: null, outcomePath: null,
   };
   const final = await graph.invoke(stored as WorkflowStateValue, { configurable: { thread_id: "wf-old" } });
   deepStrictEqual(run.steps.calls.filter((call) => !call.startsWith("capture") && !call.startsWith("compare")), ["triage"]);
@@ -419,6 +554,8 @@ test("results that cannot be read after the graph finished are a setup error wit
   const unreadable: RunDependencies = {
     ...run.dependencies,
     certificateProblems: () => [],
+    head: () => ({ branch: "main", commit: "c0ffee" }),
+    threadTraces: () => [],
     readCase: () => {
       throw new SetupError("a/coverage.json cannot be read");
     },
@@ -508,7 +645,7 @@ test("a thread stored in the older checkpoint format after triage is refused as 
   steps.calls.length = 0;
   equal(await runWorkflow({ kind: "resume", threadId: storedBefore.threadId }, run.dependencies), 3, run.lines.join("\n"));
   ok(run.lines.some((line) => line.includes("cannot be resumed")), run.lines.join("\n"));
-  deepStrictEqual(steps.calls, []);
+  equal(steps.calls.length, 0, steps.calls.join(", "));
 });
 
 test("the drawing with xray shows every stage with its inner nodes", async () => {
@@ -611,9 +748,16 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
       { case: "build-x@s1", admission: "admitted", outcome: "finding" }, { case: "build-y@s2", admission: "admitted", outcome: "clear" },
       { case: "build-z@s3", admission: "duplicate", outcome: "finding" }, { case: null, admission: null, outcome: null },
     ],
+    coverage: {
+      before: { controls: { active: 10, observed: 3 }, interactions: { active: 8, exercised: 1 } },
+      after: { controls: { active: 10, observed: 5 }, interactions: { active: 8, exercised: 2 } },
+      outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
+      coveredTargets: ["frmCreate/tabSkills"],
+    },
+    attempts: { path: "attempts.json", feasibleUntried: ["frmCreate#cmdC_Click"], tried: ["frmCreate/tabSkills"], infeasible: [] },
   };
   const run = harness(["a", "b"], new FakeSteps(), new MemorySaver(), undefined, setup);
-  ok((await run.startRun()) !== 3, run.lines.join("\n"));
+  equal(await run.startRun(), 1, run.lines.join("\n"));
   const threadId = run.threadId();
   const discoveryThread = `disc-${threadId}`;
   deepStrictEqual(setup.runner.calls, [`start ${discoveryThread}`]);
@@ -626,10 +770,21 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
   deepStrictEqual(state.threadDiscovery, {
     threadId: discoveryThread, exitStatus: 1, admitted: ["build-x@s1", "build-y@s2"], differing: ["build-x@s1"],
     documentPath: join(setup.root, "discovery", discoveryThread, "discovery.json"),
+    coverage: {
+      proved: { controls: 2, interactions: 1, prompts: 0 },
+      outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
+      targets: { feasibleUntried: ["frmCreate#cmdC_Click"], tried: [], infeasible: [], covered: ["frmCreate/tabSkills"] },
+    },
   });
   ok(state.outcome !== null);
+  // The conclusion gets the inventory the coverage record counts classes from.
+  deepStrictEqual([run.loop.inputs[0]!.inventory, run.loop.inputs[0]!.discovery], [state.inventorySummary, state.threadDiscovery]);
+  ok(state.inventorySummary != null);
   const started = run.lines.indexOf(`Discovery thread ${discoveryThread}: baseline ${threadId}, 2 targets at most.`);
-  deepStrictEqual(run.lines.slice(started + 1, started + 3), [`Report of ${discoveryThread}`, `Discovery thread ${discoveryThread} finished: exit 1; ${state.threadDiscovery!.documentPath}`]);
+  const { documentPath } = state.threadDiscovery!;
+  deepStrictEqual(run.lines.slice(started + 1, started + 4), [
+    `Report of ${discoveryThread}`, `Discovery: 4 targets; registry 0 -> 2 entries; ${documentPath}`, `Discovery thread ${discoveryThread} finished: exit 1; ${documentPath}`,
+  ]);
 });
 
 test("a scope with a difference, a failed step or another finding is diagnosed and does not discover", async () => {
@@ -665,7 +820,45 @@ test("--no-discovery, --no-diagnosis, --only and the registry's case file turn d
     const state = await stateOf(run);
     deepStrictEqual([setup.runner.calls, state.options.discovery, state.threadDiscovery], [[], null, null], name);
     deepStrictEqual([setup.diagnosed, run.loop.concluded], [diagnoses ? [run.threadId()] : [], [run.threadId()]], name);
+    deepStrictEqual([run.loop.inputs[0]!.discovery, state.outcome?.discovery], [null, null], name);
+    ok(!run.lines.some((line) => line.startsWith("Discovery")), name);
   }
+});
+
+test("the exit status counts the discovery's status 0, 1 or 2, and the report and the outcome show the discovery after the triage and inventory lines", async () => {
+  const conclusions: [number, FakeConclusion, string][] = [
+    [0, { exitStatus: 0, scenarios: [{ case: "build-x@s1", admission: "admitted", outcome: "clear" }] }, "1 admitted (build-x@s1), 0 differing"],
+    [1, {
+      exitStatus: 1,
+      scenarios: [{ case: "build-x@s1", admission: "admitted", outcome: "finding" }, { case: "build-y@s2", admission: "admitted", outcome: "clear" }],
+    }, "2 admitted (build-x@s1, build-y@s2), 1 differing (build-x@s1)"],
+    [2, { exitStatus: 2, scenarios: [{ case: null, admission: null, outcome: null }] }, "0 admitted, 0 differing"],
+  ];
+  for (const [status, conclusion, found] of conclusions) {
+    const setup = discovering();
+    setup.runner.conclusion = conclusion;
+    const run = harness(["a"], new FakeSteps(), new MemorySaver(), undefined, setup);
+    equal(await run.startRun(), status, run.lines.join("\n"));
+    const threadId = run.threadId();
+    const state = await stateOf(run);
+    const documentPath = join(setup.root, "discovery", `disc-${threadId}`, "discovery.json");
+    deepStrictEqual([run.loop.inputs[0]!.discovery, state.outcome?.discovery, state.outcome?.outcome], [state.threadDiscovery, state.threadDiscovery, "verified_for_scope"], `${status}`);
+    // The end-of-run report: the triage and inventory lines, the discovery's line, the outcome and the exit status.
+    const report = run.lines.slice(run.lines.findIndex((line) => line.startsWith("Triage: ")));
+    deepStrictEqual(report.map((line) => line.split(":")[0]), ["Triage", "Inventory", "Discovery", "Outcome", `Thread ${threadId} finished`], report.join("\n"));
+    equal(report[2], `Discovery: disc-${threadId} exit ${status}; ${found}; ${documentPath}`);
+    equal(report.at(-1), `Thread ${threadId} finished: exit ${status}.`);
+  }
+});
+
+test("the exit status is the highest of the capture, compare and discovery statuses", () => {
+  const discovery = (exit: number) => ({ threadId: "disc-wf", exitStatus: exit, admitted: [], differing: [], documentPath: "discovery.json" });
+  const step = (status: 0 | 1 | 2): Record<string, StepOutcome> => ({ a: { case: "a", status, runFolder: "runs/a", key: "k", reusedFrom: null } });
+  deepStrictEqual([
+    exitStatus({ captures: step(2), compares: step(0), threadDiscovery: discovery(1) }), exitStatus({ captures: step(0), compares: step(2), threadDiscovery: discovery(1) }),
+    exitStatus({ captures: step(0), compares: step(1), threadDiscovery: discovery(2) }), exitStatus({ captures: step(0), compares: step(1), threadDiscovery: discovery(0) }),
+    exitStatus({ captures: step(0), compares: step(0), threadDiscovery: null }),
+  ], [2, 2, 2, 1, 0]);
 });
 
 test("a thread stopped during its discovery resumes the same discovery thread without capturing again or starting another", async () => {
@@ -689,11 +882,11 @@ test("a thread stopped during its discovery resumes the same discovery thread wi
 
 test("a discovery setup error ends the run with 3 before the conclusion, and the resumed thread runs its discovery again", async () => {
   const setup = discovering();
-  setup.runner.failBeforeCheckpoint = new SetupError("The designer and code files differ from the baseline's; run npm start again.");
+  setup.runner.failBeforeCheckpoint = new SetupError("The app's C# source files differ from the baseline's; run npm start again.");
   const run = harness(["a"], new FakeSteps(), new MemorySaver(), undefined, setup);
   equal(await run.startRun(), 3);
   const threadId = run.threadId();
-  ok(run.lines.includes("Setup error: The designer and code files differ from the baseline's; run npm start again."), run.lines.join("\n"));
+  ok(run.lines.includes("Setup error: The app's C# source files differ from the baseline's; run npm start again."), run.lines.join("\n"));
   ok(run.lines.some((line) => line.includes(`resume it with: npm start -- --resume ${threadId}`)), run.lines.join("\n"));
   deepStrictEqual([(await setup.runner.thread(`disc-${threadId}`)).kind, run.loop.concluded, (await stateOf(run)).threadDiscovery], ["absent", [], null]);
 

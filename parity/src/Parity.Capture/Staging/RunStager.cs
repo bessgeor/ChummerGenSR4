@@ -66,7 +66,7 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
         foreach (ParityCase parityCase in cases)
         {
             // One folder per case: two fixtures may share a file name.
-            copies.Add(parityCase.Name, parityCase.Saves
+            copies.Add(parityCase.Name, parityCase.Acts
                 ? new CharacterCopy(
                     CopyFixture(parityCase, layout.CharacterCopy(parityCase.Name, RunLayout.CanonicalSide, parityCase.CharacterFile)),
                     CopyFixture(parityCase, layout.CharacterCopy(parityCase.Name, RunLayout.CandidateSide, parityCase.CharacterFile)))

@@ -2,14 +2,16 @@ import { join } from "node:path";
 import type { AgentFailure } from "../agents/agent-job.js";
 import type { ContextManifest } from "../diagnosis/context.js";
 import type { RepairStage } from "../evals/eval-record.js";
+import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
+import type { AttemptDeadline } from "./attempt-deadline.js";
 import { planPrompt, subtaskPrompt } from "./plan-prompt.js";
 import { blockerClosure, PlanOutputSchema, planPromptVersion, subtaskPromptVersion, validatePlan, type PlanOutput, type Subtask } from "./plan-schemas.js";
 import type { RepairBrief } from "./repair-prompt.js";
 import { runRecordedJob, type AttemptJobs, type RecordedJob } from "./repair-job.js";
 import { RepairOutputSchema, validateRepair, type RepairOutput } from "./repair-schemas.js";
-import { applyJoin, joinChanges, joinedPaths, snapshotHashes, subtaskChanges, type JoinedFile, type SnapshotHashes, type SubtaskChange } from "./subtask-join.js";
-import { changesOutsideSource, stageWorkspace, workspaceIn, type AttemptWorkspace } from "./workspace.js";
+import { applyJoin, joinChanges, joinedPaths, subtaskChanges, type Conflict, type JoinedFile, type SourceBlobs, type SubtaskChange } from "./subtask-join.js";
+import { changesOutsideSource, removeWorkspace, stageWorkspace, workspaceIn, WorktreeGuard, type AttemptWorkspace } from "./workspace.js";
 
 /** A subtask as the attempt's archive keeps it. */
 export type SubtaskOutcome = {
@@ -65,12 +67,14 @@ export type PlannedAttemptInput = {
   readonly recordId: string;
   readonly brief: RepairBrief;
   readonly manifest: ContextManifest;
-  /** The attempt's workspace: the plan job reads it, and the join is written into its source copy. */
+  /** The attempt's workspace: the plan job reads its worktree, and the join is written into it. */
   readonly workspace: AttemptWorkspace;
   readonly contextFolder: string;
-  readonly snapshotFolder: string;
+  /** The worktrees, the thread's source commit, the attempt's branch and a subtask's branch. */
+  readonly git: { readonly worktrees: Worktrees; readonly source: string; readonly branch: string; readonly subtaskBranch: (task: number) => string };
   readonly logFile: (suffix: string) => string;
-  readonly deadlineMs: number;
+  /** The attempt's deadline, shared with its sibling tries. */
+  readonly deadline: AttemptDeadline;
   readonly createScratchFolder: (prefix: string) => ScratchFolder;
   readonly log: (line: string) => void;
 };
@@ -79,7 +83,7 @@ const crops = (manifest: ContextManifest, context: string) => manifest.members.f
 
 type SubtaskRun =
   | { readonly kind: "not-started" }
-  | { readonly kind: "ran"; readonly job: RecordedJob<RepairOutput>; readonly changes: readonly SubtaskChange[] };
+  | { readonly kind: "ran"; readonly job: RecordedJob<RepairOutput>; readonly changes: readonly SubtaskChange[]; readonly others: readonly string[] };
 
 /** An attempt planned as subtasks: the plan job, waves of subtask jobs in their own copies, and the join of their changes. */
 export class PlannedAttempt {
@@ -88,15 +92,14 @@ export class PlannedAttempt {
   private readonly outcomes: SubtaskOutcome[] = [];
   private readonly changes = new Map<number, readonly SubtaskChange[]>();
   private plan: PlannedWork["plan"];
-  private hashes: SnapshotHashes | null = null;
+  private blobs: SourceBlobs | null = null;
 
   constructor(private readonly input: PlannedAttemptInput) {
     this.plan = { recordId: input.recordId, output: null, failure: null };
   }
 
   private minutesLeft(): number {
-    const start = this.started ?? this.input.jobs.now();
-    return (start.getTime() + this.input.deadlineMs - this.input.jobs.now().getTime()) / 60_000;
+    return this.input.deadline.minutesLeft();
   }
 
   private work(): PlannedWork {
@@ -116,27 +119,36 @@ export class PlannedAttempt {
     return { kind: "quota", failure, records: this.records.map((record) => record.recordId), chargedMs };
   }
 
-  /** The snapshot's file hashes, taken once for the attempt. */
-  private snapshot(): SnapshotHashes {
-    return (this.hashes ??= snapshotHashes(this.input.snapshotFolder));
+  /** The source commit's blobs, taken once for the attempt. */
+  private snapshot(): SourceBlobs {
+    return (this.blobs ??= this.input.git.worktrees.blobs(this.input.git.source));
   }
 
   async run(): Promise<JobsOutcome> {
     const { input } = this;
     const { workspace, jobs } = input;
+    const guard = new WorktreeGuard(input.git.worktrees);
     const ran = await runRecordedJob<PlanOutput>(jobs, {
       label: `${input.label} plan`, recordId: input.recordId, promptVersion: planPromptVersion,
       prompt: planPrompt(input.brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
       images: crops(input.manifest, workspace.context), schema: PlanOutputSchema, validate: validatePlan,
-      workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, input.deadlineMs / 60_000),
-      logFile: input.logFile(""),
+      workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, Math.max(input.deadline.minutesLeft(), 1 / 60)),
+      expired: () => input.deadline.passed, logFile: input.logFile(""),
       stage: () => {
-        stageWorkspace(workspace, input.contextFolder, input.snapshotFolder);
+        stageWorkspace(workspace, input.contextFolder, (folder) => {
+          input.git.worktrees.add(folder, input.git.branch, input.git.source);
+          guard.record(folder);
+        });
         this.started = jobs.now();
+        input.deadline.start();
       },
-      outside: () => changesOutsideSource(workspace, input.contextFolder),
+      outside: () => changesOutsideSource(workspace, input.contextFolder, guard),
     });
-    if (ran === null) return { kind: "not-started", records: [], started: null, planned: null };
+    if (ran === null) {
+      // The deadline, not the budget, stopped a plan job that waited for its place while a sibling try used the time.
+      if (!jobs.budgetSpent() && input.deadline.passed) return this.finished({ rejection: { stage: "deadline", reason: "the attempt's deadline passed before the plan job could start" } });
+      return { kind: "not-started", records: [], started: null, planned: null };
+    }
     this.records.push(ran.record);
     if (!ran.result.ok) {
       this.plan = { ...this.plan, failure: ran.result.failure };
@@ -179,12 +191,19 @@ export class PlannedAttempt {
       // The subtasks that ran are judged first: a failure or a decline among them is the attempt's end, whether or not the budget stopped another.
       const decided = this.judgeWave(runs.flatMap(({ task, run }) => (run.kind === "ran" ? [{ task, run }] : [])));
       if (decided !== null) return decided;
-      if (runs.some(({ run }) => run.kind === "not-started")) return { kind: "not-started", records: this.records, started: this.started, planned: this.work() };
+      const waiting = runs.filter(({ run }) => run.kind === "not-started");
+      if (waiting.length > 0) {
+        // The deadline, not the budget, stopped the subtasks that waited for their place.
+        if (!input.jobs.budgetSpent() && input.deadline.passed) {
+          return this.finished({ rejection: { stage: "deadline", reason: `the deadline passed before subtask ${waiting.map(({ task }) => task.id).join(", ")} could start` } });
+        }
+        return { kind: "not-started", records: this.records, started: this.started, planned: this.work() };
+      }
     }
     const joined = joinChanges(this.snapshot(), plan.tasks.map((task) => ({ id: task.id, changes: this.changes.get(task.id)! })));
     if ("conflict" in joined) return this.finished({ rejection: conflictRejection(joined.conflict) });
-    applyJoin(joined.joined, input.workspace.source);
-    // What the joined source changes against the snapshot: a file a later subtask set back is not among them.
+    applyJoin(input.git.worktrees, joined.joined, input.workspace.source);
+    // What the joined source changes against the source commit: a file a later subtask set back is not among them.
     const files = joinedPaths(this.snapshot(), joined.joined);
     return this.finished({ answer: { outcome: "patched", reason: plan.reason, summary: plan.summary, files } });
   }
@@ -198,6 +217,9 @@ export class PlannedAttempt {
     }
     for (const { task, run } of runs) {
       const answer = (run.job.result as { output: RepairOutput }).output;
+      if (run.others.length > 0) {
+        return this.finished({ rejection: { stage: "patch", reason: `subtask ${task.id}: ${run.others.map((path) => `${path} is neither a file nor a folder`).join("; ")}` } });
+      }
       const changed = run.changes.map((change) => change.path);
       const unlisted = changed.filter((path) => !answer.files.includes(path));
       const unchanged = answer.files.filter((path) => !changed.includes(path));
@@ -225,35 +247,45 @@ export class PlannedAttempt {
     const copy = workspaceIn(scratch, input.jobs.clusterId);
     const start = this.startOf(blockers);
     const label = `${input.label} subtask ${task.id}`;
+    const { worktrees } = input.git;
+    // The commit the subtask starts from: the source commit with its blockers' join, once its worktree is made.
+    let startCommit = input.git.source;
+    const guard = new WorktreeGuard(worktrees);
+    let failing = false;
     try {
       const job = await runRecordedJob<RepairOutput>(input.jobs, {
         label, recordId: `${input.recordId}/task-${task.id}`, promptVersion: subtaskPromptVersion,
         prompt: subtaskPrompt(input.brief, plan, task, { sourceFolder: copy.source, contextFolder: copy.context }),
         images: crops(input.manifest, copy.context), schema: RepairOutputSchema, validate: validateRepair,
         workspace: { folder: copy.source, readOnly: [copy.context], writable: true },
-        timeoutMinutes: () => Math.max(Math.min(input.jobs.choice.timeoutMinutes, this.minutesLeft()), 1 / 60), logFile: input.logFile(`-task-${task.id}`),
-        stage: () => {
-          stageWorkspace(copy, input.contextFolder, input.snapshotFolder);
-          applyJoin(start, copy.source);
-        },
-        outside: () => changesOutsideSource(copy, input.contextFolder),
+        timeoutMinutes: () => Math.max(Math.min(input.jobs.choice.timeoutMinutes, this.minutesLeft()), 1 / 60), expired: () => input.deadline.passed, logFile: input.logFile(`-task-${task.id}`),
+        stage: () => stageWorkspace(copy, input.contextFolder, (folder) => {
+          worktrees.add(folder, input.git.subtaskBranch(task.id), input.git.source);
+          applyJoin(worktrees, start, folder);
+          startCommit = worktrees.commitAll(folder, `Start of subtask ${task.id}: the changes of the subtasks that block it\n`) ?? input.git.source;
+          guard.record(folder);
+        }),
+        outside: () => changesOutsideSource(copy, input.contextFolder, guard),
       });
       if (job === null) return { kind: "not-started" };
-      const changes = job.result.ok
-        ? subtaskChanges(this.snapshot(), copy.source, start, join(input.workspace.root, "subtasks", String(task.id)))
-        : [];
-      input.log(`${label}: ${job.result.ok ? `${job.result.output.outcome}, ${changes.length} files changed` : `${job.result.failure.kind}: ${job.result.failure.message}`}`);
-      return { kind: "ran", job, changes };
+      // Whatever the job left is the subtask's commit; only an answer makes it the subtask's change.
+      const commit = worktrees.commitAll(copy.source, `Subtask ${task.id}: ${task.title}\n`);
+      const { changes, others } = job.result.ok ? subtaskChanges(worktrees, startCommit, commit) : { changes: [], others: [] };
+      input.log(`${label}: ${job.result.ok ? `${job.result.output.outcome}, ${changes.length + others.length} files changed` : `${job.result.failure.kind}: ${job.result.failure.message}`}`);
+      return { kind: "ran", job, changes, others };
+    } catch (error) {
+      failing = true;
+      throw error;
     } finally {
-      try {
-        scratch.remove();
-      } catch (error) {
-        input.log(`${label}: the scratch folder ${scratch.path} could not be removed (${(error as Error).message}); remove it by hand.`);
-      }
+      removeWorkspace(worktrees, copy, scratch, label, input.log, failing);
     }
   }
 }
 
-function conflictRejection(conflict: { path: string; first: number; second: number }): { stage: RepairStage; reason: string } {
+function conflictRejection(conflict: Conflict): { stage: RepairStage; reason: string } {
+  if (conflict.other !== undefined) {
+    const by = conflict.first === conflict.second ? `subtask ${conflict.second}` : `subtasks ${conflict.first} and ${conflict.second}`;
+    return { stage: "patch", reason: `${by} left ${conflict.path} and ${conflict.other} where one is a file and the other lies inside it, which cannot both exist` };
+  }
   return { stage: "patch", reason: `subtasks ${conflict.first} and ${conflict.second} both changed ${conflict.path}, and ${conflict.first} does not block ${conflict.second}` };
 }

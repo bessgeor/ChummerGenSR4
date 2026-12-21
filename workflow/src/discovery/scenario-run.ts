@@ -4,21 +4,25 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
 import { planCases, readCaseFile } from "../cases/case-plan.js";
-import { setLabels, type DiscoveryOutcome } from "../evals/eval-record.js";
+import { captureInputsOf } from "../evals/capture-conditions.js";
+import { setLabels, type DiscoveryLabel, type DiscoveryOutcome } from "../evals/eval-record.js";
 import { SetupError } from "../host/setup-error.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readRunObservation } from "../inventory/run-observations.js";
 import { requireCoveredCases } from "../steps/capture-step.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import { readDocument } from "../steps/read-document.js";
+import type { AttemptOutcome } from "./attempts-document.js";
+import { attemptsFor, feasibleUntried, recordAttempts, updateAttempts } from "./attempts.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { captureOptions, fixtureCases, readBaseline } from "./discovery-service.js";
 import type { DiscoveryStateValue, Execution, Registered, ScenarioJob } from "./discovery-state.js";
 import { scenarioActions } from "./plan-validator.js";
-import { isProven, proveScenarios, type ScenarioProof } from "./proof.js";
+import { isProven, proveScenarios, scenarioYield, type ScenarioProof } from "./proof.js";
 import type { RegistryEntry } from "./registry-document.js";
 import { admit, emptyRegistry, provedFor, readRegistry, removeRegistry, writeRegistry, type RegistryPaths } from "./registry.js";
 import { actionsSha256, fixtureReference, writeScenarioCaseFile } from "./scenario-cases.js";
+import { isCovered, TargetsDocumentSchema, type TargetsDocument } from "./targets.js";
 
 export type ScenarioRunDependencies = {
   readonly repositoryRoot: string;
@@ -41,13 +45,28 @@ export function validScenarios(state: Pick<DiscoveryStateValue, "scenarios">): S
 }
 
 /** The label outcome of a scenario job that answered, or null for one that failed or never ran. */
-export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): DiscoveryOutcome | null {
+export function scenarioOutcome(job: ScenarioJob, proof: ScenarioProof | undefined): Exclude<DiscoveryOutcome, "untested"> | null {
   if (job.status !== "done" || job.answer === null) return null;
   if (job.answer.output.outcome === "abstain") return "abstained";
   if (job.validation !== null && job.validation.length > 0) return "invalid-plan";
   if (proof === undefined) return null;
-  if (proof.execution === "execution-failed") return "execution-failed";
+  if (proof.execution !== "executed") return proof.execution;
   return isProven(proof) ? "proven" : "not-proven";
+}
+
+/**
+ * What a target's scenario job comes to in the attempts file, or null when the budget left it unstarted: a job that ran is an
+ * attempt, also one that failed without an answer.
+ */
+export function attemptOutcome(job: ScenarioJob, proof: ScenarioProof | undefined, admitted: readonly string[]): AttemptOutcome | null {
+  if (job.status === "failed") return "job-failed";
+  const outcome = scenarioOutcome(job, proof);
+  if (outcome === null) {
+    if (job.status === "done" && job.validation !== null && job.validation.length === 0) throw new Error(`The valid plan of target ${job.targetId} has no proof.`);
+    return null;
+  }
+  if (outcome === "proven" || outcome === "not-proven") return admitted.includes(job.case!) ? "admitted" : "no-new-proof";
+  return outcome;
 }
 
 /** Runs the valid scenarios, proves what their trees show, admits them to the registry and labels the jobs' records. */
@@ -103,10 +122,11 @@ export class ScenarioRun {
     let manifestPath: string | null = null;
     const valid = validScenarios(state);
     const fixtures = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
+    // What the registry had proved for this source before this thread: a scenario's yield counts only what lies outside it.
+    const proved = provedFor(registry, prepared.sourceSha256);
     const fixtureOf = (job: ScenarioJob) => fixtures.find((item) => item.name === job.answer!.output.plan!.case)!;
     if (state.execution !== null) {
       const baseline = readBaseline(prepared.baselineFolder, root, prepared.baselineDigest);
-      const proved = provedFor(registry, prepared.sourceSha256);
       const proven = proveScenarios({
         runFolder: state.execution.runFolder, inventory: baseline.inventory, scope: baseline.scope, baseline: baseline.manifest,
         provedControls: proved.controls, provedInteractions: proved.interactions,
@@ -137,25 +157,56 @@ export class ScenarioRun {
       // Only this thread's own earlier admissions were stored, and this pass admits none of them again: a case file needs a character.
       removeRegistry(paths);
     } else if (admission.admitted.length > 0 || admission.registry.entries.length !== stored.entries.length) writeRegistry(paths, admission.registry);
-    await this.label(state, store, proofs, admittedUtc);
-    return { proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length };
+    const attempts = Object.values(state.scenarios).sort((left, right) => left.index - right.index).flatMap((job) => {
+      const outcome = attemptOutcome(job, job.case === null ? undefined : proofs[job.case], admission.admitted);
+      return outcome === null ? [] : [{ target: job.targetId, outcome }];
+    });
+    const recorded = updateAttempts(paths, (document) => recordAttempts(document, prepared.sourceSha256, state.threadId, attempts, admittedUtc));
+    const rankings = state.rankJob.answer?.output.rankings ?? [];
+    const after = attemptsFor(recorded, prepared.sourceSha256);
+    const timings = readCaseFile(state.options.caseFile);
+    await this.label(state, store, proofs, {
+      provedBefore: { controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort() },
+      measuredUnder: {
+        baseline: { ...prepared.baselineDigest }, inputs: captureInputsOf(prepared.fingerprints), startupDelaySeconds: timings.startupDelaySeconds,
+        settleMilliseconds: timings.settleMilliseconds, threshold: state.options.threshold,
+      },
+    }, admittedUtc);
+    return {
+      proofs, admitted: admission.admitted, duplicates: admission.duplicates, manifestPath, registryEntries: admission.registry.entries.length,
+      attempts: {
+        path: paths.attempts, feasibleUntried: feasibleUntried(rankings, after),
+        tried: rankings.filter((ranking) => ranking.feasibility !== "infeasible" && (after[ranking.targetId]?.length ?? 0) > 0).map((ranking) => ranking.targetId).sort(),
+        infeasible: rankings.filter((ranking) => ranking.feasibility === "infeasible").map((ranking) => ranking.targetId).sort(),
+      },
+      ...(prepared.coveredTargets === undefined ? {} : { coveredTargets: coveredAfter(prepared.targetsPath, prepared.coveredTargets, provedFor(admission.registry, prepared.sourceSha256)) }),
+    };
   }
 
-  private async label(state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, labelledUtc: string): Promise<void> {
+  private async label(
+    state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, measured: Pick<DiscoveryLabel, "provedBefore" | "measuredUnder">,
+    labelledUtc: string,
+  ): Promise<void> {
     const outcomes: DiscoveryOutcome[] = [];
     for (const job of Object.values(state.scenarios)) {
       const proof = job.case === null ? undefined : proofs[job.case];
       const outcome = scenarioOutcome(job, proof);
       if (outcome === null) continue;
       outcomes.push(outcome);
-      const differing = proof?.visual === null || proof?.visual === undefined ? null : proof.visual.differing.length;
-      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, labelledUtc } });
+      const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
+      await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), ...measured, labelledUtc } });
     }
     if (state.rankJob.answer === null) return;
     const executed = outcomes.filter((outcome) => outcome === "proven" || outcome === "not-proven");
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
-    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, labelledUtc } });
+    await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, provedBefore: null, measuredUnder: null, labelledUtc } });
   }
+}
+
+/** The targets covered before the discovery and those of its targets document that the registry's proofs now leave nothing of. */
+function coveredAfter(targetsPath: string, before: readonly string[], proved: ReturnType<typeof provedFor>): string[] {
+  const targets = readDocument(targetsPath, TargetsDocumentSchema) as TargetsDocument;
+  return [...before, ...targets.targets.filter((target) => isCovered(target, proved)).map((target) => target.id)].sort();
 }
 
 function captureNamesOf(job: ScenarioJob): string[] {

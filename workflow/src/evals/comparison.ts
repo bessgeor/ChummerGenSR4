@@ -1,6 +1,7 @@
 import { SetupError } from "../host/setup-error.js";
+import { failedCaptures } from "./eval-sample.js";
 import { itemShares, missingSamples, readRun, type RunSettings, type Sample } from "./eval-run.js";
-import { requireMetric, type Metric } from "./metrics.js";
+import { metricValue, requireMetric, type Metric } from "./metrics.js";
 import { mean, pairedStatistics, type Interval } from "./statistics.js";
 
 export { metrics, type Metric } from "./metrics.js";
@@ -30,6 +31,8 @@ export type Comparison = {
   readonly pairs: number;
   /** Items on which the candidate has a value of the metric on fewer repetitions than the baseline (an abstention or a failure); an item with some of them stays in `pairs`. */
   readonly unpaired: number;
+  /** Each run's samples whose capture is `execution-failed`: execution failures, which leave their samples without a yield. */
+  readonly captureFailures: { readonly baseline: readonly string[]; readonly candidate: readonly string[] };
   readonly baselineRate: number | null;
   readonly candidateRate: number | null;
   readonly meanDifference: number | null;
@@ -62,7 +65,7 @@ function configuration(settings: RunSettings): Record<string, string> {
 function valuedRepetitions(samples: readonly Sample[], metric: Metric): Map<string, number> {
   const counts = new Map<string, number>();
   for (const sample of samples) {
-    if (sample[metric] !== null) counts.set(sample.itemId, (counts.get(sample.itemId) ?? 0) + 1);
+    if (metricValue(sample, metric) !== null) counts.set(sample.itemId, (counts.get(sample.itemId) ?? 0) + 1);
   }
   return counts;
 }
@@ -82,8 +85,8 @@ export function compareRuns(baselineFolder: string, candidateFolder: string, met
   const pairs = baseline.settings.samples.map((key) => ({ baseline: baseline.samples.get(key)!, candidate: candidate.samples.get(key)! }));
   // The unit of a pair is an item: its repetitions are not independent samples, so each side gives the share of them that pass.
   const shares = {
-    baseline: itemShares([...baseline.samples.values()], (sample) => sample[metric]),
-    candidate: itemShares([...candidate.samples.values()], (sample) => sample[metric]),
+    baseline: itemShares([...baseline.samples.values()], (sample) => metricValue(sample, metric)),
+    candidate: itemShares([...candidate.samples.values()], (sample) => metricValue(sample, metric)),
   };
   const valued = [...shares.baseline].filter(([itemId]) => shares.candidate.has(itemId)).map(([itemId, share]) => ({ baseline: share, candidate: shares.candidate.get(itemId)! }));
   const valuedBaseline = valuedRepetitions([...baseline.samples.values()], metric);
@@ -99,6 +102,7 @@ export function compareRuns(baselineFolder: string, candidateFolder: string, met
     schemaVersion: 1, baseline: baseline.settings.runId, candidate: candidate.settings.runId,
     dataset: { name: baseline.settings.dataset.name, version: baseline.settings.dataset.version, hash: baseline.settings.dataset.hash },
     jobKind: baseline.settings.jobKind, partition: baseline.settings.partition, metric, pairs: statistics.count, unpaired,
+    captureFailures: { baseline: failedCaptures([...baseline.samples.values()]), candidate: failedCaptures([...candidate.samples.values()]) },
     baselineRate: rate("baseline"), candidateRate: rate("candidate"), meanDifference: statistics.mean, standardError: statistics.standardError,
     interval: statistics.interval, verdict,
     modelTime: { meanDifferenceMs: mean(pairs.map((pair) => pair.candidate.durationMs - pair.baseline.durationMs)) },
@@ -111,6 +115,8 @@ export function compareRuns(baselineFolder: string, candidateFolder: string, met
 const number = (value: number | null, digits = 3) => (value === null ? "n/a" : value.toFixed(digits));
 
 export function comparisonLines(comparison: Comparison): string[] {
+  const failed = (["baseline", "candidate"] as const).filter((side) => comparison.captureFailures[side].length > 0)
+    .map((side) => `${side} ${comparison.captureFailures[side].join(", ")}`);
   return [
     `Comparison of ${comparison.candidate} against ${comparison.baseline} on ${comparison.dataset.name} v${comparison.dataset.version} (${comparison.jobKind}, ${comparison.partition}), metric ${comparison.metric}:`,
     `  ${comparison.pairs} item pairs${comparison.unpaired === 0 ? "" : ` (${comparison.unpaired} items on which the candidate has a value on fewer repetitions than the baseline)`}; pass rate ${number(comparison.baselineRate)} -> ${number(comparison.candidateRate)}; mean paired difference ${number(comparison.meanDifference)}, `
@@ -118,5 +124,6 @@ export function comparisonLines(comparison: Comparison): string[] {
     `  model time: mean paired difference ${number(comparison.modelTime.meanDifferenceMs === null ? null : comparison.modelTime.meanDifferenceMs / 1000, 1)} s; `
       + `cost: mean paired difference ${number(comparison.cost.meanDifferenceUsd, 4)} USD over ${comparison.cost.pairs} pairs with both costs known`,
     `  configuration differences: ${comparison.configurationDifferences.length === 0 ? "none" : comparison.configurationDifferences.map((item) => `${item.field} ${item.baseline} -> ${item.candidate}`).join("; ")}`,
+    ...(failed.length === 0 ? [] : [`  execution failures (capture execution-failed): ${failed.join("; ")}`]),
   ];
 }

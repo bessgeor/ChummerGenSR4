@@ -29,7 +29,8 @@ internal sealed class ControlFinder
         }
         while (timer.Elapsed < Timeout);
 
-        throw new InvalidOperationException(
+        throw new ActionFailedException(
+            ActionFailureKind.NotFound,
             $"No enabled control '{control}' is on screen in window '{Title(handle)}' after {Timeout.TotalSeconds:0} s.");
     }
 

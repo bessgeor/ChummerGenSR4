@@ -1,6 +1,16 @@
 import { SetupError } from "../host/setup-error.js";
 import type { InventoryClass, InventoryControl, InventoryInteraction } from "./source-inventory-document.js";
 
+/** A control as its designer declares it, before the code is read. */
+export type DesignerControl = Omit<InventoryControl, "formsType" | "nodeMenus">;
+/** A binding as its designer declares it, before its handler's code is followed. */
+export type DesignerInteraction = Omit<InventoryInteraction, "opens" | "prompts" | "effects" | "closes">;
+/** A class as its designer file declares it. */
+export type DesignerClass = Omit<InventoryClass, "controls" | "interactions" | "hosts"> & {
+  readonly controls: DesignerControl[];
+  readonly interactions: DesignerInteraction[];
+};
+
 /** One designer file and its code file, read from the source, with paths relative to the source root. */
 export type DesignerSource = {
   readonly designerPath: string;
@@ -23,6 +33,8 @@ const stringAssignmentPattern = /^\s*this\.(?:(\w+)\.)?(Text|Tag)\s*=(.*)$/;
 /** One piece of a string assignment: a literal, then `+` when the next line continues it, or `;` when it ends. */
 const stringPiecePattern = /^\s*("(?:[^"\\]|\\.)*")\s*(?:(\+)|(;))\s*$/;
 const contextMenuPattern = /^\s*this\.(\w+)\.ContextMenuStrip\s*=\s*this\.(\w+);\s*$/;
+/** `this.<control>.DialogResult = System.Windows.Forms.DialogResult.<value>;` or `….DropDownStyle = ….ComboBoxStyle.<value>;`. */
+const enumPropertyPattern = /^\s*this\.(\w+)\.(DialogResult|DropDownStyle)\s*=\s*(?:[\w.]+\.)?(?:DialogResult|ComboBoxStyle)\.(\w+);\s*$/;
 const instanceNamePattern = /^\s*this\.Name\s*=\s*"(\w+)";\s*$/;
 const bindingPattern = /^\s*this((?:\.\w+)*)\.(\w+)\s*\+=\s*new\s+([\w.]+)\(this\.(\w+)\);\s*$/;
 
@@ -98,7 +110,7 @@ function escapeRegExp(text: string): string {
  * sets, and its event bindings with each handler's line in the code file. Returns null for a file without
  * `InitializeComponent`. A binding it cannot read, a field it does not declare, or a handler the code file lacks fails it.
  */
-export function parseDesigner(source: DesignerSource): InventoryClass | null {
+export function parseDesigner(source: DesignerSource): DesignerClass | null {
   const { designerPath } = source;
   const lines = source.designerText.split(/\r?\n/);
   const body = initializeComponentLines(lines);
@@ -113,13 +125,13 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
   const baseType = new RegExp(`\\bpartial\\s+class\\s+${escapeRegExp(className)}\\s*:\\s*([\\w.]+)`).exec(source.codeText)?.[1];
   if (baseType === undefined) fail(source.codePath, 1, `class ${className} declares no base type.`);
 
-  const controls = new Map<string, { -readonly [Key in keyof InventoryControl]: InventoryControl[Key] }>();
+  const controls = new Map<string, { -readonly [Key in keyof DesignerControl]: DesignerControl[Key] }>();
   lines.forEach((line, index) => {
     const match = fieldPattern.exec(line);
     if (match === null) return;
     const [, type, name] = match as unknown as [string, string, string];
     if (controls.has(name)) fail(designerPath, index + 1, `field ${name} is declared twice.`);
-    controls.set(name, { name, type, parent: null, line: index + 1, text: null, tag: null, contextMenu: null });
+    controls.set(name, { name, type, parent: null, line: index + 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null });
   });
   const declared = (name: string, line: number, what: string) => {
     const control = controls.get(name);
@@ -137,7 +149,7 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
 
   const handlerLines = methodLines(source.codeText);
   let instanceName: string | null = null;
-  const interactions: InventoryInteraction[] = [];
+  const interactions: DesignerInteraction[] = [];
   /** The open item list; a null owner is the class itself. */
   let range: { owner: string | null } | null = null;
   for (let number = body.first; number < body.last; number++) {
@@ -180,6 +192,13 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
       declared(menu[1]!, number, "a context menu").contextMenu = menu[2]!;
       continue;
     }
+    const property = enumPropertyPattern.exec(line);
+    if (property !== null) {
+      const control = declared(property[1]!, number, `a ${property[2]}`);
+      if (property[2] === "DialogResult") control.dialogResult = property[3]!;
+      else control.dropDownStyle = property[3]!;
+      continue;
+    }
     const instance = instanceNamePattern.exec(line);
     if (instance !== null) {
       instanceName = instance[1]!;
@@ -202,8 +221,8 @@ export function parseDesigner(source: DesignerSource): InventoryClass | null {
 }
 
 function binding(
-  source: DesignerSource, className: string, controls: ReadonlyMap<string, InventoryControl>, handlerLines: ReadonlyMap<string, number>, line: string, number: number,
-): InventoryInteraction {
+  source: DesignerSource, className: string, controls: ReadonlyMap<string, DesignerControl>, handlerLines: ReadonlyMap<string, number>, line: string, number: number,
+): DesignerInteraction {
   const match = bindingPattern.exec(line);
   if (match === null) fail(source.designerPath, number, `cannot read this event binding: ${line.trim()}`);
   const [, path, event, handlerType, handler] = match as unknown as [string, string, string, string, string];

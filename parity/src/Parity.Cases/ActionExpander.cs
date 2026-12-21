@@ -88,6 +88,9 @@ public sealed class ActionExpander
             case CaseActionType.ContextMenu:
                 Allow(action, location, control: true, item: true);
                 return new ContextMenuAction(action.Control!, action.Item!);
+            case CaseActionType.AnswerMessageBox:
+                Allow(action, location, button: true);
+                return new AnswerMessageBoxAction(Role(action.Button!.Value));
             case CaseActionType.SaveReload:
                 Allow(action, location);
                 return new SaveReloadAction();
@@ -106,7 +109,8 @@ public sealed class ActionExpander
         bool optional = false,
         bool control = false,
         bool value = false,
-        bool item = false)
+        bool item = false,
+        bool button = false)
     {
         Check(location, action.Type, "name", name, action.Name is not null);
         Check(location, action.Type, "label", label, action.Label is not null);
@@ -114,6 +118,7 @@ public sealed class ActionExpander
         Check(location, action.Type, "control", control, action.Control is not null);
         Check(location, action.Type, "value", value, action.Value is not null);
         Check(location, action.Type, "item", item, action.Item is not null);
+        Check(location, action.Type, "button", button, action.Button is not null);
         if (!optional && action.Optional is not null)
         {
             throw new InvalidDataException($"{location}: '{Wire(action.Type)}' does not take 'optional'.");
@@ -133,6 +138,18 @@ public sealed class ActionExpander
         }
     }
 
+    private static MessageBoxButtonRole Role(MessageBoxButton button) => button switch
+    {
+        MessageBoxButton.Ok => MessageBoxButtonRole.OK,
+        MessageBoxButton.Cancel => MessageBoxButtonRole.Cancel,
+        MessageBoxButton.Abort => MessageBoxButtonRole.Abort,
+        MessageBoxButton.Retry => MessageBoxButtonRole.Retry,
+        MessageBoxButton.Ignore => MessageBoxButtonRole.Ignore,
+        MessageBoxButton.Yes => MessageBoxButtonRole.Yes,
+        MessageBoxButton.No => MessageBoxButtonRole.No,
+        _ => throw new InvalidDataException($"button {button} cannot be mapped."),
+    };
+
     private static string Wire(CaseActionType type) => type switch
     {
         CaseActionType.SelectTab => "selectTab",
@@ -144,6 +161,7 @@ public sealed class ActionExpander
         CaseActionType.Click => "click",
         CaseActionType.SelectItem => "selectItem",
         CaseActionType.ContextMenu => "contextMenu",
+        CaseActionType.AnswerMessageBox => "answerMessageBox",
         CaseActionType.SaveReload => "saveReload",
         _ => type.ToString(),
     };

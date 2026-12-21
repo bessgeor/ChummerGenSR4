@@ -1,6 +1,12 @@
 using System.Text.RegularExpressions;
+using Parity.Capture.Cache;
+using Parity.Capture.Execution;
+using Parity.Capture.Run;
 using Parity.Capture.Staging;
+using Parity.Capture.Timing;
+using Parity.Capture.Ui;
 using Parity.Cases;
+using Parity.Tests.Fakes;
 
 namespace Parity.Tests;
 
@@ -84,8 +90,67 @@ public sealed class StagingTests : IDisposable
         Assert.Equal(layout.CharacterCopy(saving.Name, RunLayout.CandidateSide, saving.CharacterFile), copy.Candidate);
         Assert.All([copy.Canonical, copy.Candidate], path => Assert.Equal(File.ReadAllBytes(saving.CharacterPath), File.ReadAllBytes(path)));
         Assert.Equal(staged.CharacterCopies[reading.Name].Canonical, staged.CharacterCopies[reading.Name].Candidate);
-        Assert.True(saving.Saves);
-        Assert.False(reading.Saves);
+        Assert.True(saving.Acts);
+        Assert.False(reading.Acts);
+    }
+
+    [Theory]
+    [InlineData("click")]
+    [InlineData("setValue")]
+    [InlineData("selectItem")]
+    [InlineData("contextMenu")]
+    [InlineData("answerMessageBox")]
+    public void A_case_with_any_acting_action_gets_a_copy_per_side(string type)
+    {
+        ParityAction acting = type switch
+        {
+            "click" => new ClickAction("cmdAddGear"),
+            "setValue" => new SetValueAction("txtCharacterName", "Example"),
+            "selectItem" => new SelectItemAction("treGear", "Commlink"),
+            "contextMenu" => new ContextMenuAction("treGear", "Add as Plugin"),
+            _ => new AnswerMessageBoxAction(MessageBoxButtonRole.Yes),
+        };
+        ParityCase reading = FixtureCase();
+        ParityCase acts = reading with { Name = $"{reading.Name}@acts", Actions = [new CaptureAction("before"), acting, new CaptureAction("after")] };
+        ParityCase waits = reading with { Name = $"{reading.Name}@waits", Actions = [new SelectTabAction("Skills", Optional: false), new WaitForAction("Active Skills"), new WaitAction(5), new CaptureAction("skills")] };
+        RunLayout layout = Layout();
+
+        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, CanonicalExecutable, Candidate(), null, [acts, waits]);
+
+        CharacterCopy copy = staged.CharacterCopies[acts.Name];
+        Assert.NotEqual(copy.Canonical, copy.Candidate);
+        Assert.Equal(layout.CharacterCopy(acts.Name, RunLayout.CanonicalSide, acts.CharacterFile), copy.Canonical);
+        Assert.Equal(layout.CharacterCopy(acts.Name, RunLayout.CandidateSide, acts.CharacterFile), copy.Candidate);
+        Assert.All([copy.Canonical, copy.Candidate], path => Assert.Equal(File.ReadAllBytes(acts.CharacterPath), File.ReadAllBytes(path)));
+        Assert.Equal(staged.CharacterCopies[waits.Name].Canonical, staged.CharacterCopies[waits.Name].Candidate);
+        Assert.True(acts.Acts);
+        Assert.False(waits.Acts);
+    }
+
+    [Fact]
+    public void The_sides_of_a_clicking_case_write_to_their_own_copies()
+    {
+        ParityCase reading = FixtureCase();
+        ParityCase clicking = reading with { Name = $"{reading.Name}@click", Actions = [new CaptureAction("before"), new ClickAction("cmdSave")] };
+        RunLayout layout = Layout();
+        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, CanonicalExecutable, Candidate(), null, [clicking]);
+        ScriptedUiDriver driver = new() { ClickWritesTheCharacter = true };
+        CaseRunner runner = new(
+            new SideExecutor(driver),
+            new VisualResultBuilder(new PixelComparer()),
+            new TimingRecorder(),
+            new CacheKeyBuilder(_hasher),
+            new CanonicalCaptureCache(_hasher));
+        byte[] fixture = File.ReadAllBytes(clicking.CharacterPath);
+
+        CaseRun run = runner.Run(clicking, layout, staged, new UiTiming(TimeSpan.Zero, TimeSpan.Zero), null, 0.00004, null, uiTrees: false);
+
+        Assert.False(run.Canonical.Failed);
+        Assert.False(run.Candidate.Failed);
+        CharacterCopy copy = staged.CharacterCopies[clicking.Name];
+        Assert.Equal([.. fixture, .. System.Text.Encoding.UTF8.GetBytes($"<!-- {staged.CanonicalExecutable} -->")], File.ReadAllBytes(copy.Canonical));
+        Assert.Equal([.. fixture, .. System.Text.Encoding.UTF8.GetBytes($"<!-- {staged.CandidateExecutable} -->")], File.ReadAllBytes(copy.Candidate));
+        Assert.Equal(fixture, File.ReadAllBytes(clicking.CharacterPath));
     }
 
     [Fact]

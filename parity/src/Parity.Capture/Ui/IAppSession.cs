@@ -1,3 +1,5 @@
+using Parity.Cases;
+
 namespace Parity.Capture.Ui;
 
 /// <summary>A running app with one character open, driven one action at a time.</summary>
@@ -16,7 +18,7 @@ internal interface IAppSession : IDisposable
     /// <summary>Types a value into a control of the active window and leaves it; fails unless the control then holds exactly that value and held another before.</summary>
     void SetValue(string control, string value);
 
-    /// <summary>Presses a button or toggles a check box of the active window.</summary>
+    /// <summary>Presses a button, toggles a check box or selects a radio button of the active window.</summary>
     void Click(string control);
 
     /// <summary>Selects an item of a list box, combo box or tree view of the active window; fails unless the selection changes to it.</summary>
@@ -24,6 +26,9 @@ internal interface IAppSession : IDisposable
 
     /// <summary>Opens the context menu of a control of the active window and invokes one of its items.</summary>
     void ContextMenu(string control, string item);
+
+    /// <summary>Presses the button with this role of the message box that is the active window; fails, leaving it open, when there is none.</summary>
+    void AnswerMessageBox(MessageBoxButtonRole button);
 
     /// <summary>Saves the character with the app's Save command, closes the app and opens the saved file in a new process.</summary>
     void SaveReload();

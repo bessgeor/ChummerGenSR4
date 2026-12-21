@@ -38,7 +38,7 @@ Before any case runs, the runner SHALL compute the SHA-256 of `bin/ChummerGenSR4
 - **AND** all four equal the pinned hash
 
 ### Requirement: Runs are staged in a run-scoped folder with the canonical settings
-Each run SHALL create `out/runs/<runId>/` and stage both executables there, each with copies of the canonical `data`, `lang`, `settings`, `sheets` and `export` folders from `bin/`, and with copies of the fixtures. Both executables SHALL load the staged fixture copies. A case whose actions hold `saveReload` SHALL get one copy of its fixture per side, so that neither side opens a file the other saved; every other case SHALL have one copy for both sides. Nothing the run writes SHALL land outside `out/runs/<runId>/`, except the app's own registry key.
+Each run SHALL create `out/runs/<runId>/` and stage both executables there, each with copies of the canonical `data`, `lang`, `settings`, `sheets` and `export` folders from `bin/`, and with copies of the fixtures. Both executables SHALL load the staged fixture copies. A case whose actions hold `setValue`, `click`, `selectItem`, `contextMenu`, `answerMessageBox` or `saveReload` SHALL get one copy of its fixture per side, so that neither side opens a file the other changed; every other case SHALL have one copy for both sides. Nothing the run writes SHALL land outside `out/runs/<runId>/`, except the app's own registry key.
 
 #### Scenario: Committed files are untouched
 - **WHEN** a run completes
@@ -47,6 +47,10 @@ Each run SHALL create `out/runs/<runId>/` and stage both executables there, each
 #### Scenario: Saving case
 - **WHEN** a case with `saveReload` runs on both sides
 - **THEN** the candidate side opens a copy of the repository fixture, not the file the canonical side saved
+
+#### Scenario: A clicking case
+- **WHEN** a case whose only acting action is a `click` runs on both sides
+- **THEN** each side opens its own copy of the repository fixture
 
 ### Requirement: A per-run settings overlay is declared and recorded
 The runner SHALL accept an optional settings overlay folder. It SHALL copy the overlay's files over both staged apps at the same relative paths, after the canonical copies. It SHALL record the overlay path and each overlaid file's relative path and SHA-256 in the summary. An overlay SHALL NOT be applied to `bin/` or to any tracked file. An overlay file whose path would leave the staged app folder SHALL fail the run.
@@ -136,7 +140,7 @@ The repository SHALL provide `npm start`, which runs the parity workflow: it bui
 - **AND** the folder holds the run's summary when the run ends
 
 ### Requirement: Execution coverage is audited and written for every run
-At the end of a run that reaches its last case, the capture runner SHALL write `coverage.json`, conforming to `parity-execution-coverage.schema.json`, with an audit of every case and side. For each side it SHALL record whether the action indexes are exactly `0 … n-1` for the case's `n` planned actions with each record naming its planned action, every failed action and any startup failure, the optional tabs found absent and the actions skipped with them as separate lists, the filtered and not-run counts, and for each planned capture its outcome and whether the side wrote a file for it. Coverage SHALL be invalid when indexes are not contiguous, when an action failed or a side failed at startup, when a performed capture left no file, or when a file exists for a capture whose action did not perform. Invalid coverage SHALL give the run the execution-failure status (2). Optional absences and their skipped actions SHALL NOT make coverage invalid.
+At the end of a run that reaches its last case, the capture runner SHALL write `coverage.json`, conforming to `parity-execution-coverage.schema.json`, with an audit of every case and side. For each side it SHALL record whether the action indexes are exactly `0 … n-1` for the case's `n` planned actions with each record naming its planned action, every failed action with its reason and its kind (`no-change`, `not-found`, `wrong-type`, `no-menu`, `no-item`, `no-message-box`, `timeout`, `window-gone` or `other`) and any startup failure, the optional tabs found absent and the actions skipped with them as separate lists, the filtered and not-run counts, and for each planned capture its outcome and whether the side wrote a file for it. Coverage SHALL be invalid when indexes are not contiguous, when an action failed or a side failed at startup, when a performed capture left no file, or when a file exists for a capture whose action did not perform. Invalid coverage SHALL give the run the execution-failure status (2). Optional absences and their skipped actions SHALL NOT make coverage invalid.
 
 #### Scenario: Complete run
 - **WHEN** every action of both sides performs, except an optional tab that is absent and the actions skipped with it
@@ -151,6 +155,10 @@ At the end of a run that reaches its last case, the capture runner SHALL write `
 #### Scenario: Performed capture without a file
 - **WHEN** a capture action is recorded as performed but the side wrote no file for it
 - **THEN** coverage is invalid with the reason `capture-without-file:<case>/<side>`
+
+#### Scenario: Kind of a failure
+- **WHEN** `setValue` fails because the control already held the value
+- **THEN** the failed action's kind is `no-change`
 
 ### Requirement: Canonical sides can be reused from a capture cache
 When the capture runner is given `--canonical-cache <dir>`, it SHALL compute for each case a key over the staged canonical executable's hash, a fingerprint of the staged canonical app folder after the overlay, the fixture's hash, the case name and mode, the expanded actions in order, the capture filter, the timing settings, the screens with each monitor's scale, the system DPI, the OS version and patch level, the cultures, the Windows colour, theme, system colour, font smoothing, window metric, text scale and high contrast settings windows are drawn with, the app's options in its registry key (without its recently used files and its Omae account) and the hashes of the capture runner's own assemblies. If an entry with that key exists, it SHALL copy the entry's captures into the run, check each copy against the recorded SHA-256, and use the recorded action outcomes instead of launching the canonical executable. Otherwise it SHALL run the canonical side live and, if the side completed, store it under the key without overwriting an existing entry; it SHALL store only after the run's final check that the canonical executable is unchanged and after it has written the results, the coverage and the timing, so a run that ends as a setup error before then stores nothing. A missing or corrupted entry file SHALL be a setup error naming the entry. The candidate side SHALL always run live. The summary SHALL record each side's source (`live` or `cache`), the entry key and the run that stored it, and the cache folder with its hits, misses and stores. The cache folder SHALL be outside the repository or under `out/`. Without the option nothing SHALL be read from or written to a cache.
@@ -236,7 +244,7 @@ With `--ui-tree`, the capture runner SHALL record after each performed capture o
 - **THEN** it writes no tree and the summary has no `uiTrees`
 
 ### Requirement: Actions edit values, press buttons and select items
-A case action of type `setValue` SHALL name a `control` and a `value`, `click` a `control`, and `selectItem` a `control` and an `item`; the loader SHALL fail when an action lacks a field its type requires or has one it does not take. The control SHALL be the first element of the active window whose UI Automation ID is the control name and that is on screen and enabled; none SHALL fail the action naming the control and the window. `setValue` SHALL set the control's text, or, for a control that is not an edit box such as a numeric up-down, the text of its first child window that is one, then move focus out of the control with Tab, and SHALL fail when the control held the value before or does not hold exactly the value afterwards. `click` SHALL invoke a button or toggle a check box, and SHALL fail for a control that supports neither. `selectItem` SHALL select the item whose name is `item` among the control's descendants, and SHALL fail when there is no such item, when it was already selected or when it is not selected afterwards. None of these actions SHALL move the pointer.
+A case action of type `setValue` SHALL name a `control` and a `value`, `click` a `control`, and `selectItem` a `control` and an `item`; the loader SHALL fail when an action lacks a field its type requires or has one it does not take. The control SHALL be the first element of the active window whose UI Automation ID is the control name and that is on screen and enabled; none SHALL fail the action naming the control and the window. `setValue` SHALL set the control's text, or, for a control that is not an edit box such as a numeric up-down, the text of its first child window that is one, then move focus out of the control with Tab, and SHALL fail when the control held the value before or does not hold exactly the value afterwards. `click` SHALL invoke a button, toggle a check box or select a radio button, and SHALL fail for a control that supports none of these. `selectItem` SHALL select the item whose name is `item` among the control's descendants, and SHALL fail when there is no such item, when it was already selected or when it is not selected afterwards. None of these actions SHALL move the pointer.
 
 #### Scenario: Value typed into a text box
 - **WHEN** a case performs `setValue` with control `txtCharacterName` and value `Diego Parity`
@@ -258,6 +266,10 @@ A case action of type `setValue` SHALL name a `control` and a `value`, `click` a
 #### Scenario: Field of another action type
 - **WHEN** a `click` action has an `item`
 - **THEN** loading fails naming the action
+
+#### Scenario: A radio button
+- **WHEN** `click` names a radio button that is not selected
+- **THEN** it is selected afterwards and the action is `performed`
 
 ### Requirement: Actions apply to the active window and do not block on dialogs
 Every action SHALL apply to the active window: the main window when it is enabled, otherwise the topmost visible window it owns, followed while that window is disabled too; a disabled window that shows no owned window for 10 s SHALL fail the action. Activation, `selectTab`, `waitFor`, the new actions, the capture and the UI tree SHALL use it. A `setValue`, `click`, `selectItem` or `contextMenu` call SHALL run so that a dialog it opens does not block the runner: the action SHALL wait until the call returns or the active window changes, for at most 10 s, otherwise fail, and then until the app's UI thread has handled a sent message, and the settle time. A call still running when its action ends SHALL be kept until the window it started from is active again; at the end of each acting action and before every action, such a call SHALL have returned within 10 s, and its failure, or its not returning, SHALL fail that action. It SHALL NOT be dropped. `setValue` SHALL press Tab only when its call returned, and SHALL wait until the edit box has lost the keyboard focus.
@@ -313,3 +325,14 @@ A `saveReload` action, which takes no field, SHALL activate the main window, foc
 #### Scenario: Running the rich scenarios
 - **WHEN** a contributor runs `npm start -- --case-file parity/cases/rich-scenarios.json` with the suite's overlay
 - **THEN** every scenario runs on both executables with execution outcomes and visual results reported apart
+
+### Requirement: Message boxes are answered by their buttons
+A case action of type `answerMessageBox` SHALL name a `button`, one of `OK`, `Cancel`, `Yes`, `No`, `Abort`, `Retry` and `Ignore`. It SHALL act on the active window when that is a standard message box of the app, and press the button with that role. It SHALL fail with the kind `no-message-box` when the active window is not a message box, and with `not-found` when the message box has no such button; it SHALL then leave the message box open. It SHALL wait, as the other acting actions do, until the call returns or the active window changes. It SHALL NOT move the pointer.
+
+#### Scenario: Confirming a karma expense
+- **WHEN** a career case clicks `cmdImproveBOD`, the app asks for confirmation, and the case performs `answerMessageBox` with `Yes`
+- **THEN** the message box closes, the karma is spent, and the action is `performed`
+
+#### Scenario: No message box
+- **WHEN** `answerMessageBox` runs while the character form is the active window
+- **THEN** the action is `failed` with the kind `no-message-box`

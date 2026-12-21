@@ -61,8 +61,8 @@ public sealed class SideExecutorTests : IDisposable
 
         Assert.True(run.Failed);
         Assert.Equal([OutcomeKind.Failed, OutcomeKind.NotRun], run.Actions.Select(action => action.Outcome));
-        Assert.Equal("InvalidOperationException: No enabled control 'cmdAddGear' is on screen.", run.Actions[0].Reason);
-        Assert.Equal("action 0 (click:cmdAddGear): InvalidOperationException: No enabled control 'cmdAddGear' is on screen.", run.Failure);
+        Assert.Equal("No enabled control 'cmdAddGear' is on screen.", run.Actions[0].Reason);
+        Assert.Equal("action 0 (click:cmdAddGear): No enabled control 'cmdAddGear' is on screen.", run.Failure);
     }
 
     [Fact]
@@ -182,6 +182,56 @@ public sealed class SideExecutorTests : IDisposable
             new HashSet<string>(["common"], StringComparer.Ordinal));
 
         Assert.Equal([OutcomeKind.Performed, OutcomeKind.OptionalAbsent, OutcomeKind.SkippedOptional, OutcomeKind.Filtered], run.Actions.Select(action => action.Outcome));
+    }
+
+    [Fact]
+    public void A_message_box_answer_reaches_the_session()
+    {
+        SideRun run = Run(Case(new ClickAction("cmdImproveBOD"), new AnswerMessageBoxAction(MessageBoxButtonRole.Yes), new CaptureAction("after")));
+
+        Assert.False(run.Failed);
+        Assert.Equal(["click:cmdImproveBOD", "answerMessageBox:Yes", "capture"], _driver.Calls.Skip(1));
+    }
+
+    [Fact]
+    public void A_failed_action_records_the_kind_its_failure_names()
+    {
+        _driver.NoMessageBox = true;
+
+        SideRun run = Run(Case(new AnswerMessageBoxAction(MessageBoxButtonRole.Yes), new CaptureAction("after")));
+
+        Assert.Equal(OutcomeKind.Failed, run.Actions[0].Outcome);
+        Assert.Equal(ActionFailureKind.NoMessageBox, run.Actions[0].Kind);
+        Assert.Equal("The active window 'Fake' is not a message box.", run.Actions[0].Reason);
+        Assert.Null(run.Actions[1].Kind);
+    }
+
+    [Fact]
+    public void Failures_without_a_kind_of_their_own_are_classified_by_their_exception()
+    {
+        _driver.Tabs.Add("Skills");
+        _driver.MissingLabels.Add("Active Skills");
+        Assert.Equal(ActionFailureKind.Timeout, Run(Case(new SelectTabAction("Skills", Optional: false), new WaitForAction("Active Skills"))).Actions[1].Kind);
+        Assert.Equal(ActionFailureKind.NotFound, Run(Case(new SelectTabAction("Magic", Optional: false))).Actions[0].Kind);
+        _driver.MissingControls.Add("cmdAddGear");
+        Assert.Equal(ActionFailureKind.NotFound, Run(Case(new ClickAction("cmdAddGear"))).Actions[0].Kind);
+        _driver.PointerMovedBeforeCapture = true;
+        Assert.Equal(ActionFailureKind.Other, Run(Case(new CaptureAction("common"))).Actions[0].Kind);
+    }
+
+    [Fact]
+    public void Each_failure_kind_is_classified()
+    {
+        Assert.Equal(ActionFailureKind.NoItem, FailureClassifier.Classify(new ActionFailedException(ActionFailureKind.NoItem, "no item")));
+        Assert.Equal(ActionFailureKind.NotFound, FailureClassifier.Classify(new TabNotFoundException("No tab named 'Magic'.")));
+        Assert.Equal(ActionFailureKind.Timeout, FailureClassifier.Classify(new TimeoutException("late")));
+        Assert.Equal(ActionFailureKind.WindowGone, FailureClassifier.Classify(new System.Windows.Automation.ElementNotAvailableException()));
+        Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new WindowActivationException("lost")));
+        Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new InvalidOperationException("other")));
+        Assert.Equal(
+            ActionFailureKind.NoChange,
+            FailureClassifier.Classify(new DialogSafeCaller.KeptCallFailedException("kept", new ActionFailedException(ActionFailureKind.NoChange, "no change"))));
+        Assert.Equal(ActionFailureKind.Timeout, FailureClassifier.Classify(new DialogSafeCaller.KeptCallFailedException("kept", new TimeoutException("late"))));
     }
 
     private SideRun Run(ParityCase parityCase, IReadOnlySet<string>? filter = null) =>

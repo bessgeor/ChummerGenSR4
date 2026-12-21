@@ -1,14 +1,21 @@
 import { z } from "zod";
 import { scenarioPattern } from "../cases/case-plan.js";
+import { messageBoxButtons } from "./job-schemas.js";
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
-/** The actions a scenario may hold: the case-file actions without `include` and `optional`. */
+/** The actions a scenario may hold: the plan actions as the case file states them, without `optional`. */
 export const ScenarioActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("selectTab"), name: z.string().min(1) }),
   z.strictObject({ type: z.literal("waitFor"), label: z.string().min(1) }),
   z.strictObject({ type: z.literal("wait"), milliseconds: z.number().int().min(0) }),
   z.strictObject({ type: z.literal("capture"), name: z.string().min(1) }),
+  z.strictObject({ type: z.literal("setValue"), control: z.string().min(1), value: z.string().min(1) }),
+  z.strictObject({ type: z.literal("click"), control: z.string().min(1) }),
+  z.strictObject({ type: z.literal("selectItem"), control: z.string().min(1), item: z.string().min(1) }),
+  z.strictObject({ type: z.literal("contextMenu"), control: z.string().min(1), item: z.string().min(1) }),
+  z.strictObject({ type: z.literal("answerMessageBox"), button: z.enum(messageBoxButtons) }),
+  z.strictObject({ type: z.literal("saveReload") }),
 ]);
 export type ScenarioAction = z.infer<typeof ScenarioActionSchema>;
 
@@ -28,7 +35,7 @@ export const RegistryEntrySchema = z.strictObject({
   target: z.string().min(1),
   /** The source inventory's hash the proofs hold for. */
   sourceSha256: sha256,
-  /** Control IDs (`<Class>.<control>`) and binding IDs its run proved, unobserved or unexercised before. */
+  /** Control IDs (`<Class>.<control>`), binding IDs and prompt proof IDs (`<binding>#<prompt>`) its run proved, unobserved, unexercised or unproved before. */
   proofs: z.strictObject({ controls: z.array(z.string().min(1)), interactions: z.array(z.string().min(1)) }),
   visual: z.strictObject({ outcome: z.enum(["clear", "finding"]), differing: z.array(z.string().min(1)) }),
   provenance: z.strictObject({ thread: z.string().min(1), runId: z.string().min(1), records: z.array(z.string().min(1)).min(1) }),

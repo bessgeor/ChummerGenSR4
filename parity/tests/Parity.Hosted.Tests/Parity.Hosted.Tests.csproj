@@ -18,6 +18,9 @@
   <ItemGroup>
     <!-- The core library targets .NET Framework and uses only types that .NET also provides. -->
     <ProjectReference Include="..\..\..\Core\Core.csproj" SkipGetTargetFrameworkProperties="true" />
+    <!-- The capture runner's UI Automation access, which the control action tests drive real controls with. -->
+    <ProjectReference Include="..\..\src\Parity.Capture\Parity.Capture.csproj" />
+    <ProjectReference Include="..\..\src\Parity.Cases\Parity.Cases.csproj" />
   </ItemGroup>
 
   <ItemGroup>

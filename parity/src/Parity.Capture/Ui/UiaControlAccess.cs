@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Windows.Automation;
 using Parity.Capture.Interop;
+using Parity.Cases;
 
 namespace Parity.Capture.Ui;
 
@@ -14,37 +15,107 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
     {
         AutomationElement element = finder.Find(window, control);
         AutomationElement edit = EditElementOf(element);
+        if (element.Current.ControlType == ControlType.ComboBox && edit == element)
+        {
+            throw new ActionFailedException(ActionFailureKind.WrongType, $"'{control}' is a drop-down list without an edit box.");
+        }
+
         if (!edit.TryGetCurrentPattern(ValuePattern.Pattern, out object? pattern) || ((ValuePattern)pattern).Current.IsReadOnly)
         {
-            throw new InvalidOperationException($"'{control}' has no editable value.");
+            throw new ActionFailedException(ActionFailureKind.WrongType, $"'{control}' has no editable value.");
         }
 
         return new UiaValueBox(element, edit, (ValuePattern)pattern, keyboard, control);
     }
 
-    public Action? FindPress(Func<IntPtr> window, string control)
+    /// <summary>
+    /// A radio button is selected, and whether it is selected is read, through its selection item pattern, or else it is
+    /// invoked and its checked state read from its button window; a radio button that allows neither takes no click. Any
+    /// other control is invoked, or else toggled. An owner-drawn button keeps no checked state in its window, so a click
+    /// on such a radio button, read that way, fails as not selected.
+    /// </summary>
+    public ControlPress? FindPress(Func<IntPtr> window, string control)
     {
         AutomationElement element = finder.Find(window, control);
-        if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object? invoke))
+        if (element.Current.ControlType == ControlType.RadioButton)
         {
-            return ((InvokePattern)invoke).Invoke;
+            if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? selection))
+            {
+                SelectionItemPattern radio = (SelectionItemPattern)selection;
+                return new ControlPress(radio.Select, () => radio.Current.IsSelected);
+            }
+
+            IntPtr handle = new(element.Current.NativeWindowHandle);
+            return handle != IntPtr.Zero && element.TryGetCurrentPattern(InvokePattern.Pattern, out object? press)
+                ? new ControlPress(((InvokePattern)press).Invoke, () => NativeMethods.SendMessage(handle, NativeMethods.BmGetCheck, IntPtr.Zero, IntPtr.Zero) == new IntPtr(NativeMethods.BstChecked))
+                : null;
         }
 
-        return element.TryGetCurrentPattern(TogglePattern.Pattern, out object? toggle) ? ((TogglePattern)toggle).Toggle : null;
+        if (element.TryGetCurrentPattern(InvokePattern.Pattern, out object? invoke))
+        {
+            return new ControlPress(((InvokePattern)invoke).Invoke);
+        }
+
+        return element.TryGetCurrentPattern(TogglePattern.Pattern, out object? toggle) ? new ControlPress(((TogglePattern)toggle).Toggle) : null;
     }
 
+    /// <summary>
+    /// The item among the control's descendants. A combo box that does not show its items while it is closed is opened
+    /// with its expand pattern and searched; it is closed again before the item is selected, or when the search fails.
+    /// </summary>
     public ISelectableItem FindItem(Func<IntPtr> window, string control, string item)
     {
         AutomationElement element = finder.Find(window, control);
+        if (SelectableItem(element, item) is { } found)
+        {
+            return new UiaSelectableItem(found);
+        }
+
+        if (element.Current.ControlType == ControlType.ComboBox
+            && element.TryGetCurrentPattern(ExpandCollapsePattern.Pattern, out object? expandable))
+        {
+            ExpandCollapsePattern dropDown = (ExpandCollapsePattern)expandable;
+            Action close = () =>
+            {
+                if (dropDown.Current.ExpandCollapseState != ExpandCollapseState.Collapsed)
+                {
+                    dropDown.Collapse();
+                }
+            };
+            SelectionItemPattern? shown;
+            try
+            {
+                dropDown.Expand();
+                shown = SelectableItem(element, item);
+            }
+            catch
+            {
+                close();
+                throw;
+            }
+
+            if (shown is not null)
+            {
+                return new UiaSelectableItem(shown, close);
+            }
+
+            close();
+        }
+
+        throw new ActionFailedException(ActionFailureKind.NoItem, $"'{control}' has no selectable item '{item}'.");
+    }
+
+    private static SelectionItemPattern? SelectableItem(AutomationElement element, string item)
+    {
         foreach (AutomationElement candidate in element.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, item)))
         {
             if (candidate.TryGetCurrentPattern(SelectionItemPattern.Pattern, out object? pattern))
             {
-                return new UiaSelectableItem((SelectionItemPattern)pattern);
+                return (SelectionItemPattern)pattern;
             }
         }
 
-        throw new InvalidOperationException($"'{control}' has no selectable item '{item}'.");
+        return null;
     }
 
     public IContextMenu OpenContextMenu(ActionContext context, string control)
@@ -54,6 +125,97 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
         element.SetFocus();
         keyboard.Press(NativeMethods.VkApps);
         return new UiaContextMenu(WaitForMenu(context, control, before), keyboard);
+    }
+
+    /// <summary>
+    /// Presses a button of a standard message box by sending the dialog the command its button sends, so neither the
+    /// pointer nor the keyboard is used. A standard message box is a dialog of the class <c>#32770</c> whose child windows
+    /// are only buttons and static texts, one of them the message text with the item ID <c>0xFFFF</c>; Windows gives each
+    /// button the item ID of its role, except the single button of an OK box (besides a Help button), which has the ID of
+    /// Cancel so that Escape presses it.
+    /// </summary>
+    public Action FindMessageBoxButton(IntPtr window, MessageBoxButtonRole button)
+    {
+        if (!IsMessageBox(window, out List<(IntPtr Handle, int Id, string Text)> buttons))
+        {
+            throw new ActionFailedException(
+                ActionFailureKind.NoMessageBox, $"The active window '{WindowText(window)}' is not a message box.");
+        }
+
+        int answering = buttons.Count(entry => entry.Id != HelpId);
+        (IntPtr handle, int id, _) = buttons.FirstOrDefault(entry => RoleOf(entry.Id, answering) == button);
+        if (handle == IntPtr.Zero || !NativeMethods.IsWindowVisible(handle) || !NativeMethods.IsWindowEnabled(handle))
+        {
+            string shown = string.Join(
+                ", ", buttons.Select(entry => $"'{ControlFinder.WithoutAccelerators(entry.Text)}' ({RoleOf(entry.Id, answering)?.ToString() ?? $"item {entry.Id}"})"));
+            throw new ActionFailedException(
+                ActionFailureKind.NotFound,
+                $"The message box '{WindowText(window)}' has no enabled {button} button; it has {(shown.Length == 0 ? "no buttons" : shown)}.");
+        }
+
+        return () => NativeMethods.SendMessage(window, NativeMethods.WmCommand, new IntPtr((NativeMethods.BnClicked << 16) | id), handle);
+    }
+
+    private static bool IsMessageBox(IntPtr window, out List<(IntPtr Handle, int Id, string Text)> buttons)
+    {
+        buttons = [];
+        if (window == IntPtr.Zero || ClassName(window) != "#32770")
+        {
+            return false;
+        }
+
+        bool onlyButtonsAndTexts = true;
+        bool messageText = false;
+        List<(IntPtr Handle, int Id, string Text)> found = [];
+        NativeMethods.EnumChildWindows(window, (child, _) =>
+        {
+            if (NativeMethods.GetParent(child) != window)
+            {
+                return true;
+            }
+
+            string className = ClassName(child);
+            int id = NativeMethods.GetDlgCtrlID(child);
+            if (string.Equals(className, "Button", StringComparison.OrdinalIgnoreCase))
+            {
+                found.Add((child, id, WindowText(child)));
+            }
+            else if (string.Equals(className, "Static", StringComparison.OrdinalIgnoreCase))
+            {
+                messageText |= id == 0xFFFF;
+            }
+            else
+            {
+                onlyButtonsAndTexts = false;
+            }
+
+            return true;
+        }, IntPtr.Zero);
+        buttons = found;
+        return onlyButtonsAndTexts && messageText && found.Count > 0;
+    }
+
+    /// <summary>The item ID of a message box's Help button, which answers nothing.</summary>
+    private const int HelpId = 9;
+
+    /// <summary>The role of a message box button with the item ID <paramref name="id"/> among <paramref name="count"/> buttons other than Help.</summary>
+    private static MessageBoxButtonRole? RoleOf(int id, int count) =>
+        count == 1 && id == (int)MessageBoxButtonRole.Cancel
+            ? MessageBoxButtonRole.OK
+            : Enum.IsDefined(typeof(MessageBoxButtonRole), id) ? (MessageBoxButtonRole)id : null;
+
+    private static string ClassName(IntPtr window)
+    {
+        StringBuilder className = new(256);
+        NativeMethods.GetClassName(window, className, className.Capacity);
+        return className.ToString();
+    }
+
+    private static string WindowText(IntPtr window)
+    {
+        StringBuilder text = new(256);
+        NativeMethods.GetWindowText(window, text, text.Capacity);
+        return text.ToString();
     }
 
     /// <summary>
@@ -121,7 +283,8 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             Thread.Sleep(100);
         }
 
-        throw new TimeoutException(
+        throw new ActionFailedException(
+            ActionFailureKind.NoMenu,
             $"No context menu of '{control}' opened within {MenuTimeout.TotalSeconds:0} s; the app's visible top-level windows are " +
             $"{string.Join(", ", TopLevelWindows(context.ProcessId).Select(Describe))}.");
     }

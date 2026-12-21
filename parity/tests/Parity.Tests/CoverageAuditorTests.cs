@@ -2,6 +2,7 @@ using Parity.Capture.Coverage;
 using Parity.Capture.Execution;
 using Parity.Capture.Run;
 using Parity.Capture.Staging;
+using Parity.Capture.Ui;
 using Parity.Cases;
 using Parity.Contracts.ExecutionCoverage;
 using CharacterMode = Parity.Cases.CharacterMode;
@@ -95,7 +96,7 @@ public sealed class CoverageAuditorTests : IDisposable
     {
         SideRun candidate = Complete(RunLayout.CandidateSide);
         List<ActionRecord> records = candidate.Actions.Take(4).ToList();
-        records.Add(new ActionRecord(4, "selectTab:Skills", true, OutcomeKind.Failed, "TimeoutException: late"));
+        records.Add(new ActionRecord(4, "selectTab:Skills", true, OutcomeKind.Failed, "TimeoutException: late", ActionFailureKind.Timeout));
         records.Add(new ActionRecord(5, "capture:skills", true, OutcomeKind.NotRun, null));
         Dictionary<string, string> captures = new(candidate.Captures);
         captures.Remove("skills");
@@ -105,7 +106,9 @@ public sealed class CoverageAuditorTests : IDisposable
         Assert.Equal(["failure:build-test/candidate"], coverage.InvalidReasons);
         SideCoverage side = coverage.Cases[0].Sides[1];
         Assert.True(side.Contiguous);
-        Assert.Equal(4, Assert.Single(side.Failures).Index);
+        FailedAction failure = Assert.Single(side.Failures);
+        Assert.Equal((4L, "selectTab:Skills", "TimeoutException: late", FailureKind.Timeout), (failure.Index, failure.Action, failure.Reason, failure.Kind));
+        Assert.Contains("\"kind\": \"timeout\"", ContractJson.Write(coverage));
         Assert.Null(side.StartupFailure);
         Assert.Equal(1, side.NotRun);
         Assert.Equal(1, coverage.Totals.CapturedPairs);

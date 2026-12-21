@@ -2,6 +2,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import { efforts, failureKinds, jobKinds, providers } from "../agents/agent-job.js";
 import { SetupError } from "../host/setup-error.js";
+import { MeasuredUnderSchema } from "./capture-conditions.js";
 
 export const checkLabels = ["confirmed", "refuted", "undecided"] as const;
 export type CheckLabel = (typeof checkLabels)[number];
@@ -40,13 +41,26 @@ const WideningLabelSchema = z.strictObject({
 });
 
 /** What became of a discovery job's answer once its run decided: automatic, never gold. */
-export const discoveryOutcomes = ["proven", "not-proven", "untested", "invalid-plan", "execution-failed", "abstained"] as const;
+export const discoveryOutcomes = ["proven", "not-proven", "untested", "invalid-plan", "failed-plan", "execution-failed", "abstained"] as const;
 export type DiscoveryOutcome = (typeof discoveryOutcomes)[number];
 
 const DiscoveryLabelSchema = z.strictObject({
   outcome: z.enum(discoveryOutcomes),
   /** The scenario's captures that differed beyond the threshold, when it executed; null otherwise and for a rank job. */
   differing: z.number().int().nonnegative().nullable(),
+  /**
+   * A scenario's yield: the controls and bindings its captures proved that no registry entry for the source proved before; 0 when
+   * nothing of it was captured, when both sides failed its plan alike or when it proved nothing. Null for a capture that failed in any
+   * other way (`execution-failed`), for a rank job and in a record labelled before yields were recorded.
+   */
+  yield: z.number().int().nonnegative().nullable().default(null),
+  /**
+   * The controls and bindings the registry had proved for the source before the scenario's thread, which its yield does not count;
+   * null for a rank job, and in a record labelled before yields were recorded.
+   */
+  provedBefore: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).nullable().default(null),
+  /** What the scenario's yield was measured under; null for a rank job, and in a record labelled before yields were recorded. */
+  measuredUnder: MeasuredUnderSchema.nullable().default(null),
   labelledUtc: z.string(),
 });
 
@@ -101,6 +115,8 @@ export const EvalRecordSchema = z.strictObject({
   subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run"]), id: z.string().min(1) }),
   /** For a workflow challenge: the ID of the hypothesis record it challenged; null for every other job. */
   challenged: z.string().min(1).nullable().default(null),
+  /** For a workflow diagnosis job: the number of the cluster's hypothesis it belongs to; absent in a record of the first hypothesis stored before there were several, and in every other job. */
+  hypothesis: z.number().int().positive().optional(),
   labels: LabelsSchema,
 });
 export type EvalRecord = z.infer<typeof EvalRecordSchema>;
