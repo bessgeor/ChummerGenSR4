@@ -4,12 +4,17 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CommandOptions } from "../evals/command-options.js";
 import { SetupError } from "../host/setup-error.js";
+import { laneDefinitions } from "../lanes/lane-settings.js";
+import { loopPaths } from "../loop-driver/loop-document.js";
+import { loadProfile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { bundleClient } from "./bundle.js";
 import { createDashboardServer } from "./dashboard-server.js";
+import { FileCache } from "./file-cache.js";
 import { graphSources } from "./graph-sources.js";
 import { GraphReader } from "./graphs.js";
+import { recordReader } from "./record-cache.js";
 
 async function main(): Promise<number> {
   const options = CommandOptions.parse("dashboard", process.argv.slice(2), ["port"], [], "npm run dashboard -- [--port <n>]");
@@ -21,8 +26,8 @@ async function main(): Promise<number> {
   const store = new SqliteStore(paths.store);
   const graphs = graphSources(repositoryRoot).map((source) => new GraphReader(source));
   const server = createDashboardServer({
-    loopRoot: join(repositoryRoot, "out", "loop"), threadFolder: paths.threadFolder, threadsRoot: join(paths.workflowFolder, "threads"),
-    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), store, graphs, bundle, now: () => new Date(), log: (line) => console.log(line),
+    loops: loopPaths(repositoryRoot), lanes: () => laneDefinitions(loadProfile(process.env).lanes), threadFolder: paths.threadFolder, threadsRoot: join(paths.workflowFolder, "threads"),
+    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), records: recordReader(store), files: new FileCache(), graphs, bundle, now: () => new Date(), log: (line) => console.log(line),
   });
   await new Promise<void>((resolveListen, reject) => {
     server.once("error", (error) => reject(new SetupError(`The dashboard cannot listen on 127.0.0.1:${port}: ${error.message}`)));

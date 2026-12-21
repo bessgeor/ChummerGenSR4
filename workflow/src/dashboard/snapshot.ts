@@ -45,11 +45,14 @@ export type TaskView = {
   readonly lane: string | null;
   /** The creation of the checkpoint the task was scheduled from. */
   readonly sinceUtc: string;
-  /** `paused`: the task stopped at an interrupt. */
-  readonly state: "running" | "paused";
+  /** `paused`: the task stopped at an interrupt; `pending`: no process is known to run it, without a loop or in one that was interrupted. */
+  readonly state: "running" | "paused" | "pending";
+  /** Whether the task runs another graph's thread whose own tasks are listed: it is marked in its graph's drawing, and counts nowhere. */
+  readonly hosting: boolean;
 };
 
-export const loopStatuses = ["running", "pausing", "paused", "ended", "stale"] as const;
+export const loopStatuses = ["running", "pausing", "paused", "interrupted", "ended"] as const;
+/** `interrupted`: the loop has not ended, but no process runs it. */
 export type LoopStatus = (typeof loopStatuses)[number];
 
 export type LaneView = {
@@ -62,9 +65,8 @@ export type LoopView = {
   readonly id: string;
   readonly status: LoopStatus;
   readonly startedUtc: string;
-  readonly endedUtc: string | null;
-  /** How old the loop's state was when the snapshot was taken, in milliseconds; null without a state file. */
-  readonly stateAgeMs: number | null;
+  /** How the loop ended, with the reasons of its last decision; null while it has not. */
+  readonly ended: { readonly outcome: string; readonly reasons: readonly string[] } | null;
   readonly paused: boolean;
   readonly lanes: readonly LaneView[];
   readonly threads: readonly { readonly thread: string; readonly graph: GraphKind; readonly startedUtc: string; readonly endedUtc: string | null; readonly reason: string | null }[];

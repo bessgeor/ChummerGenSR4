@@ -1,31 +1,33 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
-import { listRecords, type EvalRecord } from "../evals/eval-record.js";
+import { exclusivelyLocked } from "../host/exclusive-lock.js";
+import type { LaneDefinition } from "../lanes/lane-settings.js";
+import { activityPath, controlPath, readActivity, readControl, readLoopState, statePath, type ActivityLine, type ControlState, type LoopState } from "../loop/loop-control.js";
+import { checkLoopId, readLoopDocument, type LoopDocument, type LoopPaths } from "../loop-driver/loop-document.js";
+import { readDocument } from "../steps/read-document.js";
+import type { FileCache } from "./file-cache.js";
 import type { GraphReader } from "./graphs.js";
-import { loopFiles, LoopControlSchema, LoopDocumentSchema, LoopStateSchema, readActivity, readJson, type ActivityLine, type LoopControl, type LoopDocument, type LoopState } from "./loop-documents.js";
-import { stageStats, type ThreadFacts } from "./stage-stats.js";
-import { stageTitles } from "./stages.js";
+import { stageStats, type StatRecord, type ThreadFacts } from "./stage-stats.js";
+import { hostedGraph, stageTitles } from "./stages.js";
 import { stageIds, type LaneView, type StageId, type LoopStatus, type LoopView, type Problem, type Snapshot, type TaskView } from "./snapshot.js";
 
 /** Where the dashboard reads from. */
 export type DashboardSources = {
-  /** `out/loop/`: one folder per loop. */
-  readonly loopRoot: string;
+  readonly loops: LoopPaths;
+  /** The desktop lanes the profile declares, read when a control needs them. */
+  readonly lanes: () => readonly LaneDefinition[];
   /** A workflow thread's folder. */
   readonly threadFolder: (threadId: string) => string;
   /** `out/workflow/threads/`: every workflow thread, for the stats without a loop. */
   readonly threadsRoot: string;
   /** `out/evals/tuning/cycles/`: every tuning cycle, for the stats without a loop. */
   readonly tuningCycles: string;
-  readonly store: BaseStore;
+  readonly records: () => Promise<readonly StatRecord[]>;
+  readonly files: FileCache;
   readonly graphs: readonly GraphReader[];
   readonly now: () => Date;
 };
-
-/** A loop whose state is older than this, and that has not ended, may have lost its driver. */
-export const staleStateMs = 30_000;
 
 /** Threads read per graph without a loop: the most recent ones are the only ones that may still run. */
 const recentThreads = 5;
@@ -40,86 +42,101 @@ function folders(root: string): string[] {
 }
 
 /** The loops with a `loop.json`, newest first: loop IDs are `loop-` and their start time; other folders, such as `graphs/`, are not loops. */
-export function listLoops(loopRoot: string): string[] {
-  return folders(loopRoot).filter((id) => id.startsWith("loop-") && existsSync(loopFiles(loopRoot, id).loop)).sort().reverse();
+export function listLoops(loops: LoopPaths): string[] {
+  return folders(loops.root).filter((id) => id.startsWith("loop-") && existsSync(loops.document(id))).sort().reverse();
 }
 
-/** Reads an optional document: null when absent, a problem when present and unreadable. */
-function optional<T>(path: string, read: (path: string) => T, problems: Problem[]): T | null {
-  if (!existsSync(path)) return null;
+/** Reads one source: null, and a problem that names it, when it cannot be read. */
+function attempt<T>(source: string, read: () => T, problems: Problem[]): T | null {
   try {
-    return read(path);
+    return read();
   } catch (error) {
-    problems.push({ source: path, message: (error as Error).message });
+    problems.push({ source, message: (error as Error).message });
     return null;
   }
 }
 
-/** The loop as of now: its documents, its status and its lanes. */
-export type LoopFacts = {
-  readonly view: LoopView;
+/** The loop's documents, and whether a process runs it: the one that holds the loop's lock. */
+type LoopFacts = {
   readonly document: LoopDocument;
   readonly state: LoopState | null;
-  readonly control: LoopControl | null;
+  readonly control: ControlState | null;
   readonly activity: readonly ActivityLine[] | null;
+  readonly held: boolean;
 };
 
-export function loopStatus(document: LoopDocument, state: LoopState | null, control: LoopControl | null, stateAgeMs: number | null, running: number): LoopStatus {
-  if (document.endedUtc !== null) return "ended";
-  if (state === null || stateAgeMs === null || stateAgeMs > staleStateMs) return "stale";
-  const paused = control?.paused ?? state.paused;
-  if (!paused) return "running";
-  return state.pausing || running > 0 ? "pausing" : "paused";
+/**
+ * `ended` by its document; `interrupted` when it has not ended and no process runs it; else from its flag, and from its
+ * state once it is paused: `paused` when every graph waits at its pause, `pausing` while a task still runs. The state is
+ * written only when it changes, so its age says nothing.
+ */
+export function loopStatus(document: Pick<LoopDocument, "status">, state: Pick<LoopState, "paused"> | null, control: Pick<ControlState, "paused"> | null, held: boolean): LoopStatus {
+  if (document.status !== "running") return "ended";
+  if (!held) return "interrupted";
+  if (!(control?.paused ?? state?.paused ?? false)) return "running";
+  return state?.paused === true ? "paused" : "pausing";
 }
 
-function readLoop(sources: DashboardSources, loopId: string, problems: Problem[]): Omit<LoopFacts, "view"> & { stateAgeMs: number | null } | null {
-  const files = loopFiles(sources.loopRoot, loopId);
-  const document = optional(files.loop, (path) => readJson(path, LoopDocumentSchema), problems);
-  if (document === null) {
-    if (!existsSync(files.loop)) problems.push({ source: files.loop, message: `There is no loop ${loopId}.` });
+function readLoop({ loops, files }: DashboardSources, loopId: string, problems: Problem[]): LoopFacts | null {
+  if (attempt(loopId, () => checkLoopId(loopId), problems) === null) return null;
+  const path = loops.document(loopId);
+  if (!existsSync(path)) {
+    problems.push({ source: path, message: `There is no loop ${loopId}.` });
     return null;
   }
-  const state = optional(files.state, (path) => readJson(path, LoopStateSchema), problems);
-  const control = optional(files.control, (path) => readJson(path, LoopControlSchema), problems);
-  const activity = optional(files.activity, readActivity, problems) ?? (existsSync(files.activity) ? null : []);
-  const stateAgeMs = state === null ? null : sources.now().getTime() - statSync(files.state).mtimeMs;
-  return { document, state, control, activity, stateAgeMs };
+  const document = attempt(path, () => files.read(path, readLoopDocument), problems);
+  if (document === null) return null;
+  const folder = loops.folder(loopId);
+  return {
+    document,
+    state: attempt(statePath(folder), () => readLoopState(folder), problems),
+    control: attempt(controlPath(folder), () => readControl(folder), problems),
+    activity: attempt(activityPath(folder), () => files.read(activityPath(folder), () => readActivity(folder)) ?? [], problems),
+    held: attempt(loops.lock(loopId), () => exclusivelyLocked(loops.lock(loopId)), problems) ?? false,
+  };
 }
 
-function lanes(state: LoopState | null, control: LoopControl | null): LaneView[] {
-  const names = [...new Set([...Object.keys(state?.lanes ?? {}), ...Object.keys(control?.lanes ?? {})])].sort();
-  return names.map((name) => ({
-    name, paused: control?.lanes[name]?.paused ?? state?.lanes[name]?.paused ?? false, busy: state?.lanes[name]?.busy ?? null,
+/** The lanes the loop runs captures on. Without a process that runs the loop none is busy, whatever its last state said. */
+function lanes({ state, control, held }: LoopFacts): LaneView[] {
+  return Object.entries(state?.lanes ?? {}).map(([name, lane]) => ({
+    name, paused: control === null ? lane.paused : control.lanes[name]?.paused === true, busy: held ? lane.busy : null,
   }));
 }
 
-/** The tasks of each graph's threads that may be running, with the lane a capture runs on. */
-async function openTasks(sources: DashboardSources, document: LoopDocument | null, state: LoopState | null, problems: Problem[]): Promise<TaskView[]> {
+/** The tasks of each graph's threads that may be running, with the lane a capture runs on; of a loop that has ended, none. */
+async function openTasks(sources: DashboardSources, loopId: string | null, loop: LoopFacts | null, problems: Problem[]): Promise<TaskView[]> {
+  if (loop !== null && loop.document.status !== "running") return [];
   const tasks: TaskView[] = [];
   for (const reader of sources.graphs) {
-    const threads = document === null
-      ? reader.recentThreads(recentThreads)
-      : document.threads.filter((thread) => thread.graph === reader.source.kind && thread.endedUtc === null).map((thread) => thread.thread);
+    const { kind, checkpoints } = reader.source;
+    const threads = loop === null || loopId === null
+      ? attempt(checkpoints, () => reader.recentThreads(recentThreads), problems) ?? []
+      : kind === "loop" ? [loopId] : loop.document.threads.filter((thread) => thread.graph === kind && thread.endedUtc === null).map((thread) => thread.thread);
     for (const thread of threads) {
       try {
         tasks.push(...await reader.openTasks(thread));
       } catch (error) {
-        problems.push({ source: `${reader.source.checkpoints} thread ${thread}`, message: (error as Error).message });
+        problems.push({ source: `${checkpoints} thread ${thread}`, message: (error as Error).message });
       }
     }
   }
-  const laneOf = (task: TaskView): string | null => Object.entries(state?.lanes ?? {})
-    .find(([, lane]) => lane.busy !== null && lane.busy.thread === task.thread && lane.busy.node === task.node && lane.busy.subject === task.subject)?.[0] ?? null;
-  return tasks.map((task) => ({ ...task, lane: laneOf(task) }));
+  // A node that runs another graph's thread stands for that thread's own tasks, which are listed when there are any.
+  const own = loop === null ? tasks : tasks.map((task) => ({ ...task, hosting: tasks.some((other) => other.graph === hostedGraph(task.graph, task.node)) }));
+  if (loop === null || !loop.held) return own.map((task) => ({ ...task, state: "pending" as const }));
+  const busy = Object.entries(loop.state?.lanes ?? {});
+  return own.map((task) => ({
+    ...task, lane: busy.find(([, lane]) => lane.busy?.thread === task.thread && lane.busy.node === task.node && lane.busy.subject === task.subject)?.[0] ?? null,
+  }));
 }
 
 function threadFacts(sources: DashboardSources, threads: readonly string[], problems: Problem[]): { facts: ThreadFacts[]; unreadable: number } {
   let unreadable = 0;
+  const document = <T>(path: string, read: (path: string) => T) => attempt(path, () => sources.files.read(path, read), problems);
   const facts = threads.map((thread): ThreadFacts => {
     const folder = sources.threadFolder(thread);
     const before = problems.length;
-    const triage = optional(join(folder, "triage.json"), (path) => readJson(path, TriageTotalsSchema).totals, problems);
-    const outcome = optional(join(folder, "outcome.json"), (path) => readJson(path, OutcomeClustersSchema), problems);
+    const triage = document(join(folder, "triage.json"), (path) => readDocument(path, TriageTotalsSchema).totals);
+    const outcome = document(join(folder, "outcome.json"), (path) => readDocument(path, OutcomeClustersSchema));
     if (problems.length > before) unreadable++;
     return { thread, triage, dispositions: outcome === null ? null : outcome.clusters.map((cluster) => cluster.disposition) };
   });
@@ -129,41 +146,44 @@ function threadFacts(sources: DashboardSources, threads: readonly string[], prob
 /** What the page shows: the loop (the newest unless one is named), its live tasks, and each stage's stats. */
 export async function takeSnapshot(sources: DashboardSources, requested: string | null): Promise<Snapshot> {
   const problems: Problem[] = [];
-  const loops = listLoops(sources.loopRoot);
+  const loops = listLoops(sources.loops);
   const loopId = requested ?? loops[0] ?? null;
   const loop = loopId === null ? null : readLoop(sources, loopId, problems);
-  const tasks = await openTasks(sources, loop?.document ?? null, loop?.state ?? null, problems);
-  let records: EvalRecord[] = [];
+  // A loop that cannot be read is a problem, not a reason to show every thread as if there were no loop.
+  const everything = loopId === null;
+  const threads = loop?.document.threads ?? [];
+  const tasks = everything || loop !== null ? await openTasks(sources, loopId, loop, problems) : [];
+  let records: readonly StatRecord[] = [];
   try {
-    records = await listRecords(sources.store);
+    records = await sources.records();
   } catch (error) {
     problems.push({ source: "eval records", message: (error as Error).message });
   }
-  const inLoop = loop === null ? null : new Set(loop.document.threads.map((thread) => thread.thread));
-  const workflowThreads = loop === null ? folders(sources.threadsRoot) : loop.document.threads.filter((thread) => thread.graph === "workflow").map((thread) => thread.thread);
+  const inLoop = new Set(threads.map((thread) => thread.thread));
+  const workflowThreads = everything ? folders(sources.threadsRoot) : threads.filter((thread) => thread.graph === "workflow").map((thread) => thread.thread);
   const { facts, unreadable } = threadFacts(sources, workflowThreads, problems);
   const stats = stageStats({
     threads: facts, unreadableThreads: unreadable,
-    records: inLoop === null ? records : records.filter((record) => inLoop.has(record.threadId)),
-    activity: loop === null ? null : loop.activity,
-    tunings: loop === null ? folders(sources.tuningCycles).length : loop.document.threads.filter((thread) => thread.graph === "tuning").length,
+    records: everything ? records : records.filter((record) => inLoop.has(record.threadId)),
+    activity: loop?.activity ?? null,
+    tunings: everything ? folders(sources.tuningCycles).length : threads.filter((thread) => thread.graph === "tuning").length,
   });
+  const counted = tasks.filter((task) => !task.hosting);
   const members: Partial<Record<StageId, string[]>> = {};
   for (const reader of sources.graphs) {
     for (const [stage, nodes] of Object.entries(await reader.stageNodes()) as [StageId, string[]][]) members[stage] = [...(members[stage] ?? []), ...nodes];
   }
-  const running = tasks.filter((task) => task.state === "running").length;
   const view: LoopView | null = loop === null || loopId === null ? null : {
-    id: loopId, status: loopStatus(loop.document, loop.state, loop.control, loop.stateAgeMs, running),
-    startedUtc: loop.document.startedUtc, endedUtc: loop.document.endedUtc, stateAgeMs: loop.stateAgeMs,
-    paused: loop.control?.paused ?? loop.state?.paused ?? false, lanes: lanes(loop.state, loop.control), threads: loop.document.threads,
+    id: loopId, status: loopStatus(loop.document, loop.state, loop.control, loop.held), startedUtc: loop.document.startedUtc,
+    ended: loop.document.status === "running" ? null : { outcome: loop.document.status, reasons: loop.document.iterations.at(-1)?.decision?.reasons ?? [] },
+    paused: loop.control?.paused ?? loop.state?.paused ?? false, lanes: lanes(loop), threads,
   };
   return {
-    generatedUtc: sources.now().toISOString(), loops, loop: view, live: view !== null && view.status !== "stale" && view.status !== "ended",
+    generatedUtc: sources.now().toISOString(), loops, loop: view, live: loop?.held === true && view?.status !== "ended",
     stages: stageIds.map((id) => ({
       id, title: stageTitles[id], nodes: members[id] ?? [],
-      running: tasks.filter((task) => task.stage === id && task.state === "running").length,
-      paused: tasks.filter((task) => task.stage === id && task.state === "paused").length,
+      running: counted.filter((task) => task.stage === id && task.state === "running").length,
+      paused: counted.filter((task) => task.stage === id && task.state === "paused").length,
       stats: stats[id],
     })),
     tasks, problems,

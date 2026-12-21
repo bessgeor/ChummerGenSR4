@@ -31,9 +31,28 @@ export function taskStage(graph: GraphKind, path: readonly string[], node: strin
   return path.find(isStage) ?? graphStage[graph] ?? (isStage(node) ? node : null);
 }
 
-/** Nodes that route, prepare or finish a stage: they take no time of their own, so durations leave them out. */
+/** Nodes that route, prepare, finish or repeat a stage, or wait for a usage limit: their time is not the stage's work, so durations leave them out. */
 export function isRoutingNode(node: string): boolean {
-  return /^(route|prepare|finish)_/.test(node);
+  return /^(route|prepare|finish|retry|wait_for)_/.test(node);
+}
+
+/** The graph whose thread a node runs, or null: that thread's own tasks stand for the node's. */
+export function hostedGraph(graph: GraphKind, node: string): GraphKind | null {
+  if (graph === "loop" && node === "run_thread") return "workflow";
+  if (graph === "loop" && node === "tune") return "tuning";
+  return graph === "workflow" && node === "discover" ? "discovery" : null;
+}
+
+/**
+ * The stage a finished task's time counts for, from the checkpoint namespace of its graph (`<node>:<task>|…`), or null:
+ * a routing node, a task that runs a stage subgraph or another graph's thread (whose own tasks are logged too), and a
+ * task that stopped at a pause before it did anything count for none.
+ */
+export function timedStage(task: { readonly graph: GraphKind; readonly namespace: string; readonly node: string; readonly status: string }): StageId | null {
+  const path = task.namespace === "" ? [] : task.namespace.split("|").map((segment) => segment.split(":")[0]!);
+  const container = task.graph === "workflow" && path.length === 0;
+  if (container || task.status === "interrupted" || isRoutingNode(task.node) || hostedGraph(task.graph, task.node) !== null) return null;
+  return taskStage(task.graph, path, task.node);
 }
 
 /**

@@ -81,6 +81,9 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
   };
 }
 
+/** How long a start or resume waits for the loop's lock: longer than a reader's look at it takes (see `exclusivelyLocked`). */
+const lockWaitMilliseconds = 500;
+
 /** What a loop runs on, and the closing of what was opened for it. */
 export type LoopComposition = {
   readonly checkpointer: BaseCheckpointSaver;
@@ -202,7 +205,7 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
     let final: LoopStateValue;
     if (command.kind === "resume") {
       resumableLoop(dependencies.paths, command.loopId);
-      release = acquireExclusiveLock(dependencies.paths.lock(command.loopId), `Loop ${command.loopId} is running in another process`);
+      release = acquireExclusiveLock(dependencies.paths.lock(command.loopId), `Loop ${command.loopId} is running in another process`, lockWaitMilliseconds);
       // Read again under the lock: the process that held it may have ended the loop.
       const recorded = resumableLoop(dependencies.paths, command.loopId);
       composition = dependencies.compose(command.loopId);
@@ -217,7 +220,7 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
       const startedUtc = dependencies.now();
       const newId = dependencies.newLoopId(startedUtc);
       composition = dependencies.compose(newId);
-      release = acquireExclusiveLock(dependencies.paths.lock(newId), `Loop ${newId} is running in another process`);
+      release = acquireExclusiveLock(dependencies.paths.lock(newId), `Loop ${newId} is running in another process`, lockWaitMilliseconds);
       loopId = newId;
       const document: LoopProgress = {
         schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation }, status: "running", iterations: [],

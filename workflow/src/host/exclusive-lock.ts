@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { SetupError } from "./setup-error.js";
 
@@ -26,4 +26,22 @@ export function acquireExclusiveLock(lock: string, held: string, waitMillisecond
       database.close();
     }
   };
+}
+
+/**
+ * Whether a process holds the exclusive lock `lock`. The look takes a shared lock for one read, so a process that takes
+ * the lock while others may look waits for it a moment (`waitMilliseconds`) instead of failing at once.
+ */
+export function exclusivelyLocked(lock: string): boolean {
+  if (!existsSync(lock)) return false;
+  const database = new Database(lock, { readonly: true, timeout: 0 });
+  try {
+    database.prepare("SELECT 1 FROM sqlite_master LIMIT 1").get();
+    return false;
+  } catch (error) {
+    if ((error as { code?: string }).code === "SQLITE_BUSY") return true;
+    throw error;
+  } finally {
+    database.close();
+  }
 }

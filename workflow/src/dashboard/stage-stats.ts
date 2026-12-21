@@ -1,6 +1,6 @@
-import type { EvalRecord } from "../evals/eval-record.js";
-import type { ActivityLine } from "./loop-documents.js";
-import { isRoutingNode, taskStage } from "./stages.js";
+import type { CheckLabel, DiscoveryOutcome, EvalRecord } from "../evals/eval-record.js";
+import type { ActivityLine } from "../loop/loop-control.js";
+import { timedStage } from "./stages.js";
 import { stageIds, type Count, type Duration, type StageId, type StageStats } from "./snapshot.js";
 
 /** What a thread's documents contribute: its triage totals and its clusters' dispositions, each null when the document is absent. */
@@ -10,13 +10,24 @@ export type ThreadFacts = {
   readonly dispositions: readonly string[] | null;
 };
 
+/** What the stats use of an eval record. */
+export type StatRecord = Pick<EvalRecord, "recordId" | "jobKind" | "origin" | "threadId" | "durationMs"> & {
+  readonly subject: string;
+  readonly labels: {
+    readonly check: CheckLabel | null;
+    readonly repair: "passed" | "rejected" | null;
+    readonly widening: "promoted" | "rejected" | null;
+    readonly discovery: DiscoveryOutcome | null;
+  };
+};
+
 /** Everything the stats are computed from, already limited to the selected loop's threads (or every thread). */
 export type StatsInput = {
   /** Workflow threads in scope. */
   readonly threads: readonly ThreadFacts[];
   /** Threads whose triage or outcome could not be read: counted as left out. */
   readonly unreadableThreads: number;
-  readonly records: readonly EvalRecord[];
+  readonly records: readonly StatRecord[];
   /** Finished tasks of the loop's activity log; null without a loop (or when the log cannot be read). */
   readonly activity: readonly ActivityLine[] | null;
   /** Tuning runs in scope, or null when unknown. */
@@ -36,7 +47,7 @@ const recordKinds: Partial<Record<StageId, readonly EvalRecord["jobKind"][]>> = 
 };
 
 function duration(stage: StageId, input: StatsInput): Duration {
-  const logged = (input.activity ?? []).filter((line) => !isRoutingNode(line.node) && (line.stage ?? taskStage(line.graph, [], line.node)) === stage)
+  const logged = (input.activity ?? []).filter((line) => timedStage(line) === stage)
     .map((line) => Math.max(0, Date.parse(line.finishedUtc) - Date.parse(line.startedUtc) - line.pausedMs));
   if (logged.length > 0) return { p80Ms: p80(logged), samples: logged.length, source: "activity" };
   const kinds = recordKinds[stage] ?? [];
@@ -63,15 +74,23 @@ function leftOut(input: StatsInput): string | null {
   return input.unreadableThreads === 0 ? null : `leaves out ${input.unreadableThreads} unreadable ${input.unreadableThreads === 1 ? "thread" : "threads"}`;
 }
 
-/** Repair records grouped by thread and cluster: one group per hypothesis that reached repair. */
-function repairGroups(records: readonly EvalRecord[]): EvalRecord[][] {
-  const groups = new Map<string, EvalRecord[]>();
-  for (const record of records) {
-    if (record.jobKind !== "repair") continue;
-    const key = `${record.threadId}\u0000${record.subject.id}`;
-    groups.set(key, [...(groups.get(key) ?? []), record]);
+type RepairTry = { readonly repair: "passed" | "rejected"; readonly widening: "promoted" | "rejected" | null };
+
+/**
+ * The finished repair tries by thread and cluster. A planned try leaves a record for its plan and each subtask
+ * (`<try>/task-<k>`), all with the try's label, and counts once; a job without a label finished no try.
+ */
+function repairGroups(records: readonly StatRecord[]): RepairTry[][] {
+  const groups = new Map<string, Map<string, RepairTry>>();
+  for (const { recordId, jobKind, threadId, subject, labels } of records) {
+    if (jobKind !== "repair" || labels.repair === null) continue;
+    const key = `${threadId}\u0000${subject}`;
+    const tries = groups.get(key) ?? new Map<string, RepairTry>();
+    groups.set(key, tries);
+    const id = recordId.replace(/\/task-[^/]+$/, "");
+    tries.set(id, { repair: labels.repair, widening: labels.widening ?? tries.get(id)?.widening ?? null });
   }
-  return [...groups.values()];
+  return [...groups.values()].map((tries) => [...tries.values()]);
 }
 
 function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
@@ -89,7 +108,7 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
       const scenarios = workflow.filter((record) => record.jobKind === "scenario");
       const labelled = scenarios.filter((record) => record.labels.discovery !== null);
       return [
-        count("discoveries", labelled.length === 0 ? null : labelled.filter((record) => record.labels.discovery?.outcome === "proven").length,
+        count("discoveries", labelled.length === 0 ? null : labelled.filter((record) => record.labels.discovery === "proven").length,
           labelled.length === 0 ? null : `of ${scenarios.length} scenarios`),
       ];
     }
@@ -99,18 +118,18 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
     }
     case "repair": {
       const groups = repairGroups(workflow);
-      const rejected = groups.map((group) => group.filter((record) => record.labels.repair?.outcome === "rejected").length);
+      const rejected = groups.map((group) => group.filter((item) => item.repair === "rejected").length);
       const tries = groups.reduce((total, group) => total + group.length, 0);
       return [
-        count("rejections per hypothesis", groups.length === 0 ? null : (sum(rejected) ?? 0) / groups.length,
+        count("rejections per cluster", groups.length === 0 ? null : (sum(rejected) ?? 0) / groups.length,
           groups.length === 0 ? null : `max ${Math.max(...rejected)} · ${sum(rejected)} rejected of ${tries} tries`),
       ];
     }
     case "widen": {
       const groups = repairGroups(workflow);
-      const widened = groups.map((group) => group.filter((record) => record.labels.widening !== null));
-      const promoted = widened.filter((group) => group.some((record) => record.labels.widening?.outcome === "promoted")).length;
-      const ended = widened.filter((group) => !group.some((record) => record.labels.widening?.outcome === "promoted"));
+      const widened = groups.map((group) => group.filter((item) => item.widening !== null));
+      const promoted = widened.filter((group) => group.some((item) => item.widening === "promoted")).length;
+      const ended = widened.filter((group) => group.length > 0 && !group.some((item) => item.widening === "promoted"));
       return [
         count("widenings before rejection", ended.length === 0 ? null : (sum(ended.map((group) => group.length)) ?? 0) / ended.length,
           widened.flat().length === 0 ? null : `${widened.flat().length} widenings · ${promoted} promoted`),

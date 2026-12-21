@@ -41,7 +41,7 @@ hr{border:0;border-top:1px solid var(--rule);margin:8px 0}
 button{font:600 .85rem var(--sans);border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer}
 button:hover{filter:brightness(1.1)} button:focus-visible{outline:2px solid var(--run);outline-offset:2px}
 .pill{font:600 .78rem var(--mono);padding:3px 10px;border-radius:99px;border:1px solid}
-.pill.running{color:var(--ok);border-color:var(--ok)} .pill.pausing{color:var(--run);border-color:var(--run);background:var(--run-soft)} .pill.paused{color:var(--warn);border-color:var(--warn)}
+.pill.running{color:var(--ok);border-color:var(--ok)} .pill.pausing{color:var(--run);border-color:var(--run);background:var(--run-soft)} .pill.interrupted{color:var(--run);border-color:var(--run)} .pill.ended{color:var(--muted);border-color:var(--line)} .pill.paused{color:var(--warn);border-color:var(--warn)}
 .lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .lane{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px;min-width:0}
 .lane.busy{border-left-color:var(--run)} .lane.paused{border-left-color:var(--warn)} .lane.idle{border-left-color:var(--ok)}
@@ -49,7 +49,7 @@ button:hover{filter:brightness(1.1)} button:focus-visible{outline:2px solid var(
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:900px){.grid{grid-template-columns:1fr}}
 .fig{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:10px;overflow-x:auto}
-.fig svg{display:block;min-width:600px;width:100%;height:auto}
+.fig svg{display:block;min-width:540px;width:100%;height:auto}
 svg text{font-family:var(--sans);fill:var(--fg)}
 .t{font-size:13px;font-weight:600} .t.mid,.s.mid{text-anchor:middle}
 .s{font-size:11px;fill:var(--muted)!important;font-family:var(--mono)}
@@ -91,6 +91,8 @@ select{font:inherit;background:var(--surface);color:var(--fg);border:1px solid v
 .nodes code{background:var(--bg);border-radius:4px;padding:1px 5px}
 .drawing{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:10px;overflow-x:auto;display:grid;gap:8px}
 .drawing svg{max-width:none}
+/* LangGraph draws the start node without a fill, so its label takes the page's color. */
+.drawing .first .nodeLabel,.drawing .first .label{color:var(--fg)!important}
 .grid.wide{grid-template-columns:1fr}
 .error{color:var(--warn)}
 `;

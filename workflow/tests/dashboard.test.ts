@@ -1,5 +1,5 @@
-import { deepStrictEqual, equal, match, ok, rejects } from "node:assert/strict";
-import { mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,18 +9,26 @@ import { noLabels, putRecord, type EvalRecord } from "../src/evals/eval-record.j
 import { SqliteStore } from "../src/store/sqlite-store.js";
 import { bundleClient } from "../src/dashboard/bundle.js";
 import { applyControl } from "../src/dashboard/controls.js";
-import { loopStatus, takeSnapshot, type DashboardSources } from "../src/dashboard/dashboard-data.js";
+import { listLoops, loopStatus, takeSnapshot, type DashboardSources } from "../src/dashboard/dashboard-data.js";
 import { createDashboardServer } from "../src/dashboard/dashboard-server.js";
 import { markRunning } from "../src/dashboard/drawing.js";
 import { graphSources } from "../src/dashboard/graph-sources.js";
-import { GraphReader, sendSubject, type GraphSource } from "../src/dashboard/graphs.js";
-import { loopFiles, type LoopControl, type LoopDocument, type LoopState } from "../src/dashboard/loop-documents.js";
+import { GraphReader, type GraphSource } from "../src/dashboard/graphs.js";
+import { FileCache } from "../src/dashboard/file-cache.js";
+import { recordReader, statRecord } from "../src/dashboard/record-cache.js";
+import { acquireExclusiveLock, exclusivelyLocked } from "../src/host/exclusive-lock.js";
+import {
+  appendActivity, controlPath, LanePausedSchema, lanePausedPath, readControl, readLoopState, setPaused, writeLoopState, type ActivityLine, type LoopState,
+} from "../src/loop/loop-control.js";
+import { loopPaths, readLoopDocument, writeLoopDocument, type LoopDocument } from "../src/loop-driver/loop-document.js";
 import { p80, stageStats, type StatsInput } from "../src/dashboard/stage-stats.js";
 import { stageIds as workflowStageIds } from "../src/graph/workflow-graph.js";
-import { drawnIds, frameNodes, taskStage } from "../src/dashboard/stages.js";
+import { drawnIds, frameNodes, taskStage, timedStage } from "../src/dashboard/stages.js";
 import { stageIds } from "../src/dashboard/snapshot.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { record } from "./eval-fixtures.js";
+import { holdLocks } from "./lock-holder.js";
+import { loopId, loopOn, quietSteps, startOf, until, workflowOn } from "./loop-harness.js";
 
 const minute = 60_000;
 
@@ -30,28 +38,24 @@ test("every node of every compiled graph belongs to a stage, and the workflow's 
     const reader = new GraphReader(source);
     const nodes = await reader.nodes();
     ok(nodes.length > 0, `${source.kind} has nodes`);
-    for (const node of nodes) ok(taskStage(source.kind, [], node) !== null, `${source.kind} node ${node} has no stage`);
+    // The loop graph's own nodes start threads and decide between them; only its tuning is a stage.
+    if (source.kind === "loop") deepStrictEqual(nodes.filter((node) => taskStage("loop", [], node) !== null), ["tune"]);
+    else for (const node of nodes) ok(taskStage(source.kind, [], node) !== null, `${source.kind} node ${node} has no stage`);
     ok(!nodes.some((node) => frameNodes.includes(node)));
     const members = await reader.stageNodes();
     if (source.kind === "workflow") {
       deepStrictEqual(Object.keys(members), [...workflowStageIds]);
       deepStrictEqual(members.start, ["workflow:build"]);
       ok(members.diagnose?.includes("workflow:hypothesize"));
+    } else if (source.kind === "loop") {
+      deepStrictEqual(members, { tune: ["loop:tune"] });
     } else {
-      deepStrictEqual(members.discovery, nodes.map((node) => `discovery:${node}`));
+      deepStrictEqual(members, { [source.kind === "discovery" ? "discovery" : "tune"]: nodes.map((node) => `${source.kind}:${node}`) });
     }
     match(await reader.drawing(), /graph TD;/);
     deepStrictEqual(reader.recentThreads(5), [], "a graph without a checkpoint file has no threads, and none is created");
     reader.close();
   }
-});
-
-test("a send's subject is its cluster, its target or its planned case", () => {
-  equal(sendSubject({ clusterId: "d-1" }), "d-1");
-  equal(sendSubject({ targetId: "t-2" }), "t-2");
-  equal(sendSubject({ index: 1, plan: [{ name: "a" }, { name: "b" }] }), "b");
-  equal(sendSubject({ index: 3, plan: [] }), null);
-  equal(sendSubject(null), null);
 });
 
 /** A graph whose `repair` stage subgraph sends a capture and a repair, like the workflow's stages; `release` lets the slow task finish. */
@@ -120,14 +124,14 @@ function statsInput(overrides: Partial<StatsInput> = {}): StatsInput {
   return { threads: [], unreadableThreads: 0, records: [], activity: null, tunings: null, ...overrides };
 }
 
-function activity(node: string, minutes: number, pausedMinutes = 0) {
+function activity(node: string, minutes: number, pausedMinutes = 0, overrides: Partial<ActivityLine> = {}): ActivityLine {
   return {
-    thread: "wf-1", graph: "workflow" as const, node, subject: null, lane: null, status: "succeeded",
-    startedUtc: "2026-10-25T10:00:00.000Z", finishedUtc: new Date(Date.parse("2026-10-25T10:00:00.000Z") + minutes * minute).toISOString(), pausedMs: pausedMinutes * minute,
+    thread: "wf-1", graph: "workflow", stage: "repair", namespace: "repair:1", node, subject: null, lane: null, status: "succeeded",
+    startedUtc: "2026-10-25T10:00:00.000Z", finishedUtc: new Date(Date.parse("2026-10-25T10:00:00.000Z") + minutes * minute).toISOString(), pausedMs: pausedMinutes * minute, ...overrides,
   };
 }
 
-function repairRecord(thread: string, cluster: string, attempt: number, repair: "passed" | "rejected", widening: "promoted" | "rejected" | null = null): EvalRecord {
+function repairRecord(thread: string, cluster: string, attempt: string, repair: "passed" | "rejected", widening: "promoted" | "rejected" | null = null): EvalRecord {
   return record({
     recordId: `${thread}/${cluster}/repair/${attempt}`, jobKind: "repair", threadId: thread, subject: { kind: "discrepancy-cluster", id: cluster }, output: null,
     labels: {
@@ -140,7 +144,11 @@ function repairRecord(thread: string, cluster: string, attempt: number, repair: 
 
 test("p80 comes from the activity log less paused time, and routing nodes are left out", () => {
   const stats = stageStats(statsInput({
-    activity: [activity("repair", 4), activity("repair", 6), activity("repair", 8), activity("repair", 10, 2), activity("repair", 30), activity("route_repair", 90)],
+    activity: [activity("repair", 4), activity("repair", 6), activity("repair", 8), activity("repair", 10, 2), activity("repair", 30),
+      activity("route_repair", 90), activity("wait_for_repair_quota", 300),
+      // The stage's own task, which ran its subgraph, and a task that stopped at a pause.
+      activity("repair", 200, 0, { namespace: "" }), activity("repair", 0, 0, { status: "interrupted" }),
+    ],
   }));
   deepStrictEqual(stats.repair.duration, { p80Ms: 8 * minute, samples: 5, source: "activity" });
   deepStrictEqual(stats.capture.duration, { p80Ms: null, samples: 0, source: null });
@@ -152,19 +160,37 @@ test("a stage without logged tasks falls back to the workflow's eval records", (
     records: [
       record({ durationMs: 2 * minute }), record({ recordId: "wf-1/d-0000000000000100/challenge/1", jobKind: "challenge", durationMs: 3 * minute }),
       record({ recordId: "run-1/x/hypothesis/1", origin: "eval-run", durationMs: 99 * minute }),
-    ],
+    ].map(statRecord),
   }));
   deepStrictEqual(stats.diagnose.duration, { p80Ms: 3 * minute, samples: 2, source: "records" });
 });
 
-test("rejections per hypothesis and widenings before rejection group repair records by thread and cluster", () => {
+test("a finished task counts for the stage of its namespace, and never twice", () => {
+  const stage = (graph: ActivityLine["graph"], namespace: string, node: string, status = "succeeded") => timedStage({ graph, namespace, node, status });
+  equal(stage("workflow", "capture:1", "compare"), "capture");
+  equal(stage("workflow", "", "capture"), null, "the stage's own task runs its subgraph");
+  equal(stage("workflow", "discovery:1", "discover"), null, "the discovery thread's own tasks are logged");
+  equal(stage("discovery", "", "scenario"), "discovery");
+  equal(stage("discovery", "", "conclude"), "discovery");
+  equal(stage("tuning", "", "conclude"), "tune");
+  equal(stage("loop", "", "tune"), null, "the tuning thread's own tasks are logged");
+  equal(stage("loop", "", "run_thread"), null);
+  equal(stage("workflow", "capture:1", "capture", "interrupted"), null);
+  equal(stage("workflow", "capture:1", "capture", "failed"), "capture");
+});
+
+test("rejections per cluster and widenings before rejection count each repair try once", () => {
   const stats = stageStats(statsInput({
     records: [
-      repairRecord("wf-1", "d-a", 1, "rejected"), repairRecord("wf-1", "d-a", 2, "passed", "rejected"), repairRecord("wf-1", "d-a", 3, "rejected"),
-      repairRecord("wf-1", "d-b", 1, "passed", "promoted"),
-    ],
+      repairRecord("wf-1", "d-a", "1/try-1", "rejected"), repairRecord("wf-1", "d-a", "1/try-2", "passed", "rejected"),
+      // A planned try: its plan and its two subtasks, of which only the plan's record has the widening's label.
+      repairRecord("wf-1", "d-a", "2", "rejected"), repairRecord("wf-1", "d-a", "2/task-a", "rejected"), repairRecord("wf-1", "d-a", "2/task-b", "rejected"),
+      repairRecord("wf-1", "d-b", "1", "passed", "promoted"), repairRecord("wf-1", "d-b", "1/task-a", "passed"),
+      // A cluster repair rejected before any widening, and a job that finished no try.
+      repairRecord("wf-1", "d-c", "1", "rejected"), { ...repairRecord("wf-1", "d-d", "1", "rejected"), labels: noLabels },
+    ].map(statRecord),
   }));
-  deepStrictEqual(stats.repair.counts, [{ name: "rejections per hypothesis", value: 1, detail: "max 2 · 2 rejected of 4 tries" }]);
+  deepStrictEqual(stats.repair.counts, [{ name: "rejections per cluster", value: 1, detail: "max 2 · 3 rejected of 5 tries" }]);
   deepStrictEqual(stats.widen.counts, [{ name: "widenings before rejection", value: 1, detail: "2 widenings · 1 promoted" }]);
 });
 
@@ -181,9 +207,9 @@ test("counts without data are missing, never zero", () => {
     unreadableThreads: 1, tunings: 2,
     records: [
       record({ labels: { ...noLabels, check: "confirmed" } }), record({ recordId: "wf-1/d-2/hypothesis/1", labels: { ...noLabels, check: "refuted" } }),
-      record({ recordId: "disc-1/t-1/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "proven", differing: 0, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
-      record({ recordId: "disc-1/t-2/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "not-proven", differing: 0, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
-    ],
+      record({ recordId: "disc-1/t-1/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "proven", differing: 0, yield: null, provedBefore: null, measuredUnder: null, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
+      record({ recordId: "disc-1/t-2/scenario/1", jobKind: "scenario", threadId: "disc-1", labels: { ...noLabels, discovery: { outcome: "not-proven", differing: 0, yield: null, provedBefore: null, measuredUnder: null, labelledUtc: "2026-10-25T10:00:00.000Z" } } }),
+    ].map(statRecord),
   }));
   deepStrictEqual(counted.capture.counts, [
     { name: "discrepancies", value: 7, detail: "leaves out 1 unreadable thread" }, { name: "clusters", value: 3, detail: "1 new" },
@@ -194,76 +220,176 @@ test("counts without data are missing, never zero", () => {
   deepStrictEqual(counted.tune.counts, [{ name: "tunings run", value: 2, detail: null }]);
 });
 
-const loopDocument = (endedUtc: string | null = null): LoopDocument => ({
-  loopId: "loop-20261025T100000Z-0001", startedUtc: "2026-10-25T10:00:00.000Z", endedUtc,
-  threads: [{ thread: "wf-1", graph: "workflow", startedUtc: "2026-10-25T10:00:00.000Z", endedUtc: null, reason: "first thread" }],
+const fixtureLoop = "loop-20261025T100000Z-0001";
+const loopDocument = (status: LoopDocument["status"] = "running"): LoopDocument => ({
+  schemaVersion: 1, loopId: fixtureLoop, startedUtc: "2026-10-25T10:00:00.000Z", options: { arguments: [], maxRuns: null }, status,
+  iterations: [{
+    thread: "wf-1", startedUtc: "2026-10-25T10:00:00.000Z", endedUtc: null, exitStatus: null, summary: null, tuning: null,
+    decision: status === "running" ? null : { next: "converged", reasons: ["nothing changed"] },
+  }],
+  threads: [{ thread: "wf-1", graph: "workflow", startedUtc: "2026-10-25T10:00:00.000Z", endedUtc: null, reason: "the loop started" }],
 });
 const loopState = (paused: boolean, pausing: boolean): LoopState => ({
   paused, pausing, updatedUtc: "2026-10-25T10:05:00.000Z",
   lanes: { desktop: { paused: false, busy: { thread: "wf-1", node: "capture", subject: "case-a" } }, vm: { paused: true, busy: null } },
 });
 
-test("the loop status follows its documents", () => {
-  equal(loopStatus(loopDocument("2026-10-25T11:00:00.000Z"), loopState(false, false), null, 1000, 0), "ended");
-  equal(loopStatus(loopDocument(), null, null, null, 0), "stale");
-  equal(loopStatus(loopDocument(), loopState(false, false), null, 31_000, 0), "stale");
-  equal(loopStatus(loopDocument(), loopState(false, false), null, 1000, 2), "running");
-  const paused: LoopControl = { paused: true, lanes: {}, updatedUtc: "2026-10-25T10:05:00.000Z" };
-  equal(loopStatus(loopDocument(), loopState(false, false), paused, 1000, 2), "pausing");
-  equal(loopStatus(loopDocument(), loopState(true, false), paused, 1000, 0), "paused");
+test("the loop status follows its document, its lock, its flag and its state", () => {
+  const running = loopDocument();
+  equal(loopStatus(loopDocument("converged"), loopState(false, false), null, false), "ended");
+  equal(loopStatus(running, loopState(false, false), { paused: true }, false), "interrupted");
+  equal(loopStatus(running, null, null, true), "running");
+  equal(loopStatus(running, loopState(false, false), { paused: false }, true), "running");
+  equal(loopStatus(running, loopState(false, false), { paused: true }, true), "pausing");
+  equal(loopStatus(running, loopState(false, true), { paused: true }, true), "pausing");
+  equal(loopStatus(running, loopState(true, false), { paused: true }, true), "paused");
+  equal(loopStatus(running, loopState(true, false), { paused: false }, true), "running", "the unpause is seen before the loop writes its state");
 });
 
-/** A repository's `out/` with one loop, its state written now, and a workflow thread's documents. */
-function fixtureRoot(ended: string | null = null) {
+test("a look at a lock says whether another process holds it, and does not keep a waiting process from taking it", async () => {
+  const lock = join(scratch("dashboard-lock-"), "run.lock");
+  equal(exclusivelyLocked(lock), false);
+  equal(existsSync(lock), false, "a look creates no lock file");
+  const holder = await holdLocks(lock);
+  equal(exclusivelyLocked(lock), true);
+  await holder.kill();
+  equal(exclusivelyLocked(lock), false);
+  acquireExclusiveLock(lock, "test", 500)();
+});
+
+/** A repository's `out/` with one loop, written by the loop driver's own writers, and a workflow thread's documents. */
+function fixtureRoot(status: LoopDocument["status"] = "running") {
   const root = scratch("dashboard-loop-");
-  const loopRoot = join(root, "out", "loop");
-  const files = loopFiles(loopRoot, "loop-20261025T100000Z-0001");
-  mkdirSync(files.folder, { recursive: true });
-  writeFileSync(files.loop, JSON.stringify(loopDocument(ended)));
-  writeFileSync(files.state, JSON.stringify(loopState(false, false)));
+  const loops = loopPaths(root);
+  const folder = loops.folder(fixtureLoop);
+  writeLoopDocument(loops.document(fixtureLoop), loopDocument(status));
+  writeLoopState(folder, loopState(false, false));
   // The loop driver also keeps the graphs' drawings in `out/loop/graphs/`, which is not a loop.
-  mkdirSync(join(loopRoot, "graphs"), { recursive: true });
-  writeFileSync(join(loopRoot, "graphs", "loop.json"), "{}");
-  writeFileSync(files.activity, `${JSON.stringify(activity("capture", 3))}\n${JSON.stringify(activity("capture", 5))}\n`);
+  mkdirSync(loops.graphs, { recursive: true });
+  writeFileSync(join(loops.graphs, "loop.json"), "{}");
+  for (const minutes of [3, 5]) appendActivity(folder, activity("capture", minutes, 0, { stage: "capture", namespace: "capture:1" }));
   const threadFolder = (thread: string) => join(root, "out", "workflow", "threads", thread);
   mkdirSync(threadFolder("wf-1"), { recursive: true });
   writeFileSync(join(threadFolder("wf-1"), "triage.json"), JSON.stringify({ totals: { discrepancies: 4, clusters: 2, newClusters: 2 } }));
   const store = new SqliteStore(":memory:");
+  const agentFolder = join(root, "lane-vm");
   const sources: DashboardSources = {
-    loopRoot, threadFolder, threadsRoot: join(root, "out", "workflow", "threads"), tuningCycles: join(root, "out", "evals", "tuning", "cycles"),
-    store, graphs: [], now: () => new Date(),
+    loops, lanes: () => [{ name: "desktop", kind: "local" }, { name: "vm", kind: "agent", folder: agentFolder, rider: null }, { name: "spare", kind: "local" }],
+    threadFolder, threadsRoot: join(root, "out", "workflow", "threads"), tuningCycles: join(root, "out", "evals", "tuning", "cycles"),
+    records: recordReader(store), files: new FileCache(), graphs: [], now: () => new Date("2026-10-25T10:06:00.000Z"),
   };
-  return { root, loopRoot, files, sources, store };
+  return { root, folder, agentFolder, sources, store };
 }
 
 test("the snapshot shows the newest loop, its lanes, its stats and an unreadable document as a problem", async () => {
   const fixture = fixtureRoot();
   await putRecord(fixture.store, record());
+  setPaused(fixture.folder, "vm", true, new Date());
   writeFileSync(join(fixture.sources.threadFolder("wf-1"), "outcome.json"), "{ not json");
-  const snapshot = await takeSnapshot(fixture.sources, null);
-  deepStrictEqual(snapshot.loops, ["loop-20261025T100000Z-0001"]);
-  equal(snapshot.loop?.id, "loop-20261025T100000Z-0001");
-  equal(snapshot.loop?.status, "running");
-  equal(snapshot.live, true);
-  deepStrictEqual(snapshot.loop?.lanes, [
-    { name: "desktop", paused: false, busy: { thread: "wf-1", node: "capture", subject: "case-a" } }, { name: "vm", paused: true, busy: null },
-  ]);
-  const capture = snapshot.stages.find((stage) => stage.id === "capture")!;
-  deepStrictEqual(capture.stats.duration, { p80Ms: 5 * minute, samples: 2, source: "activity" });
-  equal(capture.stats.counts[0]!.value, 4);
-  equal(snapshot.stages.find((stage) => stage.id === "diagnose")!.stats.counts[0]!.value, 1);
-  equal(snapshot.problems.length, 1);
-  match(snapshot.problems[0]!.source, /outcome\.json$/);
-  // A state older than 30 seconds makes the loop stale, and the page stops calling its tasks live.
-  const old = new Date(Date.now() - 60_000);
-  utimesSync(fixture.files.state, old, old);
-  const stale = await takeSnapshot(fixture.sources, null);
-  equal(stale.loop?.status, "stale");
-  equal(stale.live, false);
+  const release = acquireExclusiveLock(fixture.sources.loops.lock(fixtureLoop), "test");
+  try {
+    const snapshot = await takeSnapshot(fixture.sources, null);
+    deepStrictEqual(snapshot.loops, [fixtureLoop]);
+    deepStrictEqual([snapshot.loop?.id, snapshot.loop?.status, snapshot.loop?.ended, snapshot.live], [fixtureLoop, "running", null, true]);
+    deepStrictEqual(snapshot.loop?.lanes, [
+      { name: "desktop", paused: false, busy: { thread: "wf-1", node: "capture", subject: "case-a" } }, { name: "vm", paused: true, busy: null },
+    ]);
+    const capture = snapshot.stages.find((stage) => stage.id === "capture")!;
+    deepStrictEqual(capture.stats.duration, { p80Ms: 5 * minute, samples: 2, source: "activity" });
+    equal(capture.stats.counts[0]!.value, 4);
+    equal(snapshot.stages.find((stage) => stage.id === "diagnose")!.stats.counts[0]!.value, 1);
+    equal(snapshot.problems.length, 1);
+    match(snapshot.problems[0]!.source, /outcome\.json$/);
+    // A document that changed is read again.
+    writeFileSync(join(fixture.sources.threadFolder("wf-1"), "outcome.json"), JSON.stringify({ clusters: [{ disposition: "fixed" }] }));
+    const again = await takeSnapshot(fixture.sources, null);
+    deepStrictEqual([again.problems, again.stages.find((stage) => stage.id === "conclude")!.stats.counts[0]!.value], [[], 1]);
+  } finally {
+    release();
+  }
+  // Without a process that runs it, the loop is interrupted and its last state's capture runs no longer.
+  const interrupted = await takeSnapshot(fixture.sources, null);
+  deepStrictEqual([interrupted.loop?.status, interrupted.live, interrupted.loop?.lanes[0]?.busy], ["interrupted", false, null]);
+  const ended = await takeSnapshot(fixtureRoot("converged").sources, null);
+  deepStrictEqual([ended.loop?.status, ended.loop?.ended, ended.live], ["ended", { outcome: "converged", reasons: ["nothing changed"] }, false]);
   const missing = await takeSnapshot(fixture.sources, "loop-unknown");
   equal(missing.loop, null);
   match(missing.problems.map((problem) => problem.message).join("\n"), /There is no loop loop-unknown/);
+  equal(missing.stages.find((stage) => stage.id === "start")!.stats.counts[0]!.value, 0, "a loop that is not there does not show every thread's stats");
+  match((await takeSnapshot(fixture.sources, "loop-../../x")).problems[0]!.message, /is not a loop ID/);
 });
+
+test("the eval records are read again only when another process changed the store", async () => {
+  const path = join(scratch("dashboard-records-"), "store.sqlite");
+  const writer = new SqliteStore(path);
+  const reader = new SqliteStore(path);
+  try {
+    const records = recordReader(reader);
+    deepStrictEqual(await records(), []);
+    await putRecord(writer, record());
+    const first = await records();
+    deepStrictEqual(first, [statRecord(record())]);
+    equal(await records(), first);
+  } finally {
+    reader.close();
+    writer.close();
+  }
+});
+
+test("the dashboard follows a loop the loop driver runs: its captures, its pause and its end", async () => {
+  const root = scratch("dashboard-driver-");
+  const checkpoints = join(root, "workflow.sqlite");
+  const loops = loopPaths(root);
+  const readers = graphSources(root).map((source) => new GraphReader(source.kind === "workflow" ? { ...source, checkpoints } : source));
+  const sources: DashboardSources = {
+    ...fixtureRoot().sources, loops, lanes: () => [{ name: "desktop", kind: "local" }], graphs: readers, threadFolder: (thread) => join(root, "threads", thread),
+  };
+  // The dashboard starts before the first loop: there are no checkpoint files yet.
+  deepStrictEqual((await takeSnapshot(sources, null)).loops, []);
+  const run = workflowOn(root, ["desktop"], ["a", "b"], checkpoints);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  let holding = false;
+  run.steps.during = async (name) => {
+    if (name !== "a") return;
+    holding = true;
+    await released;
+  };
+  const loop = loopOn(run, startOf([]), quietSteps(run.paths, run.workflow, run.log), { statePollMilliseconds: 1 });
+  const brief = (task: { graph: string; node: string; subject: string | null; lane: string | null; state: string }) => `${task.graph} ${task.node} ${task.subject ?? "-"} ${task.lane ?? "-"} ${task.state}`;
+  try {
+    await until(() => holding);
+    const capturing = await takeSnapshot(sources, null);
+    deepStrictEqual(capturing.problems, []);
+    deepStrictEqual([capturing.loop?.id, capturing.loop?.status, capturing.live], [loopId, "running", true]);
+    // The loop's run_thread runs the thread, whose own task counts; run_thread is only marked in the loop graph's drawing.
+    deepStrictEqual(capturing.tasks.map((task) => `${brief(task)}${task.hosting ? " (hosting)" : ""}`), ["loop run_thread - - running (hosting)", "workflow capture a desktop running"]);
+    equal(capturing.stages.find((stage) => stage.id === "capture")!.running, 1);
+    applyControl(sources, { loop: loopId, lane: null, paused: true });
+    equal((await takeSnapshot(sources, null)).loop?.status, "pausing");
+    release();
+    await until(() => readLoopState(loops.folder(loopId))!.paused);
+    const paused = await takeSnapshot(sources, null);
+    deepStrictEqual([paused.loop?.status, paused.tasks.filter((task) => !task.hosting).map(brief)], ["paused", ["workflow route_cases - - paused"]]);
+    applyControl(sources, { loop: loopId, lane: null, paused: false });
+    equal(await loop, 0, run.lines.join("\n"));
+    const ended = await takeSnapshot(sources, null);
+    deepStrictEqual([ended.problems, ended.loop?.status, ended.loop?.ended?.outcome, ended.tasks], [[], "ended", "converged", []]);
+    deepStrictEqual(ended.stages.find((stage) => stage.id === "capture")!.stats.duration.samples, 6, "two captures, two compares, triage and inventory");
+    throws(() => applyControl(sources, { loop: loopId, lane: null, paused: true }), /has ended converged/);
+  } finally {
+    release();
+    applyControlQuietly(sources);
+    await loop;
+    run.workflow.close();
+    for (const reader of readers) reader.close();
+  }
+});
+
+/** Unpauses the loop if it still runs, so a failed test does not wait for it. */
+function applyControlQuietly(sources: DashboardSources): void {
+  if (listLoops(sources.loops).length > 0 && readLoopDocument(sources.loops.document(loopId)).status === "running") applyControl(sources, { loop: loopId, lane: null, paused: false });
+}
 
 test("the snapshot has a stage box for every stage subgraph of the workflow, listing that subgraph's nodes", async () => {
   const fixture = fixtureRoot();
@@ -281,15 +407,20 @@ test("the snapshot has a stage box for every stage subgraph of the workflow, lis
   }
 });
 
-test("a control writes the loop's control file and keeps the other flags; an ended loop and an unknown lane are refused", async () => {
+test("a control pauses as the loop command does and keeps the other flags; an ended loop and an unknown lane are refused", () => {
   const fixture = fixtureRoot();
-  const now = new Date("2026-10-25T10:06:00.000Z");
-  applyControl(fixture.loopRoot, { loop: "loop-20261025T100000Z-0001", lane: "vm", paused: false }, now);
-  applyControl(fixture.loopRoot, { loop: "loop-20261025T100000Z-0001", lane: null, paused: true }, now);
-  deepStrictEqual(JSON.parse(readFileSync(fixture.files.control, "utf8")), { paused: true, lanes: { vm: { paused: false } }, updatedUtc: now.toISOString() });
-  await rejects(async () => applyControl(fixture.loopRoot, { loop: "loop-20261025T100000Z-0001", lane: "nowhere", paused: true }, now), /has no lane nowhere/);
-  const ended = fixtureRoot("2026-10-25T11:00:00.000Z");
-  await rejects(async () => applyControl(ended.loopRoot, { loop: "loop-20261025T100000Z-0001", lane: null, paused: true }, now), /ended/);
+  const control = (request: { lane: string | null; paused: boolean }) => applyControl(fixture.sources, { loop: fixtureLoop, ...request });
+  throws(() => control({ lane: "nowhere", paused: true }), /has no lane nowhere; its lanes are desktop, vm/);
+  throws(() => control({ lane: "spare", paused: true }), /has no lane spare/, "a lane of the profile the loop does not run on");
+  equal(existsSync(controlPath(fixture.folder)), false);
+  control({ lane: "vm", paused: false });
+  // An agent lane's flag is also in its folder, where its agent's readers find it.
+  equal(LanePausedSchema.parse(JSON.parse(readFileSync(lanePausedPath(fixture.agentFolder), "utf8"))).paused, false);
+  control({ lane: null, paused: true });
+  deepStrictEqual(readControl(fixture.folder), { paused: true, lanes: { vm: { paused: false } }, updatedUtc: "2026-10-25T10:06:00.000Z" });
+  const ended = fixtureRoot("converged");
+  throws(() => applyControl(ended.sources, { loop: fixtureLoop, lane: null, paused: true }), /has ended converged/);
+  equal(existsSync(controlPath(ended.folder)), false);
 });
 
 test("the server serves the page, the snapshot and the controls only to its own page with its token", async () => {
@@ -302,15 +433,15 @@ test("the server serves the page, the snapshot and the controls only to its own 
     const page = await (await fetch(`${base}/`)).text();
     const token = /name="dashboard-token" content="([0-9a-f]+)"/.exec(page)![1]!;
     equal(await (await fetch(`${base}/app.js`)).text(), "console.log('bundle')");
-    equal(((await (await fetch(`${base}/api/snapshot`)).json()) as { loop: { id: string } }).loop.id, "loop-20261025T100000Z-0001");
+    equal(((await (await fetch(`${base}/api/snapshot`)).json()) as { loop: { id: string } }).loop.id, fixtureLoop);
     const control = (body: unknown, headers: Record<string, string>) => fetch(`${base}/api/control`, { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json", ...headers } });
-    const body = { loop: "loop-20261025T100000Z-0001", lane: "desktop", paused: true };
+    const body = { loop: fixtureLoop, lane: "desktop", paused: true };
     equal((await control(body, {})).status, 403);
     equal((await control(body, { "x-dashboard-token": token, origin: "http://evil.example" })).status, 403);
     equal((await control({ ...body, lane: "nowhere" }, { "x-dashboard-token": token })).status, 404);
     equal((await control({ loop: "../escape", lane: null, paused: true }, { "x-dashboard-token": token })).status, 400);
     equal((await control(body, { "x-dashboard-token": token, origin: base })).status, 200);
-    deepStrictEqual(JSON.parse(readFileSync(fixture.files.control, "utf8")).lanes, { desktop: { paused: true } });
+    deepStrictEqual(readControl(fixture.folder).lanes, { desktop: { paused: true } });
     deepStrictEqual(lines, ["Dashboard: paused lane desktop of loop loop-20261025T100000Z-0001."]);
     equal((await fetch(`${base}/nothing`)).status, 404);
   } finally {
@@ -337,7 +468,7 @@ test("the React client bundles", async () => {
 });
 
 test("LangGraph draws each stage subgraph of the workflow inside its drawing", async () => {
-  const reader = new GraphReader(graphSources(scratch("dashboard-drawing-"))[0]!);
+  const reader = new GraphReader(graphSources(scratch("dashboard-drawing-")).find((source) => source.kind === "workflow")!);
   const drawing = await reader.drawing();
   reader.close();
   for (const stage of ["capture", "diagnose", "repair", "widen"]) match(drawing, new RegExp(`\\tsubgraph ${stage}\\n`));

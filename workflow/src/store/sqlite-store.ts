@@ -76,6 +76,11 @@ export class SqliteStore extends BaseStore {
     throw new Error("SqliteStore does not support listing namespaces.");
   }
 
+  /** A number that changes when another connection changed the store, for a reader that keeps what it read. */
+  version(): number {
+    return this.db.pragma("data_version", { simple: true }) as number;
+  }
+
   close(): void {
     this.db.close();
   }

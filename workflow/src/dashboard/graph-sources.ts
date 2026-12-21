@@ -1,22 +1,23 @@
-import { buildDiscoveryGraph } from "../discovery/discovery-graph.js";
 import { discoveryPaths } from "../discovery/discovery-paths.js";
-import { buildWorkflowGraph } from "../graph/workflow-graph.js";
+import { inertGraphs } from "../loop-driver/graph-structure.js";
+import { loopPaths } from "../loop-driver/loop-document.js";
 import { workflowPaths } from "../paths.js";
+import { tuningCheckpoints } from "../tuning/tuning-runner.js";
 import type { GraphSource } from "./graphs.js";
 
-/** Steps that are never called: the dashboard compiles a graph only to draw it and read its state. */
-const inert = new Proxy({}, { get: (_target, name) => { throw new Error(`The dashboard's read-only graph has no step ${String(name)}.`); } }) as never;
-
-/** The graphs of the repository, each on its own checkpoint file. */
+/** The four graphs a loop runs, each on its own checkpoint file. */
 export function graphSources(repositoryRoot: string): GraphSource[] {
+  const workflow = workflowPaths(repositoryRoot);
   return [
-    {
-      kind: "workflow", checkpoints: workflowPaths(repositoryRoot).checkpoints,
-      compile: (checkpointer) => buildWorkflowGraph(inert, inert, inert, inert, inert, inert).compile(checkpointer === undefined ? {} : { checkpointer }),
-    },
+    { kind: "loop", checkpoints: loopPaths(repositoryRoot).checkpoints, compile: (checkpointer) => inertGraphs.loop().compile(checkpointer === undefined ? {} : { checkpointer }) },
+    { kind: "workflow", checkpoints: workflow.checkpoints, compile: (checkpointer) => inertGraphs.workflow().compile(checkpointer === undefined ? {} : { checkpointer }) },
     {
       kind: "discovery", checkpoints: discoveryPaths(repositoryRoot).checkpoints,
-      compile: (checkpointer) => buildDiscoveryGraph(inert).compile(checkpointer === undefined ? {} : { checkpointer }),
+      compile: (checkpointer) => inertGraphs.discovery().compile(checkpointer === undefined ? {} : { checkpointer }),
+    },
+    {
+      kind: "tuning", checkpoints: tuningCheckpoints(workflow.evalsFolder),
+      compile: (checkpointer) => inertGraphs.tuning().compile(checkpointer === undefined ? {} : { checkpointer }),
     },
   ];
 }

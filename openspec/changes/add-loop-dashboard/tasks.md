@@ -23,6 +23,7 @@
 ## 6. Docs
 
 - [x] 6.1 Document `npm run dashboard` in `AGENTS.md` and `README.md`. Evidence: `npm run workflow:test` passes (recorded in `verification.md`).
+- [x] 6.2 Read the loop as the merged loop driver writes it: its document, state, lock, activity log and pause command, the loop and tuning graphs, and repair tries side by side. Evidence: workflow tests, one of them against a loop the loop driver runs with stand-in captures, and the page in a browser over such a loop and over recorded threads (recorded in `verification.md`).
 
 ## 7. Verification and archive
 

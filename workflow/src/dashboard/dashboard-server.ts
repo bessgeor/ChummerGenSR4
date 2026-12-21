@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { HttpError, requireOwnOrigin } from "../review/http-error.js";
 import { applyControl, ControlRequestSchema } from "./controls.js";
 import { takeSnapshot, type DashboardSources } from "./dashboard-data.js";
-import type { GraphDrawings } from "./snapshot.js";
+import type { GraphDrawings, Snapshot } from "./snapshot.js";
 import { z } from "zod";
 
 export type DashboardDependencies = DashboardSources & {
@@ -57,6 +57,13 @@ export function shellPage(token: string): string {
 export function createDashboardServer(dependencies: DashboardDependencies): Server {
   // Every control carries this token; one without it, such as a request another site's page makes, is refused.
   const token = randomBytes(24).toString("hex");
+  // Pages that ask while a snapshot is taken share it, so slow reads do not pile up.
+  const taking = new Map<string | null, Promise<Snapshot>>();
+  const snapshot = (loop: string | null): Promise<Snapshot> => {
+    const current = taking.get(loop) ?? takeSnapshot(dependencies, loop).finally(() => taking.delete(loop));
+    taking.set(loop, current);
+    return current;
+  };
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     requireOwnOrigin(request);
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -69,7 +76,7 @@ export function createDashboardServer(dependencies: DashboardDependencies): Serv
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/snapshot") {
-      sendJson(response, 200, await takeSnapshot(dependencies, url.searchParams.get("loop")));
+      sendJson(response, 200, await snapshot(url.searchParams.get("loop")));
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/graphs") {
@@ -90,7 +97,7 @@ export function createDashboardServer(dependencies: DashboardDependencies): Serv
       }
       const parsed = ControlRequestSchema.safeParse(body);
       if (!parsed.success) throw new HttpError(400, `The control is not valid: ${z.prettifyError(parsed.error)}`);
-      const control = applyControl(dependencies.loopRoot, parsed.data, dependencies.now());
+      const control = applyControl(dependencies, parsed.data);
       const { loop, lane, paused } = parsed.data;
       dependencies.log(`Dashboard: ${paused ? "paused" : "resumed"} ${lane === null ? "loop" : `lane ${lane} of loop`} ${loop}.`);
       sendJson(response, 200, control);

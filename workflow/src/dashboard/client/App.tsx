@@ -9,7 +9,7 @@ import { NodeView } from "./NodeView.js";
 const pollMs = 2000;
 
 const statusText: Readonly<Record<LoopView["status"], string>> = {
-  running: "running", pausing: "pausing: running tasks finish first", paused: "paused", ended: "ended", stale: "no state for over 30 s: is the loop still running?",
+  running: "running", pausing: "pausing: running tasks finish first", paused: "paused", ended: "ended", interrupted: "interrupted: no process runs it",
 };
 
 function LoopHeader({ snapshot, selected, onSelect, onControl }: {
@@ -24,7 +24,7 @@ function LoopHeader({ snapshot, selected, onSelect, onControl }: {
         <p className="muted small">
           {loop === null
             ? "Stats cover every workflow and discovery thread. Pending tasks may belong to an interrupted thread."
-            : `${loop.threads.length} threads · started ${since(loop.startedUtc, Date.now())} ago${loop.stateAgeMs === null ? " · no state yet" : ` · state ${formatDuration(loop.stateAgeMs)} old`}`}
+            : `${loop.threads.length} ${loop.threads.length === 1 ? "thread" : "threads"} · started ${since(loop.startedUtc, Date.now())} ago${loop.ended === null || loop.ended.reasons.length === 0 ? "" : ` · ended: ${loop.ended.reasons.join("; ")}`}`}
         </p>
       </div>
       <div className="controls">
@@ -36,7 +36,7 @@ function LoopHeader({ snapshot, selected, onSelect, onControl }: {
             </select>
           </label>
         ) : null}
-        {loop !== null ? <span className={`pill ${loop.status}`}>{statusText[loop.status]}</span> : null}
+        {loop !== null ? <span className={`pill ${loop.status}`}>{loop.ended?.outcome ?? statusText[loop.status]}</span> : null}
         <button type="button" id="loop-toggle" disabled={!controllable} onClick={() => loop !== null && onControl(null, !loop.paused)}>
           {loop?.paused === true ? "Resume loop" : "Pause loop"}
         </button>
@@ -45,12 +45,12 @@ function LoopHeader({ snapshot, selected, onSelect, onControl }: {
   );
 }
 
-function Lanes({ lanes, onControl, disabled }: { lanes: readonly LaneView[]; onControl: (lane: string, paused: boolean) => void; disabled: boolean }) {
+function Lanes({ lanes, live, onControl, disabled }: { lanes: readonly LaneView[]; live: boolean; onControl: (lane: string, paused: boolean) => void; disabled: boolean }) {
   if (lanes.length === 0) return null;
   return (
     <section className="lanes" aria-label="Desktop lanes">
       {lanes.map((lane) => {
-        const state = lane.paused ? (lane.busy === null ? "paused" : "pausing after this capture") : lane.busy === null ? "idle" : "capturing";
+        const state = !live ? (lane.paused ? "paused · loop not running" : "loop not running") : lane.paused ? (lane.busy === null ? "paused" : "pausing after this capture") : lane.busy === null ? "idle" : "capturing";
         return (
           <div key={lane.name} className={`lane ${lane.paused ? "paused" : lane.busy === null ? "idle" : "busy"}`}>
             <div><b className="mono">{lane.name}</b> <span className="muted">{state}</span></div>
@@ -79,7 +79,7 @@ function StageDetail({ stage, tasks }: { stage: StageView; tasks: readonly TaskV
         ))}
       </dl>
       <div className="nodes">{stage.nodes.map((node) => <code key={node}>{node}</code>)}</div>
-      <p className="muted small">{mine.length === 0 ? "Nothing runs in this stage now." : `${mine.length} ${mine.length === 1 ? "task" : "tasks"} now.`}</p>
+      <p className="muted small">{mine.length === 0 ? "Nothing runs in this stage now." : `${mine.length} ${mine.length === 1 ? "task" : "tasks"} ${mine.every((task) => task.state === "pending") ? "pending" : "now"}.`}</p>
     </section>
   );
 }
@@ -95,7 +95,7 @@ function Tasks({ tasks, live, now }: { tasks: readonly TaskView[]; live: boolean
             <tbody>
               {tasks.map((task, index) => (
                 <tr key={`${task.thread}-${task.node}-${task.subject ?? index}`}>
-                  <td className="mono">{task.node}{task.state === "paused" ? " (paused)" : ""}</td>
+                  <td className="mono">{task.node}{task.state === "running" ? "" : ` (${task.state})`}</td>
                   <td className="mono wrap">{task.subject ?? "–"}</td>
                   <td>{task.lane ?? "–"}</td>
                   <td className="mono wrap">{task.thread}</td>
@@ -115,6 +115,9 @@ export function App() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [drawings, setDrawings] = useState<GraphDrawings | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // Apart from the reads' failure, which the next good read clears: a refusal stays until the next control or another loop.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [drawingFailure, setDrawingFailure] = useState<string | null>(null);
   const [selectedLoop, setSelectedLoop] = useState<string | null>(null);
   const [stage, setStage] = useState<StageId>("capture");
   const [tab, setTab] = useState<"stages" | "nodes">("stages");
@@ -130,29 +133,43 @@ export function App() {
   }, [selectedLoop]);
 
   useEffect(() => {
-    void refresh();
-    const id = setInterval(() => { void refresh(); setNow(Date.now()); }, pollMs);
-    return () => clearInterval(id);
+    // A page nobody sees asks for nothing, and one read ends before the next starts.
+    let busy = false;
+    const poll = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      await refresh();
+      busy = false;
+      setNow(Date.now());
+    };
+    void poll();
+    const id = setInterval(() => { void poll(); }, pollMs);
+    const shown = () => { void poll(); };
+    document.addEventListener("visibilitychange", shown);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", shown); };
   }, [refresh]);
-  useEffect(() => { fetchGraphs().then(setDrawings, (error: Error) => setFailure(`The graphs cannot be drawn: ${error.message}`)); }, []);
+  useEffect(() => { fetchGraphs().then(setDrawings, (error: Error) => setDrawingFailure(`The graphs cannot be drawn: ${error.message}`)); }, []);
 
   const control = (lane: string | null, paused: boolean) => {
     if (snapshot?.loop === null || snapshot === null) return;
-    postControl({ loop: snapshot.loop.id, lane, paused }).then(refresh, (error: Error) => setFailure(`The control was refused: ${error.message}`));
+    setRefusal(null);
+    postControl({ loop: snapshot.loop.id, lane, paused }).then(refresh, (error: Error) => setRefusal(`The control was refused: ${error.message}`));
   };
 
   if (snapshot === null) return <main><p className={failure === null ? "muted" : "error"}>{failure ?? "Reading the loop…"}</p></main>;
   const selected = snapshot.stages.find((item) => item.id === stage) ?? snapshot.stages[0]!;
-  const problems = failure === null ? snapshot.problems : [{ source: "dashboard", message: failure }, ...snapshot.problems];
+  const tasks = snapshot.tasks.filter((task) => !task.hosting);
+  const own = [failure, refusal, drawingFailure].filter((message) => message !== null);
+  const problems = [...own.map((message) => ({ source: "dashboard", message })), ...snapshot.problems];
   return (
     <main className="app">
-      <LoopHeader snapshot={snapshot} selected={selectedLoop} onSelect={setSelectedLoop} onControl={control} />
+      <LoopHeader snapshot={snapshot} selected={selectedLoop} onSelect={(loop) => { setRefusal(null); setSelectedLoop(loop); }} onControl={control} />
       {problems.length > 0 ? (
         <section className="problems" role="alert">
           {problems.map((problem, index) => <div key={index}><b>{problem.source}</b>: {problem.message}</div>)}
         </section>
       ) : null}
-      <Lanes lanes={snapshot.loop?.lanes ?? []} onControl={control} disabled={snapshot.loop === null || snapshot.loop.status === "ended"} />
+      <Lanes lanes={snapshot.loop?.lanes ?? []} live={snapshot.live} onControl={control} disabled={snapshot.loop === null || snapshot.loop.status === "ended"} />
       <div className="tabs" role="tablist">
         <button type="button" role="tab" id="tab-stages" aria-selected={tab === "stages"} onClick={() => setTab("stages")}>Stages</button>
         <button type="button" role="tab" id="tab-nodes" aria-selected={tab === "nodes"} onClick={() => setTab("nodes")}>LangGraph nodes</button>
@@ -162,8 +179,8 @@ export function App() {
           ? <div className="fig"><LoopGraph stages={snapshot.stages} selected={stage} onSelect={setStage} /></div>
           : <NodeView drawings={drawings} tasks={snapshot.tasks} />}
         <div className="side">
-          <StageDetail stage={selected} tasks={snapshot.tasks} />
-          <Tasks tasks={snapshot.tasks} live={snapshot.live} now={now} />
+          <StageDetail stage={selected} tasks={tasks} />
+          <Tasks tasks={tasks} live={snapshot.live} now={now} />
         </div>
       </div>
     </main>
