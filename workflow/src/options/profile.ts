@@ -38,6 +38,8 @@ export const ProfileSchema = z.strictObject({
     maxAttempts: z.number().int().min(1).max(10).optional(),
     /** How many tries an attempt makes per confirmed hypothesis of its cluster, side by side. */
     tries: z.number().int().min(1).max(3).optional(),
+    /** How many rounds of review each try's change gets before its build, 0 for none. */
+    reviewRounds: z.number().int().min(0).max(3).optional(),
   }).optional(),
   discovery: z.strictObject({
     /** How many targets get a scenario job when a thread whose scope shows no difference discovers. */

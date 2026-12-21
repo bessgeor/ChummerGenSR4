@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import type { AgentJob, AgentResult } from "../src/agents/agent-job.js";
+import { wasNotStarted, type AgentFailureKind, type AgentJob, type AgentResult, type AgentRunner } from "../src/agents/agent-job.js";
+import { FallbackAgentRunner } from "../src/agents/fallback-agent-runner.js";
 import { ClaudeApiAdapter, claudeApiModel, type ClaudeApiClient } from "../src/agents/claude-api-adapter.js";
 import { FileTools } from "../src/agents/claude-api-tools.js";
 import { claudeBackendOf, resolveAgentSettings } from "../src/agents/agent-settings.js";
@@ -69,7 +70,7 @@ test("a job that answers through the answer tool succeeds, with the tokens of ev
   deepStrictEqual(result.usage, { inputTokens: 1110, cachedInputTokens: 1000, outputTokens: 50, costUsd: null });
   equal(result.sessionId?.startsWith("msg_"), true);
   const params = requests[0]!.params;
-  equal(params["model"], "claude-opus-5-5");
+  equal(params["model"], "claude-opus-5-6");
   deepStrictEqual(params["thinking"], { type: "adaptive" });
   deepStrictEqual(params["output_config"], { effort: "high" });
   deepStrictEqual((params["tools"] as { name: string }[]).map((tool) => tool.name), ["Read", "Glob", "Grep", "submit_answer"]);
@@ -81,7 +82,7 @@ test("a writable job also gets Edit and Write, and a model alias of the CLI name
   const given = job({ workspace: { folder: mkdtempSync(join(tmpdir(), "workflow-claude-api-")), readOnly: [], writable: true }, choice: { provider: "claude-api", model: "sonnet", effort: "low", timeoutMinutes: 1 } });
   const { requests } = await runWith([message([call("submit_answer", { answer: 1 })])], given);
   deepStrictEqual((requests[0]!.params["tools"] as { name: string }[]).map((tool) => tool.name), ["Read", "Glob", "Grep", "Edit", "Write", "submit_answer"]);
-  equal(requests[0]!.params["model"], "claude-sonnet-5-5");
+  equal(requests[0]!.params["model"], "claude-sonnet-5-6");
   equal(claudeApiModel("claude-haiku-4-5"), "claude-haiku-4-5");
 });
 
@@ -178,21 +179,56 @@ test("file tools stay inside the job's folders and change files only in a writab
   equal(writable.run("Bash", { command: "ls" }).isError, true);
 });
 
-test("the Claude backend comes from PARITY_CLAUDE_BACKEND, else the profile, else the CLI", () => {
-  equal(claudeBackendOf(undefined, {}), "cli");
-  equal(claudeBackendOf({ claudeBackend: "api" }, {}), "api");
-  equal(claudeBackendOf({ claudeBackend: "api" }, { PARITY_CLAUDE_BACKEND: "cli" }), "cli");
-  equal(claudeBackendOf(undefined, { PARITY_CLAUDE_BACKEND: "API" }), "api");
+test("the Claude backend comes from PARITY_CLAUDE_BACKEND, else the profile, else the API", () => {
+  equal(claudeBackendOf(undefined, {}), "api");
+  equal(claudeBackendOf({ claudeBackend: "cli" }, {}), "cli");
+  equal(claudeBackendOf({ claudeBackend: "cli" }, { PARITY_CLAUDE_BACKEND: "api" }), "api");
+  equal(claudeBackendOf(undefined, { PARITY_CLAUDE_BACKEND: "CLI" }), "cli");
   throws(() => claudeBackendOf(undefined, { PARITY_CLAUDE_BACKEND: "both" }), SetupError);
 
-  const cli = resolveAgentSettings(undefined);
-  equal(cli.jobs.hypothesis.provider, "claude");
-  const api = resolveAgentSettings({ jobs: { grade: { provider: "claude", model: "opus" } } }, { PARITY_CLAUDE_BACKEND: "api" });
+  const api = resolveAgentSettings({ jobs: { grade: { provider: "claude", model: "opus" } } });
   equal(api.jobs.hypothesis.provider, "claude-api");
   equal(api.jobs.grade.provider, "claude-api");
   equal(api.jobs.grade.model, "opus");
   equal(api.jobs.challenge.provider, "codex");
-  const one = resolveAgentSettings({ jobs: { repair: { provider: "claude-api" } } });
+  const cli = resolveAgentSettings(undefined, { PARITY_CLAUDE_BACKEND: "cli" });
+  equal(cli.jobs.hypothesis.provider, "claude");
+  const one = resolveAgentSettings({ claudeBackend: "cli", jobs: { repair: { provider: "claude-api" } } });
   equal(one.jobs.repair.provider, "claude-api");
   equal(one.jobs.hypothesis.provider, "claude");
+});
+
+test("the roles: hypotheses on Fable, repairs on Sonnet, reviews on Opus, unless the profile names another model", () => {
+  const settings = resolveAgentSettings(undefined);
+  deepStrictEqual([settings.jobs.hypothesis.model, settings.jobs.repair.model, settings.jobs.review.model], ["claude-fable-5-2", "claude-sonnet-5-6", "claude-opus-5-6"]);
+  equal(settings.jobs.grade.model, null);
+  equal(resolveAgentSettings({ jobs: { repair: { provider: "claude", effort: "max" } } }).jobs.repair.model, "claude-sonnet-5-6");
+  equal(resolveAgentSettings({ jobs: { repair: { provider: "claude", model: null } } }).jobs.repair.model, null);
+  equal(resolveAgentSettings({ jobs: { hypothesis: { provider: "codex" } } }).jobs.hypothesis.model, null);
+});
+
+test("the API falls back to the subscription CLI on a usage limit or an API it cannot use, and not on a bad answer", async () => {
+  const ran: string[] = [];
+  const runner = (name: string, failureKind: AgentFailureKind | null): AgentRunner => ({
+    async run<T>(given: AgentJob<T>): Promise<AgentResult<T>> {
+      ran.push(`${name}:${given.choice.provider}:${given.logFile.endsWith("-fallback.jsonl") ? "fallback-log" : "log"}`);
+      const usage = { inputTokens: 10, cachedInputTokens: 0, outputTokens: 1, costUsd: null };
+      return failureKind === null ? { ok: true, output: { answer: 5 } as T, usage, durationMs: 100, sessionId: null }
+        : { ok: false, failure: { kind: failureKind, message: name }, usage, durationMs: 100, sessionId: null };
+    },
+  });
+  for (const kind of ["quota_exhausted", "infra"] as const) {
+    ran.length = 0;
+    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job());
+    ok(!wasNotStarted(result) && result.ok);
+    deepStrictEqual(ran, ["api:claude-api:log", "cli:claude:fallback-log"]);
+    equal(result.durationMs, 200);
+    equal(result.usage?.inputTokens, 20);
+  }
+  for (const kind of ["invalid_output", "refused", "timeout"] as const) {
+    ran.length = 0;
+    const result = await new FallbackAgentRunner(runner("api", kind), runner("cli", null), () => undefined).run(job());
+    ok(!wasNotStarted(result) && !result.ok);
+    deepStrictEqual(ran, ["api:claude-api:log"]);
+  }
 });

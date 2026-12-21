@@ -20,15 +20,15 @@ export type ClaudeApiClient = {
 export const claudeApiKeyVariable = "ANTHROPIC_API_KEY";
 
 /** The model a job without one runs on. */
-export const defaultClaudeApiModel = "claude-opus-5-5";
+export const defaultClaudeApiModel = "claude-opus-5-6";
 
 /** The CLI's model aliases, so a profile written for the CLI works on the API too. */
 const modelAliases: Readonly<Record<string, string>> = {
-  opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5", fable: "claude-fable-5-2",
+  opus: "claude-opus-5-6", sonnet: "claude-sonnet-5-6", haiku: "claude-haiku-5-5", fable: "claude-fable-5-2",
 };
 
 /** Models that take the server-side refusal fallback, which re-runs a declined request on a model that can answer it. */
-const fallbackModels = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
+const fallbackModels = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
 
 const answerTool = "submit_answer";
 const maxTokens = 64_000;
@@ -205,6 +205,9 @@ export class ClaudeApiAdapter implements AgentRunner {
       messages.push({ role: "assistant", content: message.content });
       if (message.stop_reason === "pause_turn") continue;
       const calls = message.content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === "tool_use");
+      if ((message.stop_reason as string) === "model_context_window_exceeded") {
+        return { ok: false, failure: failure("invalid_output", `${job.label}: the conversation outgrew the model's context window.`) };
+      }
       if (message.stop_reason === "max_tokens") {
         return { ok: false, failure: failure("invalid_output", `${job.label}: the model's reply ran past ${maxTokens} output tokens.`) };
       }

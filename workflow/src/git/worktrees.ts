@@ -113,6 +113,12 @@ export class Worktrees {
     return this.git(["diff", "--cached", "--name-only"], { worktree: folder }).trim().length > 0;
   }
 
+  /** Stages every change of the worktree and returns its diff against `commit`, without rename detection. */
+  stagedDiff(folder: string, commit: string): string {
+    this.git(["add", "--all"], { worktree: folder });
+    return this.git(["diff", "--cached", "--no-renames", "--no-color", commit], { worktree: folder });
+  }
+
   /** The staged files of the worktree that differ from `commit` within `paths`. */
   stagedAgainst(folder: string, commit: string, paths: readonly string[]): string[] {
     return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit, "--", ...paths], { worktree: folder }).split("\0").filter((path) => path.length > 0);

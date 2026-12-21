@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
+import { fixtureAgents } from "./agent-fixtures.js";
 import { runEvalCommand } from "../src/evals/eval-commands.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { readRun, resumeEvalRun, runFolders, startEvalRun } from "../src/evals/eval-run.js";
@@ -20,7 +21,7 @@ const version = `hypothesis-v2+${tuningId(configuration)}`;
 test("a run of a configuration stores it, prompts and records with its version, and resumes with it", async () => {
   const fixture = await tuningFixture(100);
   const agents = new FakeAgents(() => ({ answer: hypothesisAnswer() }));
-  const { folder } = await startEvalRun(fixture.dependencies(agents), { datasetFolder: fixture.dataset, partition: "test", repeat: 1, name: null, settings: resolveAgentSettings(undefined), tuning: configuration });
+  const { folder } = await startEvalRun(fixture.dependencies(agents), { datasetFolder: fixture.dataset, partition: "test", repeat: 1, name: null, settings: resolveAgentSettings(fixtureAgents), tuning: configuration });
   const { settings } = readRun(folder);
   deepStrictEqual([settings.tuning, settings.promptVersion], [configuration, version]);
   ok(agents.calls.every((call) => call.prompt.startsWith(`PROMPT_VERSION=${version}\n`) && call.prompt.includes("TUNED GUIDANCE")));
@@ -39,7 +40,7 @@ test("a run of a configuration stores it, prompts and records with its version, 
 
 test("a run stored without a configuration is read as one of the code's prompt", async () => {
   const fixture = await tuningFixture(100);
-  const { folder } = await startEvalRun(fixture.dependencies(new FakeAgents()), { datasetFolder: fixture.dataset, partition: "test", repeat: 1, name: null, settings: resolveAgentSettings(undefined), tuning: null });
+  const { folder } = await startEvalRun(fixture.dependencies(new FakeAgents()), { datasetFolder: fixture.dataset, partition: "test", repeat: 1, name: null, settings: resolveAgentSettings(fixtureAgents), tuning: null });
   const { tuning: _, ...old } = JSON.parse(readFileSync(runFolders(folder).settings, "utf8")) as Record<string, unknown>;
   writeFileSync(runFolders(folder).settings, JSON.stringify(old));
   equal(readRun(folder).settings.tuning, null);

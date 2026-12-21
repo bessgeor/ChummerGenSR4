@@ -20,14 +20,15 @@ const ChoiceSchema = z.strictObject({
 export const AgentsProfileSchema = z.strictObject({
   jobs: z.strictObject({
     hypothesis: ChoiceSchema.optional(), challenge: ChoiceSchema.optional(), grade: ChoiceSchema.optional(), repair: ChoiceSchema.optional(),
-    rank: ChoiceSchema.optional(), scenario: ChoiceSchema.optional(), tune: ChoiceSchema.optional(),
+    rank: ChoiceSchema.optional(), scenario: ChoiceSchema.optional(), tune: ChoiceSchema.optional(), review: ChoiceSchema.optional(),
   }).optional(),
   modelPool: z.number().int().min(1).optional(),
   runBudgetMinutes: z.number().positive().optional(),
   executables: z.strictObject({ claude: z.string().min(1).optional(), codex: z.string().min(1).optional() }).optional(),
   /**
-   * Where the jobs set to `claude` run: `cli` (the default) on the Claude Code CLI under the subscription, `api` on the
-   * Claude API (`claude-api`), billed to the key in ANTHROPIC_API_KEY. The PARITY_CLAUDE_BACKEND variable overrides it.
+   * Where the jobs set to `claude` run: `api` (the default) on the Claude API (`claude-api`), billed to the key in
+   * ANTHROPIC_API_KEY and falling back to the CLI when the API cannot run a job, or `cli` on the Claude Code CLI under the
+   * subscription alone. The PARITY_CLAUDE_BACKEND variable overrides it.
    */
   claudeBackend: z.enum(claudeBackends).optional(),
 });
@@ -46,42 +47,48 @@ export type AgentSettings = {
   };
 };
 
+/** The models of the default roles; a job whose model is null runs on its provider's default model. */
+export const roleModels = { hypothesis: "claude-fable-5-2", repair: "claude-sonnet-5-6", review: "claude-opus-5-6" } as const;
+
 /**
- * Hypotheses on Claude, challenges on Codex, so the challenger is another provider unless the profile says
- * otherwise; grades, repairs, the discovery jobs and tuning proposals on Claude, repairs with more effort.
+ * Hypotheses on Claude Fable, challenges on Codex, so the challenger is another provider unless the profile says
+ * otherwise; repairs on Claude Sonnet, with more effort, and their reviews on Claude Opus; grades, the discovery jobs
+ * and tuning proposals on Claude's default model.
  */
 const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
-  hypothesis: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
+  hypothesis: { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
   challenge: { provider: "codex", model: null, effort: "medium", timeoutMinutes: 30 },
   grade: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
-  repair: { provider: "claude", model: null, effort: "high", timeoutMinutes: 30 },
+  repair: { provider: "claude", model: roleModels.repair, effort: "high", timeoutMinutes: 30 },
   rank: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
   scenario: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
   tune: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
+  review: { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 30 },
 };
 
 function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined, backend: ClaudeBackend): AgentChoice {
   const fallback = defaultChoices[kind];
   const chosen: AgentChoice = configured === undefined ? fallback : {
     provider: configured.provider,
-    model: configured.model ?? null,
+    // A configured job of the default provider keeps the role's model unless it names one; null asks for the provider's default.
+    model: configured.model === undefined ? (configured.provider === fallback.provider ? fallback.model : null) : configured.model,
     effort: configured.effort ?? fallback.effort,
     timeoutMinutes: configured.timeoutMinutes ?? fallback.timeoutMinutes,
   };
   return backend === "api" && chosen.provider === "claude" ? { ...chosen, provider: "claude-api" } : chosen;
 }
 
-/** The Claude backend: PARITY_CLAUDE_BACKEND when it is set, else the profile's, else the CLI. */
+/** The Claude backend: PARITY_CLAUDE_BACKEND when it is set, else the profile's, else the API. */
 export function claudeBackendOf(profile: AgentsProfile | undefined, environment: Readonly<Record<string, string | undefined>> = {}): ClaudeBackend {
   const variable = environment[claudeBackendVariable]?.trim().toLowerCase();
-  if (variable === undefined || variable.length === 0) return profile?.claudeBackend ?? "cli";
+  if (variable === undefined || variable.length === 0) return profile?.claudeBackend ?? "api";
   if (variable === "cli" || variable === "api") return variable;
   throw new SetupError(`${claudeBackendVariable} is "${environment[claudeBackendVariable]}"; it must be cli or api.`);
 }
 
 /**
- * The agent settings of the profile. With the `api` Claude backend every job set to `claude` runs on `claude-api`
- * instead; a job set to `claude-api` or `codex` keeps its provider either way.
+ * The agent settings of the profile. With the `api` Claude backend, the default, every job set to `claude` runs on
+ * `claude-api` instead, which falls back to the CLI; a job set to `claude-api` or `codex` keeps its provider either way.
  */
 export function resolveAgentSettings(profile: AgentsProfile | undefined, environment: Readonly<Record<string, string | undefined>> = {}): AgentSettings {
   const backend = claudeBackendOf(profile, environment);

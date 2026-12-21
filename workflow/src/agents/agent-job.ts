@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
-export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune"] as const;
+/** `review`: a review of a repair job's change before its build, which a revision of the change answers. */
+export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune", "review"] as const;
 export type JobKind = (typeof jobKinds)[number];
 
 /** `claude` runs the Claude Code CLI under the subscription; `claude-api` calls the Claude API with an API key. */
