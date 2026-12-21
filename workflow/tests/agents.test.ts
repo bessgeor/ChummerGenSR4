@@ -83,11 +83,11 @@ test("the pooled runner picks the job's provider and never runs more jobs than i
       return { ok: true, output: { answer: 1 } as T, usage: null, durationMs: 20, sessionId: null };
     },
   });
-  const runner = new PooledAgentRunner({ claude: adapter("claude"), codex: adapter("codex") }, 2);
+  const runner = new PooledAgentRunner({ claude: adapter("claude"), codex: adapter("codex"), "claude-api": adapter("claude-api") }, 2);
   await Promise.all([fakeJob("claude"), fakeJob("codex"), fakeJob("claude"), fakeJob("codex"), fakeJob("claude")].map((job) => runner.run(job)));
   equal(peak, 2);
   deepStrictEqual(calls.filter((name) => name === "claude").length, 3);
-  throws(() => new PooledAgentRunner({ claude: adapter("a"), codex: adapter("b") }, 0), /model pool size/);
+  throws(() => new PooledAgentRunner({ claude: adapter("a"), codex: adapter("b"), "claude-api": adapter("c") }, 0), /model pool size/);
 });
 
 test("the pooled runner asks mayStart when a job gets its place and does not start a job that is told no", async () => {
@@ -101,7 +101,7 @@ test("the pooled runner asks mayStart when a job gets its place and does not sta
       return { ok: true, output: { answer: 1 } as T, usage: null, durationMs: 20, sessionId: null };
     },
   };
-  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter }, 1);
+  const runner = new PooledAgentRunner({ claude: adapter, codex: adapter, "claude-api": adapter }, 1);
   // Only the first job may start: the others ask after it finished, when the first one has used what there was.
   const asked: number[] = [];
   const jobs = ["a", "b", "c"].map((label) => ({ ...fakeJob("claude"), label, mayStart: () => { asked.push(finished); return finished === 0; } }));

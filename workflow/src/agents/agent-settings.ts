@@ -1,5 +1,12 @@
 import { z } from "zod";
+import { SetupError } from "../host/setup-error.js";
 import { efforts, jobKinds, providers, type AgentChoice, type JobKind } from "./agent-job.js";
+
+export const claudeBackends = ["cli", "api"] as const;
+export type ClaudeBackend = (typeof claudeBackends)[number];
+
+/** The variable that chooses the Claude backend over the profile's `claudeBackend`. */
+export const claudeBackendVariable = "PARITY_CLAUDE_BACKEND";
 
 const ChoiceSchema = z.strictObject({
   provider: z.enum(providers),
@@ -18,6 +25,11 @@ export const AgentsProfileSchema = z.strictObject({
   modelPool: z.number().int().min(1).optional(),
   runBudgetMinutes: z.number().positive().optional(),
   executables: z.strictObject({ claude: z.string().min(1).optional(), codex: z.string().min(1).optional() }).optional(),
+  /**
+   * Where the jobs set to `claude` run: `cli` (the default) on the Claude Code CLI under the subscription, `api` on the
+   * Claude API (`claude-api`), billed to the key in ANTHROPIC_API_KEY. The PARITY_CLAUDE_BACKEND variable overrides it.
+   */
+  claudeBackend: z.enum(claudeBackends).optional(),
 });
 export type AgentsProfile = z.infer<typeof AgentsProfileSchema>;
 
@@ -48,19 +60,32 @@ const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   tune: { provider: "claude", model: null, effort: "medium", timeoutMinutes: 30 },
 };
 
-function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined): AgentChoice {
+function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined, backend: ClaudeBackend): AgentChoice {
   const fallback = defaultChoices[kind];
-  if (configured === undefined) return fallback;
-  return {
+  const chosen: AgentChoice = configured === undefined ? fallback : {
     provider: configured.provider,
     model: configured.model ?? null,
     effort: configured.effort ?? fallback.effort,
     timeoutMinutes: configured.timeoutMinutes ?? fallback.timeoutMinutes,
   };
+  return backend === "api" && chosen.provider === "claude" ? { ...chosen, provider: "claude-api" } : chosen;
 }
 
-export function resolveAgentSettings(profile: AgentsProfile | undefined): AgentSettings {
-  const jobs = Object.fromEntries(jobKinds.map((kind) => [kind, choice(kind, profile?.jobs?.[kind])])) as Record<JobKind, AgentChoice>;
+/** The Claude backend: PARITY_CLAUDE_BACKEND when it is set, else the profile's, else the CLI. */
+export function claudeBackendOf(profile: AgentsProfile | undefined, environment: Readonly<Record<string, string | undefined>> = {}): ClaudeBackend {
+  const variable = environment[claudeBackendVariable]?.trim().toLowerCase();
+  if (variable === undefined || variable.length === 0) return profile?.claudeBackend ?? "cli";
+  if (variable === "cli" || variable === "api") return variable;
+  throw new SetupError(`${claudeBackendVariable} is "${environment[claudeBackendVariable]}"; it must be cli or api.`);
+}
+
+/**
+ * The agent settings of the profile. With the `api` Claude backend every job set to `claude` runs on `claude-api`
+ * instead; a job set to `claude-api` or `codex` keeps its provider either way.
+ */
+export function resolveAgentSettings(profile: AgentsProfile | undefined, environment: Readonly<Record<string, string | undefined>> = {}): AgentSettings {
+  const backend = claudeBackendOf(profile, environment);
+  const jobs = Object.fromEntries(jobKinds.map((kind) => [kind, choice(kind, profile?.jobs?.[kind], backend)])) as Record<JobKind, AgentChoice>;
   return {
     jobs,
     modelPool: profile?.modelPool ?? 2,

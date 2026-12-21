@@ -3,7 +3,8 @@ import type { z } from "zod";
 export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune"] as const;
 export type JobKind = (typeof jobKinds)[number];
 
-export const providers = ["claude", "codex"] as const;
+/** `claude` runs the Claude Code CLI under the subscription; `claude-api` calls the Claude API with an API key. */
+export const providers = ["claude", "codex", "claude-api"] as const;
 export type Provider = (typeof providers)[number];
 
 export const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
@@ -12,7 +13,7 @@ export type Effort = (typeof efforts)[number];
 /** Which provider, model and effort run a job kind, and how long one job may take. */
 export type AgentChoice = {
   readonly provider: Provider;
-  /** The model name, or null for the CLI's default model. */
+  /** The model name, or null for the provider's default model. */
   readonly model: string | null;
   readonly effort: Effort;
   readonly timeoutMinutes: number;

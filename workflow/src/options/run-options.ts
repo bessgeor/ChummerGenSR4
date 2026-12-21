@@ -125,7 +125,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     recapture: args.recapture,
     diagnosis: !args.noDiagnosis,
     hypotheses: profile.diagnosis?.hypotheses ?? defaultHypotheses,
-    agents: resolveAgentSettings(profile.agents),
+    agents: resolveAgentSettings(profile.agents, env),
     unattended: args.unattended,
     certificates: resolve(repositoryRoot, profile.certificates ?? join("workflow", "evals", "certificates")),
     // Only the job kinds the thread dispatches: a stale configuration of another kind does not stop it.

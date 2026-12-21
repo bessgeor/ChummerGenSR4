@@ -1,6 +1,7 @@
 import type { AgentRunner } from "./agent-job.js";
 import type { AgentSettings } from "./agent-settings.js";
 import { ClaudeAdapter } from "./claude-adapter.js";
+import { ClaudeApiAdapter } from "./claude-api-adapter.js";
 import { CodexAdapter } from "./codex-adapter.js";
 import { PooledAgentRunner } from "./pooled-agent-runner.js";
 
@@ -17,6 +18,7 @@ export function agentRunners(environment: NodeJS.ProcessEnv): AgentRunners {
       runner = new PooledAgentRunner({
         claude: new ClaudeAdapter(settings.executables.claude, environment),
         codex: new CodexAdapter(settings.executables.codex, environment),
+        "claude-api": new ClaudeApiAdapter(environment),
       }, settings.modelPool);
       runners.set(key, runner);
     }
