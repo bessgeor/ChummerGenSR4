@@ -28,7 +28,7 @@ export type CaptureArguments = { readonly settingsOverlay: string | null; readon
 export function captureSettingsOf(args: CaptureArguments, profile: Profile, env: Environment, repositoryRoot: string): CaptureSettings {
   const resolved = resolveRunOptions({
     cases: [], captures: [], settingsOverlay: args.settingsOverlay, threshold: null, caseFile: null, canonicalCache: args.canonicalCache, liveCanonical: args.liveCanonical,
-    noOcr: true, tessdata: null, only: null, recapture: false, noDiagnosis: true, noRepair: true, noWidening: true, noDiscovery: true, unattended: false, fixChanges: false,
+    noOcr: true, tessdata: null, only: null, recapture: false, noDiagnosis: true, noRepair: true, noWidening: true, noDiscovery: true, unattended: false, fixChanges: false, goal: null,
   }, profile, env, repositoryRoot);
   return { settingsOverlay: resolved.settingsOverlay, canonicalCache: resolved.canonicalCache, canonicalCacheSource: resolved.canonicalCacheSource };
 }
@@ -38,7 +38,7 @@ function runOptionsOf(settings: CaptureSettings, caseFile: string, threshold: nu
   return {
     caseFile, cases: [], captures: [], settingsOverlay: settings.settingsOverlay, threshold, canonicalCache: settings.canonicalCache,
     canonicalCacheSource: settings.canonicalCacheSource, noOcr: true, tessdata: null, only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(undefined),
-    unattended: false, certificates: repositoryRoot, repair: null, widening: false, fixChanges: false,
+    unattended: false, certificates: repositoryRoot, repair: null, widening: false, fixChanges: false, goal: null,
   };
 }
 

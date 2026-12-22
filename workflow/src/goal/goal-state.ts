@@ -1,0 +1,134 @@
+import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
+import type { GoalStage } from "../evals/eval-record.js";
+import type { ReviewOutput } from "../repair/review.js";
+import type { GoalFile } from "./goal-file.js";
+import type { StepModels } from "./goal-history.js";
+import type { GoalPlan } from "./goal-schemas.js";
+import type { ModelAssessment } from "./model-assessment.js";
+import type { StyleReport } from "./style-report.js";
+
+/** The nodes of the goal stage that do its work, in the order a step passes them. */
+export const goalPhases = [
+  "assess",
+  "audit",
+  "plan_step",
+  "challenge",
+  "develop",
+  "check",
+  "review",
+  "prove",
+  "widen",
+  "promote",
+  "roll_back",
+] as const;
+export type GoalPhase = (typeof goalPhases)[number];
+
+/** Why the developer gets another round. */
+export type GoalFeedback = {
+  readonly source:
+    | "job"
+    | "patch"
+    | "build"
+    | "progress"
+    | "tests"
+    | "review"
+    | "saves"
+    | "screens";
+  readonly text: string;
+  /** Folders the developer may read for it, such as the capture run that shows a difference. */
+  readonly folders: readonly string[];
+};
+
+/** One task toward the goal, from its plan to its promotion or rejection. */
+export type GoalStep = {
+  readonly number: number;
+  /** `goal-<number>`: the step's name in the thread, its commits and its widening. */
+  readonly id: string;
+  /** Where the step's source, build, checks and proofs are. */
+  readonly folder: string;
+  readonly plan: GoalPlan | null;
+  readonly challenges: readonly ReviewOutput[];
+  /** The most changed lines the plan should need. */
+  readonly sizeLimit: number;
+  /** The accepted commit the step starts at, and its own last commit. */
+  readonly start: string;
+  readonly tip: string | null;
+  /** Rounds of the developer so far. */
+  readonly rounds: number;
+  readonly summary: string | null;
+  /** What the developer said to the last feedback. */
+  readonly reply: string | null;
+  readonly feedback: GoalFeedback | null;
+  readonly reviews: readonly ReviewOutput[];
+  readonly after: ModelAssessment | null;
+  readonly change: {
+    readonly files: number;
+    readonly added: number;
+    readonly removed: number;
+  } | null;
+  readonly style: StyleReport | null;
+  /** The records of the step's jobs, and the last one of the developer. */
+  readonly records: readonly string[];
+  readonly devRecord: string | null;
+  /** The capture run whose saved characters matched. */
+  readonly savesRun: string | null;
+  readonly spentMs: number;
+  readonly rejection: {
+    readonly stage: GoalStage;
+    readonly reason: string;
+    readonly executionFailure: boolean;
+  } | null;
+};
+
+/** A finished step, as the thread's outcome, the planner and the loop see it. */
+export type GoalStepSummary = {
+  readonly id: string;
+  readonly title: string | null;
+  readonly preparatory: boolean;
+  readonly outcome: "promoted" | "rejected";
+  readonly stage: GoalStage | null;
+  readonly reason: string | null;
+  readonly summary: string | null;
+  readonly commit: string | null;
+  readonly before: number;
+  readonly after: number | null;
+  readonly change: GoalStep["change"];
+  readonly style: StyleReport | null;
+  readonly rounds: number;
+  readonly sizeLimit: number;
+  readonly records: readonly string[];
+  readonly models: StepModels;
+  readonly savesCompared: boolean;
+  /** Whether captures failed to run, which needs a person; the change is then not to blame. */
+  readonly executionFailure: boolean;
+};
+
+/**
+ * `met` needs the compiled code to show it and the audit to find nothing; `unmet` ends the
+ * thread's work.
+ */
+export type GoalStatus = "working" | "met" | "unmet";
+
+/** Where a thread's work on its goal stands; checkpointed with the thread. */
+export type GoalState = {
+  readonly goal: GoalFile;
+  readonly status: GoalStatus;
+  readonly reason: string | null;
+  readonly next: GoalPhase;
+  readonly waiting: QuotaWaitMark | null;
+  /** Model time of the goal's jobs, in milliseconds. */
+  readonly spentMs: number;
+  /** The assessment of the source accepted so far, and of the one the thread started with. */
+  readonly assessment: ModelAssessment | null;
+  readonly first: ModelAssessment | null;
+  /** What an audit found although the compiled code meets the goal. */
+  readonly audit: ReviewOutput | null;
+  readonly auditRecords: readonly string[];
+  readonly step: GoalStep | null;
+  readonly steps: readonly GoalStepSummary[];
+  /**
+   * The run whose candidate side saved the characters with the accepted build, once one was
+   * needed.
+   */
+  readonly savesBaseline: { readonly commit: string; readonly run: string } | null;
+};

@@ -25,7 +25,8 @@ export function levelSelection(level: LevelName, all: readonly PlannedCase[], cl
   const modes = new Set(own.map((item) => item.mode));
   const inMode = all.filter((item) => modes.has(item.mode) && !cluster.cases.includes(item.name)).map((item) => item.name);
   switch (level) {
-    case "narrow": return { cases: own.map((item) => item.name), captures: [...cluster.captures] };
+    // A cluster names its captures; a step toward a goal names only cases, and has nothing narrower than them.
+    case "narrow": return cluster.captures.length === 0 ? { cases: [], captures: null } : { cases: own.map((item) => item.name), captures: [...cluster.captures] };
     case "character": return { cases: own.map((item) => item.name), captures: null };
     case "mode": return { cases: inMode, captures: null };
     case "suite": return { cases: all.map((item) => item.name).filter((name) => !cluster.cases.includes(name) && !inMode.includes(name)), captures: null };

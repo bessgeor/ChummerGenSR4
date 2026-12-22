@@ -1,6 +1,6 @@
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { z } from "zod";
-import { wasNotStarted, type AgentChoice, type AgentJob, type AgentResult, type AgentRunner } from "../agents/agent-job.js";
+import { wasNotStarted, type AgentChoice, type AgentJob, type JobKind, type AgentResult, type AgentRunner } from "../agents/agent-job.js";
 import { measuredDuration } from "../diagnosis/diagnosis-service.js";
 import { noLabels, putRecord, type EvalRecord } from "../evals/eval-record.js";
 import { SetupError } from "../host/setup-error.js";
@@ -24,7 +24,9 @@ export type AttemptJobs = {
 /** One recorded repair job: its prompt, output schema, folders and record. */
 export type RecordedJobSpec<T> = {
   /** The job's kind: a repair job unless it says otherwise, such as the review of a repair's change. */
-  readonly kind?: "repair" | "review";
+  readonly kind?: JobKind;
+  /** What the job works on: the attempt's cluster unless it says otherwise, as a step toward a goal does. */
+  readonly subject?: EvalRecord["subject"];
   /** The job's provider, model and effort when they are not the attempt's, as a review's are not. */
   readonly choice?: AgentChoice;
   readonly label: string;
@@ -84,7 +86,7 @@ export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec
   const result: AgentResult<T> = outside.length === 0 ? ran
     : { ok: false, failure: { kind: "infra", message: `${spec.label}: the job changed what only its worktree's files may change: ${outside.join("; ")}.` }, usage: ran.usage, durationMs: ran.durationMs, sessionId: ran.sessionId };
   const record: EvalRecord = {
-    schemaVersion: 2, recordId: spec.recordId, jobKind: kind, origin: "workflow", threadId: jobs.threadId, subject: { kind: "discrepancy-cluster", id: jobs.clusterId },
+    schemaVersion: 2, recordId: spec.recordId, jobKind: kind, origin: "workflow", threadId: jobs.threadId, subject: spec.subject ?? { kind: "discrepancy-cluster", id: jobs.clusterId },
     challenged: null, contextHash: jobs.contextHash, promptVersion: spec.promptVersion,
     agent: { provider: chosen.provider, model: chosen.model, effort: chosen.effort },
     startedUtc: started.toISOString(), finishedUtc: jobs.now().toISOString(), durationMs: measuredDuration(spec.label, result), usage: result.usage,

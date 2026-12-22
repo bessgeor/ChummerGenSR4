@@ -64,6 +64,19 @@ const DiscoveryLabelSchema = z.strictObject({
   labelledUtc: z.string(),
 });
 
+/** Where a rejected step toward a goal stopped. `job`: a model job failed twice; `budget`: the step's model time ran out. */
+export const goalStages = ["plan", "job", "budget", "patch", "build", "progress", "tests", "review", "saves", "screens", "promote"] as const;
+export type GoalStage = (typeof goalStages)[number];
+
+/** What became of the step toward a goal a job worked on: automatic, never gold. */
+const GoalLabelSchema = z.strictObject({
+  goal: z.string().min(1),
+  outcome: z.enum(["promoted", "rejected"]), stage: z.enum(goalStages).nullable(), reason: z.string().nullable(),
+  /** The forbidden uses in the compiled model before the step and after it; null when it was never built. */
+  usesBefore: z.number().int().nonnegative(), usesAfter: z.number().int().nonnegative().nullable(),
+  rounds: z.number().int().nonnegative(), labelledUtc: z.string(),
+});
+
 /** The labels of a record, each from its own source; only hindsight and review verdicts are gold. */
 const LabelsSchema = z.strictObject({
   check: z.enum(checkLabels).nullable(),
@@ -76,6 +89,8 @@ const LabelsSchema = z.strictObject({
   widening: WideningLabelSchema.nullable().default(null),
   /** Set once a discovery run decides a rank or scenario job's outcome; empty for every other record, and a stored record without the key reads as empty. */
   discovery: DiscoveryLabelSchema.nullable().default(null),
+  /** Set once a step toward a goal ends; empty for every other record, and a stored record without the key reads as empty. */
+  goal: GoalLabelSchema.nullable().default(null),
 });
 export type Labels = z.infer<typeof LabelsSchema>;
 export type DiscoveryLabel = z.infer<typeof DiscoveryLabelSchema>;
@@ -83,9 +98,10 @@ export type HindsightLabel = z.infer<typeof HindsightLabelSchema>;
 export type ReviewLabel = z.infer<typeof ReviewLabelSchema>;
 export type GraderLabel = z.infer<typeof GraderLabelSchema>;
 export type RepairLabel = z.infer<typeof RepairLabelSchema>;
+export type GoalLabel = z.infer<typeof GoalLabelSchema>;
 export type WideningLabel = z.infer<typeof WideningLabelSchema>;
 
-export const noLabels: Labels = { check: null, hindsight: null, review: null, grader: null, repair: null, widening: null, discovery: null };
+export const noLabels: Labels = { check: null, hindsight: null, review: null, grader: null, repair: null, widening: null, discovery: null, goal: null };
 
 const common = {
   recordId: z.string().min(1),
@@ -111,8 +127,8 @@ export const EvalRecordSchema = z.strictObject({
   schemaVersion: z.literal(2),
   ...common,
   origin: z.enum(origins),
-  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) or the eval run a tuning proposal was made from. */
-  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run"]), id: z.string().min(1) }),
+  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, or a step toward a goal. */
+  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step"]), id: z.string().min(1) }),
   /** For a workflow challenge: the ID of the hypothesis record it challenged; null for every other job. */
   challenged: z.string().min(1).nullable().default(null),
   /** For a workflow diagnosis job: the number of the cluster's hypothesis it belongs to; absent in a record of the first hypothesis stored before there were several, and in every other job. */

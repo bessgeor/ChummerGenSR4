@@ -1,0 +1,261 @@
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { basename, join } from "node:path";
+import type { HostRunner } from "../host/host-runner.js";
+import { SetupError } from "../host/setup-error.js";
+import type { WorkflowPaths } from "../paths.js";
+import type { AttemptBuild } from "../repair/attempt-host.js";
+import { readDocument } from "../steps/read-document.js";
+import type { LevelCapture } from "../widening/level-capture.js";
+import type { GoalFile } from "./goal-file.js";
+import { ClosureReportSchema, type ClosureReport } from "./model-assessment.js";
+
+export type ClosureRequest = {
+  readonly label: string;
+  /** The built app's folder, with the goal's library in it. */
+  readonly app: string;
+  readonly goal: GoalFile;
+  readonly output: string;
+  readonly signal?: AbortSignal;
+};
+
+export type TestRequest = {
+  readonly label: string;
+  /** The source tree the tests are built from. */
+  readonly source: string;
+  readonly project: string;
+  readonly desktop: boolean;
+  /** Where logs and results go; the desktop lanes must see it at the same path. */
+  readonly folder: string;
+  readonly signal?: AbortSignal;
+};
+
+/** What a test project showed: passed, or why not. */
+export type TestOutcome =
+  | { readonly passed: true; readonly tests: number }
+  | {
+      readonly passed: false;
+      readonly stage: "build" | "tests";
+      readonly failures: readonly string[];
+    };
+
+/** The host work of a goal's steps. */
+export interface GoalHost {
+  /** Builds the tool that reads the compiled model. */
+  prepare(signal?: AbortSignal): Promise<void>;
+  /**
+   * Reads the compiled model; a string says why the build has none, such as a missing root type.
+   */
+  closure(request: ClosureRequest): Promise<ClosureReport | string>;
+  readonly build: AttemptBuild;
+  readonly capture: LevelCapture;
+  test(request: TestRequest): Promise<TestOutcome>;
+}
+
+/** At most this many failed tests, or characters of a build log, are shown to the developer. */
+const shownFailures = 20;
+const shownLog = 12_000;
+
+const entities: Readonly<Record<string, string>> = {
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&apos;": "'",
+  "&amp;": "&",
+  "&#xD;": "",
+  "&#xA;": "\n",
+};
+const plain = (text: string) =>
+  text.replace(/&(?:lt|gt|quot|apos|amp|#xD|#xA);/g, (found) => entities[found]!);
+
+/** The failed tests of a results file, by name with their message, and how many ran. */
+export function readTestResults(trx: string): {
+  readonly tests: number;
+  readonly failed: ReadonlyMap<string, string>;
+} {
+  const failed = new Map<string, string>();
+  let tests = 0;
+  for (const found of trx.matchAll(
+    /<UnitTestResult\b([^>]*?)(\/>|>([\s\S]*?)<\/UnitTestResult>)/g,
+  )) {
+    tests++;
+    const [, attributes = "", , body = ""] = found;
+    if (/\boutcome="(?:Passed|NotExecuted)"/.test(attributes)) continue;
+    const name = plain(/\btestName="([^"]*)"/.exec(attributes)?.[1] ?? "a test without a name");
+    failed.set(
+      name,
+      plain(/<Message>([\s\S]*?)<\/Message>/.exec(body)?.[1] ?? "no message").trim(),
+    );
+  }
+  return { tests, failed };
+}
+
+/** The errors of a build log, or its end when it names none. */
+export function buildErrors(log: string): string {
+  const errors = [
+    ...new Set(
+      log
+        .split(/\r?\n/)
+        .filter((line) => /\berror\b/i.test(line))
+        .map((line) => line.trim()),
+    ),
+  ];
+  const text = errors.length === 0 ? log.slice(-shownLog) : errors.join("\n");
+  return text.length <= shownLog ? text : `${text.slice(0, shownLog)}\n[cut]`;
+}
+
+/** The goal's work on this machine: the dotnet tools in the CPU pool, windows on a desktop lane. */
+export class ProcessGoalHost implements GoalHost {
+  constructor(
+    private readonly paths: WorkflowPaths,
+    private readonly host: HostRunner,
+    readonly build: AttemptBuild,
+    readonly capture: LevelCapture,
+  ) {}
+
+  private get tool(): string {
+    return join(this.paths.repositoryRoot, "parity", "src", "Parity.ModelClosure");
+  }
+
+  async prepare(signal?: AbortSignal): Promise<void> {
+    const status = await this.dotnet(
+      "build Parity.ModelClosure",
+      [
+        "build",
+        join(this.tool, "Parity.ModelClosure.csproj"),
+        "-c",
+        "Release",
+        "--nologo",
+        "-v",
+        "quiet",
+      ],
+      signal,
+    );
+    if (status !== 0)
+      throw new SetupError(`The Parity.ModelClosure build failed (exit ${status}).`);
+  }
+
+  async closure(request: ClosureRequest): Promise<ClosureReport | string> {
+    const { model } = request.goal;
+    const assembly = join(request.app, model.assembly);
+    if (!existsSync(assembly)) return `the build has no ${model.assembly}`;
+    rmSync(request.output, { force: true });
+    const status = await this.dotnet(
+      request.label,
+      [
+        join(this.tool, "bin", "Release", "net10.0", "Parity.ModelClosure.dll"),
+        "--assembly",
+        assembly,
+        "--root",
+        model.root,
+        ...model.forbiddenNamespaces.flatMap((name) => ["--forbid", name]),
+        "--output",
+        request.output,
+      ],
+      request.signal,
+    );
+    if (status === 3)
+      return `${model.assembly} could not be checked: is ${model.root} still there?`;
+    if (status !== 0 && status !== 1) {
+      throw new SetupError(`${request.label} exited with ${status} (see its output above).`);
+    }
+    return readDocument(request.output, ClosureReportSchema);
+  }
+
+  async test(request: TestRequest): Promise<TestOutcome> {
+    const { label, folder, signal } = request;
+    const name = basename(request.project, ".csproj");
+    const project = join(request.source, request.project);
+    if (!existsSync(project))
+      return { passed: false, stage: "build", failures: [`${request.project} is missing`] };
+    mkdirSync(folder, { recursive: true });
+    const log = join(folder, `${name}.log`);
+    const built = await this.dotnet(
+      `${label} build`,
+      [
+        "build",
+        project,
+        "-c",
+        "Release",
+        "--nologo",
+        "-v",
+        "quiet",
+        `-flp:LogFile=${log};Verbosity=minimal;Encoding=UTF-8`,
+      ],
+      signal,
+    );
+    if (built !== 0) {
+      const text = existsSync(log) ? readFileSync(log, "utf8") : `the build exited with ${built}`;
+      return { passed: false, stage: "build", failures: [buildErrors(text)] };
+    }
+    // A test that fails once and passes once was disturbed; one the change broke fails both times.
+    const first = await this.run(request, name, 1);
+    if (first.failed.size === 0) return { passed: true, tests: first.tests };
+    const second = await this.run(request, name, 2);
+    const both = [...second.failed].filter(([test]) => first.failed.has(test));
+    if (both.length === 0) return { passed: true, tests: second.tests };
+    const more = both.length > shownFailures ? [`and ${both.length - shownFailures} more`] : [];
+    return {
+      passed: false,
+      stage: "tests",
+      failures: [
+        ...both
+          .slice(0, shownFailures)
+          .map(([test, message]) => `${test}: ${message.slice(0, 1500)}`),
+        ...more,
+      ],
+    };
+  }
+
+  private async run(
+    request: TestRequest,
+    name: string,
+    round: number,
+  ): Promise<ReturnType<typeof readTestResults>> {
+    const results = join(request.folder, `${name}-${round}.trx`);
+    rmSync(results, { force: true });
+    const status = await this.host.run({
+      resource: request.desktop ? "desktop" : "cpu",
+      label: request.label,
+      command: "dotnet",
+      args: [
+        "test",
+        join(request.source, request.project),
+        "-c",
+        "Release",
+        "--no-build",
+        "--nologo",
+        "--logger",
+        `trx;LogFileName=${basename(results)}`,
+        "--results-directory",
+        request.folder,
+      ],
+      ...(request.signal === undefined ? {} : { signal: request.signal }),
+    });
+    const read = existsSync(results)
+      ? readTestResults(readFileSync(results, "utf8"))
+      : { tests: 0, failed: new Map<string, string>() };
+    if (read.tests === 0)
+      return { tests: 0, failed: new Map([[name, `no test ran (exit ${status})`]]) };
+    if (status !== 0 && read.failed.size === 0) {
+      return {
+        tests: read.tests,
+        failed: new Map([[name, `the test run exited with ${status} although no test failed`]]),
+      };
+    }
+    return read;
+  }
+
+  private dotnet(
+    label: string,
+    args: readonly string[],
+    signal: AbortSignal | undefined,
+  ): Promise<number> {
+    return this.host.run({
+      resource: "cpu",
+      label,
+      command: "dotnet",
+      args,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  }
+}

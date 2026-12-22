@@ -247,10 +247,13 @@ export class FileTools {
     const path = this.resolveWritable(input.file_path);
     if (!existsSync(path)) throw new ToolError(`${input.file_path} does not exist; use Write to create it.`);
     const before = readFileSync(path, "utf8");
-    const count = before.split(input.old_string).length - 1;
+    // Read does not show carriage returns, so in a file with Windows line endings the strings get them here.
+    const ending = (value: string) => (before.includes("\r\n") ? value.replace(/\r?\n/g, "\r\n") : value);
+    const [oldString, newString] = [ending(input.old_string), ending(input.new_string)];
+    const count = before.split(oldString).length - 1;
     if (count === 0) throw new ToolError(`old_string does not occur in ${input.file_path}.`);
     if (count > 1 && input.replace_all !== true) throw new ToolError(`old_string occurs ${count} times in ${input.file_path}; give more context or set replace_all.`);
-    const after = input.replace_all === true ? before.split(input.old_string).join(input.new_string) : before.replace(input.old_string, () => input.new_string);
+    const after = input.replace_all === true ? before.split(oldString).join(newString) : before.replace(oldString, () => newString);
     writeFileSync(path, after);
     this.changed = true;
     return `Edited ${input.file_path} (${input.replace_all === true ? count : 1} replacement${count > 1 && input.replace_all === true ? "s" : ""}).`;
@@ -260,7 +263,8 @@ export class FileTools {
     const path = this.resolveWritable(input.file_path);
     if (existsSync(path) && statSync(path).isDirectory()) throw new ToolError(`${input.file_path} is a folder.`);
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, input.content);
+    const windows = existsSync(path) && readFileSync(path, "utf8").includes("\r\n");
+    writeFileSync(path, windows ? input.content.replace(/\r?\n/g, "\r\n") : input.content);
     this.changed = true;
     return `Wrote ${input.file_path}.`;
   }
