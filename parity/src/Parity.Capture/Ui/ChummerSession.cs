@@ -58,8 +58,7 @@ internal sealed class ChummerSession(
         finder.WaitForMainWindow(_process, WindowTimeout);
         WaitForInputIdle();
         _mainWindow = finder.WaitForMainWindow(_process, WindowTimeout);
-        NativeMethods.ShowWindow(_mainWindow, NativeMethods.SwMaximize);
-        activator.Activate(_mainWindow);
+        MaximizeAndActivate();
         WaitForInputIdle();
         _pointerSpot = pointer.Park(WaitForStableBounds());
         Thread.Sleep(timing.StartupDelay);
@@ -73,7 +72,7 @@ internal sealed class ChummerSession(
     public void Activate()
     {
         caller.CheckKeptCalls(TryActiveWindow);
-        activator.Activate(ActiveWindow());
+        activator.Activate(ActiveWindow);
     }
 
     public void SelectTab(string tabName)
@@ -202,6 +201,23 @@ internal sealed class ChummerSession(
         {
             _process.Dispose();
         }
+    }
+
+    /// <summary>Maximizes and activates the main window, and the new one if the app replaces it while it loads.</summary>
+    private void MaximizeAndActivate()
+    {
+        IntPtr maximized = IntPtr.Zero;
+        activator.Activate(() =>
+        {
+            IntPtr window = LiveWindow();
+            if (window != maximized)
+            {
+                NativeMethods.ShowWindow(window, NativeMethods.SwMaximize);
+                maximized = window;
+            }
+
+            return window;
+        });
     }
 
     private IntPtr LiveWindow()

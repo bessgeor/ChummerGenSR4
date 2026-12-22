@@ -16,33 +16,40 @@ internal sealed class WindowActivator
     public const int PlainAttempts = 2;
     public static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(200);
 
-    public void Activate(IntPtr handle)
-    {
-        if (handle == IntPtr.Zero)
-        {
-            throw new WindowActivationException("there is no window handle to activate.", causedByApp: true);
-        }
+    public void Activate(IntPtr handle) => Activate(() => handle);
 
+    /// <summary>Activates the window that <paramref name="current"/> gives at each attempt, since the app can replace its window.</summary>
+    public void Activate(Func<IntPtr> current) => Activate(current, TryActivate, RetryDelay);
+
+    internal static void Activate(Func<IntPtr> current, Func<IntPtr, bool> tryActivate, TimeSpan delay)
+    {
+        IntPtr handle = IntPtr.Zero;
         for (int attempt = 1; attempt <= Attempts; attempt++)
         {
+            handle = current();
+            if (handle == IntPtr.Zero)
+            {
+                throw new WindowActivationException("there is no window handle to activate.", causedByApp: true);
+            }
+
             if (attempt > PlainAttempts)
             {
                 NativeMethods.keybd_event(NativeMethods.VkMenu, 0, 0, UIntPtr.Zero);
                 NativeMethods.keybd_event(NativeMethods.VkMenu, 0, NativeMethods.KeyEventKeyUp, UIntPtr.Zero);
             }
 
-            if (TryActivate(handle))
+            if (tryActivate(handle))
             {
                 return;
             }
 
             if (attempt < Attempts)
             {
-                Thread.Sleep(RetryDelay);
+                Thread.Sleep(delay);
             }
         }
 
-        throw Lost(handle, $"window {handle} was not in the foreground after {Attempts} attempts {RetryDelay.TotalMilliseconds:0} ms apart");
+        throw Lost(handle, $"window {handle} was not in the foreground after {Attempts} attempts {delay.TotalMilliseconds:0} ms apart");
     }
 
     /// <summary>The failure of <paramref name="handle"/> to be the foreground window, naming the one that is now.</summary>
