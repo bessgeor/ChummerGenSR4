@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { CaseActionSchema } from "../../../contracts/generated/typescript/parity-cases.js";
 import type { CompareReport } from "../../../contracts/generated/typescript/parity-compare-report.js";
 import type { PlannedCase } from "../cases/case-plan.js";
 import { captureNames } from "../cases/case-plan.js";
@@ -15,11 +16,8 @@ export const maximumMembers = 5;
 
 const rect = z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 const ocr = z.strictObject({ status: z.string(), text: z.string().nullable() });
-/** A case-file action as a sealed context records it. */
-export const ContextActionSchema = z.strictObject({
-  type: z.string(), name: z.string().optional(), label: z.string().optional(), milliseconds: z.number().optional(), optional: z.boolean().optional(),
-  control: z.string().optional(), value: z.string().optional(), item: z.string().optional(),
-});
+/** A case-file action as a sealed context records it: the fields of the case file's contract, so an action the runner takes can be sealed. */
+export const ContextActionSchema = z.strictObject({ ...CaseActionSchema.shape, type: z.string() });
 
 /** The sealed context of one cluster: everything a job about it may know, from recorded files only. */
 export const ContextManifestSchema = z.strictObject({

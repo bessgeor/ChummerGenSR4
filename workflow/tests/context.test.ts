@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { canonicalJson, ContextManifestSchema, contextHash, sealContext, type ContextInput } from "../src/diagnosis/context.js";
+import { CaseActionSchema } from "../../contracts/generated/typescript/parity-cases.js";
+import { canonicalJson, ContextActionSchema, ContextManifestSchema, contextHash, sealContext, type ContextInput } from "../src/diagnosis/context.js";
 import { compiledSourceIdentity, createSourceSnapshot, processGit, type SourceSnapshot } from "../src/diagnosis/source-snapshot.js";
 import { recordedCandidateSha256, recordedCandidateSource, unrecordedSource } from "../src/diagnosis/candidate-source.js";
 import { HostSteps } from "../src/host-steps.js";
@@ -131,19 +132,30 @@ test("a sealed context keeps a scenario's value edits, clicks, item selections, 
       { type: "click" as const, control: "cmdAddGear" },
       { type: "selectItem" as const, control: "lstGear", item: "Hermes Ikon" },
       { type: "contextMenu" as const, control: "treGear", item: "Add as Plugin" },
+      { type: "answerMessageBox" as const, button: "Yes" as const },
       { type: "saveReload" as const },
       ...item.actions,
     ],
   });
   const sealed = await sealContext({ ...input, cases: rich }, join(root, "diagnosis", "d-0000000000000100"));
 
-  deepStrictEqual(sealed.manifest.scenarios[0]!.actions.slice(0, 5), [
+  deepStrictEqual(sealed.manifest.scenarios[0]!.actions.slice(0, 6), [
     { type: "setValue", control: "txtCharacterName", value: "" },
     { type: "click", control: "cmdAddGear" },
     { type: "selectItem", control: "lstGear", item: "Hermes Ikon" },
     { type: "contextMenu", control: "treGear", item: "Add as Plugin" },
+    { type: "answerMessageBox", button: "Yes" },
     { type: "saveReload" },
   ]);
+});
+
+test("a sealed action takes every field of the case file's contract and no other", () => {
+  const action = {
+    type: "answerMessageBox", button: "No", control: "cmdOK", item: "Sell Item", label: "after", milliseconds: 5, name: "common", optional: true, value: "4",
+  };
+  deepStrictEqual(Object.keys(action).sort(), Object.keys(CaseActionSchema.shape).sort());
+  deepStrictEqual(ContextActionSchema.parse(action), action);
+  equal(ContextActionSchema.safeParse({ ...action, unknown: 1 }).success, false);
 });
 
 test("sealing again from the same run gives the same hash; other evidence another", async () => {
