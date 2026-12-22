@@ -67,7 +67,7 @@ The runner SHALL accept an optional settings overlay folder. It SHALL copy the o
 - **AND** the summary lists `settings/default.xml` with its SHA-256
 
 ### Requirement: Every action gets exactly one execution outcome
-For each case and each side, the runner SHALL record exactly one outcome for every expanded action, indexed contiguously from zero: `performed`, `failed`, `optional-absent`, `skipped-optional`, `filtered` or `not-run`. A failed action SHALL stop that side of the case, and the remaining actions of that side SHALL be recorded as `not-run`. An absent optional tab SHALL NOT be recorded as a failure, and a failed required action SHALL NOT be recorded as a skip. Each attempt to bring the app's window to the foreground SHALL apply to the window the app shows then; an app that has exited, or that shows no window for 10 s, SHALL fail the side.
+For each case and each side, the runner SHALL record exactly one outcome for every expanded action, indexed contiguously from zero: `performed`, `failed`, `optional-absent`, `skipped-optional`, `filtered` or `not-run`. A failed action SHALL stop that side of the case, and the remaining actions of that side SHALL be recorded as `not-run`. An absent optional tab SHALL NOT be recorded as a failure, and a failed required action SHALL NOT be recorded as a skip. At the start of a side and before each action, each attempt to bring the app's window to the foreground SHALL apply to the window the app shows then; an app that has exited, or that shows no window for 10 s after it had shown one, SHALL fail the side.
 
 #### Scenario: Optional tab absent
 - **WHEN** an optional `selectTab` finds no tab with that name
