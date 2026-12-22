@@ -6,8 +6,8 @@ A widening level captures up to several hundred screens and fails on the first o
 
 ## What Changes
 
-- When 1 to 20 rows would fail a level and none belongs to the cluster, their captures are taken once more with the widened build, both sides live. A row within the threshold there becomes `not-reproduced`, stays among the level's findings and does not fail the level. A row that differs again fails it as before.
-- The retake is reported like the baseline capture: its execution apart from what it showed, and an execution failure in it fails the level as one.
+- When 1 to 20 rows would fail a level and none belongs to the cluster, their captures are taken again with the widened build, both sides live, up to three times. A row within the threshold in one of them, or differing only as the accepted source does, becomes `not-reproduced`, stays among the level's findings and does not fail the level. A row that differs every time fails it as before.
+- Each retake is reported like the baseline capture, its execution apart from what it showed. One with execution failures shows nothing and does not decide the level.
 
 Area: tooling only (the `workflow/` workspace). The Chummer app, `bin/`, the capture runner, the comparer and the contracts are untouched. Evidence: graph tests, and the two captures of the recorded run.
 
@@ -23,6 +23,6 @@ None.
 
 ## Impact
 
-- A level that would fail costs one more capture of at most 20 captures' cases.
+- A level that would fail costs up to three more runs of at most 20 captures.
 - A level stored before this change has no retake and is not judged again; a thread that continues uses the retake from its next level on.
 - No dependency changes.

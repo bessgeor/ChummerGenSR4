@@ -52,9 +52,9 @@ export class FakeWideningHost {
     const runFolder = join(this.root, "level-runs", String(this.captures.length + 1));
     this.captures.push({ request, baseline, runFolder });
     const rows: RowSpec[] = request.cases.flatMap((caseName) => (request.captures ?? this.captureNames(caseName)).flatMap((capture): RowSpec[] => {
-      const retake = request.label.endsWith(" retake");
+      const retake = / retake \d$/.test(request.label);
       const observed = retake && this.script.retake !== undefined ? this.script.retake(request, caseName, capture)
-        : this.script.observe?.(retake ? { ...request, label: request.label.slice(0, -" retake".length) } : request, caseName, capture, baseline);
+        : this.script.observe?.(retake ? { ...request, label: request.label.replace(/ retake \d$/, "") } : request, caseName, capture, baseline);
       if (observed === "missing") return [];
       return [observed === undefined ? { case: caseName, capture, passed: true } : { case: caseName, capture, passed: false, candidate: observed.candidate ?? [] }];
     }));

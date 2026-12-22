@@ -35,9 +35,9 @@ function lost(execution: CheckExecution | null): boolean {
   return execution !== null && (execution.status === 2 || !execution.coverageValid);
 }
 
-/** 2 when a level run, a baseline capture or a retake of a current or earlier widening had execution failures, else 0. */
+/** 2 when a level run or a baseline capture of a current or earlier widening had execution failures, else 0. */
 export function wideningStatus(widenings: readonly ClusterWidening[]): 0 | 2 {
-  return widenings.some((item) => item.levels.some((level) => lost(level.run) || lost(level.baseline) || lost(level.retake ?? null))) ? 2 : 0;
+  return widenings.some((item) => item.levels.some((level) => lost(level.run) || lost(level.baseline))) ? 2 : 0;
 }
 
 function execution(name: string, run: CheckExecution): string {
@@ -48,7 +48,7 @@ function levelLines(head: string, level: LevelResult): string[] {
   if (level.run === null) return [`${head} ${level.level}: nothing new to capture`];
   const lines = [`${head} ${level.level} execution: ${execution("capture", level.run)}`];
   if (level.baseline !== null) lines.push(`${head} ${level.level} baseline execution: ${execution("capture", level.baseline)}`);
-  if (level.retake != null) lines.push(`${head} ${level.level} retake execution: ${execution("capture", level.retake)}`);
+  for (const [index, retake] of (level.retakes ?? []).entries()) lines.push(`${head} ${level.level} retake ${index + 1} execution: ${execution("capture", retake)}`);
   const counts = attributions.map((name) => `${name} ${level.findings.filter((finding) => finding.attribution === name).length}`).join(", ");
   lines.push(`${head} ${level.level} visual: ${level.run.passed} passed, ${level.run.failed} failed (${counts}); ${level.outcome.toUpperCase()}`);
   return lines;

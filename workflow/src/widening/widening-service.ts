@@ -86,6 +86,9 @@ export type WideningStep = { readonly update: WideningUpdate; readonly accepted:
  */
 export const maximumLevelRetake = 20;
 
+/** At most this many times: a text cursor or a clock differs in one capture of two or three, a difference the patch brings in every one. */
+export const maximumLevelRetakes = 3;
+
 const executable = (build: string) => join(build, "bin", "ChummerGenSR4.exe");
 
 /** Where a fix commit holds its archived fix change, relative to the repository. */
@@ -308,7 +311,7 @@ export class WideningService {
 
   /**
    * Attributes a level run's failing rows, capturing the accepted build first for rows without a baseline. Rows that
-   * would fail the level are captured once more, both sides live, before they do.
+   * would fail the level are captured again, both sides live, up to `maximumLevelRetakes` times before they do.
    */
   private async judge(input: WideningInput, label: string, level: LevelName, run: CheckExecution, start: AcceptedState): Promise<{ result: Omit<LevelResult, "level" | "cases" | "captures" | "run">; accepted: AcceptedState }> {
     let accepted = start;
@@ -320,7 +323,7 @@ export class WideningService {
     if (run.status === 2 || !run.coverageValid) return lost(run, "level run");
     const failing = readResults(run.runFolder).results.filter((row) => !row.passed).map((row) => ({ runFolder: run.runFolder, row }));
     const targets = new Set(input.widening.targets);
-    const index = new BaselineIndex(accepted.baselineRuns);
+    const index = new BaselineIndex(accepted.baselineRuns, accepted.baselineRetakes);
     const missing = failing.filter((found) => !targets.has(key(found.row.case, found.row.capture)) && index.find(found.row.case, found.row.capture) === null);
     let baseline: CheckExecution | null = null;
     if (missing.length > 0) {
@@ -338,38 +341,39 @@ export class WideningService {
       index.add(ran.runFolder);
     }
     const threshold = readResults(run.runFolder).threshold;
-    const findings: Finding[] = failing.map((found) => attribute(found, targets, index.find(found.row.case, found.row.capture), threshold));
-    const retake = await this.retakeOf(input, label, findings);
-    if (retake !== null && (retake.status === 2 || !retake.coverageValid)) {
-      const failed = lost(retake, "retake");
-      return { ...failed, result: { ...failed.result, baseline, retake, findings } };
-    }
-    if (retake !== null) {
-      const rows = new Map(readResults(retake.runFolder).results.map((row) => [key(row.case, row.capture), row]));
-      for (const [index, finding] of findings.entries()) findings[index] = afterRetake(finding, retake.runFolder, rows.get(key(finding.case, finding.capture)));
+    let findings: Finding[] = failing.map((found) => attribute(found, targets, index.find(found.row.case, found.row.capture), threshold));
+    const retakes: CheckExecution[] = [];
+    while (retakes.length < maximumLevelRetakes) {
+      const retake = await this.retakeOf(input, `${label} retake ${retakes.length + 1}`, findings);
+      if (retake === null) break;
+      retakes.push(retake);
+      // A retake with execution failures shows nothing: it is reported, and the rows stay as they are.
+      if (retake.status === 2 || !retake.coverageValid) continue;
+      const rows = new Map(readResults(retake.runFolder).results.map((row) => [key(row.case, row.capture), { runFolder: retake.runFolder, row }]));
+      findings = findings.map((finding) => afterRetake(finding, rows.get(key(finding.case, finding.capture)) ?? null, index.find(finding.case, finding.capture), threshold));
     }
     const blocking = findings.filter(blocks);
     return {
       result: {
-        baseline, retake, findings, outcome: blocking.length === 0 ? "passed" : "failed", executionFailure: false,
+        baseline, retakes, findings, outcome: blocking.length === 0 ? "passed" : "failed", executionFailure: false,
         reason: blocking.length === 0 ? null : blocking.map((finding) => `${finding.case}/${finding.capture} ${finding.attribution}`).join(", "),
       },
       accepted,
     };
   }
 
-  /** Captures the findings that would fail the level once more; null when none would, one is of the cluster itself, or they are too many to be one-offs. */
+  /** Captures the findings that would fail the level again; null when none would, one is of the cluster itself, or they are too many to be one-offs. */
   private async retakeOf(input: WideningInput, label: string, findings: readonly Finding[]): Promise<CheckExecution | null> {
     const blocking = findings.filter(blocks);
     if (blocking.length === 0 || blocking.length > maximumLevelRetake || blocking.some((finding) => finding.attribution === "target")) return null;
     const cases = [...new Set(blocking.map((finding) => finding.case))];
-    await this.requireSameInputs(input, `${label} retake`);
+    await this.requireSameInputs(input, label);
     const ran = await this.dependencies.capture({
-      label: `${label} retake`, cases, captures: [...new Set(blocking.map((finding) => finding.capture))], candidateExecutable: executable(join(input.widening.folder, "build")),
+      label, cases, captures: [...new Set(blocking.map((finding) => finding.capture))], candidateExecutable: executable(join(input.widening.folder, "build")),
       // A cached canonical capture may itself be the odd one out.
       options: { ...input.options, canonicalCache: null }, ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
-    requireCoveredCases(`${label} retake`, ran.runFolder, cases);
+    requireCoveredCases(label, ran.runFolder, cases);
     return judgeNarrowCheck(ran.status, ran.runFolder).execution;
   }
 
@@ -405,7 +409,8 @@ export class WideningService {
     if (commit === null) return this.failed(widening, "promote", "the widened source stages the same tree as the accepted source, so there is nothing to commit", false);
     const next: AcceptedState = {
       ...accepted, commit, source: join(widening.folder, "source"), build: join(widening.folder, "build"),
-      baselineRuns: widening.levels.flatMap((level) => [level.run, level.retake].flatMap((run) => (run == null ? [] : [run.runFolder]))), promoted: [...accepted.promoted, widening.clusterId],
+      baselineRuns: widening.levels.flatMap((level) => (level.run === null ? [] : [level.run.runFolder])),
+      baselineRetakes: widening.levels.flatMap((level) => (level.retakes ?? []).filter((run) => run.status !== 2 && run.coverageValid).map((run) => run.runFolder)), promoted: [...accepted.promoted, widening.clusterId],
     };
     return this.end({ ...widening, status: "promoted", commit }, store, next);
   }
