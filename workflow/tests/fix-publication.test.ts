@@ -290,7 +290,7 @@ test("a fix verified with other changes to the app that the default branch lacks
   const repository = publishing();
   repository.commit({ "Core/c.cs": "new\n" }, "Somebody's change on the loop's branch");
   repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
-  deepStrictEqual([brief(await repository.publish()), repository.pulls.length], [["wf-1/d-1 not_merged: it was verified with changes to Chummer/ and Core/ that main lacks"], 0]);
+  deepStrictEqual([brief(await repository.publish()), repository.pulls.length], [["wf-1/d-1 not_merged: it was verified with changes to Core/c.cs that main lacks"], 0]);
   repository.onMain({ "Core/c.cs": "new\n" });
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: null"]);
 });
@@ -304,6 +304,43 @@ test("fixes that change the same line are published one after the other, also af
   repository.onMain({ "Chummer/a.cs": "four\n" });
   repository.fix("wf-2/d-4", { "Chummer/b.cs": "three\n" });
   deepStrictEqual(brief(await repository.publish()).at(-1), "wf-2/d-4 merged: null");
+});
+
+test("a fix verified without a change somebody reverted, or with a merge somebody resolved in another way, is not published", async () => {
+  const reverted = publishing();
+  reverted.commit({ "Core/c.cs": "new\n" }, "Somebody's change");
+  reverted.plain("push", "-q", "origin", "HEAD:refs/heads/main");
+  reverted.plain("revert", "--no-edit", "HEAD");
+  reverted.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await reverted.publish()), ["wf-1/d-1 not_merged: it was verified with changes to Core/c.cs that main lacks"]);
+
+  for (const resolution of ["resolved\n", "two\n"]) {
+    const merged = publishing();
+    merged.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+    await merged.publish();
+    merged.onMain({ "Chummer/a.cs": "three\n" });
+    throws(() => merged.plain("merge", "main"));
+    merged.commit({ "Chummer/a.cs": resolution }, "Merge main");
+    merged.fix("wf-2/d-2", { "Chummer/b.cs": "two\n" });
+    deepStrictEqual(brief(await merged.publish()).at(-1), "wf-2/d-2 not_merged: it was verified with changes to Chummer/a.cs that main lacks");
+  }
+});
+
+test("a fix taken to another branch by a cherry-pick is published, and somebody's changes may reach the default branch squashed", async () => {
+  const picked = publishing();
+  picked.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  picked.plain("branch", "-m", "loop/old");
+  picked.plain("switch", "-q", "-c", "loop/x", "main");
+  picked.plain("cherry-pick", "-m1", "loop/old");
+  deepStrictEqual([brief(await picked.publish()), picked.onDefault("Chummer/a.cs")], [["wf-1/d-1 merged: null"], "two"]);
+
+  const squashed = publishing();
+  squashed.commit({ "Core/c.cs": "one\n" }, "First");
+  squashed.commit({ "Core/c.cs": "two\n" }, "Second");
+  squashed.onMain({ "Core/c.cs": "two\n" });
+  squashed.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  squashed.fix("wf-1/d-2", { "Chummer/a.cs": "three\n" });
+  deepStrictEqual(brief(await squashed.publish()), ["wf-1/d-1 merged: null", "wf-1/d-2 merged: null"]);
 });
 
 test("a fix whose change somebody had committed on the loop's branch is not said to be merged", async () => {
