@@ -58,19 +58,23 @@ An attempt that passed the guard SHALL be built with MSBuild from its source cop
 - **THEN** the attempt is rejected at stage `build`, its archive holds the build log, and no capture starts
 
 ### Requirement: An attempt is checked narrowly on the desktop lane
-An attempt that built SHALL be checked by one capture runner call on the desktop lane with the attempt's executable as the candidate, the cluster's cases and captures, and the thread's case file, settings overlay, threshold and canonical cache; it SHALL NOT reuse or record a capture step. The attempt SHALL pass only when the run exits with 0 and its coverage is valid. Exit 1 SHALL reject it at stage `check` listing each failing case and capture with its difference. Exit 2 or invalid coverage SHALL reject it at stage `check` as an execution failure, reported apart from its visual result, and SHALL make the run's status 2. Exit 3 SHALL be a setup error.
+An attempt that built SHALL be checked by one capture runner call on the desktop lane with the attempt's executable as the candidate, the cluster's cases and captures, and the thread's case file, settings overlay, threshold and canonical cache; it SHALL NOT reuse or record a capture step. When the run exits with 1 with valid coverage and between 1 and 20 captures differ, their cases and captures SHALL be captured again with both sides live, at most three times in all, each time only what still differs; a capture within the threshold in a retake SHALL count as passed and name that run. A retake with exit 2 or invalid coverage SHALL be reported and SHALL change nothing. The attempt SHALL pass only when the run's coverage is valid, it did not exit with 2, and no capture still differs; one that does SHALL reject it at stage `check` listing each such case and capture with its difference in the first run. Exit 2 or invalid coverage SHALL reject it at stage `check` as an execution failure, reported apart from its visual result, and SHALL make the run's status 2. Exit 3 SHALL be a setup error.
 
 #### Scenario: Discrepancy gone
 - **WHEN** the narrow check of an attempt exits with 0 with valid coverage
 - **THEN** the attempt passes, and its archive names the check's run folder
 
 #### Scenario: Still different
-- **WHEN** a capture of the narrow check still fails with a visual difference
+- **WHEN** a capture of the narrow check and of its three retakes fails with a visual difference
 - **THEN** the attempt is rejected at stage `check` naming that case and capture and its difference, and the run's status is not raised by it
 
 #### Scenario: Check lost to an execution failure
 - **WHEN** the narrow check exits with 2
 - **THEN** the attempt is rejected at stage `check` as an execution failure, the report prints the check's execution outcome apart from its results, and the run exits with 2
+
+#### Scenario: A clock in the capture
+- **WHEN** a dialog that shows the time differs from the stored canonical capture only by the time, and a live retake shows the same time on both sides
+- **THEN** the attempt passes, and its archive names the retake that cleared the capture
 
 ### Requirement: A deadline bounds each attempt
 Each attempt SHALL have a deadline, the profile's `repair.deadlineMinutes` (default 60) after its model job got its place in the model pool. The model job's time limit SHALL be the smaller of its job kind's limit and the deadline, and a model job that runs past it SHALL fail with `timeout` and reject the attempt at stage `deadline`. The build SHALL be stopped at the deadline and the attempt rejected at stage `deadline`; a stop of the run SHALL still be a setup error. The narrow check SHALL NOT be cut off by the deadline. A usage-limit wait SHALL start the attempt, and its deadline, again.
