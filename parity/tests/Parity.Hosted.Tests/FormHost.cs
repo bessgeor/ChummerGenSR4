@@ -75,6 +75,30 @@ internal sealed class FormHost : IDisposable
         where TControl : Control =>
         Read(form => read((TControl)form.Controls.Find(name, searchAllChildren: true).Single()));
 
+    /// <summary>Starts work on the form's UI thread, such as showing a modal dialog, without waiting for it.</summary>
+    public void Post(Action<Form> work) => _form.BeginInvoke(work, _form);
+
+    /// <summary>Waits until the form shows a modal dialog and returns it.</summary>
+    public IntPtr WaitForDialog()
+    {
+        Stopwatch timer = Stopwatch.StartNew();
+        while (true)
+        {
+            IntPtr window = CurrentWindow();
+            if (window != IntPtr.Zero && window != Handle)
+            {
+                return window;
+            }
+
+            if (timer.Elapsed >= ActiveWindowTimeout)
+            {
+                throw new TimeoutException("The hosted form showed no dialog.");
+            }
+
+            Thread.Sleep(50);
+        }
+    }
+
     /// <summary>Brings the form to the foreground, which keyboard input such as the context menu key needs.</summary>
     public void Activate() => new WindowActivator().Activate(Handle);
 
