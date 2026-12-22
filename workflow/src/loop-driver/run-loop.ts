@@ -71,7 +71,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     runThread: (threadId, args, reason) => workflow.run({ kind: "start", arguments: args }, { threadId, loopControl: gate(reason) }),
     resumeThread: (threadId, reason) => workflow.run({ kind: "resume", threadId }, { loopControl: gate(reason) }),
     publish: () => publishFixes({
-      git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, log: (line) => log(`Loop ${loopId}: ${line}`),
+      git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),

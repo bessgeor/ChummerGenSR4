@@ -15,7 +15,7 @@ const evidence: FixEvidence = {
 };
 
 /** A repository with a bare `origin` whose default branch is `main`, the loop's branch `loop/x`, and a GitHub that answers from memory. */
-function publishing(options: { gate?: (commit: string) => GateState } = {}) {
+function publishing(options: { gate?: (commit: string) => GateState; stop?: () => boolean } = {}) {
   const root = scratch("workflow-publication-");
   const origin = join(root, "origin.git");
   const folder = join(root, "repository");
@@ -59,22 +59,23 @@ function publishing(options: { gate?: (commit: string) => GateState } = {}) {
   let clock = 0;
   const json = (pull: PullRequest & { fork?: boolean }) => ({
     number: pull.number, url: pull.url, state: pull.state, headRefName: pull.branch, headRefOid: pull.state === "OPEN" && pull.fork !== true ? plain("ls-remote", origin, `refs/heads/${pull.branch}`).split("\t")[0] : pull.headCommit,
-    body: pull.body, mergeable: pull.mergeable, isCrossRepository: pull.fork === true,
+    baseRefName: pull.base, body: pull.body, mergeable: pull.mergeable, isCrossRepository: pull.fork === true,
   });
   const gh = (args: readonly string[], input?: string): string => {
     const value = (name: string) => args[args.indexOf(name) + 1]!;
     calls.push(args.slice(0, 2).join(" "));
+    if (args[0] === "repo") equal(args[2], origin);
     if (args[0] === "repo") return JSON.stringify({ nameWithOwner: "o/r", defaultBranchRef: { name: "main" } });
     if (args[0] === "api") {
       const state = (options.gate ?? (() => "passed"))(/commits\/([0-9a-f]+)\//.exec(args[1]!)![1]!);
-      const run = { name: "gate", app: { slug: "github-actions" }, status: state === "pending" ? "in_progress" : "completed", conclusion: state === "pending" ? null : state === "passed" ? "success" : "failure" };
+      const run = { id: 1, name: "gate", app: { slug: "github-actions" }, status: state === "pending" ? "in_progress" : "completed", conclusion: state === "pending" ? null : state === "passed" ? "success" : "failure" };
       return JSON.stringify({ check_runs: [run] });
     }
     equal(value("--repo"), "o/r");
     if (args[1] === "list") return JSON.stringify([...pulls].reverse().map(json));
     if (args[1] === "create") {
       const number = pulls.length + 1;
-      pulls.push({ number, url: `https://example.test/o/r/pull/${number}`, state: "OPEN", branch: value("--head"), headCommit: "", body: input!, mergeable: "MERGEABLE", title: value("--title") });
+      pulls.push({ number, url: `https://example.test/o/r/pull/${number}`, state: "OPEN", branch: value("--head"), base: value("--base"), headCommit: "", body: input!, mergeable: "MERGEABLE", title: value("--title") });
       return `https://example.test/o/r/pull/${number}\n`;
     }
     const index = pulls.findIndex((pull) => String(pull.number) === args[2] || pull.url === args[2]);
@@ -91,7 +92,7 @@ function publishing(options: { gate?: (commit: string) => GateState } = {}) {
   };
   const git = processBranchGit(folder);
   const publish = (sleep: (milliseconds: number) => Promise<void> = async (milliseconds) => void (clock += milliseconds), use = gh) => publishFixes({
-    git, host: gitHubHost(git, use), evidence: async () => evidence, sleep, now: () => new Date(clock), log: (line) => lines.push(line),
+    git, host: gitHubHost(git, use), evidence: async () => evidence, sleep, stopRequested: options.stop ?? (() => false), now: () => new Date(clock), log: (line) => lines.push(line),
   });
   const onDefault = (path: string) => {
     plain("fetch", "-q", "origin", "main");
@@ -113,7 +114,8 @@ test("each fix becomes a pull request of its own on the default branch and is me
   deepStrictEqual([result.failure, brief(result)], [null, ["wf-1/d-1 merged: null", "wf-1/d-2 merged: null"]]);
   deepStrictEqual(repository.pulls.map((pull) => [pull.state, pull.branch, pull.title]), [["MERGED", "loop-fix/wf-1/d-1", "Loop fix d-1: Chummer/a.cs"], ["MERGED", "loop-fix/wf-1/d-2", "Loop fix d-2: Chummer/b.cs"]]);
   deepStrictEqual([repository.onDefault("Chummer/a.cs"), repository.onDefault("Chummer/b.cs"), repository.onDefault("workflow/x.ts"), repository.onDefault("workflow/y.ts")], ["two", "two", "one", "else"]);
-  equal(repository.plain("log", "-1", "--format=%s", repository.pulls[0]!.headCommit), "Fix wf-1/d-1");
+  // The fix commit's own message holds a model's text.
+  equal(repository.plain("log", "-1", "--format=%B", repository.pulls[0]!.headCommit), "Loop fix d-1: Chummer/a.cs\n\nLoop-Fix: wf-1/d-1");
   deepStrictEqual([repository.plain("rev-parse", "HEAD"), repository.plain("status", "--porcelain")], [head, ""]);
   // Published once: the pull requests are found again.
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: merged before", "wf-1/d-2 merged: merged before"]);
@@ -140,7 +142,9 @@ test("the loop waits while CI runs, gives up after its limit, and an interruptio
 
   const stuck = publishing({ gate: () => "pending" });
   stuck.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
-  await rejects(stuck.publish(() => Promise.reject(new Error("interrupted"))), /interrupted/);
+  await rejects(stuck.publish(async (milliseconds) => {
+    if (milliseconds > 0) throw new Error("interrupted");
+  }), /interrupted/);
   deepStrictEqual(brief(await stuck.publish()), [`wf-1/d-1 not_merged: CI's gate did not pass within ${gateTimeoutMilliseconds / 60_000} minutes`]);
   deepStrictEqual([stuck.pulls.length, stuck.pulls[0]!.state], [1, "OPEN"]);
 });
@@ -179,7 +183,9 @@ test("a pull request whose branch somebody pushed to is not merged, also when th
       await repository.publish();
       push();
     }
-    deepStrictEqual(brief(await repository.publish(async () => push())), [`wf-1/d-1 not_merged: ${early ? "its branch holds something else than the fix" : "its branch changed while the loop waited for CI"}`]);
+    deepStrictEqual(brief(await repository.publish(async (milliseconds) => {
+      if (milliseconds > 0) push();
+    })), [`wf-1/d-1 not_merged: ${early ? "its branch holds something else than the fix" : "its branch changed while the loop waited for CI"}`]);
     equal(repository.pulls[0]!.state, "OPEN");
   }
 });
@@ -187,7 +193,7 @@ test("a pull request whose branch somebody pushed to is not merged, also when th
 test("a fork's pull request that names the fix is ignored, and a closed one is neither reopened nor replaced", async () => {
   const repository = publishing();
   repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
-  const other = { number: 1, url: "https://example.test/o/r/pull/1", branch: "main", headCommit: "f".repeat(40), body: describeFix("wf-1/d-1", evidence), mergeable: "MERGEABLE" as const };
+  const other = { number: 1, url: "https://example.test/o/r/pull/1", branch: "main", base: "main", headCommit: "f".repeat(40), body: describeFix("wf-1/d-1", evidence), mergeable: "MERGEABLE" as const };
   repository.pulls.push({ ...other, state: "MERGED", fork: true });
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: null"]);
 
@@ -237,15 +243,81 @@ test("without fixes GitHub is not asked for pull requests; a detached HEAD, a CL
   match(broken.lines.at(-1)!, /NOT published/);
 });
 
+test("a reverted fix is not published, and one merged with another branch is", async () => {
+  const reverted = publishing();
+  reverted.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  reverted.plain("revert", "--no-edit", "-m1", "HEAD");
+  reverted.fix("wf-1/d-2", { "Chummer/b.cs": "two\n" });
+  deepStrictEqual([brief(await reverted.publish()), reverted.onDefault("Chummer/a.cs")], [["wf-1/d-2 merged: null"], "one"]);
+  const undone = publishing();
+  undone.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  undone.commit({ "Chummer/a.cs": "one\n" }, "Undo it by hand");
+  deepStrictEqual(brief(await undone.publish()), []);
+
+  const joined = publishing();
+  joined.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  joined.plain("branch", "-m", "loop/old");
+  joined.plain("switch", "-q", "-c", "loop/x", "main");
+  joined.plain("merge", "-q", "--no-ff", "-m", "Take the old loop's branch", "loop/old");
+  joined.fix("wf-2/d-2", { "Chummer/b.cs": "two\n" });
+  deepStrictEqual(brief(await joined.publish()), ["wf-1/d-1 merged: null", "wf-2/d-2 merged: null"]);
+});
+
+test("a fix verified with other changes to the app that the default branch lacks is not published until it has them", async () => {
+  const repository = publishing();
+  repository.commit({ "Core/c.cs": "new\n" }, "Somebody's change on the loop's branch");
+  repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual([brief(await repository.publish()), repository.pulls.length], [["wf-1/d-1 not_merged: it was verified with changes to Chummer/ and Core/ that main lacks"], 0]);
+  repository.onMain({ "Core/c.cs": "new\n" });
+  deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: null"]);
+});
+
+test("a pull request pointed at another branch is not merged and does not count as merged", async () => {
+  for (const state of ["OPEN", "MERGED"] as const) {
+    const repository = publishing({ gate: () => "failed" });
+    repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+    await repository.publish();
+    repository.pulls[0] = { ...repository.pulls[0]!, state, base: "other" };
+    deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 not_merged: its pull request is for the branch other"]);
+  }
+});
+
+test("records that name a folder of the machine are not published", async () => {
+  const repository = publishing();
+  repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n", "fixes/d-1/fix.json": JSON.stringify({ run: "E:\\out\\runs" }) });
+  deepStrictEqual([brief(await repository.publish()), repository.pulls.length], [["wf-1/d-1 not_merged: fixes/d-1/fix.json would publish a path of this machine"], 0]);
+});
+
+test("a few failed answers of GitHub do not end the wait, a request to stop does", async () => {
+  let asked = 0;
+  const flaky = publishing({ gate: () => {
+    if (++asked < 4) throw new SetupError("502");
+    return "passed";
+  } });
+  flaky.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await flaky.publish()), ["wf-1/d-1 merged: null"]);
+  const down = publishing({ gate: () => {
+    throw new SetupError("502");
+  } });
+  down.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await down.publish()), ["wf-1/d-1 not_merged: 502"]);
+  const stopped = publishing({ gate: () => "pending", stop: () => true });
+  stopped.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await stopped.publish()), ["wf-1/d-1 not_merged: the loop was asked to stop while it waited for CI"]);
+});
+
 test("a trailer that names no fix is refused", () => {
   const repository = publishing();
   repository.fix("../x", { "Chummer/a.cs": "two\n" });
   throws(() => pendingFixes(repository.git, "main", "loop/x"), /names no fix/);
 });
 
-test("the gate has passed only when GitHub Actions ran it and every newest run succeeded", () => {
-  const run = (conclusion: string | null, slug = "github-actions", name = "gate") => ({ name, status: conclusion === null ? "in_progress" : "completed", conclusion, app: { slug } });
+test("the gate is the newest one GitHub Actions ran, and failed only once nothing of Actions runs", () => {
+  let id = 0;
+  const run = (conclusion: string | null, slug = "github-actions", name = "gate") => ({ id: ++id, name, status: conclusion === null ? "in_progress" : "completed", conclusion, app: { slug } });
   const state = (...runs: object[]) => gateState({ check_runs: runs });
   deepStrictEqual([state(), state(run("success")), state(run("success"), run(null)), state(run("cancelled")), state(run("skipped")), state(run("success", "other")), state(run("success", "github-actions", "build"))],
     ["pending", "passed", "pending", "failed", "failed", "pending", "pending"]);
+  // A cancelled run leaves a failed gate; the run that replaced it gets its own at its end.
+  deepStrictEqual([state(run("failure"), run("success")), state(run("failure"), run(null, "github-actions", "build")), state(run("success"), run("failure"))], ["passed", "pending", "failed"]);
 });

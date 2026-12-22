@@ -12,6 +12,8 @@ export type PullRequest = {
   /** Its head branch in the repository, and that branch's commit. */
   readonly branch: string;
   readonly headCommit: string;
+  /** The branch it would be merged into. */
+  readonly base: string;
   readonly body: string;
   /** `CONFLICTING` when it cannot be merged as it is; `UNKNOWN` while GitHub works it out. */
   readonly mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
@@ -41,24 +43,29 @@ const commandTimeoutMilliseconds = 120_000;
 const unattendedGit = { GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GIT_HTTP_LOW_SPEED_LIMIT: "1", GIT_HTTP_LOW_SPEED_TIME: "60" };
 
 const PullRequestSchema = z.object({
-  number: z.number().int(), url: z.string(), state: z.enum(["OPEN", "MERGED", "CLOSED"]), headRefName: z.string(), headRefOid: z.string(), body: z.string(),
+  number: z.number().int(), url: z.string(), state: z.enum(["OPEN", "MERGED", "CLOSED"]), headRefName: z.string(), headRefOid: z.string(), baseRefName: z.string(), body: z.string(),
   mergeable: z.enum(["MERGEABLE", "CONFLICTING", "UNKNOWN"]), isCrossRepository: z.boolean(),
 });
-const fields = "number,url,state,headRefName,headRefOid,body,mergeable,isCrossRepository";
+const fields = "number,url,state,headRefName,headRefOid,baseRefName,body,mergeable,isCrossRepository";
 const RepositorySchema = z.object({ nameWithOwner: z.string().min(1), defaultBranchRef: z.object({ name: z.string().min(1) }) });
 const CheckRunsSchema = z.object({
-  check_runs: z.array(z.object({ name: z.string(), status: z.string(), conclusion: z.string().nullable(), app: z.object({ slug: z.string() }).nullable() })),
+  check_runs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable(), app: z.object({ slug: z.string() }).nullable() })),
 });
 
-/** The state of the newest `gate` runs of GitHub Actions: passed only when there is one and every one succeeded. */
+/**
+ * The state of the newest `gate` run of GitHub Actions. A run that was cancelled because a newer one started leaves a
+ * failed `gate`, and the newer one gets its own only at its end, so a failure counts once nothing of Actions runs.
+ */
 export function gateState(checkRuns: unknown): GateState {
-  const runs = CheckRunsSchema.parse(checkRuns).check_runs.filter((run) => run.name === "gate" && run.app?.slug === "github-actions");
-  if (runs.some((run) => run.status === "completed" && run.conclusion !== "success")) return "failed";
-  return runs.length > 0 && runs.every((run) => run.status === "completed") ? "passed" : "pending";
+  const runs = CheckRunsSchema.parse(checkRuns).check_runs.filter((run) => run.app?.slug === "github-actions");
+  const newest = runs.filter((run) => run.name === "gate").sort((left, right) => right.id - left.id)[0];
+  if (newest === undefined || newest.status !== "completed") return "pending";
+  if (newest.conclusion === "success") return "passed";
+  return runs.some((run) => run.status !== "completed") ? "pending" : "failed";
 }
 
 function toPullRequest(value: z.infer<typeof PullRequestSchema>): PullRequest {
-  return { number: value.number, url: value.url, state: value.state, branch: value.headRefName, headCommit: value.headRefOid, body: value.body, mergeable: value.mergeable };
+  return { number: value.number, url: value.url, state: value.state, branch: value.headRefName, headCommit: value.headRefOid, base: value.baseRefName, body: value.body, mergeable: value.mergeable };
 }
 
 /** Runs the GitHub CLI and returns its standard output; a failure is a setup error. */
@@ -81,8 +88,8 @@ export function processGh(repositoryRoot: string): Gh {
 /** GitHub through the GitHub CLI's sign-in, and the remote `origin` through git's credentials. */
 export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
   let known: z.infer<typeof RepositorySchema> | null = null;
-  const repository = () => (known ??= RepositorySchema.parse(JSON.parse(gh(["repo", "view", "--json", "nameWithOwner,defaultBranchRef"]))));
-  // Named, so that gh never acts on the checkout the loop runs in.
+  const repository = () => (known ??= RepositorySchema.parse(JSON.parse(gh(["repo", "view", git(["remote", "get-url", remote]).trim(), "--json", "nameWithOwner,defaultBranchRef"]))));
+  // The repository `origin` names, also when gh would take another remote of the checkout, and named, so that gh never acts on the checkout the loop runs in.
   const named = () => ["--repo", repository().nameWithOwner];
   const view = (number: number | string) => toPullRequest(PullRequestSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", fields]))));
   return {
@@ -98,7 +105,7 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
       .filter((item) => !item.isCrossRepository).map(toPullRequest),
     open: ({ branch, base, title, body }) => view(gh(["pr", "create", ...named(), "--head", branch, "--base", base, "--title", title, "--body-file", "-"], body).trim().split(/\s+/).at(-1)!),
     view,
-    gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?check_name=gate&filter=latest&per_page=100`]))),
+    gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
     merge: (number, headCommit) => void gh(["pr", "merge", String(number), ...named(), "--merge", "--match-head-commit", headCommit]),
   };
 }

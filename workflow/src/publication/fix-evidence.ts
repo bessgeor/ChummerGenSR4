@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { z } from "zod";
 import { readDocument } from "../steps/read-document.js";
 import { SetupError } from "../host/setup-error.js";
-import { attributions } from "../widening/attribution.js";
+import { attributions, readResults } from "../widening/attribution.js";
+import { withoutPaths } from "./without-paths.js";
 
 /** A capture the full check did not find equal, although it let the fix pass. */
 export type Leftover = { readonly case: string; readonly capture: string; readonly attribution: string };
@@ -39,7 +40,7 @@ const WideningSchema = z.object({
     clusterId: z.string(), status: z.string(), archive: z.string(), targets: z.array(z.string()),
     levels: z.array(z.object({
       level: z.string(), cases: z.array(z.string()), run: z.object({ passed: z.number(), failed: z.number() }).nullable(),
-      findings: z.array(z.object({ case: z.string(), capture: z.string(), attribution: z.enum(attributions) })),
+      findings: z.array(z.object({ case: z.string(), capture: z.string(), attribution: z.enum(attributions), clearedBy: z.string().optional() })),
     })),
   })),
 });
@@ -72,13 +73,19 @@ export async function readFixEvidence(threadFolder: string, clusterId: string, m
   for (const [index, record] of reviews.entries()) models.push({ step: reviews.length === 1 ? "Reviewed it" : `Reviewed it, round ${index + 1}`, model: await modelOf(record) });
   // The narrow level's captures are captured again with their characters.
   const levels = widening.levels.filter((level) => level.level !== "narrow" && level.run !== null);
-  const findings = levels.flatMap((level) => level.findings);
+  // A capture that a retake did not show to be broken either matched there, or differed only as before the fix.
+  const findings = levels.flatMap((level) => level.findings).map((finding) => ({
+    ...finding, cleared: finding.attribution === "not-reproduced" && finding.clearedBy !== undefined
+      && readResults(finding.clearedBy).results.some((row) => row.case === finding.case && row.capture === finding.capture && row.passed),
+  }));
   return {
     claim: variant?.hypothesis?.output.explanation?.claim ?? null, summary: attempt.answer.summary, models, targets: widening.targets,
     cases: levels.reduce((sum, level) => sum + level.cases.length, 0),
     compared: levels.reduce((sum, level) => sum + level.run!.passed + level.run!.failed, 0),
-    cleared: findings.filter((finding) => finding.attribution === "not-reproduced").length,
-    leftovers: findings.filter((finding) => finding.attribution !== "not-reproduced"),
+    cleared: findings.filter((finding) => finding.cleared).length,
+    leftovers: findings.filter((finding) => !finding.cleared).map((finding) => ({
+      case: finding.case, capture: finding.capture, attribution: finding.attribution === "not-reproduced" ? "differs as before when captured again" : finding.attribution,
+    })),
   };
 }
 
@@ -87,11 +94,6 @@ const markerPattern = /^<!-- parity-loop-fix: (\S+) -->/;
 /** The fix a pull request's first line names, or null. */
 export function markedFix(body: string): string | null {
   return markerPattern.exec(body)?.[1] ?? null;
-}
-
-/** Text without the machine's absolute paths. */
-export function withoutPaths(text: string): string {
-  return text.replace(/(?<![A-Za-z])[A-Za-z]:[\\/][^\r\n"'`<>|]*?(?=[\s"'`<>|),;]|$)|\\\\[^\s"'`<>|),;]+/gm, "<path>");
 }
 
 /** Untrusted text as a code block, where it mentions nobody and formats nothing, wrapped so that it needs no scrolling. */

@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { isCompiledPath } from "../compiled-source.js";
+import { compiledFolders, compiledFoldersText, isCompiledPath } from "../compiled-source.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
 import { describeFix, markedFix, type FixEvidence } from "./fix-evidence.js";
-import { refused, type PullRequest, type PullRequestHost } from "./pull-request-host.js";
+import { withoutPaths } from "./without-paths.js";
+import { refused, type GateState, type PullRequest, type PullRequestHost } from "./pull-request-host.js";
 
 /** What became of the fixes the default branch lacked: `failure` says why none could be looked at. */
 export const PublicationSchema = z.strictObject({
@@ -27,6 +28,8 @@ export type PublicationDependencies = {
   readonly evidence: (threadId: string, clusterId: string) => Promise<FixEvidence>;
   /** Waits; rejects when the loop is interrupted. */
   readonly sleep: (milliseconds: number) => Promise<void>;
+  /** Whether somebody asked the loop to stop: it then waits no longer for CI. */
+  readonly stopRequested: () => boolean;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -34,20 +37,63 @@ export type PublicationDependencies = {
 /** How often CI is asked, and how long the loop waits for it. */
 export const gatePollMilliseconds = 30_000;
 export const gateTimeoutMilliseconds = 60 * 60_000;
+/** How many times in a row GitHub may fail to answer while the loop waits. */
+const toleratedFailures = 5;
 
 /** A fix the loop merged into its branch: the merge commit, whose first parent is the branch before it. */
 type PendingFix = { readonly fix: string; readonly threadId: string; readonly clusterId: string; readonly merge: string };
 
-/** The fixes merged into `branch` that `base` lacks, oldest first. */
+/** The fixes merged into `branch`, directly or with another branch, that `base` lacks, oldest first; one that was reverted there is none. */
 export function pendingFixes(git: BranchGit, base: string, branch: string): PendingFix[] {
-  const text = git(["log", "--first-parent", "--reverse", "--format=%H%x1f%(trailers:key=Merged-Fix,valueonly,separator=%x1d)", `${base}..refs/heads/${branch}`]);
+  const messages = git(["log", "--format=%B", `${base}..refs/heads/${branch}`]);
+  const seen = new Set<string>();
+  const text = git(["log", "--topo-order", "--reverse", "--format=%H%x1f%(trailers:key=Merged-Fix,valueonly,separator=%x1d)", `${base}..refs/heads/${branch}`]);
   return text.split(/\r?\n/).flatMap((line) => {
     const [merge, value] = line.split("\x1f");
     const fix = value?.trim() ?? "";
     if (merge === undefined || fix.length === 0) return [];
     const parts = /^([A-Za-z0-9][A-Za-z0-9_-]*)\/([A-Za-z0-9][A-Za-z0-9_-]*)$/.exec(fix);
     if (parts === null) throw new SetupError(`The commit ${merge} has the trailer Merged-Fix: ${fix}, which names no fix.`);
-    return [{ fix, threadId: parts[1]!, clusterId: parts[2]!, merge }];
+    if (seen.has(fix)) return [];
+    seen.add(fix);
+    return messages.includes(`This reverts commit ${merge}`) || isUndone(git, merge, branch) ? [] : [{ fix, threadId: parts[1]!, clusterId: parts[2]!, merge }];
+  });
+}
+
+/** The paths a fix changed. */
+function changedPaths(git: BranchGit, merge: string): string[] {
+  return git(["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${merge}^1`, merge]).split("\0").filter((path) => path.length > 0);
+}
+
+/** Whether every file a fix changed is on the branch as it was before the fix. */
+function isUndone(git: BranchGit, merge: string, branch: string): boolean {
+  const files = changedPaths(git, merge);
+  return files.length > 0 && git(["diff-tree", "-r", "--no-renames", "--name-only", `${merge}^1`, `refs/heads/${branch}`, "--", ...files.map((path) => `:(literal)${path}`)]).trim().length === 0;
+}
+
+/** The tree of the branch as the fix left it merged into `base`, or null when they conflict. */
+function mergedTree(git: BranchGit, fix: PendingFix, base: string): string | null {
+  try {
+    return git(["merge-tree", "--write-tree", "--no-messages", base, fix.merge]).split(/\r?\n/)[0]!.trim();
+  } catch (error) {
+    if (refused(error)) return null;
+    throw error;
+  }
+}
+
+/** Whether the app the fix was verified in had changes, other than the fix, that `base` lacks. */
+function buildsOnMore(git: BranchGit, fix: PendingFix, tree: string, base: string): boolean {
+  const whole = mergedTree(git, fix, base);
+  return whole === null || git(["diff-tree", "-r", "--name-only", tree, whole, "--", ...compiledFolders]).trim().length > 0;
+}
+
+/** The files of the fix's own records that hold a path of the machine. */
+function recordsWithPaths(git: BranchGit, merge: string, files: readonly string[]): string[] {
+  return files.filter((path) => {
+    if (isCompiledPath(path) || git(["ls-tree", merge, "--", `:(literal)${path}`]).trim().length === 0) return false;
+    const text = git(["cat-file", "blob", `${merge}:${path}`]);
+    // JSON doubles the backslashes.
+    return withoutPaths(text) !== text || withoutPaths(text.replaceAll("\\\\", "\\")) !== text.replaceAll("\\\\", "\\");
   });
 }
 
@@ -78,13 +124,18 @@ function holdsOnlyFix(git: BranchGit, fix: PendingFix, commit: string, base: str
   return appliedTree(git, fix, parents[0]!) === git(["rev-parse", `${commit}^{tree}`]).trim();
 }
 
-/** The fix as one commit on `base`, with the fix commit's message, author and dates: the same commit whenever it is made. */
-function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string): string {
+/** The fix as one commit on `base`, with the fix commit's author and dates: the same commit whenever it is made. Its message holds no text of a model. */
+function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string, title: string): string {
   const [name, email, date] = git(["log", "-1", "--format=%an%x00%ae%x00%aI", `${fix.merge}^2`]).trim().split("\0");
   return git(["commit-tree", tree, "-p", base, "-F", "-"], {
-    input: git(["log", "-1", "--format=%B", `${fix.merge}^2`]),
+    input: `${title}\n\nLoop-Fix: ${fix.fix}\n`,
     env: { GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date!, GIT_COMMITTER_NAME: name!, GIT_COMMITTER_EMAIL: email!, GIT_COMMITTER_DATE: date! },
   }).trim();
+}
+
+/** Whether git, GitHub or what they answered failed, which is recorded, rather than the program or an interruption. */
+function isExpected(error: unknown): error is Error {
+  return error instanceof SetupError || error instanceof z.ZodError || error instanceof SyntaxError;
 }
 
 /** Why a pull request is not merged. */
@@ -94,16 +145,28 @@ class NotMerged extends Error {}
 async function waitForGate(dependencies: PublicationDependencies, pullRequest: PullRequest): Promise<void> {
   const { host, sleep, now } = dependencies;
   const deadline = now().getTime() + gateTimeoutMilliseconds;
+  let failures = 0;
   for (;;) {
-    const current = host.view(pullRequest.number);
+    let current: PullRequest;
+    let gate: GateState;
+    try {
+      current = host.view(pullRequest.number);
+      gate = host.gate(pullRequest.headCommit);
+      failures = 0;
+    } catch (error) {
+      if (!isExpected(error) || ++failures > toleratedFailures) throw error;
+      await sleep(gatePollMilliseconds);
+      continue;
+    }
     if (current.state === "MERGED") return;
     if (current.state === "CLOSED") throw new NotMerged("it was closed while the loop waited for CI");
     if (current.headCommit !== pullRequest.headCommit) throw new NotMerged("its branch changed while the loop waited for CI");
+    if (current.base !== pullRequest.base) throw new NotMerged("it was pointed at another branch while the loop waited for CI");
     if (current.mergeable === "CONFLICTING") throw new NotMerged("it conflicts with the default branch");
-    const gate = host.gate(pullRequest.headCommit);
     if (gate === "failed") throw new NotMerged("CI's gate failed");
     if (gate === "passed" && current.mergeable === "MERGEABLE") return;
     if (now().getTime() >= deadline) throw new NotMerged(`CI's gate did not pass within ${gateTimeoutMilliseconds / 60_000} minutes`);
+    if (dependencies.stopRequested()) throw new NotMerged("the loop was asked to stop while it waited for CI");
     await sleep(gatePollMilliseconds);
   }
 }
@@ -114,16 +177,20 @@ async function openPullRequest(dependencies: PublicationDependencies, fix: Pendi
   // Read first: without its evidence a fix is not pushed.
   const body = describeFix(fix.fix, await dependencies.evidence(fix.threadId, fix.clusterId));
   const branch = `loop-fix/${fix.fix}`;
+  const title = `Loop fix ${fix.clusterId}: ${files.length > 2 ? `${files.length} files` : files.join(", ")}`;
+  // Interrupted: nothing is pushed any more.
+  await dependencies.sleep(0);
   const pushed = host.fetch(branch);
-  if (pushed === null) host.push(commitFix(git, fix, tree, base.commit), branch);
+  if (pushed === null) host.push(commitFix(git, fix, tree, base.commit, title), branch);
   else if (!holdsOnlyFix(git, fix, pushed, base.commit)) throw new NotMerged(`the branch ${branch} holds something else than the fix`);
-  return host.open({ branch, base: base.branch, title: `Loop fix ${fix.clusterId}: ${files.length > 2 ? `${files.length} files` : files.join(", ")}`, body });
+  return host.open({ branch, base: base.branch, title, body });
 }
 
 async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, existing: PullRequest | null, baseBranch: string): Promise<PublishedFix> {
   const { git, host, log } = dependencies;
   let pullRequest = existing;
   const result = (status: PublishedFix["status"], reason: string | null): PublishedFix => ({ fix: fix.fix, status, pullRequest: pullRequest?.url ?? null, reason });
+  if (existing !== null && existing.base !== baseBranch) return result("not_merged", `its pull request is for the branch ${existing.base}`);
   if (existing?.state === "MERGED") return result("merged", "merged before");
   try {
     if (existing?.state === "CLOSED") throw new NotMerged("it was closed without a merge");
@@ -132,9 +199,12 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
     const tree = appliedTree(git, fix, base);
     if (tree === null) throw new NotMerged(`the fix conflicts with ${baseBranch}`);
     if (tree === git(["rev-parse", `${base}^{tree}`]).trim()) return result("merged", `${baseBranch} holds the change already`);
-    const files = git(["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${fix.merge}^1`, fix.merge]).split("\0").filter((path) => path.length > 0);
+    const files = changedPaths(git, fix.merge);
     const outside = files.filter((path) => !isCompiledPath(path) && !path.startsWith("fixes/"));
     if (outside.length > 0) throw new NotMerged(`the fix changes ${outside.join(", ")}, which the loop may not publish`);
+    const withPaths = recordsWithPaths(git, fix.merge, files);
+    if (withPaths.length > 0) throw new NotMerged(`${withPaths.join(", ")} would publish a path of this machine`);
+    if (buildsOnMore(git, fix, tree, base)) throw new NotMerged(`it was verified with changes to ${compiledFoldersText} that ${baseBranch} lacks`);
     if (pullRequest === null) {
       pullRequest = await openPullRequest(dependencies, fix, tree, { branch: baseBranch, commit: base }, files);
       log(`Fix ${fix.fix}: opened ${pullRequest.url}; waiting for CI.`);
@@ -143,11 +213,12 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
     }
     if (host.fetch(pullRequest.branch) !== pullRequest.headCommit || !holdsOnlyFix(git, fix, pullRequest.headCommit, base)) throw new NotMerged("its branch holds something else than the fix");
     await waitForGate(dependencies, pullRequest);
+    await dependencies.sleep(0);
     if (host.view(pullRequest.number).state !== "MERGED") host.merge(pullRequest.number, pullRequest.headCommit);
     if (host.view(pullRequest.number).state !== "MERGED") throw new NotMerged("GitHub did not merge it");
     return result("merged", null);
   } catch (error) {
-    if (!(error instanceof NotMerged || error instanceof SetupError)) throw error;
+    if (!(error instanceof NotMerged || isExpected(error))) throw error;
     return result("not_merged", error.message);
   }
 }
@@ -185,7 +256,7 @@ export async function publishFixes(dependencies: PublicationDependencies): Promi
     }
     return { failure: null, fixes };
   } catch (error) {
-    if (!(error instanceof SetupError || error instanceof z.ZodError || error instanceof SyntaxError)) throw error;
+    if (!isExpected(error)) throw error;
     log(`The fixes were NOT published: ${error.message}`);
     return { failure: error.message, fixes };
   }

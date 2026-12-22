@@ -1,3 +1,4 @@
+import { withoutPaths } from "../publication/without-paths.js";
 import { basename } from "node:path";
 import type { CheckResult, ObservedCapture } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
@@ -79,7 +80,7 @@ export function fixLevel(level: LevelResult): FixLevel {
   return {
     level: level.level, cases: [...level.cases], captures: level.captures === null ? null : [...level.captures],
     run: level.run === null ? null : fixRun(level.run), baseline: level.baseline === null ? null : fixRun(level.baseline), ...(level.retakes === undefined || level.retakes.length === 0 ? {} : { retakes: level.retakes.map(fixRun) }), outcome: level.outcome,
-    findings: level.findings.map((finding) => ({ case: finding.case, capture: finding.capture, attribution: finding.attribution, difference: finding.difference, detail: finding.detail })),
+    findings: level.findings.map((finding) => ({ case: finding.case, capture: finding.capture, attribution: finding.attribution, difference: finding.difference, detail: withoutPaths(finding.detail) })),
   };
 }
 
