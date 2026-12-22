@@ -1,13 +1,15 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { threadBranches } from "../git/thread-source.js";
 import { commitPatch } from "../repair/patch.js";
 import type { ClusterWidening } from "../widening/cluster-widening.js";
 import { readResults } from "../widening/attribution.js";
 import { buildErrors } from "./goal-host.js";
-import { guardStep, testsOf } from "./goal-guard.js";
+import { guardStep, privateLines, testsOf } from "./goal-guard.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
+import { runGoalTests } from "./goal-tests.js";
 import { assessReport, describeAssessment, noProgress } from "./model-assessment.js";
 import {
   changedSaves,
@@ -29,15 +31,15 @@ export class GoalStepProof extends GoalStepBase {
   async check(input: GoalInput): Promise<GoalState> {
     const work = this.work(input);
     const { step, goal } = work;
-    const { worktrees, git, host, log, now } = this.dependencies;
+    const { worktrees, host, log, now, repositoryRoot } = this.dependencies;
     const source = join(step.folder, "source");
     const build = join(step.folder, "build");
     const signal = input.signal === undefined ? {} : { signal: input.signal };
     worktrees.remove(source);
-    rmSync(step.folder, { recursive: true, force: true });
+    rmSync(step.folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     // The change stays uncommitted on the accepted commit, which is what a promotion commits.
     worktrees.add(source, threadBranches.widening(input.threadId, step.id, 1), step.start);
-    git(["read-tree", "-u", "--reset", step.tip!], { worktree: source });
+    worktrees.restore(source, step.tip!);
     const patch = commitPatch(worktrees, step.start, step.tip, join(step.folder, "patch"));
     writeFileSync(join(step.folder, "change.diff"), patch.text);
     const text = (path: string, side: "before" | "after") => {
@@ -48,6 +50,7 @@ export class GoalStepProof extends GoalStepBase {
       change: { files: patch.files.length, added: patch.added, removed: patch.removed },
       style: styleOf(goal.goal, patch, text),
       after: null,
+      unchecked: false,
     };
     const broken = guardStep(
       patch,
@@ -56,6 +59,9 @@ export class GoalStepProof extends GoalStepBase {
       testsOf(worktrees, step.start, goal.goal),
       testsOf(worktrees, step.tip!, goal.goal),
     );
+    const machine = privateLines(patch.text, [repositoryRoot, homedir(), tmpdir()]);
+    if (machine.length > 0)
+      broken.push(`the change names a folder of this machine: ${machine.slice(0, 5).join(" ")}`);
     if (broken.length > 0)
       return this.back(work, { source: "patch", text: broken.join("\n"), folders: [] }, change);
     const started = now().getTime();
@@ -99,40 +105,21 @@ export class GoalStepProof extends GoalStepBase {
     const problem = noProgress(goal.assessment!, after, step.plan!.preparatory);
     if (problem !== null)
       return this.back(work, { source: "progress", text: problem, folders: [] }, measured);
-    const failed = await this.tests(input, step, source, false);
-    return failed === null
-      ? this.next(work, { ...measured, feedback: null }, "review")
-      : this.back(work, failed, measured);
+    const tested = await this.tests(input, step, false);
+    return "failed" in tested
+      ? this.back(work, tested.failed, measured)
+      : this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
   }
 
-  /**
-   * The goal's test projects that need the desktop, or those that do not; the first that fails is
-   * the feedback.
-   */
-  private async tests(
-    input: GoalInput,
-    step: GoalStep,
-    source: string,
-    desktop: boolean,
-  ): Promise<GoalFeedback | null> {
-    for (const test of input.goal.goal.tests.filter((item) => item.desktop === desktop)) {
-      const outcome = await this.dependencies.host.test({
-        label: `goal ${step.id} ${desktop ? "window tests" : "tests"}`,
-        source,
-        project: test.project,
-        desktop,
-        folder: join(step.folder, "tests"),
-        ...(input.signal === undefined ? {} : { signal: input.signal }),
-      });
-      if (!outcome.passed) {
-        const what =
-          outcome.stage === "build"
-            ? `${test.project} does not build:`
-            : `Tests of ${test.project} fail:`;
-        return { source: "tests", text: [what, ...outcome.failures].join("\n"), folders: [] };
-      }
-    }
-    return null;
+  /** The goal's test projects that need the desktop, or those that do not, on the step's source. */
+  private tests(input: GoalInput, step: GoalStep, desktop: boolean) {
+    return runGoalTests(this.dependencies, input, {
+      label: `goal ${step.id} ${desktop ? "window tests" : "tests"}`,
+      source: join(step.folder, "source"),
+      folder: join(step.folder, "tests"),
+      desktop,
+      before: input.goal.testBaseline ?? {},
+    });
   }
 
   /**
@@ -142,8 +129,9 @@ export class GoalStepProof extends GoalStepBase {
   async prove(input: GoalInput): Promise<GoalUpdate> {
     const work = this.work(input);
     const { step, goal } = work;
-    const failed = await this.tests(input, step, join(step.folder, "source"), true);
-    if (failed !== null) return { goal: this.back(work, failed) };
+    const tested = await this.tests(input, step, true);
+    if ("failed" in tested) return { goal: this.back(work, tested.failed) };
+    const testCounts = { ...step.testCounts, ...tested.counts };
     const compared = await this.saves(input, step);
     const { baseline } = compared;
     const withBaseline = { ...work, goal: { ...goal, savesBaseline: baseline } };
@@ -163,10 +151,15 @@ export class GoalStepProof extends GoalStepBase {
       levels: [],
       rejection: null,
       commit: null,
-      goal: { name: goal.goal.name, title: step.plan!.title, summary: step.summary! },
+      goal: {
+        name: goal.goal.name,
+        title: step.plan!.title,
+        summary: step.summary!,
+        commit: step.tip!,
+      },
     };
     return {
-      goal: this.next(withBaseline, { savesRun: compared.run }, "widen"),
+      goal: this.next(withBaseline, { savesRun: compared.run, testCounts }, "widen"),
       widenings: { [step.id]: widening },
     };
   }
@@ -192,42 +185,32 @@ export class GoalStepProof extends GoalStepBase {
       const text =
         "Saving and opening the test characters failed with the changed " +
         `app:\n${run.reasons.join("\n").slice(0, 8000)}`;
-      if (run.candidateOnly)
-        return {
-          baseline,
-          kind: "differ",
-          feedback: { source: "saves", text, folders: [run.runFolder] },
-        };
-      return {
+      const lost = {
         baseline,
-        kind: "lost",
+        kind: "lost" as const,
         reason: `the characters could not be saved: ${run.reasons.join("; ").slice(0, 2000)}`,
+      };
+      if (!run.candidateOnly) return lost;
+      // An accepted build that fails too says that it is not this step's doing.
+      const before = await this.savesBaseline(input, step);
+      if (isLost(before)) return lost;
+      return {
+        baseline: before,
+        kind: "differ",
+        feedback: { source: "saves", text, folders: [run.runFolder] },
       };
     }
     let differing = differingSaves(run);
     if (differing.length > 0) {
       // What the accepted build saves otherwise than the released app too is not this step's doing.
-      const { accepted } = input;
-      const commit = step.start;
-      if (baseline?.commit !== commit) {
-        const app =
-          accepted.build === null || accepted.commit === null
-            ? this.dependencies.candidateApp
-            : join(accepted.build, "bin");
-        const before = await this.savesRun(
-          input,
-          `goal ${step.id} saves baseline`,
-          `${step.folder}-baseline`,
-          app,
-        );
-        if (isLost(before))
-          return {
-            baseline,
-            kind: "lost",
-            reason: `the accepted build saved no baseline: ${before.reasons.join("; ").slice(0, 2000)}`,
-          };
-        baseline = { commit, run: before.runFolder };
-      }
+      const before = await this.savesBaseline(input, step);
+      if (isLost(before))
+        return {
+          baseline,
+          kind: "lost",
+          reason: `the accepted build saved no baseline: ${before.reasons.join("; ").slice(0, 2000)}`,
+        };
+      baseline = before;
       const changed = changedSaves(
         run,
         { runFolder: baseline.run, cases: run.cases },
@@ -245,6 +228,22 @@ export class GoalStepProof extends GoalStepBase {
       kind: "differ",
       feedback: { source: "saves", text, folders: [join(run.runFolder, "characters")] },
     };
+  }
+
+  /** The run in which the accepted build saved the characters, made when there is none yet. */
+  private async savesBaseline(
+    input: GoalInput,
+    step: GoalStep,
+  ): Promise<{ readonly commit: string; readonly run: string } | LostSaves> {
+    const known = input.goal.savesBaseline;
+    if (known?.commit === step.start) return known;
+    const before = await this.savesRun(
+      input,
+      `goal ${step.id} saves baseline`,
+      `${step.folder}-baseline`,
+      join(input.accepted.build!, "bin"),
+    );
+    return isLost(before) ? before : { commit: step.start, run: before.runFolder };
   }
 
   /**

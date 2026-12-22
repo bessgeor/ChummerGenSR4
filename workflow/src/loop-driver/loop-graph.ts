@@ -134,7 +134,8 @@ export const goalPatience = 3;
 
 /**
  * For an iteration that changed nothing, whether the goal leaves work for the next thread: it is not met, and fewer than
- * `goalPatience` threads in a row that worked on it had no step accepted. The next thread plans anew and is told what was
+ * `goalPatience` threads in a row had no step merged. A thread that changed nothing and did not get to the goal counts
+ * too, since the next one would end the same way; one that changed something else is passed over. The next thread plans anew and is told what was
  * rejected. Null when no thread of the loop worked on a goal.
  */
 export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } | null {
@@ -142,10 +143,14 @@ export function goalWork(document: LoopProgress): { readonly goOn: boolean; read
   const last = worked.at(-1);
   if (last === undefined) return null;
   if (last.status === "met") return { goOn: false, reason: `the goal ${last.name} is met` };
-  const accepted = [...worked].reverse().findIndex((goal) => goal.promoted.length > 0);
-  const fruitless = accepted < 0 ? worked.length : accepted;
+  let fruitless = 0;
+  for (const iteration of [...document.iterations].reverse()) {
+    const goal = iteration.summary?.goal ?? null;
+    if (goal !== null && goal.promoted.length > 0) break;
+    if (goal !== null || changes(iteration).length === 0) fruitless++;
+  }
   const reason = `the goal ${last.name} is NOT met (${last.usesAfter ?? "unknown"} uses left): ${last.reason ?? "no reason"}`;
-  const row = `${fruitless} of ${goalPatience} threads in a row had no step accepted`;
+  const row = `${fruitless} of ${goalPatience} threads in a row had no step merged`;
   return { goOn: fruitless < goalPatience, reason: `${reason}; ${row}` };
 }
 

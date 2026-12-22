@@ -1,11 +1,11 @@
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "../cases/case-plan.js";
 import { requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
-import { threadSource } from "../git/thread-source.js";
+import { sourceMessage, threadBranches, threadSource } from "../git/thread-source.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { SetupError } from "../host/setup-error.js";
 import type { RunOptions } from "../options/run-options.js";
@@ -24,6 +24,7 @@ import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
 import { auditPrompt } from "./goal-prompts.js";
 import { goalDocument } from "./goal-report.js";
 import type { GoalPhase, GoalState, GoalStep } from "./goal-state.js";
+import { testBaseline } from "./goal-tests.js";
 import { GoalStepEnd } from "./goal-step-end.js";
 import { GoalStepJobs } from "./goal-step-jobs.js";
 import { GoalStepProof } from "./goal-step-proof.js";
@@ -38,8 +39,6 @@ import { ReviewOutputSchema, validateReview } from "../repair/review.js";
 export type GoalDependencies = GoalJobDependencies & {
   readonly repositoryRoot: string;
   readonly threadFolder: (threadId: string) => string;
-  /** The folder of the candidate the thread captured. */
-  readonly candidateApp: string;
   readonly host: GoalHost;
   readonly git: BranchGit;
   /** The repository's git for the snapshot of its working tree. */
@@ -47,7 +46,7 @@ export type GoalDependencies = GoalJobDependencies & {
   readonly quota: QuotaWaiter;
   readonly widening: Pick<
     WideningService,
-    "firstAccepted" | "widen" | "promote" | "rollBack" | "finish"
+    "firstAccepted" | "acceptedBuild" | "widen" | "promote" | "rollBack" | "finish"
   >;
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
 };
@@ -114,7 +113,13 @@ export class GoalService {
     const settings = options.goal;
     if (settings == null) throw new Error("The goal stage ran in a thread without a goal.");
     await this.dependencies.host.prepare(signal);
-    const accepted = input.accepted ?? (await this.firstAccepted(input));
+    // The shared candidate folder may hold another thread's build when this one is resumed.
+    const accepted = await this.dependencies.widening.acceptedBuild(
+      "goal",
+      threadId,
+      input.accepted ?? (await this.firstAccepted(input)),
+      signal,
+    );
     return {
       accepted,
       goal: {
@@ -130,35 +135,42 @@ export class GoalService {
         auditRecords: [],
         step: null,
         steps: [],
+        testBaseline: null,
         savesBaseline: null,
       },
     };
   }
 
   private async firstAccepted(input: GoalPrepareInput): Promise<AcceptedState> {
-    const { repositoryRoot, sourceGit, git, widening } = this.dependencies;
+    const { repositoryRoot, sourceGit, git, widening, worktrees } = this.dependencies;
     const { threadId, candidateSource } = input;
+    const own = join(this.folder(threadId), "source");
+    const known = worktrees.resolve(`refs/heads/${threadBranches.source(threadId)}`);
+    if (known !== null) {
+      // A repair, or this step before an interruption, made it from a snapshot. The person may have
+      // committed since, so another snapshot could be on another commit.
+      const made =
+        git(["log", "-1", "--format=%B", known]).trim() === sourceMessage(threadId).trim();
+      const folder = existsSync(own)
+        ? own
+        : join(this.dependencies.threadFolder(threadId), "diagnosis", "source");
+      const base = made ? worktrees.parent(known) : known;
+      return widening.firstAccepted(threadId, base, folder, input.candidateRuns);
+    }
     requireRecordedSource(
       candidateSource,
       "only the workflow's build step records it. Start a new thread.",
     );
     // Diagnosis may have taken its own snapshot; both are of the source the candidate was built
     // from.
-    const folder = join(this.folder(threadId), "source");
-    const snapshot = await createSourceSnapshot(repositoryRoot, folder, sourceGit);
+    const snapshot = await createSourceSnapshot(repositoryRoot, own, sourceGit);
     requireSameSource(
       candidateSource,
       snapshot.compiledIdentity,
       "the goal's steps would not start from the source the captures show. Start a new thread.",
     );
-    threadSource(
-      git,
-      threadId,
-      snapshot.commit,
-      folder,
-      join(this.folder(threadId), "source.index"),
-    );
-    return widening.firstAccepted(threadId, snapshot.commit, folder, input.candidateRuns);
+    threadSource(git, threadId, snapshot.commit, own, join(this.folder(threadId), "source.index"));
+    return widening.firstAccepted(threadId, snapshot.commit, own, input.candidateRuns);
   }
 
   async waitForQuota(goal: GoalState, signal?: AbortSignal): Promise<GoalState> {
@@ -176,6 +188,14 @@ export class GoalService {
         return { goal: await this.assess(input, store) };
       case "audit":
         return { goal: await this.audit(input, store) };
+      case "test_baseline":
+        return {
+          goal: await testBaseline(
+            this.dependencies,
+            input,
+            join(this.folder(input.threadId), "baseline"),
+          ),
+        };
       case "plan_step":
         return { goal: await this.jobs.plan(input, store) };
       case "challenge":
@@ -219,6 +239,7 @@ export class GoalService {
     if (goal.spentMs >= settings.budgetMinutes * 60_000) {
       return unmet(`the goal's ${settings.budgetMinutes} model minutes for a thread are spent`);
     }
+    if (goal.testBaseline === null) return { ...measured, next: "test_baseline" };
     const history = await goalHistory(store, goal.goal.name);
     const number = goal.steps.length + 1;
     const id = `goal-${number}`;
@@ -231,6 +252,7 @@ export class GoalService {
       sizeLimit: tunedSize(history),
       start: acceptedCommit(input.accepted),
       tip: null,
+      unchecked: false,
       rounds: 0,
       summary: null,
       reply: null,
@@ -239,6 +261,7 @@ export class GoalService {
       after: null,
       change: null,
       style: null,
+      testCounts: {},
       records: [],
       devRecord: null,
       savesRun: null,
@@ -256,16 +279,10 @@ export class GoalService {
   private async measure({ goal, accepted, threadId, signal }: GoalInput): Promise<ModelAssessment> {
     const commit = acceptedCommit(accepted);
     if (goal.assessment?.commit === commit) return goal.assessment;
-    // Until a step is promoted, the accepted source is the one the thread's candidate was built
-    // from.
-    const app =
-      accepted.build === null || accepted.commit === null
-        ? this.dependencies.candidateApp
-        : join(accepted.build, "bin");
     const output = join(this.folder(threadId), `model-${goal.steps.length}.json`);
     const report = await this.dependencies.host.closure({
       label: "goal assessment",
-      app,
+      app: join(accepted.build!, "bin"),
       goal: goal.goal,
       output,
       ...(signal === undefined ? {} : { signal }),

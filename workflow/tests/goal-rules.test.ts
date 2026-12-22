@@ -19,7 +19,10 @@ import {
   tunedSize,
   type GoalHistoryEntry,
 } from "../src/goal/goal-history.js";
-import { buildErrors, readTestResults } from "../src/goal/goal-host.js";
+import { privateLines } from "../src/goal/goal-guard.js";
+import { buildErrors, ProcessGoalHost, readTestResults } from "../src/goal/goal-host.js";
+import type { HostRunner } from "../src/host/host-runner.js";
+import type { WorkflowPaths } from "../src/paths.js";
 import { validatePlan } from "../src/goal/goal-schemas.js";
 import { restoreLineEndings } from "../src/goal/line-endings.js";
 import { noProgress, remaining, type ModelAssessment } from "../src/goal/model-assessment.js";
@@ -218,6 +221,7 @@ test("the size of the next task follows from the steps before it", () => {
   equal(tunedSize([rejected("review")]), 800);
   equal(tunedSize([rejected("review"), rejected("build"), rejected("screens")]), 400);
   equal(tunedSize([rejected("plan")]), 1600);
+  equal(tunedSize([{ ...rejected("job"), rounds: 0 }]), 1600, "a refused plan was not too large");
   equal(tunedSize([entry()]), 1600);
   equal(tunedSize([entry(), entry()]), 3200);
   equal(tunedSize([rejected("tests"), entry(), entry()]), 1600);
@@ -259,13 +263,77 @@ test("test results name the failed tests with their messages, and a build log it
     <UnitTestResult testName="B(x: &quot;1&quot;)" outcome="Failed"><Output><ErrorInfo><Message>Expected &lt;3&gt;</Message></ErrorInfo></Output></UnitTestResult>
     <UnitTestResult testName="C" outcome="NotExecuted"></UnitTestResult></Results>`;
   const { tests, failed } = readTestResults(trx);
-  equal(tests, 3);
+  equal(tests, 2, "a skipped test did not run");
   deepStrictEqual([...failed], [['B(x: "1")', "Expected <3>"]]);
   equal(
     buildErrors("ok\nA.cs(1,2): error CS1: no\nA.cs(1,2): error CS1: no\nend"),
     "A.cs(1,2): error CS1: no",
   );
   equal(buildErrors("nothing named"), "nothing named");
+});
+
+/** Runs a test project whose runs end like this, one after another; "crash" leaves no results. */
+async function testRuns(...runs: readonly (readonly string[] | "crash" | "exit")[]) {
+  const root = scratch("workflow-goal-tests-");
+  writeFileSync(join(root, "Unit.csproj"), "");
+  let n = 0;
+  const host: HostRunner = {
+    lanes: [],
+    run: async (command) => {
+      if (command.args[0] === "build") return 0;
+      const failed = runs[n++];
+      if (failed === undefined) throw new Error(`run ${n} was not expected`);
+      if (failed === "crash") return 1;
+      const names = failed === "exit" ? [] : failed;
+      const outcome = (name: string) => (names.includes(name) ? "Failed" : "Passed");
+      const trx = ["A", "B"].map(
+        (name) => `<UnitTestResult testName="${name}" outcome="${outcome(name)}"/>`,
+      );
+      writeFileSync(join(root, `Unit-${n}.trx`), trx.join(""));
+      return failed === "exit" || names.length > 0 ? 1 : 0;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const stopped: string[] = [];
+  const stop = (folder: string) => void stopped.push(folder);
+  const goalHost = new ProcessGoalHost({} as WorkflowPaths, host, never, never, stop);
+  const outcome = await goalHost.test({
+    label: "tests",
+    source: root,
+    project: "Unit.csproj",
+    desktop: false,
+    folder: root,
+  });
+  equal(stopped.length, n, "no test program may outlive its run");
+  return { outcome, runs: n };
+}
+
+test("tests pass only in a run that is clean from start to end", async () => {
+  deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2 }, runs: 1 });
+  deepStrictEqual(await testRuns(["A"], []), { outcome: { passed: true, tests: 2 }, runs: 2 });
+  for (const runs of [
+    [["A"], "crash", "crash"],
+    ["crash", ["A"], ["A"]],
+    [["A"], ["B"], ["A"]],
+    ["exit", ["A"], "crash"],
+  ] as const) {
+    const { outcome } = await testRuns(...runs);
+    equal(outcome.passed, false, JSON.stringify(runs));
+  }
+  const both = await testRuns(["A", "B"], ["A"]);
+  deepStrictEqual(both.outcome, { passed: false, stage: "tests", failures: ["A: no message"] });
+});
+
+test("an added line that names a folder of the machine is found however it is written", () => {
+  const patch = [
+    "+++ b/Core/A.cs",
+    "+// see C:\\Users\\someone\\AppData",
+    '+string path = "c:\\\\Users\\\\someone\\\\x";',
+    '+<Import Project="C:/Users/someone/x" />',
+    "-// C:\\Users\\someone\\old",
+    "+// C:\\Users\\other",
+  ].join("\n");
+  equal(privateLines(patch, ["C:\\Users\\someone", "/"]).length, 3);
 });
 
 test("a changed source file gets Windows line endings back, unless it had others, and keeps its bytes", () => {

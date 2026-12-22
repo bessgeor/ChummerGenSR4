@@ -103,7 +103,10 @@ export async function runGoalJob<T>(
     for (const [name, text] of Object.entries(request.context))
       writeFileSync(join(paths.context, name), text);
     if (source.branch === null) worktrees.addDetached(paths.source, source.commit);
-    else worktrees.add(paths.source, source.branch, source.commit);
+    else {
+      worktrees.removeBranch(source.branch);
+      worktrees.add(paths.source, source.branch, source.commit);
+    }
     const guard = new WorktreeGuard(worktrees);
     guard.record(paths.source);
     const prompt = request.prompt(paths);

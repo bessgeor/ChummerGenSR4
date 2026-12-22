@@ -330,7 +330,7 @@ export class WideningService {
     const missing = failing.filter((found) => !targets.has(key(found.row.case, found.row.capture)) && index.find(found.row.case, found.row.capture) === null);
     let baseline: CheckExecution | null = null;
     if (missing.length > 0) {
-      accepted = await this.acceptedBuild(input, accepted);
+      accepted = await this.acceptedBuild(`widen ${input.widening.clusterId}`, input.threadId, accepted, input.signal);
       const cases = [...new Set(missing.map((found) => found.row.case))];
       await this.requireSameInputs(input, `${label} baseline`);
       const ran = await this.dependencies.capture({
@@ -381,13 +381,13 @@ export class WideningService {
   }
 
   /** The accepted build: the promoted attempt's, or the snapshot built once into `widening/accepted/`. */
-  private async acceptedBuild(input: WideningInput, accepted: AcceptedState): Promise<AcceptedState> {
+  async acceptedBuild(label: string, threadId: string, accepted: AcceptedState, signal?: AbortSignal): Promise<AcceptedState> {
     if (accepted.build !== null) return accepted;
-    const folder = join(this.dependencies.threadFolder(input.threadId), "widening", "accepted");
+    const folder = join(this.dependencies.threadFolder(threadId), "widening", "accepted");
     rmSync(folder, { recursive: true, force: true });
-    this.dependencies.log(`widen ${input.widening.clusterId}: building the accepted source for a baseline capture.`);
+    this.dependencies.log(`${label}: building the accepted source.`);
     const status = await this.dependencies.build({
-      label: "build accepted source", source: accepted.source, output: join(folder, "build"), log: join(folder, "build.log"), signal: input.signal ?? new AbortController().signal,
+      label: "build accepted source", source: accepted.source, output: join(folder, "build"), log: join(folder, "build.log"), signal: signal ?? new AbortController().signal,
     });
     if (status !== 0) throw new SetupError(`The accepted source, which the thread's candidate was built from, did not build (exit ${status}); see ${join(folder, "build.log")}.`);
     return { ...accepted, build: join(folder, "build") };

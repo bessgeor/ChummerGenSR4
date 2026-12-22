@@ -41,7 +41,7 @@ export type LostSaves = {
   readonly reasons: readonly string[];
 };
 
-export function isLost(run: SavesRun | LostSaves): run is LostSaves {
+export function isLost(run: object): run is LostSaves {
   return "reasons" in run;
 }
 

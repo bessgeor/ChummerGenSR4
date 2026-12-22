@@ -54,6 +54,23 @@ export async function recordStep(store: BaseStore, entry: GoalHistoryEntry): Pro
   );
 }
 
+/**
+ * Corrects the history for accepted steps that the thread could not merge: the next thread starts
+ * without them.
+ */
+export async function recordUnmerged(
+  store: BaseStore,
+  goal: string,
+  thread: string,
+  unmerged: Readonly<Record<string, string>>,
+): Promise<void> {
+  for (const entry of await goalHistory(store, goal)) {
+    const reason = unmerged[entry.step];
+    if (entry.thread !== thread || reason === undefined || entry.outcome !== "promoted") continue;
+    await recordStep(store, { ...entry, outcome: "rejected", stage: "promote", reason });
+  }
+}
+
 /** The finished steps toward a goal, oldest first. */
 export async function goalHistory(store: BaseStore, goal: string): Promise<GoalHistoryEntry[]> {
   const entries: GoalHistoryEntry[] = [];
@@ -101,16 +118,19 @@ const tooLarge = new Set([
  * The size of the next task: one rung down after a rejection of the change, one up after two
  * promotions in a row.
  */
-export function tunedSize(history: readonly Pick<GoalHistoryEntry, "outcome" | "stage">[]): number {
+export function tunedSize(
+  history: readonly Pick<GoalHistoryEntry, "outcome" | "stage" | "rounds">[],
+): number {
   let rung: number = firstRung;
   let promotions = 0;
-  for (const { outcome, stage } of history) {
+  for (const { outcome, stage, rounds } of history) {
     if (outcome === "promoted") {
       promotions++;
       if (promotions % 2 === 0) rung = Math.min(rung + 1, sizeLadder.length - 1);
     } else {
       promotions = 0;
-      if (stage !== null && tooLarge.has(stage)) rung = Math.max(rung - 1, 0);
+      // Without a round there was no change that could have been too large.
+      if (stage !== null && rounds > 0 && tooLarge.has(stage)) rung = Math.max(rung - 1, 0);
     }
   }
   return sizeLadder[rung]!;

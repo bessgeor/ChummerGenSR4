@@ -123,19 +123,43 @@ export function goalStatus(goal: GoalState | null | undefined): 0 | 2 {
   return goal?.steps.some((step) => step.executionFailure) === true ? 2 : 0;
 }
 
-/** The goal's part of the thread's `outcome.json`. */
-export function goalOutcome(goal: GoalState | null): GoalOutcome | null {
+/** Whether each accepted step reached the branch the thread started on, and why not. */
+type StepMerges = Readonly<
+  Record<string, { readonly merged: boolean; readonly reason: string | null }>
+>;
+
+/**
+ * The goal's part of the thread's `outcome.json`. An accepted step counts only once it is merged:
+ * the next thread starts from the branch.
+ */
+export function goalOutcome(goal: GoalState | null, merges: StepMerges): GoalOutcome | null {
   if (goal === null) return null;
   if (goal.status === "working") throw new Error(`The goal ${goal.goal.name} is still worked on.`);
-  const of = (outcome: "promoted" | "rejected") =>
-    goal.steps.filter((step) => step.outcome === outcome).map((step) => step.id);
-  return {
+  const accepted = goal.steps.filter((step) => step.outcome === "promoted");
+  const merged = accepted.filter((step) => merges[step.id]?.merged === true);
+  const unmerged = accepted
+    .filter((step) => !merged.includes(step))
+    .map((step) => [step.id, merges[step.id]?.reason ?? "it was not merged"] as const);
+  const usesBefore = goal.first?.uses ?? null;
+  const outcome = {
     name: goal.goal.name,
-    status: goal.status,
-    reason: goal.reason,
-    usesBefore: goal.first?.uses ?? null,
-    usesAfter: goal.assessment?.uses ?? null,
-    promoted: of("promoted"),
-    rejected: of("rejected"),
+    usesBefore,
+    promoted: merged.map((step) => step.id),
+    unmerged: Object.fromEntries(unmerged),
+    rejected: goal.steps.filter((step) => step.outcome === "rejected").map((step) => step.id),
+  };
+  if (unmerged.length === 0)
+    return {
+      ...outcome,
+      status: goal.status,
+      reason: goal.reason,
+      usesAfter: goal.assessment?.uses ?? null,
+    };
+  const [id, reason] = unmerged[0]!;
+  return {
+    ...outcome,
+    status: "unmet",
+    reason: `the accepted step ${id} was not merged: ${reason}`,
+    usesAfter: merged.at(-1)?.after ?? usesBefore,
   };
 }

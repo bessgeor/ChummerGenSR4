@@ -51,8 +51,11 @@ export type Promotion = {
   readonly worktree: string;
   readonly trailers: FixTrailers;
   readonly summary: string;
-  /** The goal's name and the step's title, when the change is a step toward a goal and fixes no discrepancy. */
-  readonly goal?: { readonly name: string; readonly title: string };
+  /**
+   * The goal's name, the step's title and the commit that was checked and reviewed, when the change is a step toward a
+   * goal and fixes no discrepancy. Exactly that commit's tree is accepted, not what builds and tests left in the worktree.
+   */
+  readonly goal?: { readonly name: string; readonly title: string; readonly commit: string };
 };
 
 /**
@@ -81,7 +84,8 @@ export function promote(promotion: Promotion): string | null {
     }
     fix = head;
   } else {
-    worktrees.stage(worktree);
+    if (promotion.goal === undefined) worktrees.stage(worktree);
+    else worktrees.restore(worktree, promotion.goal.commit);
     if (worktrees.stagedAgainst(worktree, promotion.start, promotion.goal === undefined ? compiledFolders : []).length === 0) return null;
     fix = worktrees.commitStaged(worktree, promotion.goal === undefined ? fixMessage(trailers, promotion.summary) : goalMessage(trailers, promotion.summary, promotion.goal));
   }

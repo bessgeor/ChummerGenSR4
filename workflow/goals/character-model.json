@@ -10,7 +10,7 @@
   "model": {
     "assembly": "ChummerGenSR4.Core.dll",
     "root": "Chummer.Character",
-    "forbiddenNamespaces": ["System.Xml", "System.Windows.Forms", "System.Drawing"],
+    "forbiddenNamespaces": ["System.Xml", "System.Windows.Forms", "System.Drawing", "System.Data", "System.Runtime.Serialization"],
     "targetFramework": ".NETStandard,"
   },
   "preferences": {

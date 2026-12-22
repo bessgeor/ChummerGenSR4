@@ -1,12 +1,14 @@
 import { pausable } from "../../loop/loop-control.js";
-import { END, START, StateGraph } from "@langchain/langgraph";
+import { END, START, StateGraph, type LangGraphRunnableConfig } from "@langchain/langgraph";
+import { recordUnmerged } from "../../goal/goal-history.js";
 import type { LoopSteps } from "../workflow-graph.js";
+import { requireStore } from "./stage-support.js";
 import { WorkflowState, type WorkflowStateValue } from "../workflow-state.js";
 
 /** The `conclude` stage: the merges of the promoted fixes, every cluster's disposition, the thread's outcome and `outcome.json`. */
 export function buildConcludeStage(loop: LoopSteps) {
   return new StateGraph(WorkflowState)
-    .addNode("conclude", pausable((state: WorkflowStateValue) => {
+    .addNode("conclude", pausable(async (state: WorkflowStateValue, config: LangGraphRunnableConfig) => {
       if (state.triageSummary === null) throw new Error("The thread concluded before triage.");
       const { document, path } = loop.conclude({
         threadId: state.threadId, options: state.options, plan: state.plan, captures: state.captures, compares: state.compares,
@@ -15,6 +17,8 @@ export function buildConcludeStage(loop: LoopSteps) {
         startedUtc: state.startedUtc ?? null, discovery: state.threadDiscovery ?? null, inventory: state.inventorySummary ?? null, retakePath: state.retakeSummary?.path ?? null,
         goal: state.goalWork ?? null,
       });
+      if (document.goal != null && Object.keys(document.goal.unmerged).length > 0)
+        await recordUnmerged(requireStore(config), document.goal.name, state.threadId, document.goal.unmerged);
       return { outcome: document, outcomePath: path };
     }))
     .addEdge(START, "conclude")

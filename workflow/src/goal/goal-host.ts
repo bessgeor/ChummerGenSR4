@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { HostRunner } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
+import { stopAppsUnder } from "../host/stray-apps.js";
 import type { WorkflowPaths } from "../paths.js";
 import type { AttemptBuild } from "../repair/attempt-host.js";
 import { readDocument } from "../steps/read-document.js";
@@ -55,6 +56,10 @@ export interface GoalHost {
 const shownFailures = 20;
 const shownLog = 12_000;
 
+/** Runs of a test project before its failures count, and how long one test may take. */
+const testRounds = 3;
+const hangTimeout = "15min";
+
 const entities: Readonly<Record<string, string>> = {
   "&lt;": "<",
   "&gt;": ">",
@@ -67,7 +72,10 @@ const entities: Readonly<Record<string, string>> = {
 const plain = (text: string) =>
   text.replace(/&(?:lt|gt|quot|apos|amp|#xD|#xA);/g, (found) => entities[found]!);
 
-/** The failed tests of a results file, by name with their message, and how many ran. */
+/**
+ * The failed tests of a results file, by name with their message, and how many ran; a skipped test
+ * did not run.
+ */
 export function readTestResults(trx: string): {
   readonly tests: number;
   readonly failed: ReadonlyMap<string, string>;
@@ -77,9 +85,10 @@ export function readTestResults(trx: string): {
   for (const found of trx.matchAll(
     /<UnitTestResult\b([^>]*?)(\/>|>([\s\S]*?)<\/UnitTestResult>)/g,
   )) {
-    tests++;
     const [, attributes = "", , body = ""] = found;
-    if (/\boutcome="(?:Passed|NotExecuted)"/.test(attributes)) continue;
+    if (/\boutcome="NotExecuted"/.test(attributes)) continue;
+    tests++;
+    if (/\boutcome="Passed"/.test(attributes)) continue;
     const name = plain(/\btestName="([^"]*)"/.exec(attributes)?.[1] ?? "a test without a name");
     failed.set(
       name,
@@ -110,6 +119,7 @@ export class ProcessGoalHost implements GoalHost {
     private readonly host: HostRunner,
     readonly build: AttemptBuild,
     readonly capture: LevelCapture,
+    private readonly stopStrayApps: (folder: string) => void = stopAppsUnder,
   ) {}
 
   private get tool(): string {
@@ -187,18 +197,24 @@ export class ProcessGoalHost implements GoalHost {
       const text = existsSync(log) ? readFileSync(log, "utf8") : `the build exited with ${built}`;
       return { passed: false, stage: "build", failures: [buildErrors(text)] };
     }
-    // A test that fails once and passes once was disturbed; one the change broke fails both times.
-    const first = await this.run(request, name, 1);
-    if (first.failed.size === 0) return { passed: true, tests: first.tests };
-    const second = await this.run(request, name, 2);
-    const both = [...second.failed].filter(([test]) => first.failed.has(test));
-    if (both.length === 0) return { passed: true, tests: second.tests };
-    const more = both.length > shownFailures ? [`and ${both.length - shownFailures} more`] : [];
+    // Something else may disturb a run, so one clean run of a few is enough. Tests that fail in every
+    // run are the change's doing, and so is whatever the last one shows when no run is clean.
+    const failures: ReadonlyMap<string, string>[] = [];
+    let shown: [string, string][] = [];
+    for (let round = 1; round <= testRounds; round++) {
+      const { tests, failed } = await this.run(request, name, round);
+      if (failed.size === 0) return { passed: true, tests };
+      failures.push(failed);
+      const always = [...failed].filter(([test]) => failures.every((run) => run.has(test)));
+      shown = always.length > 0 ? always : [...failed];
+      if (round > 1 && always.length > 0) break;
+    }
+    const more = shown.length > shownFailures ? [`and ${shown.length - shownFailures} more`] : [];
     return {
       passed: false,
       stage: "tests",
       failures: [
-        ...both
+        ...shown
           .slice(0, shownFailures)
           .map(([test, message]) => `${test}: ${message.slice(0, 1500)}`),
         ...more,
@@ -228,14 +244,29 @@ export class ProcessGoalHost implements GoalHost {
         `trx;LogFileName=${basename(results)}`,
         "--results-directory",
         request.folder,
+        // An endless loop or a dialog nobody answers would hold the desktop for good.
+        "--blame-hang-timeout",
+        hangTimeout,
+        "--blame-hang-dump-type",
+        "none",
       ],
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
+    // The test program outlives a run that was stopped, and keeps its windows and files.
+    this.stopStrayApps(request.source);
     const read = existsSync(results)
       ? readTestResults(readFileSync(results, "utf8"))
       : { tests: 0, failed: new Map<string, string>() };
     if (read.tests === 0)
-      return { tests: 0, failed: new Map([[name, `no test ran (exit ${status})`]]) };
+      return {
+        tests: 0,
+        failed: new Map([
+          [
+            name,
+            `no test run came to its end (exit ${status}); a test that takes ${hangTimeout} is stopped`,
+          ],
+        ]),
+      };
     if (status !== 0 && read.failed.size === 0) {
       return {
         tests: read.tests,

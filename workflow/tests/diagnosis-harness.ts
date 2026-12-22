@@ -318,7 +318,7 @@ export function diagnosisHarness(options: HarnessOptions) {
     writeFileSync(join(root, "candidate", "ChummerGenSR4.exe"), "candidate");
   }
   const goal = goalHost === null ? null : new GoalService({
-    repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), candidateApp: join(root, "candidate"), host: goalHost,
+    repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), host: goalHost,
     agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
     createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
   });

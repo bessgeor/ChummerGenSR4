@@ -76,6 +76,8 @@ const GoalSummarySchema = z.strictObject({
   usesBefore: z.number().int().nonnegative().nullable(),
   usesAfter: z.number().int().nonnegative().nullable(),
   promoted: z.array(z.string()),
+  /** Accepted steps that did not merge, with the reason. */
+  unmerged: z.record(z.string(), z.string()),
   rejected: z.array(z.string()),
 });
 

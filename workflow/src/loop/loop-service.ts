@@ -155,7 +155,7 @@ export class LoopService {
       },
       discovery: input.discovery,
       coverage: coverageRecord(input.inventory, input.discovery?.coverage),
-      goal: goalOutcome(input.goal),
+      goal: goalOutcome(input.goal, merge.merges ?? {}),
       concludedUtc: now.toISOString(),
     };
     const path = join(this.dependencies.threadFolder(input.threadId), "outcome.json");

@@ -125,6 +125,21 @@ export class Worktrees {
     return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit], { worktree: folder }).split("\0").filter((path) => path.length > 0);
   }
 
+  /** The tracked files of the worktree that are not as its index holds them. */
+  unstaged(folder: string): string[] {
+    return this.git(["diff", "--name-only", "-z", "--no-renames"], { worktree: folder }).split("\0").filter((path) => path.length > 0);
+  }
+
+  /** Makes the worktree's index and tracked files those of `commit`, on the branch and commit it is on. */
+  restore(folder: string, commit: string): void {
+    this.git(["read-tree", "-u", "--reset", commit], { worktree: folder });
+  }
+
+  /** Removes every worktree that has `branch` checked out, such as one a killed process left. */
+  removeBranch(branch: string): void {
+    for (const item of this.list()) if (item.branch === branch) this.remove(item.folder);
+  }
+
   /** The staged files of the worktree that differ from `commit` within `paths`. */
   stagedAgainst(folder: string, commit: string, paths: readonly string[]): string[] {
     return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit, "--", ...paths], { worktree: folder }).split("\0").filter((path) => path.length > 0);

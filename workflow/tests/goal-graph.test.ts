@@ -1,13 +1,14 @@
 import { deepStrictEqual, equal, match, ok } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory } from "../src/goal/goal-history.js";
 import type { GoalDocument } from "../src/goal/goal-report.js";
+import type { GoalOutcome } from "../src/loop/outcome.js";
 import type { GoalOptions } from "../src/options/run-options.js";
-import { repository } from "./diagnosis-fixtures.js";
+import { repository, scratch } from "./diagnosis-fixtures.js";
 import {
   diagnosisHarness,
   FakeAgents,
@@ -97,7 +98,10 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   );
   deepStrictEqual(
     run.goalHost!.tests.map((item) => [item.project, item.desktop]),
+    // Once on the accepted source, before the first step, then on the change.
     [
+      ["tests/Unit.csproj", false],
+      ["tests/Windows.csproj", true],
       ["tests/Unit.csproj", false],
       ["tests/Windows.csproj", true],
     ],
@@ -125,6 +129,7 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
     usesBefore: 1,
     usesAfter: 0,
     promoted: ["goal-1"],
+    unmerged: {},
     rejected: [],
   });
   equal(outcome.measures.modelMilliseconds, 5000);
@@ -180,7 +185,7 @@ test("what a check finds goes back to the developer, who gets the reasons, and t
     },
     script: {
       test: (request, n) =>
-        n === 1
+        n === 3
           ? { passed: false, stage: "tests", failures: ["LoadsSkills: expected 3"] }
           : undefined,
       saved: (_n, label) => (label.includes("baseline") ? "<character/>" : undefined),
@@ -338,6 +343,122 @@ test("a usage limit waits and repeats only the job it stopped, with what the job
     run.goal().steps.map((step) => [step.outcome, step.rounds]),
     [["promoted", 1]],
   );
+});
+
+test("only what was checked and reviewed is accepted, whatever a build or a test writes into the source", async () => {
+  let runs = 0;
+  const run = goalHarness({
+    script: {
+      test: (request) => {
+        // The window tests of the first round overwrite a tracked file, those of the second add one.
+        if (request.desktop && ++runs > 1)
+          writeFileSync(join(request.source, runs === 2 ? "README.md" : "left.txt"), "left over");
+        return undefined;
+      },
+    },
+    replies: {
+      "goal-dev": (call, attempt) =>
+        changed({ "Core/XmlManager.cs": `class Manager { /* netstandard ${attempt} */ }\r\n` })(
+          call,
+        ),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const rounds = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  equal(rounds.length, 2);
+  match(rounds[1]!.prompt, /changed files of the source: README\.md/);
+  equal(run.goal().steps[0]!.outcome, "promoted");
+  equal(git(run.sources, "diff", "--name-only", "HEAD^1", "HEAD").trim(), "Core/XmlManager.cs");
+});
+
+test("a step whose tests no longer all run goes back, and tests that fail before any step end the goal's work", async () => {
+  const fewer = goalHarness({
+    options: { rounds: 1 },
+    script: { test: (_request, n) => ({ passed: true, tests: n === 3 ? 2 : 3 }) },
+  });
+  equal(await fewer.start(), 1, fewer.lines.join("\n"));
+  match(fewer.goal().steps[0]!.reason!, /ran 2 tests, and 3 before the change/);
+
+  const broken = goalHarness({
+    script: {
+      test: () => ({ passed: false, stage: "tests", failures: ["the language is not en-us"] }),
+    },
+  });
+  equal(await broken.start(), 1, broken.lines.join("\n"));
+  deepStrictEqual(broken.kinds(), []);
+  match(broken.goal().reason, /fail before any step.*\n.*not en-us/);
+});
+
+test("a step that was accepted and could not be merged leaves the goal unmet, also in its history", async () => {
+  const run = goalHarness({
+    harness: {
+      repository: (() => {
+        const sources = repository();
+        git(sources, "add", "-A");
+        git(sources, "commit", "-q", "-m", "clean");
+        writeFileSync(join(sources, "Core", "Edited.cs"), "class Edited { }\r\n");
+        return sources;
+      })(),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  equal(run.goal().status, "met");
+  const { goal } = run.document("outcome.json") as { goal: GoalOutcome };
+  deepStrictEqual(
+    [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.usesAfter],
+    ["unmet", [], ["goal-1"], goal.usesBefore],
+  );
+  match(goal.reason!, /goal-1 was not merged: .*Core\/Edited\.cs/);
+  const [entry] = await goalHistory(run.store, "plain-model");
+  deepStrictEqual([entry!.outcome, entry!.stage], ["rejected", "promote"]);
+});
+
+test("a developer that is stopped keeps the findings it was to answer, and what it left is checked", async () => {
+  const run = goalHarness({
+    options: { rounds: 4 },
+    replies: {
+      "goal-dev": (call, attempt) => {
+        if (attempt === 3) return changed({})(call);
+        const reply = changed({
+          "Core/XmlManager.cs": `class Manager { /* netstandard ${attempt} */ }\r\n`,
+        })(call);
+        return attempt === 2
+          ? { failure: { kind: "timeout", message: "90 minutes are over" } as never }
+          : reply;
+      },
+    },
+    script: { saved: (n) => (n === 1 ? "<character><new/></character>" : undefined) },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const rounds = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  match(rounds[2]!.prompt, /saves characters otherwise/);
+  match(rounds[2]!.prompt, /90 minutes are over/);
+  deepStrictEqual(
+    run.goal().steps.map((step) => [step.outcome, step.rounds]),
+    [["promoted", 3]],
+  );
+});
+
+test("a worktree that a killed developer left does not stop the next one", async () => {
+  const run = goalHarness({
+    replies: {
+      "goal-plan": (_call) => {
+        const left = join(scratch("workflow-goal-left-"), "source");
+        const branch = `workflow/${run.threadId()}/goal/goal-1`;
+        git(run.sources, "worktree", "add", "-q", "-b", branch, left);
+        return { answer: goalPlan() };
+      },
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  equal(run.goal().steps[0]!.outcome, "promoted");
+});
+
+test("a build that failed to save a character before the step too is not the step's doing", async () => {
+  const run = goalHarness({ script: { savesStatus: () => 2, lostSide: "candidate" } });
+  equal(await run.start(), 2, run.lines.join("\n"));
+  equal(run.kinds().filter((kind) => kind === "goal-dev").length, 1);
+  equal(run.goal().steps[0]!.executionFailure, true);
 });
 
 test("a thread without a goal never enters the stage", async () => {

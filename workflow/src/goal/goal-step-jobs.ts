@@ -21,6 +21,9 @@ import { GoalStepBase, type StepWork } from "./goal-step-base.js";
 /** A plan is made at most this many times before its step is given up. */
 export const maximumPlans = 2;
 
+/** Comes between feedback and the note that a job stopped before it answered it. */
+const stoppedJob = "\n\n[The last job did not finish this.]\n";
+
 /** What a job of a step gave: its answer, or the state to go on with when there is none. */
 type Asked<T> =
   | { readonly kind: "answer"; readonly output: T; readonly work: StepWork }
@@ -206,7 +209,10 @@ export class GoalStepJobs extends GoalStepBase {
       // A usage limit stopped the job: its next run goes on from what it left, in the same round.
       const { state } = asked;
       if (state.waiting === null || state.step === null || tip === from) return state;
-      return { ...state, step: { ...state.step, tip, feedback: step.feedback ?? unfinished } };
+      return {
+        ...state,
+        step: { ...state.step, tip, unchecked: true, feedback: step.feedback ?? unfinished },
+      };
     }
     const { work } = asked;
     const devRecord = work.step.records.at(-1)!;
@@ -216,14 +222,16 @@ export class GoalStepJobs extends GoalStepBase {
         ...work.step,
         rounds: step.rounds + 1,
         tip: tip === step.start ? null : tip,
+        unchecked: step.unchecked || tip !== from,
         devRecord,
       },
     };
     if (asked.kind === "failed") {
-      return this.back(done, {
-        ...unfinished,
-        text: `${unfinished.text}\nIt stopped with: ${asked.reason}`,
-      });
+      // What the job was to answer is still open.
+      const open = step.feedback ?? unfinished;
+      const stopped = `${step.feedback === null ? "" : `${unfinished.text}\n`}It stopped with: `;
+      const text = `${open.text.split(stoppedJob)[0]!}${stoppedJob}${stopped}${asked.reason}`;
+      return this.back(done, { ...open, text });
     }
     const { outcome, reason, summary } = asked.output;
     if (outcome === "stuck")
@@ -233,7 +241,7 @@ export class GoalStepJobs extends GoalStepBase {
       step: { ...done.step, summary, reply: step.feedback === null ? null : reason },
     };
     if (tip === step.start) return this.reject(answered, "patch", "the developer changed nothing");
-    if (tip !== from) return this.next(answered, {}, "check");
+    if (answered.step.unchecked) return this.next(answered, {}, "check");
     // Nothing changed in answer to the feedback: a reviewer may be convinced by the reply, a
     // check cannot.
     if (step.feedback?.source === "review") return this.next(answered, {}, "review");

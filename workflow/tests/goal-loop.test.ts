@@ -56,6 +56,7 @@ const goal = (change: Partial<Goal> = {}): Goal => ({
   usesBefore: 9,
   usesAfter: 9,
   promoted: [],
+  unmerged: {},
   rejected: ["goal-1"],
   ...change,
 });
@@ -99,10 +100,13 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   const given = decide(loop([goal(), goal(), goal()]));
   equal(given.next, "converged");
   match(given.reasons.join(), /the goal plain-model is NOT met/);
-  // An accepted step starts the count again, and a thread that did not reach the goal is passed
-  // over.
+  // A merged step starts the count again. One that was accepted and not merged does not, and a
+  // thread that changed nothing and did not get to the goal counts too: the next would end alike.
   const accepted = goal({ promoted: ["goal-1"], rejected: [] });
-  equal(decide(loop([goal(), goal(), accepted, goal(), null, goal()])).next, "thread");
+  equal(decide(loop([goal(), goal(), accepted, goal(), null])).next, "thread");
+  equal(decide(loop([accepted, goal(), null, null])).next, "converged");
+  const blocked = goal({ unmerged: { "goal-1": "Core/A.cs holds edits" }, rejected: [] });
+  equal(decide(loop([blocked, blocked, blocked])).next, "converged");
   equal(decide(loop([goal(), accepted, goal(), goal(), goal()])).next, "converged");
   equal(decide(loop([goal()], 1)).next, "limit");
   const met = decide(loop([accepted, goal({ status: "met", usesAfter: 0, rejected: [] })]));

@@ -137,7 +137,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
       removeWorktree: (folder) => worktrees.remove(folder), now,
     });
     const goal = new GoalService({
-      repositoryRoot, threadFolder: paths.threadFolder, candidateApp: paths.candidateApp, agents, quota, widening, worktrees,
+      repositoryRoot, threadFolder: paths.threadFolder, agents, quota, widening, worktrees,
       host: new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder)),
       git: branchGit, sourceGit: processGit(repositoryRoot), allCases: (caseFile) => planCases(caseFile, [], []).cases, createScratchFolder, now, log,
     });

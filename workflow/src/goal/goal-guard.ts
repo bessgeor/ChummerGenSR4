@@ -32,6 +32,18 @@ export function testsOf(worktrees: Worktrees, commit: string, goal: GoalFile): T
   return countTests(files.map(([, blob]) => worktrees.read(blob).toString("utf8")));
 }
 
+/** The lines a patch adds that hold one of the machine's folders, in any way to write a path. */
+export function privateLines(patchText: string, folders: readonly string[]): string[] {
+  const plain = (text: string) => text.replace(/[\\/]+/g, "/").toLowerCase();
+  const names = folders
+    .map((folder) => plain(folder).replace(/\/$/, ""))
+    .filter((n) => n.length > 3);
+  return patchText
+    .split("\n")
+    .filter((line) => line.startsWith("+") && !line.startsWith("+++"))
+    .filter((line) => names.some((name) => plain(line).includes(name)));
+}
+
 /** Every rule a step's change breaks; empty when it may be built. */
 export function guardStep(
   patch: Patch,

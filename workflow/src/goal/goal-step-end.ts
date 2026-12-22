@@ -37,6 +37,7 @@ export class GoalStepEnd extends GoalStepBase {
         assessment: after,
         steps: [...goal.steps, summaryOf(work, "promoted", commit, models)],
         savesBaseline: { commit, run: step.savesRun! },
+        testBaseline: step.testCounts,
       },
     };
   }
@@ -50,7 +51,12 @@ export class GoalStepEnd extends GoalStepBase {
         ? null
         : await this.dependencies.widening.rollBack(this.wideningInput(input, step), store);
     this.dependencies.worktrees.remove(join(step.folder, "source"));
-    rmSync(join(step.folder, "build"), { recursive: true, force: true });
+    rmSync(join(step.folder, "build"), {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
     const models = await this.record(input, store, step, "rejected");
     return {
       goal: {

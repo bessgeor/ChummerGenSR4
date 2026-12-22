@@ -4,6 +4,7 @@ import type { ReviewOutput } from "../repair/review.js";
 import type { GoalFile } from "./goal-file.js";
 import type { StepModels } from "./goal-history.js";
 import type { GoalPlan } from "./goal-schemas.js";
+import type { TestCounts } from "./goal-tests.js";
 import type { ModelAssessment } from "./model-assessment.js";
 import type { StyleReport } from "./style-report.js";
 
@@ -11,6 +12,7 @@ import type { StyleReport } from "./style-report.js";
 export const goalPhases = [
   "assess",
   "audit",
+  "test_baseline",
   "plan_step",
   "challenge",
   "develop",
@@ -53,6 +55,8 @@ export type GoalStep = {
   /** The accepted commit the step starts at, and its own last commit. */
   readonly start: string;
   readonly tip: string | null;
+  /** Whether the developer changed something since the last check. */
+  readonly unchecked: boolean;
   /** Rounds of the developer so far. */
   readonly rounds: number;
   readonly summary: string | null;
@@ -67,6 +71,8 @@ export type GoalStep = {
     readonly removed: number;
   } | null;
   readonly style: StyleReport | null;
+  /** How many tests of each project ran on the change. */
+  readonly testCounts: TestCounts;
   /** The records of the step's jobs, and the last one of the developer. */
   readonly records: readonly string[];
   readonly devRecord: string | null;
@@ -126,6 +132,8 @@ export type GoalState = {
   readonly auditRecords: readonly string[];
   readonly step: GoalStep | null;
   readonly steps: readonly GoalStepSummary[];
+  /** How many tests ran on the accepted source; null until the thread's first step. */
+  readonly testBaseline: TestCounts | null;
   /**
    * The run whose candidate side saved the characters with the accepted build, once one was
    * needed.

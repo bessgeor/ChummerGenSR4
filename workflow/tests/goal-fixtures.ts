@@ -64,7 +64,33 @@ export type GoalScript = {
   readonly saved?: (n: number, label: string) => string | undefined;
   /** The exit status of the `n`-th saves run; 0 when absent. */
   readonly savesStatus?: (n: number) => 0 | 1 | 2 | undefined;
+  /** The app that failed in a run with status 2; the desktop when absent. */
+  readonly lostSide?: "candidate";
 };
+
+/** The coverage of a case whose app on one side did not start. */
+const lostCase = (name: string, side: "candidate") => ({
+  case: name,
+  characterFile: `${name}.chum`,
+  mode: "build",
+  plannedActions: 1,
+  plannedCaptures: ["saved"],
+  sides: [
+    {
+      side,
+      source: "live",
+      recordedActions: 0,
+      contiguous: false,
+      startupFailure: "the app did not start",
+      failures: [],
+      optionalAbsent: [],
+      skippedOptional: [],
+      filtered: 0,
+      notRun: 1,
+      captures: [],
+    },
+  ],
+});
 
 /**
  * A fake host for a goal: the closure counts the word `Xml` in the `Core/` files of the source an
@@ -142,7 +168,10 @@ export class FakeGoalHost implements GoalHost {
           ...coverage,
           valid: false,
           invalidReasons: ["another program took the front"],
-          cases: [],
+          cases:
+            this.script.lostSide === undefined
+              ? []
+              : request.cases.map((name) => lostCase(name, this.script.lostSide!)),
         }),
       );
     }

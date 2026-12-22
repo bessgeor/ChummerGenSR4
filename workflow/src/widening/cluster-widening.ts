@@ -58,8 +58,8 @@ export type ClusterWidening = {
   readonly levels: readonly LevelResult[];
   readonly rejection: { readonly stage: WideningStage; readonly reason: string; readonly executionFailure: boolean } | null;
   readonly commit: string | null;
-  /** For a step toward a goal instead of a repair attempt: what its commit says. Its archive holds no attempt. */
-  readonly goal?: { readonly name: string; readonly title: string; readonly summary: string };
+  /** For a step toward a goal instead of a repair attempt: what its commit says, and the commit whose tree it accepts. Its archive holds no attempt. */
+  readonly goal?: { readonly name: string; readonly title: string; readonly summary: string; readonly commit: string };
 };
 
 /** The source accepted so far in the thread, which the next widening starts from. */

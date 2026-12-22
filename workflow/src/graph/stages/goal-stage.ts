@@ -43,6 +43,7 @@ export function goalRoute(
  *
  * plan_step ⇄ challenge → develop → check → review → prove → widen → promote → assess
  *
+ * Before the thread's first step `test_baseline` runs the app's tests on the accepted source.
  * A phase that finds something wrong goes back to `develop` with what it found, and a step that
  * ran out of rounds or time goes to `roll_back`, then `assess`. When the compiled code reaches the
  * goal, `audit` looks for what the measure cannot see before the goal is called met.
@@ -90,6 +91,7 @@ export function buildGoalStage(goal: GoalSteps) {
     )
     .addNode("assess", phase("assess"))
     .addNode("audit", phase("audit"))
+    .addNode("test_baseline", phase("test_baseline"))
     .addNode("plan_step", phase("plan_step"))
     .addNode("challenge", phase("challenge"))
     .addNode("develop", phase("develop"))
@@ -122,6 +124,7 @@ export function buildGoalStage(goal: GoalSteps) {
     .addConditionalEdges("route_goal", goalRoute, [
       "assess",
       "audit",
+      "test_baseline",
       "plan_step",
       "challenge",
       "develop",
@@ -136,6 +139,7 @@ export function buildGoalStage(goal: GoalSteps) {
     ])
     .addEdge("assess", "route_goal")
     .addEdge("audit", "route_goal")
+    .addEdge("test_baseline", "route_goal")
     .addEdge("plan_step", "route_goal")
     .addEdge("challenge", "route_goal")
     .addEdge("develop", "route_goal")
