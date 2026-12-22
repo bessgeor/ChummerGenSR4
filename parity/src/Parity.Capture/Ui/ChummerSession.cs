@@ -22,6 +22,7 @@ internal sealed class ChummerSession(
     LabelWaiter labels,
     WindowCapturer capturer,
     PointerParker pointer,
+    CaretPhase caret,
     UiTreeReader trees,
     ActiveWindowResolver activeWindows,
     ControlActions controls,
@@ -164,6 +165,7 @@ internal sealed class ChummerSession(
             capturer.FocusStatusBar(window);
         }
 
+        caret.WaitUntilVisible(window);
         pointer.EnsureAt(_pointerSpot);
         return capturer.Capture(window, bounds);
     }

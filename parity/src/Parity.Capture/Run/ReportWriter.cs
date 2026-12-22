@@ -109,6 +109,7 @@ internal sealed class ReportWriter
         Status = run.Failed ? Status.Failed : Status.Completed,
         DurationMilliseconds = (long)run.Duration.TotalMilliseconds,
         Failure = run.Failure,
+        Interruptions = run.Interruptions.Count == 0 ? null : [.. run.Interruptions],
         Counts = new OutcomeCounts
         {
             Performed = Count(run, OutcomeKind.Performed),

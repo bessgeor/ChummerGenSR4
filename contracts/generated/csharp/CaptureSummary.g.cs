@@ -264,6 +264,15 @@ namespace Parity.Contracts.CaptureSummary
         [JsonPropertyName("failure")]
         public string? Failure { get; set; }
 
+        /// <summary>
+        /// The failures of the side's earlier runs in this case that a moved mouse pointer stopped,
+        /// oldest first; the record is that of the repeat after them. Absent when there was none.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("interruptions")]
+        [JsonConverter(typeof(DecodeArrayConverter))]
+        public List<string>? Interruptions { get; set; }
+
         [JsonRequired]
         [JsonPropertyName("side")]
         public Side Side { get; set; }
@@ -602,6 +611,39 @@ namespace Parity.Contracts.CaptureSummary
         }
 
         public static readonly ActionOutcomeConverter Singleton = new ActionOutcomeConverter();
+    }
+
+    internal class DecodeArrayConverter : JsonConverter<List<string>>
+    {
+        public override bool CanConvert(Type t) => t == typeof(List<string>);
+
+        public override List<string> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            reader.Read();
+            var value = new List<string>();
+            while (reader.TokenType != JsonTokenType.EndArray)
+            {
+                var converter = MinMaxLengthCheckConverter.Singleton;
+                var arrayItem = (string)converter.Read(ref reader, typeof(string), options);
+                value.Add(arrayItem);
+                reader.Read();
+            }
+            return value;
+        }
+
+        public override void Write(Utf8JsonWriter writer, List<string> value, JsonSerializerOptions options)
+        {
+            writer.WriteStartArray();
+            foreach (var arrayItem in value)
+            {
+                var converter = MinMaxLengthCheckConverter.Singleton;
+                converter.Write(writer, arrayItem, options);
+            }
+            writer.WriteEndArray();
+            return;
+        }
+
+        public static readonly DecodeArrayConverter Singleton = new DecodeArrayConverter();
     }
 
     internal class SideConverter : JsonConverter<Side>

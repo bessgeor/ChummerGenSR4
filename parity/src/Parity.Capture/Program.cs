@@ -42,6 +42,8 @@ internal static class Program
         services.AddSingleton<LabelWaiter>();
         services.AddSingleton<WindowCapturer>();
         services.AddSingleton<PointerParker>();
+        services.AddSingleton<IPointerRest, PointerRest>();
+        services.AddSingleton<CaretPhase>();
         services.AddSingleton<UiTreeReader>();
         services.AddSingleton<IWindowGraph, Win32WindowGraph>();
         services.AddSingleton<ActiveWindowResolver>();

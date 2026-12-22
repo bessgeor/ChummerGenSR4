@@ -178,6 +178,12 @@
           "description": "The error that stopped this side, including failures before the first action such as startup; present only when status is failed.",
           "type": "string"
         },
+        "interruptions": {
+          "description": "The failures of the side's earlier runs in this case that a moved mouse pointer stopped, oldest first; the record is that of the repeat after them. Absent when there was none.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "actions": {
           "type": "array",
           "items": { "$ref": "#/definitions/ActionExecution" }

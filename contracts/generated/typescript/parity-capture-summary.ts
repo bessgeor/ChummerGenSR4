@@ -129,6 +129,7 @@ export const SideExecutionSchema = z.object({
     "counts": OutcomeCountsSchema,
     "durationMilliseconds": z.number(),
     "failure": z.string().optional(),
+    "interruptions": z.array(z.string()).min(1).optional(),
     "side": SideSchema,
     "source": SourceSchema,
     "status": StatusSchema,
