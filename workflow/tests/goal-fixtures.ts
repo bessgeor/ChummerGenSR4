@@ -100,6 +100,7 @@ const lostCase = (name: string, side: "candidate") => ({
 export class FakeGoalHost implements GoalHost {
   readonly tests: TestRequest[] = [];
   readonly saves: string[] = [];
+  readonly stopped: string[] = [];
   readonly closures: string[] = [];
   prepared = 0;
 
@@ -186,6 +187,10 @@ export class FakeGoalHost implements GoalHost {
     }
     return { ...captured, status };
   };
+
+  stopTests(source: string): void {
+    this.stopped.push(source);
+  }
 
   async test(request: TestRequest): Promise<TestOutcome> {
     this.tests.push(request);

@@ -129,7 +129,7 @@ export function saturation(document: LoopProgress): { readonly goOn: boolean; re
   return { goOn: true, reason: `the discovery of thread ${iteration.thread} admitted nothing and ${remain}; ${row}` };
 }
 
-/** How many threads in a row may work on a goal without a step that is accepted before the loop gives the goal up. */
+/** How many threads in a row may end without a merged step toward the goal before the loop gives the goal up. */
 export const goalPatience = 3;
 
 /**

@@ -46,6 +46,7 @@ export class GoalStepEnd extends GoalStepBase {
     const work = this.work(input);
     const { step, goal } = work;
     const widening = input.widenings[step.id];
+    this.dependencies.host.stopTests(join(step.folder, "source"));
     const rolled =
       widening === undefined
         ? null

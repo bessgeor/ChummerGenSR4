@@ -273,7 +273,7 @@ test("test results name the failed tests with their messages, and a build log it
 });
 
 /** Runs a test project whose runs end like this, one after another; "crash" leaves no results. */
-async function testRuns(...runs: readonly (readonly string[] | "crash" | "exit")[]) {
+async function testRuns(...runs: readonly (readonly string[] | "crash" | "exit" | "hang")[]) {
   const root = scratch("workflow-goal-tests-");
   writeFileSync(join(root, "Unit.csproj"), "");
   let n = 0;
@@ -284,13 +284,19 @@ async function testRuns(...runs: readonly (readonly string[] | "crash" | "exit")
       const failed = runs[n++];
       if (failed === undefined) throw new Error(`run ${n} was not expected`);
       if (failed === "crash") return 1;
-      const names = failed === "exit" ? [] : failed;
+      const folder = command.args[command.args.indexOf("--results-directory") + 1]!;
+      mkdirSync(join(folder, "id"), { recursive: true });
+      if (failed === "hang") {
+        const tests = `<Test DisplayName="A" Completed="True" /><Test DisplayName="B" Completed="False" />`;
+        writeFileSync(join(folder, "id", "Sequence_1.xml"), tests);
+      }
+      const names = typeof failed === "string" ? [] : failed;
       const outcome = (name: string) => (names.includes(name) ? "Failed" : "Passed");
       const trx = ["A", "B"].map(
         (name) => `<UnitTestResult testName="${name}" outcome="${outcome(name)}"/>`,
       );
-      writeFileSync(join(root, `Unit-${n}.trx`), trx.join(""));
-      return failed === "exit" || names.length > 0 ? 1 : 0;
+      writeFileSync(join(folder, "results.trx"), trx.slice(0, failed === "hang" ? 1 : 2).join(""));
+      return typeof failed === "string" || names.length > 0 ? 1 : 0;
     },
   };
   const never = () => Promise.reject(new Error("not used"));
@@ -320,6 +326,8 @@ test("tests pass only in a run that is clean from start to end", async () => {
     const { outcome } = await testRuns(...runs);
     equal(outcome.passed, false, JSON.stringify(runs));
   }
+  const hung = await testRuns("hang", "hang");
+  match(JSON.stringify(hung.outcome), /"B: did not finish: it crashed or was stopped after 15min"/);
   const both = await testRuns(["A", "B"], ["A"]);
   deepStrictEqual(both.outcome, { passed: false, stage: "tests", failures: ["A: no message"] });
 });

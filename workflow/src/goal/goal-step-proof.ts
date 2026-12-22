@@ -35,6 +35,7 @@ export class GoalStepProof extends GoalStepBase {
     const source = join(step.folder, "source");
     const build = join(step.folder, "build");
     const signal = input.signal === undefined ? {} : { signal: input.signal };
+    host.stopTests(source);
     worktrees.remove(source);
     rmSync(step.folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     // The change stays uncommitted on the accepted commit, which is what a promotion commits.

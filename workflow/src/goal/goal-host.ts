@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { HostRunner } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
-import { stopAppsUnder } from "../host/stray-apps.js";
+import { stopAppsArguments, stopAppsUnder } from "../host/stray-apps.js";
 import type { WorkflowPaths } from "../paths.js";
 import type { AttemptBuild } from "../repair/attempt-host.js";
 import { readDocument } from "../steps/read-document.js";
@@ -50,6 +50,8 @@ export interface GoalHost {
   readonly build: AttemptBuild;
   readonly capture: LevelCapture;
   test(request: TestRequest): Promise<TestOutcome>;
+  /** Stops test programs that a killed run left in a source tree, whose files they hold. */
+  stopTests(source: string): void;
 }
 
 /** At most this many failed tests, or characters of a build log, are shown to the developer. */
@@ -96,6 +98,20 @@ export function readTestResults(trx: string): {
     );
   }
   return { tests, failed };
+}
+
+/** The tests that a run which crashed or was stopped had begun, from its sequence files. */
+export function unfinishedTests(folder: string): string[] {
+  if (!existsSync(folder)) return [];
+  const found = new Set<string>();
+  for (const entry of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+    if (!/^Sequence_.*\.xml$/.test(basename(entry))) continue;
+    for (const [test] of readFileSync(join(folder, entry), "utf8").matchAll(/<Test\b[^>]*>/g)) {
+      const name = /\bDisplayName="([^"]*)"/.exec(test)?.[1] ?? /\bName="([^"]*)"/.exec(test)?.[1];
+      if (/\bCompleted="False"/.test(test) && name !== undefined) found.add(plain(name));
+    }
+  }
+  return [...found];
 }
 
 /** The errors of a build log, or its end when it names none. */
@@ -171,6 +187,10 @@ export class ProcessGoalHost implements GoalHost {
     return readDocument(request.output, ClosureReportSchema);
   }
 
+  stopTests(source: string): void {
+    this.stopStrayApps(source);
+  }
+
   async test(request: TestRequest): Promise<TestOutcome> {
     const { label, folder, signal } = request;
     const name = basename(request.project, ".csproj");
@@ -227,53 +247,63 @@ export class ProcessGoalHost implements GoalHost {
     name: string,
     round: number,
   ): Promise<ReturnType<typeof readTestResults>> {
-    const results = join(request.folder, `${name}-${round}.trx`);
-    rmSync(results, { force: true });
-    const status = await this.host.run({
-      resource: request.desktop ? "desktop" : "cpu",
-      label: request.label,
-      command: "dotnet",
-      args: [
-        "test",
-        join(request.source, request.project),
-        "-c",
-        "Release",
-        "--no-build",
-        "--nologo",
-        "--logger",
-        `trx;LogFileName=${basename(results)}`,
-        "--results-directory",
-        request.folder,
-        // An endless loop or a dialog nobody answers would hold the desktop for good.
-        "--blame-hang-timeout",
-        hangTimeout,
-        "--blame-hang-dump-type",
-        "none",
-      ],
-      ...(request.signal === undefined ? {} : { signal: request.signal }),
-    });
-    // The test program outlives a run that was stopped, and keeps its windows and files.
-    this.stopStrayApps(request.source);
+    const folder = join(request.folder, `${name}-${round}`);
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    const results = join(folder, "results.trx");
+    let status: number;
+    try {
+      status = await this.host.run({
+        resource: request.desktop ? "desktop" : "cpu",
+        label: request.label,
+        command: "dotnet",
+        args: [
+          "test",
+          join(request.source, request.project),
+          "-c",
+          "Release",
+          "--no-build",
+          "--nologo",
+          "--logger",
+          `trx;LogFileName=${basename(results)}`,
+          "--results-directory",
+          folder,
+          // An endless loop or a dialog nobody answers would hold the desktop for good.
+          "--blame-hang-timeout",
+          hangTimeout,
+          "--blame-hang-dump-type",
+          "none",
+        ],
+        ...(request.signal === undefined ? {} : { signal: request.signal }),
+      });
+    } finally {
+      // The test program outlives a run that was stopped, and keeps its windows and files.
+      this.stopStrayApps(request.source);
+    }
+    if (status !== 0 && request.desktop) await this.stopOnLanes(request);
     const read = existsSync(results)
       ? readTestResults(readFileSync(results, "utf8"))
       : { tests: 0, failed: new Map<string, string>() };
-    if (read.tests === 0)
-      return {
-        tests: 0,
-        failed: new Map([
-          [
-            name,
-            `no test run came to its end (exit ${status}); a test that takes ${hangTimeout} is stopped`,
-          ],
-        ]),
-      };
-    if (status !== 0 && read.failed.size === 0) {
-      return {
-        tests: read.tests,
-        failed: new Map([[name, `the test run exited with ${status} although no test failed`]]),
-      };
-    }
-    return read;
+    const failed = new Map(read.failed);
+    for (const test of unfinishedTests(folder))
+      failed.set(test, `did not finish: it crashed or was stopped after ${hangTimeout}`);
+    if (read.tests === 0 && failed.size === 0) failed.set(name, `no test ran (exit ${status})`);
+    if (status !== 0 && failed.size === 0)
+      failed.set(name, `the test run exited with ${status} although no test failed`);
+    return { tests: read.tests, failed };
+  }
+
+  /** Stops what a failed run left on another lane, whose session only a command there can reach. */
+  private async stopOnLanes({ label, source, signal }: TestRequest): Promise<void> {
+    if (this.host.lanes.length < 2) return;
+    for (const lane of this.host.lanes)
+      await this.host.run({
+        resource: "cpu",
+        lane,
+        label: `${label} cleanup`,
+        command: "powershell.exe",
+        args: stopAppsArguments(source),
+        ...(signal === undefined ? {} : { signal }),
+      });
   }
 
   private dotnet(

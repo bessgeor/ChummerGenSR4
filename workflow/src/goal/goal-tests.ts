@@ -70,8 +70,9 @@ export async function testBaseline(
   input: GoalInput,
   folder: string,
 ): Promise<GoalState> {
-  const { worktrees } = dependencies;
+  const { host, worktrees } = dependencies;
   const source = join(folder, "source");
+  host.stopTests(source);
   worktrees.remove(source);
   worktrees.addDetached(source, acceptedCommit(input.accepted));
   try {

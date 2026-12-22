@@ -8,7 +8,7 @@
 - **THEN** the outcome is `verified_for_scope` and `outcome.json` lists the admitted scenario as differing
 
 #### Scenario: Accepted and not merged
-- **WHEN** the last step meets the goal and the branch has uncommitted edits of `Core/`, so it is not merged
+- **WHEN** the last step meets the goal and conflicts with a commit the branch gained meanwhile, so it is not merged
 - **THEN** `outcome.json` says that the goal is unmet and why the step was not merged
 
 #### Scenario: An unmet goal

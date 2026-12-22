@@ -670,7 +670,7 @@ test("the drawing with xray shows every stage with its inner nodes", async () =>
     repair: ["prepare_repair", "route_repair", "repair", "wait_for_repair_quota", "finish_repair", "retry_repair"],
     widen: ["prepare_widening", "route_widening", "widen", "promote", "roll_back", "finish_widening", "retry_repair"],
     goal: [
-      "prepare_goal", "route_goal", "assess", "audit", "plan_step", "challenge", "develop", "check", "review", "prove", "widen", "promote", "roll_back",
+      "prepare_goal", "route_goal", "assess", "audit", "test_baseline", "plan_step", "challenge", "develop", "check", "review", "prove", "widen", "promote", "roll_back",
       "wait_for_goal_quota", "finish_goal",
     ],
     conclude: ["conclude"],

@@ -69,6 +69,7 @@ export function buildGoalStage(goal: GoalSteps) {
             options,
             candidateSource: fingerprints.candidateSource,
             accepted: state.accepted ?? null,
+            branch: state.base?.branch ?? null,
             candidateRuns: [
               ...runs,
               ...(diagnosisCheck == null

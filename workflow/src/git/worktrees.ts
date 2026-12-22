@@ -54,6 +54,7 @@ export class Worktrees {
    * the registration is still there afterwards, with git's own error when git refused to remove the worktree.
    */
   remove(folder: string): void {
+    if (samePath(folder, this.repositoryRoot) || existsSync(join(folder, ".git", "HEAD"))) throw new Error(`${folder} is a repository, not a worktree of one, and is not removed.`);
     let refused: GitCommandError | null = null;
     if (this.list().some((item) => samePath(item.folder, folder))) {
       try {
@@ -135,9 +136,16 @@ export class Worktrees {
     this.git(["read-tree", "-u", "--reset", commit], { worktree: folder });
   }
 
-  /** Removes every worktree that has `branch` checked out, such as one a killed process left. */
-  removeBranch(branch: string): void {
-    for (const item of this.list()) if (item.branch === branch) this.remove(item.folder);
+  /**
+   * Removes the worktree a killed process left with `branch` checked out. Only one that `isOurs` knows is removed: a
+   * person may have the branch checked out to look at it, and that is a setup error.
+   */
+  removeLeft(branch: string, isOurs: (folder: string) => boolean): void {
+    for (const { folder, branch: held } of this.list()) {
+      if (held !== branch) continue;
+      if (!isOurs(folder)) throw new SetupError(`${folder} has the branch ${branch} checked out, which the workflow works on. Switch that folder to another branch, then resume.`);
+      this.remove(folder);
+    }
   }
 
   /** The staged files of the worktree that differ from `commit` within `paths`. */

@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { z } from "zod";
 import type { AgentRunners } from "../agents/agent-runners.js";
@@ -56,6 +56,12 @@ export type GoalJobResult<T> = {
   | { readonly status: "quota"; readonly provider: string; readonly reason: string }
 );
 
+const scratchPrefix = "workflow-goal-";
+
+/** Whether a folder is the source folder of a goal's job. */
+const isJobSource = (folder: string) =>
+  basename(folder) === "source" && basename(dirname(folder)).startsWith(scratchPrefix);
+
 /** The files of a context folder that are not as they were given. */
 function changedContext(folder: string, files: Readonly<Record<string, string>>): string[] {
   const names = new Set([...Object.keys(files), ...readdirSync(folder)]);
@@ -91,7 +97,7 @@ export async function runGoalJob<T>(
     0,
   );
   const label = `${kind.replace("-", " ")} ${subject}`;
-  const scratch = dependencies.createScratchFolder("workflow-goal-");
+  const scratch = dependencies.createScratchFolder(scratchPrefix);
   const paths: GoalJobPaths = {
     source: join(scratch.path, "source"),
     context: join(scratch.path, "context"),
@@ -104,7 +110,7 @@ export async function runGoalJob<T>(
       writeFileSync(join(paths.context, name), text);
     if (source.branch === null) worktrees.addDetached(paths.source, source.commit);
     else {
-      worktrees.removeBranch(source.branch);
+      worktrees.removeLeft(source.branch, isJobSource);
       worktrees.add(paths.source, source.branch, source.commit);
     }
     const guard = new WorktreeGuard(worktrees);

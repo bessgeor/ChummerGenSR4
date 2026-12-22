@@ -1,8 +1,10 @@
-import { deepStrictEqual, equal, match, ok } from "node:assert/strict";
+import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { processBranchGit } from "../src/git/branch-git.js";
+import { Worktrees } from "../src/git/worktrees.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory } from "../src/goal/goal-history.js";
 import type { GoalDocument } from "../src/goal/goal-report.js";
@@ -389,16 +391,26 @@ test("a step whose tests no longer all run goes back, and tests that fail before
   match(broken.goal().reason, /fail before any step.*\n.*not en-us/);
 });
 
+test("a source with edits the branch lacks ends the goal before any work, since no step could be merged", async () => {
+  const sources = repository();
+  git(sources, "add", "-A");
+  git(sources, "commit", "-q", "-m", "clean");
+  writeFileSync(join(sources, "Core", "Edited.cs"), "class Edited { }\r\n");
+  const run = goalHarness({ harness: { repository: sources } });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual([run.kinds(), run.goalHost!.tests.length], [[], 0]);
+  match(run.goal().reason, /no step could be merged: Core\/Edited\.cs had edits/);
+});
+
 test("a step that was accepted and could not be merged leaves the goal unmet, also in its history", async () => {
   const run = goalHarness({
-    harness: {
-      repository: (() => {
-        const sources = repository();
-        git(sources, "add", "-A");
-        git(sources, "commit", "-q", "-m", "clean");
-        writeFileSync(join(sources, "Core", "Edited.cs"), "class Edited { }\r\n");
-        return sources;
-      })(),
+    replies: {
+      // The branch gains another change of the same file while the step is written.
+      "goal-dev": (call) => {
+        writeFileSync(join(run.sources, "Core", "XmlManager.cs"), "class Other { }\r\n");
+        git(run.sources, "commit", "-q", "-am", "somebody's change");
+        return changed({ "Core/XmlManager.cs": "class Manager { /* netstandard */ }\r\n" })(call);
+      },
     },
   });
   equal(await run.start(), 1, run.lines.join("\n"));
@@ -408,9 +420,23 @@ test("a step that was accepted and could not be merged leaves the goal unmet, al
     [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.usesAfter],
     ["unmet", [], ["goal-1"], goal.usesBefore],
   );
-  match(goal.reason!, /goal-1 was not merged: .*Core\/Edited\.cs/);
+  match(goal.reason!, /goal-1 was not merged: the rebase .* conflicts in Core\/XmlManager\.cs/);
   const [entry] = await goalHistory(run.store, "plain-model");
   deepStrictEqual([entry!.outcome, entry!.stage], ["rejected", "promote"]);
+});
+
+test("a repository or a person's worktree is never removed to free a step's branch", () => {
+  const sources = repository();
+  const worktrees = new Worktrees(processBranchGit(sources), sources);
+  git(sources, "switch", "-q", "-c", "workflow/wf-1/goal/goal-1");
+  const none = () => false;
+  throws(() => worktrees.removeLeft("workflow/wf-1/goal/goal-1", none), /Switch that folder/);
+  throws(() => worktrees.removeLeft("workflow/wf-1/goal/goal-1", () => true), /is a repository/);
+  ok(existsSync(join(sources, ".git", "HEAD")) && existsSync(join(sources, "Core")));
+  const person = join(scratch("workflow-goal-person-"), "source");
+  git(sources, "worktree", "add", "-q", "-b", "mine", person);
+  throws(() => worktrees.removeLeft("mine", none), /Switch that folder/);
+  ok(existsSync(person));
 });
 
 test("a developer that is stopped keeps the findings it was to answer, and what it left is checked", async () => {

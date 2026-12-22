@@ -7,6 +7,7 @@ import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
 import { sourceMessage, threadBranches, threadSource } from "../git/thread-source.js";
 import type { BranchGit } from "../git/branch-git.js";
+import { editsMissingFrom } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
@@ -68,6 +69,8 @@ export type GoalPrepareInput = {
   readonly candidateSource: string;
   readonly candidateRuns: readonly CandidateRun[];
   readonly accepted: AcceptedState | null;
+  /** The branch the thread started on, which its accepted steps are merged into. */
+  readonly branch: string | null;
   readonly signal?: AbortSignal;
 };
 
@@ -113,32 +116,42 @@ export class GoalService {
     const settings = options.goal;
     if (settings == null) throw new Error("The goal stage ran in a thread without a goal.");
     await this.dependencies.host.prepare(signal);
+    const first = input.accepted ?? (await this.firstAccepted(input));
+    const start = {
+      goal: settings.file,
+      status: "working",
+      reason: null,
+      next: "assess",
+      waiting: null,
+      spentMs: 0,
+      assessment: null,
+      first: null,
+      audit: null,
+      auditRecords: [],
+      step: null,
+      steps: [],
+      testBaseline: null,
+      savesBaseline: null,
+    } satisfies GoalState;
+    const edits =
+      input.branch === null || first.sourceCommit === undefined
+        ? []
+        : editsMissingFrom(this.dependencies.git, first.sourceCommit, input.branch);
+    if (edits.length > 0) {
+      const reason =
+        `no step could be merged: ${edits.slice(0, 10).join(", ")} had edits that ` +
+        `${input.branch} lacks. Commit them first.`;
+      this.dependencies.log(`Goal ${settings.file.name}: ${reason}`);
+      return { accepted: first, goal: { ...start, status: "unmet", reason } };
+    }
     // The shared candidate folder may hold another thread's build when this one is resumed.
     const accepted = await this.dependencies.widening.acceptedBuild(
       "goal",
       threadId,
-      input.accepted ?? (await this.firstAccepted(input)),
+      first,
       signal,
     );
-    return {
-      accepted,
-      goal: {
-        goal: settings.file,
-        status: "working",
-        reason: null,
-        next: "assess",
-        waiting: null,
-        spentMs: 0,
-        assessment: null,
-        first: null,
-        audit: null,
-        auditRecords: [],
-        step: null,
-        steps: [],
-        testBaseline: null,
-        savesBaseline: null,
-      },
-    };
+    return { accepted, goal: start };
   }
 
   private async firstAccepted(input: GoalPrepareInput): Promise<AcceptedState> {
