@@ -20,7 +20,7 @@ internal sealed class WindowActivator
     {
         if (handle == IntPtr.Zero)
         {
-            throw new WindowActivationException("there is no window handle to activate.");
+            throw new WindowActivationException("there is no window handle to activate.", heldByApp: true);
         }
 
         for (int attempt = 1; attempt <= Attempts; attempt++)
@@ -42,9 +42,16 @@ internal sealed class WindowActivator
             }
         }
 
-        throw new WindowActivationException(
-            $"window {handle} was not in the foreground after {Attempts} attempts {RetryDelay.TotalMilliseconds:0} ms apart " +
-            $"(foreground: {DescribeWindow(NativeMethods.GetForegroundWindow())}).");
+        throw Lost(handle, $"window {handle} was not in the foreground after {Attempts} attempts {RetryDelay.TotalMilliseconds:0} ms apart");
+    }
+
+    /// <summary>The failure of <paramref name="handle"/> to be the foreground window, naming the one that is now.</summary>
+    public static WindowActivationException Lost(IntPtr handle, string message)
+    {
+        IntPtr foreground = NativeMethods.GetForegroundWindow();
+        NativeMethods.GetWindowThreadProcessId(handle, out int app);
+        NativeMethods.GetWindowThreadProcessId(foreground, out int holder);
+        return new WindowActivationException($"{message} (foreground: {DescribeWindow(foreground)}).", foreground != IntPtr.Zero && holder == app);
     }
 
     /// <summary>Names a window by handle, title, class and owning process, so a failure shows who holds the foreground.</summary>

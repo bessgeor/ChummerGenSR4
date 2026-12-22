@@ -265,8 +265,9 @@ namespace Parity.Contracts.CaptureSummary
         public string? Failure { get; set; }
 
         /// <summary>
-        /// The failures of the side's earlier runs in this case that a moved mouse pointer stopped,
-        /// oldest first; the record is that of the repeat after them. Absent when there was none.
+        /// The failures of the side's earlier runs in this case that a moved mouse pointer or
+        /// another program in the foreground stopped, oldest first; the record is that of the repeat
+        /// after them. Absent when there was none.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("interruptions")]

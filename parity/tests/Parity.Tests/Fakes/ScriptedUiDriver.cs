@@ -24,6 +24,9 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
     public int ActivationFailuresBeforeCapture { get; set; } = -1;
 
+    /// <summary>Thrown by the first activations, one each.</summary>
+    public Queue<Exception> ActivationFailures { get; } = [];
+
     public bool PointerMovedBeforeCapture { get; set; }
 
     /// <summary>The numbers of the captures, counted over all sessions from 1, before which the pointer moves.</summary>
@@ -55,9 +58,14 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
         public void Activate()
         {
+            if (owner.ActivationFailures.TryDequeue(out Exception? failure))
+            {
+                throw failure;
+            }
+
             if (_nextIsCapture && owner.ActivationFailuresBeforeCapture == 0)
             {
-                throw new WindowActivationException("scripted foreground loss");
+                throw new WindowActivationException("scripted foreground loss", heldByApp: true);
             }
         }
 

@@ -28,7 +28,7 @@ internal sealed class SideExecutor(IUiDriver driver)
         List<ActionRecord> records = [];
         Dictionary<string, string> captures = new(StringComparer.Ordinal);
         string? failure = null;
-        bool pointerMoved = false;
+        bool interrupted = false;
         IAppSession session;
         try
         {
@@ -38,7 +38,7 @@ internal sealed class SideExecutor(IUiDriver driver)
         {
             failure = $"startup: {Describe(error)}";
             records.AddRange(actions.Select((action, index) => Record(index, action, OutcomeKind.NotRun, null)));
-            return new SideRun(side, records, captures, failure, timer.Elapsed) { PointerMoved = error is PointerException };
+            return new SideRun(side, records, captures, failure, timer.Elapsed) { Interrupted = IsInterruption(error) };
         }
 
         using (session)
@@ -81,14 +81,14 @@ internal sealed class SideExecutor(IUiDriver driver)
                 catch (Exception error)
                 {
                     string reason = Describe(error);
-                    pointerMoved = error is PointerException;
+                    interrupted = IsInterruption(error);
                     failure = $"action {index} ({action.Describe()}): {reason}";
                     records.Add(Record(index, action, OutcomeKind.Failed, reason, FailureClassifier.Classify(error)));
                 }
             }
         }
 
-        return new SideRun(side, records, captures, failure, timer.Elapsed) { PointerMoved = pointerMoved };
+        return new SideRun(side, records, captures, failure, timer.Elapsed) { Interrupted = interrupted };
     }
 
     private static void Perform(
@@ -150,6 +150,8 @@ internal sealed class SideExecutor(IUiDriver driver)
 
     private static ActionRecord Record(int index, ParityAction action, OutcomeKind outcome, string? reason, ActionFailureKind? kind = null) =>
         new(index, action.Describe(), action.Required, outcome, reason, kind);
+
+    private static bool IsInterruption(Exception error) => error is PointerException or WindowActivationException { HeldByApp: false };
 
     private static string Describe(Exception error) =>
         error is WindowActivationException or PointerException or ActionFailedException ? error.Message : $"{error.GetType().Name}: {error.Message}";
