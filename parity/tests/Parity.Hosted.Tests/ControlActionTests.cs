@@ -56,8 +56,7 @@ public sealed class ControlActionTests
         foreach (int pause in new[] { 0, 130, 370, 610 })
         {
             Thread.Sleep(pause);
-            caret.WaitUntilVisible(host.Handle);
-
+            Assert.True(caret.WaitUntilVisibleInForeground(host.Handle));
             Assert.True(CaretPhase.IsVisible(host.Handle));
         }
     }

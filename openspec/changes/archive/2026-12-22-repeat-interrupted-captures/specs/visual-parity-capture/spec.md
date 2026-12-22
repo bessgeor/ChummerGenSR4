@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The blink of the text cursor does not decide captures
-Before each capture, when the thread of the captured window has a text cursor and text cursors blink, the capture runner SHALL wait until the cursor turns visible or has been visible for longer than its blink time, and SHALL then capture. It SHALL go on without a visible cursor after four blink times. The cache key's format version SHALL change whenever this wait changes.
+Before each capture, when the thread of the captured window has a text cursor and text cursors blink, the capture runner SHALL wait until the cursor turns visible or has been visible for longer than its blink time, and SHALL then capture. It SHALL go on without a visible cursor after four blink times. When the window is not the foreground window after the wait, the runner SHALL activate it and wait again, and after three such waits SHALL fail the capture action with a `window-activation:` reason. The cache key's format version SHALL change whenever this wait changes.
 
 #### Scenario: Focused text box
 - **WHEN** a capture shows a dialog whose text box has the focus and the cursor is hidden at that moment

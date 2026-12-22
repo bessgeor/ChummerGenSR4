@@ -13,6 +13,13 @@ internal sealed class CaretPhase(TimeProvider time)
     private const uint CaretVisible = 1;
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(5);
 
+    /// <summary>Waits as <see cref="WaitUntilVisible(IntPtr)"/> does; false when the window is not the foreground window afterwards.</summary>
+    public bool WaitUntilVisibleInForeground(IntPtr window)
+    {
+        WaitUntilVisible(window);
+        return NativeMethods.GetForegroundWindow() == window;
+    }
+
     /// <summary>Returns at once for a window whose thread has no text cursor, or when text cursors do not blink.</summary>
     public void WaitUntilVisible(IntPtr window)
     {
