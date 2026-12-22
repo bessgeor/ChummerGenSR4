@@ -1,0 +1,26 @@
+## ADDED Requirements
+
+### Requirement: Accepted fixes are published as pull requests
+With `--pull-requests`, which a resumed loop keeps, the loop SHALL publish its fixes after every thread, whatever the thread's exit status. The fixes to publish SHALL be the merges with a `Merged-Fix` trailer that the branch `HEAD` names has and `origin`'s default branch lacks, oldest first. For each, the loop SHALL commit the fix alone on the default branch's tip, push it as `loop-fix/<thread>/<cluster>` and open a pull request whose first line names the fix and which holds the hypothesis, the change, the model of each step and the result of the full check, with the captures that still differ and without paths of the machine. It SHALL merge the pull request with a merge commit once the newest `gate` check run of GitHub Actions on its head commit succeeded, and SHALL wait for that at most 60 minutes. A fix SHALL be published only after every earlier one is merged.
+
+A pull request of the repository's own branches that names the fix SHALL be used instead of a new one; a merged one, or a default branch that holds the change already, SHALL count as merged. The loop SHALL NOT merge a pull request whose head is not exactly its fix on a commit of the default branch, that changes a file outside `Chummer/`, `Core/` and `fixes/`, that conflicts, or whose `gate` failed, and SHALL NOT reopen or replace one that was closed. Each fix's result and the reason it was not merged SHALL be recorded in the iteration's `publication` in `loop.json`; a failure to publish SHALL be recorded there and logged, SHALL NOT change the loop's status, and SHALL be tried again after the next thread. Without the option nothing SHALL be pushed.
+
+#### Scenario: A fix passes CI
+- **WHEN** a thread merges a fix and `gate` succeeds on its pull request
+- **THEN** the pull request is merged into the default branch, `loop.json` names it, and the next thread starts
+
+#### Scenario: CI fails
+- **WHEN** `gate` fails on the pull request of the first of two fixes
+- **THEN** it stays open, the second fix is not published, both reasons are recorded, and the loop goes on
+
+#### Scenario: Interrupted while waiting
+- **WHEN** the loop is stopped while it waits for CI and is resumed
+- **THEN** it finds the open pull request and opens no other
+
+#### Scenario: Somebody pushed to the branch
+- **WHEN** the pull request's head holds a change that is not the loop's fix
+- **THEN** the loop does not merge it and records why
+
+#### Scenario: GitHub cannot be reached
+- **WHEN** the GitHub CLI is not signed in or the network fails
+- **THEN** the failure is logged and recorded, and the fix is published after a later thread
