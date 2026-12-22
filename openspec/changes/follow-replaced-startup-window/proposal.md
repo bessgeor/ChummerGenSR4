@@ -2,7 +2,7 @@
 
 ## Why
 
-The app can replace its main window while it loads. The runner kept trying to activate the window it had found before, so the side failed at startup with a window that no longer existed, although the app was running. One of 181 sides of a live run ended that way, and such a run ends as an execution failure.
+The app can replace its main window while it loads. The runner kept trying to activate the window it had found before, so the side failed at startup with a window that no longer existed, although the app was running. One side of a live run ended that way, and such a run ends as an execution failure.
 
 ## What Changes
 

@@ -26,4 +26,32 @@ public sealed class WindowActivatorTests
         Assert.True(error.CausedByApp);
         Assert.Contains("the app's window is gone", error.Message);
     }
+
+    [Fact]
+    public void An_attempt_after_the_app_replaced_its_window_uses_the_new_window()
+    {
+        Queue<IntPtr> windows = new([new IntPtr(1), new IntPtr(2)]);
+        List<IntPtr> tried = [];
+
+        WindowActivator.Activate(windows.Dequeue, window =>
+        {
+            tried.Add(window);
+            return window == new IntPtr(2);
+        }, TimeSpan.Zero);
+
+        Assert.Equal([new IntPtr(1), new IntPtr(2)], tried);
+    }
+
+    [Fact]
+    public void A_failure_to_find_the_window_ends_the_attempts()
+    {
+        int lookups = 0;
+
+        Assert.Throws<ActionFailedException>(() => WindowActivator.Activate(
+            () => ++lookups == 1 ? new IntPtr(1) : throw new ActionFailedException(ActionFailureKind.WindowGone, "The app exited."),
+            _ => false,
+            TimeSpan.Zero));
+
+        Assert.Equal(2, lookups);
+    }
 }
