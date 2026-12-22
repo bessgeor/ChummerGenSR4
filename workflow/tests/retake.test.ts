@@ -7,7 +7,7 @@ import type { RunOptions } from "../src/options/run-options.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { SqliteStore } from "../src/store/sqlite-store.js";
 import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
-import { oneOffNamespace, RetakeDocumentSchema, runRetake, type RetakeCaptureRequest } from "../src/triage/retake.js";
+import { oneOffNamespace, recurringNamespace, RetakeDocumentSchema, runRetake, type RetakeCaptureRequest } from "../src/triage/retake.js";
 import type { TriageDocument } from "../src/triage/triage-document.js";
 import { scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import { solidPng, writeCoverage } from "./widening-fixtures.js";
@@ -130,6 +130,20 @@ test("a one-off beside a lasting difference of the same capture is investigated 
   const later = await retake(root, "t2", store, [beside], alone, [{ case: "build-alpha", capture: "skills", passed: true }], { cores });
   deepStrictEqual([later.verdicts, later.requests.length], [{ [other]: "not-reproduced" }, 1]);
   deepStrictEqual((await retake(root, "t3", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }], { cores })).verdicts, { [id]: "seen-again" });
+});
+
+test("a one-off in two captures is not kept as recurring when one matches and the other shows only another difference", async () => {
+  const root = scratch();
+  const other = "d-0000000000000600";
+  const spots: Spot[] = [alpha, { ...alpha, capture: "common" }, { case: "build-alpha", capture: "skills", x: 600 }];
+  const cores = { [id]: { x: 5, y: 5, width: 1, height: 1 }, [other]: { x: 0, y: 0, width: 1, height: 1 } };
+  const folders = { "build-alpha": run(join(root, "a"), [
+    { case: "build-alpha", capture: "skills", passed: false, candidate: [0, 55] }, { case: "build-alpha", capture: "common", passed: false, candidate: [55] }]) };
+  const store = new SqliteStore(":memory:");
+  const { verdicts } = await retake(root, "t1", store, spots, folders,
+    [{ case: "build-alpha", capture: "skills", passed: false, candidate: [0] }, { case: "build-alpha", capture: "common", passed: true }], { status: 1, cores });
+  deepStrictEqual(verdicts, { [id]: "recurred", [other]: "recurred" });
+  deepStrictEqual([(await store.search(recurringNamespace(id))).length, (await store.search(recurringNamespace(other))).length], [0, 1]);
 });
 
 test("a difference that comes back a little beside its place is kept as recurring", async () => {

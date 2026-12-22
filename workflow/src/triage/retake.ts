@@ -205,7 +205,7 @@ export async function runRetake(input: RetakeInput, store: BaseStore, dependenci
         const reason = `${differing.case}/${differing.capture} differs again: ${differing.detail}`;
         // Beside another lasting difference it is investigated all the same, but it is not on record as having come back.
         const others = triage.clusters.filter((other) => other !== cluster);
-        if (cluster.members.some((member) => showsMember({ runFolder, results: observed }, member, others))) await recurs(cluster.id, "recurred", reason);
+        if (cluster.members.some((member, index) => observations[index]!.observation === "differs" && showsMember({ runFolder, results: observed }, member, others))) await recurs(cluster.id, "recurred", reason);
         else enter(cluster.id, "recurred", `${reason}, though only where another difference is`);
       } else if (status === 2 || !execution.coverageValid || observations.some((observation) => observation.observation !== "matches")) {
         enter(cluster.id, "inconclusive", `the retake ${runFolder} had execution failures or lacks one of its captures`);
