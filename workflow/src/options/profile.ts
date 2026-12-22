@@ -50,6 +50,17 @@ export const ProfileSchema = z.strictObject({
     /** How many targets get a scenario job when a thread whose scope shows no difference discovers. */
     targets: z.number().int().min(1).max(10).optional(),
   }).optional(),
+  /** What a thread started with --goal may spend on it. */
+  goal: z.strictObject({
+    /** How many steps toward the goal a thread takes. */
+    steps: z.number().int().min(1).max(20).optional(),
+    /** How many rounds a step's developer gets, and how many reviews may ask for changes. */
+    rounds: z.number().int().min(1).max(20).optional(),
+    reviewRounds: z.number().int().min(1).max(3).optional(),
+    /** Model minutes of a thread's work on the goal after which no step starts, and of one step after which it is given up. */
+    budgetMinutes: z.number().positive().max(35_000).optional(),
+    stepMinutes: z.number().positive().max(35_000).optional(),
+  }).optional(),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 

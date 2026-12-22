@@ -8,6 +8,7 @@ export const stageTitles: Readonly<Record<StageId, string>> = {
   diagnose: "Diagnose each cluster",
   repair: "Repair tries",
   widen: "Widen best passing try",
+  goal: "Step toward the goal",
   conclude: "Conclude",
   tune: "Tune",
 };

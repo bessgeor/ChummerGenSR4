@@ -205,6 +205,17 @@ function missingEdits(git: BranchGit, normalized: Normalizer, source: string, ve
   return edits.filter((path) => changed.has(path));
 }
 
+/** The files the thread's source commit holds edits of that `branch` lacks: until it has them, nothing made on that source can be merged. */
+export function editsMissingFrom(git: BranchGit, source: string, branch: string, createFolder: typeof createScratchFolder = createScratchFolder): string[] {
+  const tip = git(["rev-parse", "--verify", `refs/heads/${branch}`]).trim();
+  const normalized = new Normalizer(git, tip, capturedOn(git, source), createFolder);
+  try {
+    return missingEdits(git, normalized, source, source, tip);
+  } finally {
+    normalized.dispose();
+  }
+}
+
 function message(item: MergeItem): string[] {
   const trailers = [...item.trailers, item.trailer].map((trailer) => `${trailer.key}: ${trailer.value}`).join("\n");
   return ["-m", item.subject, "-m", trailers];

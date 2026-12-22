@@ -1,7 +1,14 @@
 import type { z } from "zod";
 
-/** `review`: a review of a repair job's change before its build, which a revision of the change answers. */
-export const jobKinds = ["hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune", "review"] as const;
+/**
+ * `review`: a review of a repair job's change before its build, which a revision of the change answers. The `goal-` jobs work
+ * toward a goal of the source code: the plan of its next task, the challenge of the plan, the change, the change's review, and
+ * the audit of a goal the compiled code meets.
+ */
+export const jobKinds = [
+  "hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune", "review",
+  "goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit",
+] as const;
 export type JobKind = (typeof jobKinds)[number];
 
 /** `claude` runs the Claude Code CLI under the subscription; `claude-api` calls the Claude API with an API key. */

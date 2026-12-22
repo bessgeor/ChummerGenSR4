@@ -790,7 +790,7 @@ function outcomeDocument(threadId: string, clusters: ClusterEnd[], merge: Pick<M
     merge: merge === null ? null : { branch: "master", integrationBranch: null, skipped: null, ...merge },
     measures: { clusters: clusters.length, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 },
     discovery: admitted === null ? null : { threadId: `disc-${threadId}`, exitStatus: 0, admitted, differing: [], documentPath: "discovery.json" },
-    coverage: null,
+    coverage: null, goal: null,
     concludedUtc: "2026-10-29T09:00:00.000Z",
   };
 }
@@ -804,16 +804,16 @@ test("a thread's summary reads its outcome.json: its fixed and merged clusters, 
   const fixes = [fix("d-1", "merged", "m1"), fix("d-2", "merged", "m2"), fix("d-3", "conflict", null)];
   writeOutcome(folder, outcomeDocument("wf-1", clusters, { before: "b0", after: "b1", fixes }, ["build-a@s1"]));
   deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
-    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: true, admitted: ["build-a@s1"], discovered: true, coverage: null,
+    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: true, admitted: ["build-a@s1"], discovered: true, coverage: null, goal: null,
   });
   // Merge commits that left the tree as it was (the branch had the changes already) changed nothing.
   writeOutcome(folder, outcomeDocument("wf-1", clusters, { before: "b0", after: "b2", fixes }, []));
   deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
-    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: false, admitted: [], discovered: true, coverage: null,
+    outcome: "findings_remaining", fixed: ["d-1", "d-2", "d-3"], merged: ["d-1", "d-2"], sourceChanged: false, admitted: [], discovered: true, coverage: null, goal: null,
   });
   writeOutcome(folder, outcomeDocument("wf-1", [], null, null));
   deepStrictEqual(readThreadSummary("wf-1", folder, treeOf), {
-    outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [], discovered: false, coverage: null,
+    outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [], discovered: false, coverage: null, goal: null,
   });
   // The coverage outcome.json records; an outcome written before it was recorded has none.
   writeOutcome(folder, { ...outcomeDocument("wf-1", [], null, []), coverage: coverage(["frmCareer#cmdKarma_Click"]) });

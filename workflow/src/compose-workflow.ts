@@ -16,6 +16,8 @@ import { discoveryPaths } from "./discovery/discovery-paths.js";
 import { composeDiscovery, hostDiscovery } from "./discovery/discovery-runner.js";
 import { registryPaths } from "./discovery/registry.js";
 import { RunnerDiscovery } from "./discovery/thread-discovery.js";
+import { ProcessGoalHost } from "./goal/goal-host.js";
+import { GoalService } from "./goal/goal-service.js";
 import { buildWorkflowGraph } from "./graph/workflow-graph.js";
 import { runWorkflow, threadProgress, type RunDependencies, type RunRequest, type ThreadProgress } from "./graph/run-workflow.js";
 import { HostSteps } from "./host-steps.js";
@@ -134,7 +136,12 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
       threadFolder: paths.threadFolder, integrate: (request) => integrate(branchGit, worktrees, request, { log }),
       removeWorktree: (folder) => worktrees.remove(folder), now,
     });
-    const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, discovery).compile({ checkpointer, store });
+    const goal = new GoalService({
+      repositoryRoot, threadFolder: paths.threadFolder, agents, quota, widening, worktrees,
+      host: new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder)),
+      git: branchGit, sourceGit: processGit(repositoryRoot), allCases: (caseFile) => planCases(caseFile, [], []).cases, createScratchFolder, now, log,
+    });
+    const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, discovery, goal).compile({ checkpointer, store });
     const dependencies: RunDependencies = {
       graph,
       resolveOptions: (start) => resolveRunOptions(start.arguments, profile, process.env, repositoryRoot),

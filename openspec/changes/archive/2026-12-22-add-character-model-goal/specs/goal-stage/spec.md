@@ -1,0 +1,98 @@
+## ADDED Requirements
+
+### Requirement: A goal is a file that says how the compiled code shows it
+`--goal <name>` SHALL read `workflow/goals/<name>.json`: the goal in sentences, the library and root type of the model, the namespaces it may not use, the target framework, the preferences for code (file length, line width, whole types), the folders a step may change, the app's test projects and notes. A goal that does not exist, breaks its schema or names itself otherwise SHALL be a setup error before anything runs. The thread SHALL keep the goal as it was at its start. `--goal` SHALL be refused with `--only`, `--no-diagnosis`, `--no-repair`, `--no-widening` and `--unattended`. No goal's folders SHALL contain the goal files, the measuring tool, the test cases or `bin/`.
+
+#### Scenario: The character model
+- **WHEN** a thread starts with `--goal character-model`
+- **THEN** its goal asks for a .NET Standard `Core/` and a `Chummer.Character` whose dependencies hold no XML code, and prefers files of at most 600 lines, lines of at most 100 characters and no partial types
+
+#### Scenario: An unknown goal
+- **WHEN** `npm start -- --goal nothing` runs
+- **THEN** it exits with 3 naming the file it looked for, before a build
+
+### Requirement: The model's dependencies are measured on the compiled library
+`Parity.ModelClosure` SHALL read the built library, start at the root type and follow every type that a reached type's base types, interfaces, attributes, members, signatures and method bodies name, through the app's assemblies beside it. An assembly SHALL count as the framework's only when it has such a name and is signed. It SHALL report each member that names a type of a forbidden namespace, each string that holds markup or such a name, and each type it cannot resolve, with the library's target framework, and SHALL list the types outside the model that use a forbidden namespace while implementing a type of the model. It SHALL exit with 0 without findings, 1 with findings and 3 when it cannot check, such as when the root type is missing.
+
+#### Scenario: XML behind a field's type
+- **WHEN** the root has a field of a class whose method body calls `System.Xml`
+- **THEN** that method is a finding
+
+#### Scenario: Markup in a string
+- **WHEN** a model method builds `"<name>"` as text
+- **THEN** the string is a finding
+
+#### Scenario: The root type is gone
+- **WHEN** a step renames the root type
+- **THEN** the tool exits with 3 and the step goes back to its developer
+
+### Requirement: A thread works toward its goal once nothing is left to fix
+A thread with a goal SHALL enter the `goal` stage when none of its clusters may have another attempt, no fix was promoted and no capture or compare of its plan had execution failures. It SHALL measure the accepted source and, while the goal is not reached, take one step after another, at most the profile's `goal.steps` (default 3), and start none after `goal.budgetMinutes` (default 240) of model time. When the thread's source holds edits of files that the branch it started on lacks, no step could be merged, so the stage SHALL end with the goal unmet, naming the files, before any other work. Before the thread's first step it SHALL run every test project of the goal on the accepted source; when they fail there, the stage SHALL end with the goal unmet and say why. A planner that knows no next task SHALL end the stage. The accepted source SHALL be built in the thread's own folder before it is measured or compared with. After the stage the thread SHALL discover only when its scope showed no difference and no step was promoted.
+
+#### Scenario: Uncommitted edits
+- **WHEN** a thread starts while `Core/Options.cs` has an uncommitted edit
+- **THEN** the goal is unmet, its reason names the file, and no job, test or build of the stage runs
+
+#### Scenario: Tests this machine cannot pass
+- **WHEN** a test of the app fails before the first step in every run
+- **THEN** no job runs, and `goal.json` names the test as the reason the goal is unmet
+
+#### Scenario: A fix comes first
+- **WHEN** a thread with a goal promotes a fix
+- **THEN** it concludes without entering the stage, and the next thread, whose captures show the fix, works toward the goal
+
+### Requirement: A step is planned, challenged, written, checked, reviewed and proven
+A step SHALL pass these phases, each a node of the stage: an agent plans one task with the cases that show it first; another challenges the plan, and a second refused plan SHALL end the step; a developer changes a worktree on the step's own branch; the loop applies the change to the accepted source, builds it, measures it and runs the test projects that need no desktop; another agent reviews the change; the loop runs the test projects that need the desktop, compares the saved characters and widens the change over the suite as it does a repair. The planner and the reviewers SHALL not be able to change the source. A job that changed anything outside its folder SHALL end the run as a setup error.
+
+A check SHALL refuse a change that is empty, touches a file outside the goal's folders or one that is no source file, changes more than twice the planned number of lines, drops or skips tests, or adds a line that names the repository's, the user's or the temporary folder of this machine. It SHALL refuse a step after which the model has more forbidden uses, the library left the goal's framework, or nothing was gained, unless the plan declared the step preparatory. More than two preparatory steps in a row SHALL be refused. The preferences SHALL be reported to the reviewer and SHALL refuse nothing. Tests SHALL pass only in a run that ended without a failure, with at least as many tests as ran on the accepted source and without a changed tracked file; a project SHALL run at most three times, and a test that takes 15 minutes SHALL be stopped and count as failed, by its name. The programs of a test run SHALL be stopped with it. A worktree or repository that somebody else has on a step's branch SHALL never be removed: the thread SHALL end with a setup error naming the folder.
+
+Whatever a phase refuses SHALL go back to the developer with what was found, also when a developer's job stopped before it answered, up to `goal.rounds` (default 6) rounds and `goal.reviewRounds` (default 3) refusing reviews; then, and after `goal.stepMinutes` (default 240) of model time, the step SHALL be given up. A given-up step SHALL leave the accepted source as it was and SHALL keep its branch. What is accepted SHALL be exactly the tree that was checked and reviewed, whatever builds and tests left beside it. A usage limit SHALL be waited for, and the job repeated with what it had left.
+
+#### Scenario: Accepted
+- **WHEN** a step passes every phase
+- **THEN** it is one commit on the accepted branch with the trailers `Goal` and `Goal-Step`, it is merged like a fix when the thread concludes, and the next step starts from it
+
+#### Scenario: The tests fail
+- **WHEN** a test fails twice in a row after the developer's first round
+- **THEN** the developer gets its name and message, and no review or desktop run took place
+
+#### Scenario: A build overwrites a tracked file
+- **WHEN** building a test project of the step writes `bin/ChummerGenSR4.exe` in the step's source
+- **THEN** the step goes back to the developer naming the file, and no commit holds it
+
+#### Scenario: Only looks the same
+- **WHEN** a change that is not preparatory leaves the number of forbidden uses as it was
+- **THEN** it is refused before any screen is captured
+
+#### Scenario: A test was deleted
+- **WHEN** a change leaves the test projects with fewer tests than before
+- **THEN** it is refused before it is built
+
+### Requirement: Saved characters stay the same
+Before the comparison of the screens, the loop SHALL open every test character of the suite in the released app and in the step's build, change its name, save it and open it again, and compare the two saved files with generated identifiers numbered in their order. When they differ, it SHALL compare them with what the accepted build saves, and only a difference to that SHALL refuse the step. A run that did not save every character SHALL be repeated once. When it fails again only in the step's build, and the accepted build saves them all, the step SHALL go back to the developer; else the step SHALL end as an execution failure and the thread SHALL exit with 2.
+
+#### Scenario: A lost attribute
+- **WHEN** the step's build saves a character without an element that the accepted build saves
+- **THEN** the developer gets the character's name and the first lines that differ
+
+#### Scenario: An old difference
+- **WHEN** the accepted build already saved the character otherwise than the released app, and the step's build saves what the accepted build saves
+- **THEN** the step goes on
+
+### Requirement: A goal is met only when an audit agrees
+When the measure shows no forbidden use and the goal's framework, an agent SHALL read the source for what the measure cannot see, such as XML behind an interface or in text. The goal SHALL be `met` only when it finds nothing; its findings SHALL be given to the next step's planner. A failed audit SHALL leave the goal `unmet`.
+
+#### Scenario: Hidden, not removed
+- **WHEN** the measure shows no use and the audit finds a loader that the model calls through a delegate
+- **THEN** the goal is not met and the next step is planned to address it
+
+### Requirement: Steps are remembered, labelled and size the next task
+Every job of a step SHALL be an eval record whose label `goal` holds the step's outcome, the phase and reason of a rejection, the uses before and after, and the rounds. Each finished step SHALL be kept with its size, style, models and model time over all threads, and the planner SHALL see them. The planned size SHALL be one of 400, 800, 1600 and 3200 changed lines: 1600 at first, one lower after a rejection of a step that had a change, one higher after two promotions in a row. A step that was accepted and not merged SHALL count as rejected in this history. The thread's `goal.json` SHALL hold the measures, every step and the reason the stage ended. `npm run eval -- goal` SHALL report the steps of a goal, what they removed and cost, where they were rejected and the next size.
+
+#### Scenario: A smaller task after a rejection
+- **WHEN** the first step of a goal is given up because its tests kept failing
+- **THEN** the next plan may take about 800 changed lines
+
+#### Scenario: No step yet
+- **WHEN** `npm run eval -- goal` runs before any step finished
+- **THEN** it says so and exits with 0

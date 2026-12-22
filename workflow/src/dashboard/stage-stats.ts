@@ -21,6 +21,8 @@ export type StatRecord = Pick<EvalRecord, "recordId" | "jobKind" | "origin" | "t
     readonly repair: "passed" | "rejected" | null;
     readonly widening: "promoted" | "rejected" | null;
     readonly discovery: DiscoveryOutcome | null;
+    /** What became of the step toward a goal the job worked on. */
+    readonly goal: "promoted" | "rejected" | null;
   };
 };
 
@@ -47,6 +49,7 @@ export function p80(values: readonly number[]): number | null {
 /** The job kinds whose records stand in for a stage's tasks when the activity log has none. */
 const recordKinds: Partial<Record<StageId, readonly EvalRecord["jobKind"][]>> = {
   diagnose: ["hypothesis", "challenge"], repair: ["repair", "review"], discovery: ["rank", "scenario"], tune: ["tune"],
+  goal: ["goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit"],
 };
 
 function duration(stage: StageId, input: StatsInput): Duration {
@@ -138,6 +141,13 @@ function counts(stage: StageId, input: StatsInput): StageStats["counts"] {
         count("widenings before rejection", ended.length === 0 ? null : (sum(ended.map((group) => group.length)) ?? 0) / ended.length,
           widened.flat().length === 0 ? null : `${widened.flat().length} widenings · ${promoted} promoted`),
       ];
+    }
+    case "goal": {
+      // Every job of a step carries the step's label.
+      const steps = new Map(workflow.filter((record) => record.labels.goal !== null)
+        .map((record) => [`${record.threadId}\u0000${record.subject}`, record.labels.goal]));
+      const accepted = [...steps.values()].filter((outcome) => outcome === "promoted").length;
+      return [count("steps accepted", steps.size === 0 ? null : accepted, steps.size === 0 ? null : `of ${steps.size} steps`)];
     }
     case "conclude": {
       const concluded = input.threads.flatMap((thread) => (thread.dispositions === null ? [] : [thread.dispositions]));

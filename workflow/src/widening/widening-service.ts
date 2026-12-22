@@ -113,7 +113,7 @@ const ArchivedAttemptSchema = z.object({
 });
 
 /** The commit a widening starts at: the accepted branch's after a promotion, else the thread's source commit. */
-function acceptedCommit(accepted: AcceptedState): string {
+export function acceptedCommit(accepted: AcceptedState): string {
   const commit = accepted.commit ?? accepted.sourceCommit;
   if (commit === undefined) throw new SetupError("The thread's accepted state names no source commit; it was stored before widening worked in worktrees. Start a new thread.");
   return commit;
@@ -193,9 +193,16 @@ export class WideningService {
         status: "pending", build: null, levels: [], rejection: null, commit: null,
       };
     }
-    if (input.accepted !== null) return { widenings, accepted: input.accepted };
+    return { widenings, accepted: input.accepted ?? this.firstAccepted(input.threadId, base!, join(threadFolder, "diagnosis", "source"), input.candidateRuns) };
+  }
+
+  /**
+   * The accepted state before the thread's first promotion: the source of its snapshot in `snapshot`, taken on `base`,
+   * with its candidate's runs without execution failures as baselines.
+   */
+  firstAccepted(threadId: string, base: string, snapshot: string, candidateRuns: readonly CandidateRun[]): AcceptedState {
     const baselineRuns: string[] = [];
-    for (const run of input.candidateRuns) {
+    for (const run of candidateRuns) {
       const { execution } = judgeNarrowCheck(run.status, run.runFolder);
       if (execution.status === 2 || !execution.coverageValid) {
         this.dependencies.log(`Widening: the run ${run.runFolder} had execution failures, so its rows are no baseline.`);
@@ -203,15 +210,11 @@ export class WideningService {
         baselineRuns.push(run.runFolder);
       }
     }
-    const sourceCommit = this.dependencies.worktrees.resolve(`refs/heads/${threadBranches.source(input.threadId)}`);
-    if (sourceCommit === null) throw new SetupError(`The thread's source branch ${threadBranches.source(input.threadId)} does not exist, though its repair passed; restore it or start a new thread.`);
-    this.requireThreadSource(input.threadId, sourceCommit, base!);
-    requireSourceOfSnapshot(this.dependencies.git, input.threadId, sourceCommit, base!, join(threadFolder, "diagnosis", "source"), join(threadFolder, "widening", "source.index"));
-    const accepted: AcceptedState = {
-      branch: `accepted/${input.threadId}`, base: base!, sourceCommit, commit: null, source: join(threadFolder, "diagnosis", "source"), build: null,
-      baselineRuns, promoted: [],
-    };
-    return { widenings, accepted };
+    const sourceCommit = this.dependencies.worktrees.resolve(`refs/heads/${threadBranches.source(threadId)}`);
+    if (sourceCommit === null) throw new SetupError(`The thread's source branch ${threadBranches.source(threadId)} does not exist; restore it or start a new thread.`);
+    this.requireThreadSource(threadId, sourceCommit, base);
+    requireSourceOfSnapshot(this.dependencies.git, threadId, sourceCommit, base, snapshot, join(this.dependencies.threadFolder(threadId), "widening", "source.index"));
+    return { branch: `accepted/${threadId}`, base, sourceCommit, commit: null, source: snapshot, build: null, baselineRuns, promoted: [] };
   }
 
   /**
@@ -327,7 +330,7 @@ export class WideningService {
     const missing = failing.filter((found) => !targets.has(key(found.row.case, found.row.capture)) && index.find(found.row.case, found.row.capture) === null);
     let baseline: CheckExecution | null = null;
     if (missing.length > 0) {
-      accepted = await this.acceptedBuild(input, accepted);
+      accepted = await this.acceptedBuild(`widen ${input.widening.clusterId}`, input.threadId, accepted, input.signal);
       const cases = [...new Set(missing.map((found) => found.row.case))];
       await this.requireSameInputs(input, `${label} baseline`);
       const ran = await this.dependencies.capture({
@@ -378,13 +381,13 @@ export class WideningService {
   }
 
   /** The accepted build: the promoted attempt's, or the snapshot built once into `widening/accepted/`. */
-  private async acceptedBuild(input: WideningInput, accepted: AcceptedState): Promise<AcceptedState> {
+  async acceptedBuild(label: string, threadId: string, accepted: AcceptedState, signal?: AbortSignal): Promise<AcceptedState> {
     if (accepted.build !== null) return accepted;
-    const folder = join(this.dependencies.threadFolder(input.threadId), "widening", "accepted");
+    const folder = join(this.dependencies.threadFolder(threadId), "widening", "accepted");
     rmSync(folder, { recursive: true, force: true });
-    this.dependencies.log(`widen ${input.widening.clusterId}: building the accepted source for a baseline capture.`);
+    this.dependencies.log(`${label}: building the accepted source.`);
     const status = await this.dependencies.build({
-      label: "build accepted source", source: accepted.source, output: join(folder, "build"), log: join(folder, "build.log"), signal: input.signal ?? new AbortController().signal,
+      label: "build accepted source", source: accepted.source, output: join(folder, "build"), log: join(folder, "build.log"), signal: signal ?? new AbortController().signal,
     });
     if (status !== 0) throw new SetupError(`The accepted source, which the thread's candidate was built from, did not build (exit ${status}); see ${join(folder, "build.log")}.`);
     return { ...accepted, build: join(folder, "build") };
@@ -394,16 +397,15 @@ export class WideningService {
   async promote(input: WideningInput, store: BaseStore): Promise<WideningStep> {
     const { widening, accepted } = input;
     if (widening.status !== "verified") throw new Error(`Widening ${widening.clusterId} is ${widening.status}, not verified.`);
-    const attempt = readAttempt(widening.archive);
     const branch = new AcceptedBranch(this.dependencies.git, input.threadId);
     const worktree = join(widening.folder, "source");
     const { worktrees } = this.dependencies;
     // A promotion committed before an interruption is taken as it is; nothing is archived again.
     const committed = branch.promotedRecord(widening.recordId) || worktrees.trailer(worktrees.head(worktree), "Repair-Record") === widening.recordId;
-    if (usesFixChanges(input.options) && !committed) this.archiveFixChange(widening);
+    if (usesFixChanges(input.options) && !committed && widening.goal === undefined) this.archiveFixChange(widening);
     const commit = promote({
       branch, worktrees, accepted: accepted.commit, start: acceptedCommit(accepted), worktree,
-      trailers: { thread: input.threadId, cluster: widening.clusterId, record: widening.recordId }, summary: attempt.answer.summary,
+      trailers: { thread: input.threadId, cluster: widening.clusterId, record: widening.recordId }, ...(widening.goal === undefined ? { summary: readAttempt(widening.archive).answer.summary } : { summary: widening.goal.summary, goal: widening.goal }),
     });
     // The rollback step removes the folders, so a promotion interrupted before its checkpoint can be repeated.
     if (commit === null) return this.failed(widening, "promote", "the widened source stages the same tree as the accepted source, so there is nothing to commit", false);
@@ -450,9 +452,9 @@ export class WideningService {
   /** Writes the cluster's `widening.json`, labels the repair record and returns the final update. */
   private async end(prepared: ClusterWidening, store: BaseStore, accepted: AcceptedState | null): Promise<WideningStep> {
     // A widening prepared before widenings named their try names it from its archive.
-    const widening = prepared.tries === undefined ? { ...prepared, ...selectionOf(readAttempt(prepared.archive)) } : prepared;
+    const widening = prepared.tries === undefined && prepared.goal === undefined ? { ...prepared, ...selectionOf(readAttempt(prepared.archive)) } : prepared;
     writeJson(join(widening.folder, "widening.json"), widening);
-    await setLabels(store, { jobKind: "repair", recordId: widening.recordId }, {
+    await setLabels(store, { jobKind: widening.goal === undefined ? "repair" : "goal-dev", recordId: widening.recordId }, {
       widening: {
         outcome: widening.status === "promoted" ? "promoted" : "rejected", stage: widening.rejection?.stage ?? null, reason: widening.rejection?.reason ?? null,
         commit: widening.commit, labelledUtc: this.dependencies.now().toISOString(),

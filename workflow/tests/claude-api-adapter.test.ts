@@ -175,6 +175,12 @@ test("file tools stay inside the job's folders and change files only in a writab
   equal(writable.run("Write", { file_path: "a.txt", content: "one two" }).isError, false);
   equal(writable.run("Edit", { file_path: "a.txt", old_string: "two", new_string: "three" }).isError, false);
   equal(readFileSync(join(folder, "a.txt"), "utf8"), "one three");
+  // A file with Windows line endings keeps them, although the model neither sees nor writes them.
+  writeFileSync(join(folder, "b.cs"), "one\r\ntwo\r\n");
+  equal(writable.run("Edit", { file_path: "b.cs", old_string: "one\ntwo", new_string: "one\nand\ntwo" }).isError, false);
+  equal(readFileSync(join(folder, "b.cs"), "utf8"), "one\r\nand\r\ntwo\r\n");
+  equal(writable.run("Write", { file_path: "b.cs", content: "new\ntext\n" }).isError, false);
+  equal(readFileSync(join(folder, "b.cs"), "utf8"), "new\r\ntext\r\n");
   equal(writable.run("Write", { file_path: join(source, "sub", "Form.cs"), content: "x" }).isError, true);
   equal(writable.run("Bash", { command: "ls" }).isError, true);
 });

@@ -2,6 +2,7 @@ import { Annotation, type LastValue } from "@langchain/langgraph";
 import type { PlannedCase } from "../cases/case-plan.js";
 import type { CheckResult } from "../diagnosis/check.js";
 import { mergeClusters, type ClusterDiagnosis, type ClusterUpdate } from "../diagnosis/cluster-diagnosis.js";
+import type { GoalState } from "../goal/goal-state.js";
 import type { RunOptions } from "../options/run-options.js";
 import { mergeRepairs, type ClusterRepair, type RepairUpdate } from "../repair/cluster-repair.js";
 import type { OutcomeDocument } from "../loop/outcome.js";
@@ -80,6 +81,10 @@ export const WorkflowState = Annotation.Root({
   accepted: Annotation<AcceptedState | null>(),
   /** The thread's `widening.json`, once widening finished. */
   wideningPath: Annotation<string | null>(),
+  /** Where the thread's work on its goal stands; null until the goal stage ran, absent in a thread stored before it existed. */
+  goalWork: Annotation<GoalState | null>(),
+  /** The thread's `goal.json`, once the goal stage finished. */
+  goalPath: Annotation<string | null>(),
   /** The thread's discovery, once it ran; null when the thread did not discover, absent in a thread stored before discovery ran in threads. */
   threadDiscovery: Annotation<ThreadDiscovery | null>(),
   /** When the thread started; absent in a thread stored before it was recorded. */

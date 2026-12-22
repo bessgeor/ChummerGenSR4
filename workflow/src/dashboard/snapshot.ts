@@ -1,6 +1,6 @@
 // The dashboard's snapshot, shared by the server and the React client: types only, so the client bundle imports nothing of the server.
 
-export const stageIds = ["start", "capture", "discovery", "diagnose", "repair", "widen", "conclude", "tune"] as const;
+export const stageIds = ["start", "capture", "discovery", "diagnose", "repair", "widen", "goal", "conclude", "tune"] as const;
 export type StageId = (typeof stageIds)[number];
 
 export const graphKinds = ["loop", "workflow", "discovery", "tuning"] as const;

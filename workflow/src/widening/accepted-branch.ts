@@ -51,13 +51,19 @@ export type Promotion = {
   readonly worktree: string;
   readonly trailers: FixTrailers;
   readonly summary: string;
+  /**
+   * The goal's name, the step's title and the commit that was checked and reviewed, when the change is a step toward a
+   * goal and fixes no discrepancy. Exactly that commit's tree is accepted, not what builds and tests left in the worktree.
+   */
+  readonly goal?: { readonly name: string; readonly title: string; readonly commit: string };
 };
 
 /**
  * Commits the widened worktree on its branch and moves the accepted branch to that commit; returns the commit. A branch
  * whose tip already carries the attempt's record was moved before an interruption, and its tip is the promotion; a
  * worktree whose HEAD carries it was committed before one, and its HEAD is the fix. Any other tip than the accepted
- * commit is a setup error. A worktree whose `Chummer/` and `Core/` stage the start's gives null: there is nothing to commit.
+ * commit is a setup error. A worktree whose `Chummer/` and `Core/` stage the start's gives null: there is nothing to commit. A step toward a goal may
+ * also change the app's tests alone.
  */
 export function promote(promotion: Promotion): string | null {
   const { branch, worktrees, trailers, worktree } = promotion;
@@ -78,9 +84,10 @@ export function promote(promotion: Promotion): string | null {
     }
     fix = head;
   } else {
-    worktrees.stage(worktree);
-    if (worktrees.stagedAgainst(worktree, promotion.start, compiledFolders).length === 0) return null;
-    fix = worktrees.commitStaged(worktree, fixMessage(trailers, promotion.summary));
+    if (promotion.goal === undefined) worktrees.stage(worktree);
+    else worktrees.restore(worktree, promotion.goal.commit);
+    if (worktrees.stagedAgainst(worktree, promotion.start, promotion.goal === undefined ? compiledFolders : []).length === 0) return null;
+    fix = worktrees.commitStaged(worktree, promotion.goal === undefined ? fixMessage(trailers, promotion.summary) : goalMessage(trailers, promotion.summary, promotion.goal));
   }
   branch.move(fix, tip);
   return fix;
@@ -88,4 +95,9 @@ export function promote(promotion: Promotion): string | null {
 
 export function fixMessage(trailers: FixTrailers, summary: string): string {
   return `Fix discrepancy ${trailers.cluster}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nDiscrepancy: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n`;
+}
+
+/** The message of a step toward a goal, which carries the same trailers as a fix with its step in the place of the discrepancy. */
+export function goalMessage(trailers: FixTrailers, summary: string, goal: { readonly name: string; readonly title: string }): string {
+  return `${goal.title.trim()}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nGoal: ${goal.name}\nGoal-Step: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n`;
 }

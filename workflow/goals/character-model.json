@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "name": "character-model",
+  "title": "Split the character model from XML and Windows Forms",
+  "objective": [
+    "Core/ is a .NET Standard library.",
+    "Chummer.Character and every class it depends on, directly or through others, contain no XML code: reading and writing characters, game data, options and translations happens outside the model, in code that knows the model and that the model does not know.",
+    "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file."
+  ],
+  "model": {
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Character",
+    "forbiddenNamespaces": ["System.Xml", "System.Windows.Forms", "System.Drawing", "System.Data", "System.Runtime.Serialization"],
+    "targetFramework": ".NETStandard,"
+  },
+  "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+  },
+  "areas": ["Core/", "Chummer/", "parity/tests/Parity.Tests/", "parity/tests/Parity.Hosted.Tests/"],
+  "tests": [
+    { "project": "parity/tests/Parity.Tests/Parity.Tests.csproj", "desktop": false },
+    { "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", "desktop": true }
+  ],
+  "notes": [
+    "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one. Code that has to know XML may live there, or in Core/ in classes the model does not reach.",
+    "Core/ also uses the Windows registry (Options.cs), which .NET Standard does not have.",
+    "Moving XML behind an interface or a delegate that the model calls only hides it. The model should hold plain data and rules; what loads and saves it calls the model.",
+    "The projects list no source file by hand except Parity.Tests and Parity.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
+  ]
+}

@@ -17,9 +17,11 @@ import type { RetakeInput, RetakeSummary } from "../triage/retake.js";
 import type { WideningInput, WideningPrepareInput, WideningStep } from "../widening/widening-service.js";
 import { buildCaptureStage } from "./stages/capture-stage.js";
 import { buildConcludeStage } from "./stages/conclude-stage.js";
+import type { GoalService } from "../goal/goal-service.js";
 import { buildDiagnoseStage } from "./stages/diagnose-stage.js";
+import { buildGoalStage } from "./stages/goal-stage.js";
 import { buildRepairStage } from "./stages/repair-stage.js";
-import { discovers, nodeMode, repairs, widens } from "./stages/stage-support.js";
+import { discovers, nodeMode, pursuesGoal, repairs, widens } from "./stages/stage-support.js";
 import { buildDiscoveryStage } from "./stages/discovery-stage.js";
 import { buildStartStage } from "./stages/start-stage.js";
 import { buildWidenStage } from "./stages/widen-stage.js";
@@ -89,6 +91,9 @@ export interface WideningSteps {
   finish(threadId: string, widenings: Readonly<Record<string, ClusterWidening>>, accepted: AcceptedState | null, earlier: readonly ClusterWidening[]): string;
 }
 
+/** The work toward a goal behind the graph's goal nodes. */
+export type GoalSteps = Pick<GoalService, "prepare" | "run" | "waitForQuota" | "finish">;
+
 /** The end of the loop behind the graph's `conclude` node. */
 export interface LoopSteps {
   /** Decides every cluster's disposition and the thread's outcome, and writes `outcome.json`. */
@@ -99,7 +104,7 @@ export interface LoopSteps {
  * The nodes of the workflow graph, one per stage, in the order a thread reaches them. A stored thread names its stages by
  * these IDs, so an ID never changes; a new stage only adds one.
  */
-export const stageIds = ["start", "capture", "discovery", "diagnose", "repair", "widen", "conclude"] as const;
+export const stageIds = ["start", "capture", "discovery", "diagnose", "repair", "widen", "goal", "conclude"] as const;
 
 export type StageId = (typeof stageIds)[number];
 
@@ -121,9 +126,14 @@ function compileStage<G extends { compile(): { invoke(input: never, config?: Lan
   return graph;
 }
 
-/** After `repair` (without widening) or `widen`: `repair` again when a cluster is pending a next attempt, else the conclusion. */
-function nextAttemptRoute(state: WorkflowStateValue): "repair" | "conclude" {
-  return nextRepairRoute(state.repairs).kind === "end" ? "conclude" : "repair";
+/** After the clusters: the goal when the thread works toward one, else the conclusion. */
+function goalRoute(state: WorkflowStateValue): "goal" | "conclude" {
+  return pursuesGoal(state) ? "goal" : "conclude";
+}
+
+/** After `repair` (without widening) or `widen`: `repair` again when a cluster is pending a next attempt, else what follows the clusters. */
+function nextAttemptRoute(state: WorkflowStateValue): "repair" | "goal" | "conclude" {
+  return nextRepairRoute(state.repairs).kind === "end" ? goalRoute(state) : "repair";
 }
 
 /**
@@ -134,8 +144,11 @@ function nextAttemptRoute(state: WorkflowStateValue): "repair" | "conclude" {
  * no difference goes from `capture` to `discovery` instead (see `discovers`) and concludes after it. A cluster whose attempt
  * was rejected and may have another is pending again after `widen` (or `repair`, when widening is off), and goes back
  * to `repair`; its passed next attempt is widened on the source accepted so far.
+ *
+ * A thread with a goal (`--goal`) enters `goal` when no cluster is left to work on and no fix was promoted (see
+ * `pursuesGoal`). It discovers after it only when its scope showed no difference and no step of the goal was promoted.
  */
-export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSteps, repair: RepairSteps, widening: WideningSteps, loop: LoopSteps, discovery: ThreadDiscoverySteps) {
+export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSteps, repair: RepairSteps, widening: WideningSteps, loop: LoopSteps, discovery: ThreadDiscoverySteps, goal: GoalSteps) {
   return new StateGraph(ThreadState)
     .addNode("start", compileStage(buildStartStage(steps)))
     .addNode("capture", compileStage(buildCaptureStage(steps)))
@@ -143,6 +156,7 @@ export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSte
     .addNode("diagnose", compileStage(buildDiagnoseStage(diagnosis)))
     .addNode("repair", compileStage(buildRepairStage(repair)))
     .addNode("widen", compileStage(buildWidenStage(widening)))
+    .addNode("goal", compileStage(buildGoalStage(goal)))
     .addNode("conclude", compileStage(buildConcludeStage(loop)))
     .addEdge(START, "start")
     .addConditionalEdges("start", (state: WorkflowStateValue) => {
@@ -151,12 +165,15 @@ export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSte
     }, ["capture"])
     .addConditionalEdges("capture", (state: WorkflowStateValue) => {
       if (state.triageSummary === null) return END;
+      if (pursuesGoal(state) && (state.triageSummary.clusters === 0 || discovers(state))) return "goal";
       if (discovers(state)) return "discovery";
       return state.options.diagnosis && nodeMode("diagnose", state.options.only) !== "skip" ? "diagnose" : "conclude";
-    }, ["discovery", "diagnose", "conclude", END])
+    }, ["goal", "discovery", "diagnose", "conclude", END])
     .addEdge("discovery", "conclude")
     .addConditionalEdges("diagnose", (state: WorkflowStateValue) => (repairs(state.options) ? "repair" : "conclude"), ["repair", "conclude"])
-    .addConditionalEdges("repair", (state: WorkflowStateValue) => (widens(state.options) ? "widen" : nextAttemptRoute(state)), ["widen", "repair", "conclude"])
-    .addConditionalEdges("widen", nextAttemptRoute, ["repair", "conclude"])
+    .addConditionalEdges("repair", (state: WorkflowStateValue) => (widens(state.options) ? "widen" : nextAttemptRoute(state)), ["widen", "repair", "goal", "conclude"])
+    .addConditionalEdges("widen", nextAttemptRoute, ["repair", "goal", "conclude"])
+    .addConditionalEdges("goal", (state: WorkflowStateValue) =>
+      ((state.accepted?.promoted.length ?? 0) === 0 && discovers(state) ? "discovery" : "conclude"), ["discovery", "conclude"])
     .addEdge("conclude", END);
 }

@@ -69,6 +69,18 @@ export const defaultSaturation = 2;
 export const loopStatuses = ["running", "converged", "limit", "stopped", "failed"] as const;
 export type LoopStatus = (typeof loopStatuses)[number];
 
+const GoalSummarySchema = z.strictObject({
+  name: z.string().min(1),
+  status: z.enum(["met", "unmet"]),
+  reason: z.string().nullable(),
+  usesBefore: z.number().int().nonnegative().nullable(),
+  usesAfter: z.number().int().nonnegative().nullable(),
+  promoted: z.array(z.string()),
+  /** Accepted steps that did not merge, with the reason. */
+  unmerged: z.record(z.string(), z.string()),
+  rejected: z.array(z.string()),
+});
+
 /** What a thread changed that the next thread would see, read from its `outcome.json`. */
 const ThreadSummarySchema = z.strictObject({
   outcome: z.enum(threadOutcomes),
@@ -84,6 +96,8 @@ const ThreadSummarySchema = z.strictObject({
   discovered: z.boolean().optional(),
   /** Its coverage (see `outcome.json`); absent in a loop recorded before it was read. */
   coverage: CoverageRecordSchema.nullable().optional(),
+  /** Its work toward its goal; null when it did none, absent in a loop recorded before goals existed. */
+  goal: GoalSummarySchema.nullable().optional(),
 });
 export type ThreadSummary = z.infer<typeof ThreadSummarySchema>;
 
@@ -161,6 +175,8 @@ const OutcomeSchema = z.looseObject({
   discovery: z.looseObject({ admitted: z.array(z.string()) }).nullable(),
   /** Absent in an outcome written before coverage was recorded. */
   coverage: CoverageRecordSchema.nullable().optional(),
+  /** Absent in an outcome written before goals existed. */
+  goal: GoalSummarySchema.nullable().optional(),
 });
 
 /**
@@ -181,5 +197,6 @@ export function readThreadSummary(threadId: string, threadFolder: string, treeOf
     admitted: [...(document.discovery?.admitted ?? [])],
     discovered: document.discovery !== null,
     coverage: document.coverage ?? null,
+    goal: document.goal ?? null,
   };
 }

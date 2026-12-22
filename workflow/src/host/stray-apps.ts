@@ -15,3 +15,13 @@ export function stopAppsUnder(folder: string): void {
   ], { env: { ...process.env, STRAY_APPS_ROOT: folder.endsWith("\\") ? folder : `${folder}\\` }, timeout: 30_000, stdio: "ignore" });
   if (result.error !== undefined) throw result.error;
 }
+
+/** The arguments that make PowerShell do the same in the session it is started in, such as another desktop lane's. */
+export function stopAppsArguments(folder: string): string[] {
+  const root = (folder.endsWith("\\") ? folder : `${folder}\\`).replaceAll("'", "''");
+  return [
+    "-NoProfile", "-NonInteractive", "-Command",
+    "$session = (Get-Process -Id $PID).SessionId; "
+      + `Get-Process | Where-Object { $_.SessionId -eq $session -and $_.Path -and $_.Path.StartsWith('${root}', [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force`,
+  ];
+}

@@ -54,6 +54,7 @@ export class Worktrees {
    * the registration is still there afterwards, with git's own error when git refused to remove the worktree.
    */
   remove(folder: string): void {
+    if (samePath(folder, this.repositoryRoot) || existsSync(join(folder, ".git", "HEAD"))) throw new Error(`${folder} is a repository, not a worktree of one, and is not removed.`);
     let refused: GitCommandError | null = null;
     if (this.list().some((item) => samePath(item.folder, folder))) {
       try {
@@ -123,6 +124,28 @@ export class Worktrees {
   stagedNames(folder: string, commit: string): string[] {
     this.git(["add", "--all"], { worktree: folder });
     return this.git(["diff", "--cached", "--name-only", "-z", "--no-renames", commit], { worktree: folder }).split("\0").filter((path) => path.length > 0);
+  }
+
+  /** The tracked files of the worktree that are not as its index holds them. */
+  unstaged(folder: string): string[] {
+    return this.git(["diff", "--name-only", "-z", "--no-renames"], { worktree: folder }).split("\0").filter((path) => path.length > 0);
+  }
+
+  /** Makes the worktree's index and tracked files those of `commit`, on the branch and commit it is on. */
+  restore(folder: string, commit: string): void {
+    this.git(["read-tree", "-u", "--reset", commit], { worktree: folder });
+  }
+
+  /**
+   * Removes the worktree a killed process left with `branch` checked out. Only one that `isOurs` knows is removed: a
+   * person may have the branch checked out to look at it, and that is a setup error.
+   */
+  removeLeft(branch: string, isOurs: (folder: string) => boolean): void {
+    for (const { folder, branch: held } of this.list()) {
+      if (held !== branch) continue;
+      if (!isOurs(folder)) throw new SetupError(`${folder} has the branch ${branch} checked out, which the workflow works on. Switch that folder to another branch, then resume.`);
+      this.remove(folder);
+    }
   }
 
   /** The staged files of the worktree that differ from `commit` within `paths`. */

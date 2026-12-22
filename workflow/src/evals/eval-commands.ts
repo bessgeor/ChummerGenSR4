@@ -7,6 +7,7 @@ import { SetupError } from "../host/setup-error.js";
 import { addBenchmarkItem, checkBenchmarkItem, readBenchmark } from "./benchmark.js";
 import { CommandOptions } from "./command-options.js";
 import { runDependencies, type EvalContext } from "./eval-context.js";
+import { describeHistory, goalHistory, goalNames } from "../goal/goal-history.js";
 import { listRecords } from "./eval-record.js";
 import { certify as issueCertificate } from "./certificate.js";
 import { comparisonLines, compareRuns, metrics } from "./comparison.js";
@@ -38,6 +39,8 @@ export const evalUsage = `Usage: npm run eval -- <command> [options]
                                   print the review queue (npm run review shows it)
   freeze --job <hypothesis|challenge|rank|scenario> --name <name> [--seed <text>] [--test-percent <0-100>] [--reason <text>]
                                   freeze the next version of a dataset under out/evals/datasets/<name>/
+  goal [--name <goal>]            what the steps toward a goal achieved and cost over all threads, where they were rejected, and
+                                  the size of the next task that follows from it (default: every goal)
   run --dataset <folder> [--partition test|development|all] [--repeat <n>] [--name <text>] [--tuning active|none|<candidate>]
       [--capture [--settings-overlay <dir>] [--canonical-cache <dir> | --live-canonical]]
                                   run the current prompt with the profile's agent choice on a dataset (out/evals/runs/<run>/),
@@ -259,8 +262,19 @@ const certify: Command = async (args, context) => {
   return 0;
 };
 
+const goal: Command = async (args, context) => {
+  const options = CommandOptions.parse("goal", args, ["name"]);
+  const named = options.text("name");
+  const names = named === null ? await goalNames(context.store) : [named];
+  if (names.length === 0) context.log("No step toward a goal has finished yet.");
+  for (const name of names) {
+    for (const line of describeHistory(name, await goalHistory(context.store, name))) context.log(line);
+  }
+  return 0;
+};
+
 const commands: Readonly<Record<string, Command>> = {
-  records, benchmark, hindsight, grade, queue, freeze, run, compare, "compare-threads": compareThreadsCommand, certify, tune: runTuneCommand,
+  records, goal, benchmark, hindsight, grade, queue, freeze, run, compare, "compare-threads": compareThreadsCommand, certify, tune: runTuneCommand,
 };
 
 /** Runs one evaluation command and returns its exit status; a setup error is thrown. */

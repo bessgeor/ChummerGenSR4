@@ -15,6 +15,8 @@ export const threadBranches = {
   trySubtask: (threadId: string, clusterId: string, attempt: number, tryNumber: number, task: number) =>
     `workflow/${threadId}/repair/${clusterId}/attempt-${attempt}-try-${tryNumber}-task-${task}`,
   widening: (threadId: string, clusterId: string, attempt: number) => `workflow/${threadId}/widening/${clusterId}/attempt-${attempt}`,
+  /** A step toward the thread's goal, on which the rounds of its developer are commits. */
+  goalStep: (threadId: string, step: string) => `workflow/${threadId}/goal/${step}`,
   fix: (threadId: string, clusterId: string) => `workflow/${threadId}/fix/${clusterId}`,
   integration: (threadId: string) => `workflow/${threadId}/integration`,
 };

@@ -23,7 +23,7 @@ function inert<T>(name: string): T {
 /** The builders of the four graphs over inert steps, for a reader that compiles one on its checkpoints. */
 export const inertGraphs = {
   loop: () => buildLoopGraph(inert("loop")),
-  workflow: () => buildWorkflowGraph(inert("workflow"), inert("diagnosis"), inert("repair"), inert("widening"), inert("conclude"), inert("discovery")),
+  workflow: () => buildWorkflowGraph(inert("workflow"), inert("diagnosis"), inert("repair"), inert("widening"), inert("conclude"), inert("discovery"), inert("goal")),
   discovery: () => buildDiscoveryGraph(inert("discovery")),
   tuning: () => buildTuningGraph(inert("tuning")),
 } satisfies Record<GraphKind, unknown>;

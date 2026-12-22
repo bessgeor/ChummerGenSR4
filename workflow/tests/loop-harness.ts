@@ -1,4 +1,5 @@
 // A loop over the real workflow graph for tests: its captures hold desktop lanes, and nothing is diagnosed, discovered or tuned.
+import { noGoal } from "./goal-fixtures.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -111,7 +112,7 @@ export class Conclude implements ConcludeSteps {
     const document: OutcomeDocument = {
       threadId: input.threadId, outcome: "verified_for_scope", scope: { cases: input.plan.map((item) => item.name), captures: null },
       problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null, merge: null,
-      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: null, coverage: null,
+      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: null, coverage: null, goal: null,
       concludedUtc: now().toISOString(),
     };
     const path = join(this.threadFolder(input.threadId), "outcome.json");
@@ -145,7 +146,7 @@ export function workflowOn(root: string, lanes: readonly string[], cases: readon
   const memory = new MemorySaver();
   const file = checkpoints === null ? null : openCheckpointSaver(checkpoints);
   const checkpointer = file ?? memory;
-  const graph = buildWorkflowGraph(steps, noDiagnosis, noRepair, noWidening, new Conclude(threadFolder), noDiscovery).compile({ checkpointer, store: new InMemoryStore() });
+  const graph = buildWorkflowGraph(steps, noDiagnosis, noRepair, noWidening, new Conclude(threadFolder), noDiscovery, noGoal).compile({ checkpointer, store: new InMemoryStore() });
   const options: RunOptions = {
     caseFile: "cases.json", cases: [], captures: [], settingsOverlay: null, threshold: null, canonicalCache: "cache", canonicalCacheSource: "default", noOcr: false, tessdata: null,
     only: null, recapture: false, diagnosis: false, agents: resolveAgentSettings(fixtureAgents), unattended: false, certificates: "certificates", repair: null, widening: false,
