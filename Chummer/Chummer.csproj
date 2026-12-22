@@ -8,7 +8,7 @@
     <ApplicationIcon>chummer.ico</ApplicationIcon>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <!-- The SDK would make a .NET Framework executable x86. -->
-    <PlatformTarget>AnyCPU</PlatformTarget>
+    <PlatformTarget>AnyCPU</PlatformTarget><SubsystemVersion>4.00</SubsystemVersion>
     <WarningLevel>4</WarningLevel>
     <OutputPath>..\bin\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
