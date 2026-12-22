@@ -68,6 +68,20 @@ public sealed class InterruptedSideTests : IDisposable
     }
 
     [Fact]
+    public void A_side_runs_again_when_another_program_held_the_foreground_but_not_when_the_app_did()
+    {
+        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted browser", causedByApp: false));
+        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted dialog", causedByApp: true));
+
+        CaseRun run = Run();
+
+        Assert.Equal(["action 0 (capture:common): window-activation: scripted browser"], run.Canonical.Interruptions);
+        Assert.Equal("action 0 (capture:common): window-activation: scripted dialog", run.Canonical.Failure);
+        Assert.False(run.Candidate.Failed);
+        Assert.Empty(run.Candidate.Interruptions);
+    }
+
+    [Fact]
     public void Another_failure_is_not_repeated()
     {
         _driver.MissingControls.Add("cmdSave");

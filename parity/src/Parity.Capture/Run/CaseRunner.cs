@@ -12,7 +12,7 @@ namespace Parity.Capture.Run;
 /// Runs a case on the canonical side, then the candidate side, then compares their captures; with UI trees, the
 /// candidate side records one after each capture. With a
 /// cache, the canonical side is restored when its key is stored; one that completed live is queued for
-/// the run to store once the canonical executable is verified again. A side that a moved mouse pointer stopped runs again,
+/// the run to store once the canonical executable is verified again. A side stopped from outside the app (see <see cref="SideRun.Interrupted"/>) runs again,
 /// up to <see cref="MaximumRepeats"/> times, and its record keeps why; every other failure stands.
 /// </summary>
 internal sealed class CaseRunner(
@@ -104,7 +104,7 @@ internal sealed class CaseRunner(
                     captureFilter,
                     captureName => layout.CapturePath(parityCase.Name, side, captureName),
                     trees);
-                if (!run.PointerMoved || interruptions.Count == MaximumRepeats)
+                if (!run.Interrupted || interruptions.Count == MaximumRepeats)
                 {
                     break;
                 }

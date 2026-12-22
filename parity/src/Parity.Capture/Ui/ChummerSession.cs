@@ -172,7 +172,7 @@ internal sealed class ChummerSession(
         {
             if (attempt == CaretAttempts)
             {
-                throw new WindowActivationException($"another window took the foreground in each of {CaretAttempts} waits for the text cursor.");
+                throw WindowActivator.Lost(window, $"another window took the foreground in each of {CaretAttempts} waits for the text cursor");
             }
 
             activator.Activate(window);

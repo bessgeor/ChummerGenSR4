@@ -226,7 +226,7 @@ public sealed class SideExecutorTests : IDisposable
         Assert.Equal(ActionFailureKind.NotFound, FailureClassifier.Classify(new TabNotFoundException("No tab named 'Magic'.")));
         Assert.Equal(ActionFailureKind.Timeout, FailureClassifier.Classify(new TimeoutException("late")));
         Assert.Equal(ActionFailureKind.WindowGone, FailureClassifier.Classify(new System.Windows.Automation.ElementNotAvailableException()));
-        Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new WindowActivationException("lost")));
+        Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new WindowActivationException("lost", causedByApp: false)));
         Assert.Equal(ActionFailureKind.Other, FailureClassifier.Classify(new InvalidOperationException("other")));
         Assert.Equal(
             ActionFailureKind.NoChange,

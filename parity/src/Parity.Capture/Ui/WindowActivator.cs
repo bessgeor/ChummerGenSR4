@@ -20,7 +20,7 @@ internal sealed class WindowActivator
     {
         if (handle == IntPtr.Zero)
         {
-            throw new WindowActivationException("there is no window handle to activate.");
+            throw new WindowActivationException("there is no window handle to activate.", causedByApp: true);
         }
 
         for (int attempt = 1; attempt <= Attempts; attempt++)
@@ -42,9 +42,40 @@ internal sealed class WindowActivator
             }
         }
 
-        throw new WindowActivationException(
-            $"window {handle} was not in the foreground after {Attempts} attempts {RetryDelay.TotalMilliseconds:0} ms apart " +
-            $"(foreground: {DescribeWindow(NativeMethods.GetForegroundWindow())}).");
+        throw Lost(handle, $"window {handle} was not in the foreground after {Attempts} attempts {RetryDelay.TotalMilliseconds:0} ms apart");
+    }
+
+    /// <summary>The failure of <paramref name="handle"/> to be the foreground window, naming the one that is now.</summary>
+    public static WindowActivationException Lost(IntPtr handle, string message)
+    {
+        IntPtr foreground = NativeMethods.GetForegroundWindow();
+        // Zero for a window that no longer exists.
+        NativeMethods.GetWindowThreadProcessId(handle, out int app);
+        NativeMethods.GetWindowThreadProcessId(foreground, out int holder);
+        bool hung = NativeMethods.IsHungAppWindow(handle);
+        string state = app == 0 ? "; the app's window is gone" : hung ? "; the app does not respond" : "";
+        return new WindowActivationException(
+            $"{message} (foreground: {DescribeWindow(foreground)}{state}).", IsCausedByApp(app, hung, holder, ProcessName(holder)));
+    }
+
+    /// <summary>
+    /// Whether the app itself lost the foreground: its window is gone or does not respond, or one of its own windows or
+    /// the Windows crash dialog holds it. IDs are zero for no window.
+    /// </summary>
+    internal static bool IsCausedByApp(int appProcessId, bool hung, int holderProcessId, string holderName) =>
+        appProcessId == 0 || hung || holderProcessId == appProcessId || holderName.Equals("WerFault", StringComparison.OrdinalIgnoreCase);
+
+    private static string ProcessName(int processId)
+    {
+        try
+        {
+            using Process owner = Process.GetProcessById(processId);
+            return owner.ProcessName;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+        {
+            return "exited";
+        }
     }
 
     /// <summary>Names a window by handle, title, class and owning process, so a failure shows who holds the foreground.</summary>
@@ -60,18 +91,7 @@ internal sealed class WindowActivator
         StringBuilder className = new(256);
         NativeMethods.GetClassName(handle, className, className.Capacity);
         NativeMethods.GetWindowThreadProcessId(handle, out int processId);
-        string processName;
-        try
-        {
-            using Process owner = Process.GetProcessById(processId);
-            processName = owner.ProcessName;
-        }
-        catch (ArgumentException)
-        {
-            processName = "exited";
-        }
-
-        return $"window {handle} '{title}' of class '{className}' in process {processId} ({processName})";
+        return $"window {handle} '{title}' of class '{className}' in process {processId} ({ProcessName(processId)})";
     }
 
     private static bool TryActivate(IntPtr handle)
