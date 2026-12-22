@@ -156,6 +156,8 @@ test("a sealed action takes every field of the case file's contract and no other
   deepStrictEqual(Object.keys(action).sort(), Object.keys(CaseActionSchema.shape).sort());
   deepStrictEqual(ContextActionSchema.parse(action), action);
   equal(ContextActionSchema.safeParse({ ...action, unknown: 1 }).success, false);
+  // Prompts print a parsed action, so its order is part of their text.
+  deepStrictEqual(Object.keys(ContextActionSchema.parse(action)), ["type", "name", "label", "milliseconds", "optional", "control", "value", "item", "button"]);
 });
 
 test("sealing again from the same run gives the same hash; other evidence another", async () => {

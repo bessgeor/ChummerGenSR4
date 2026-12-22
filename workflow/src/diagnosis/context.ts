@@ -16,8 +16,12 @@ export const maximumMembers = 5;
 
 const rect = z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 const ocr = z.strictObject({ status: z.string(), text: z.string().nullable() });
-/** A case-file action as a sealed context records it: the fields of the case file's contract, so an action the runner takes can be sealed. */
-export const ContextActionSchema = z.strictObject({ ...CaseActionSchema.shape, type: z.string() });
+const { type: _type, name, label, milliseconds, optional, control, value, item, ...laterFields } = CaseActionSchema.shape;
+/**
+ * A case-file action as a sealed context records it: the fields of the case file's contract, so an action the runner takes
+ * can be sealed. The named fields come first because prompts print a parsed action in this order.
+ */
+export const ContextActionSchema = z.strictObject({ type: z.string(), name, label, milliseconds, optional, control, value, item, ...laterFields });
 
 /** The sealed context of one cluster: everything a job about it may know, from recorded files only. */
 export const ContextManifestSchema = z.strictObject({
