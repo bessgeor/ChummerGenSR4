@@ -23,6 +23,9 @@ internal sealed class ChummerSession(
     WindowCapturer capturer,
     PointerParker pointer,
     CaretPhase caret,
+    KeyboardCues cues,
+    CurrentTimePickers pickers,
+    StillPicture still,
     UiTreeReader trees,
     ActiveWindowResolver activeWindows,
     ControlActions controls,
@@ -38,7 +41,7 @@ internal sealed class ChummerSession(
     private static readonly TimeSpan CharacterFormTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ActiveWindowTimeout = TimeSpan.FromSeconds(10);
 
-    private const int CaretAttempts = 3;
+    private const int ForegroundAttempts = 3;
 
     private readonly Dictionary<string, AccessibleTab> _tabCache = new(StringComparer.Ordinal);
     private IntPtr _tabWindow;
@@ -47,6 +50,9 @@ internal sealed class ChummerSession(
     private Rectangle? _stableBounds;
     private Point _pointerSpot;
     private Process _process = process;
+
+    /// <summary>When the app first started: a time it noted before a save and reload is as much of this run as a later one.</summary>
+    private readonly DateTime _firstStart = process.StartTime;
 
     /// <summary>
     /// Waits for a window and input idle, then maximizes and activates the largest window, waits
@@ -161,24 +167,60 @@ internal sealed class ChummerSession(
         Rectangle bounds = WaitForStableBounds();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
-        if (window == LiveWindow())
+        // The waits are long enough for another window to take the foreground, and with it the focus and the text cursor.
+        for (int attempt = 1; ; attempt++)
         {
-            capturer.FocusStatusBar(window);
-        }
-
-        // The wait is long enough for another window to take the foreground, and with it the focus and the text cursor.
-        for (int attempt = 1; !caret.WaitUntilVisibleInForeground(window); attempt++)
-        {
-            if (attempt == CaretAttempts)
+            if (window == LiveWindow())
             {
-                throw WindowActivator.Lost(window, $"another window took the foreground in each of {CaretAttempts} waits for the text cursor");
+                capturer.FocusStatusBar(window);
+            }
+
+            // After each activation, which presses a key and so can show them again.
+            cues.Hide(window);
+            if (pickers.Fix(window, _firstStart, () => CaptureAtRest(window, bounds)) is { } picture)
+            {
+                return picture;
+            }
+
+            if (attempt == ForegroundAttempts)
+            {
+                throw WindowActivator.Lost(window, $"another window took the foreground in each of {ForegroundAttempts} attempts to capture it");
             }
 
             activator.Activate(window);
         }
+    }
+
+    /// <summary>
+    /// Waits until the window has painted and its text cursor has appeared, and captures it with the pointer where it was
+    /// parked; null when it was not the foreground window before and after that.
+    /// </summary>
+    private Bitmap? CaptureAtRest(IntPtr window, Rectangle bounds)
+    {
+        still.Wait(() => capturer.Capture(window, bounds), Thread.Sleep);
+        if (!caret.WaitUntilVisibleInForeground(window))
+        {
+            return null;
+        }
 
         pointer.EnsureAt(_pointerSpot);
-        return capturer.Capture(window, bounds);
+        Bitmap picture = capturer.Capture(window, bounds);
+        try
+        {
+            pointer.EnsureAt(_pointerSpot);
+            if (NativeMethods.GetForegroundWindow() == window)
+            {
+                return picture;
+            }
+        }
+        catch
+        {
+            picture.Dispose();
+            throw;
+        }
+
+        picture.Dispose();
+        return null;
     }
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => trees.Read(ActiveWindow());

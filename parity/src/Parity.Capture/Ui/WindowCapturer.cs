@@ -55,6 +55,8 @@ internal sealed class WindowCapturer(WindowGeometry geometry)
         }
 
         NativeMethods.SendMessage(handle, NativeMethods.WmNcActivate, new IntPtr(1), IntPtr.Zero);
+        // What the app has marked to be painted is painted now; what it forgot to mark stays as it is.
+        NativeMethods.RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, NativeMethods.RdwAllChildren | NativeMethods.RdwUpdateNow);
         Rectangle rendered = geometry.GetRenderedWindowRectangle(handle);
         Rectangle region = CaptureRegion.Map(geometry.GetWindowRectangle(handle), rendered.Size, bounds);
         using Bitmap window = new(rendered.Width, rendered.Height, PixelFormat.Format32bppArgb);

@@ -13,8 +13,8 @@ namespace Parity.Capture.Cache;
 /// </summary>
 internal sealed class CacheKeyBuilder(FileHasher hasher)
 {
-    /// <summary>2: the pointer is parked on the title bar for every capture. 3: a text cursor is visible in every capture.</summary>
-    public const int Format = 3;
+    /// <summary>2: the pointer is parked on the title bar for every capture. 3: a text cursor is visible in every capture. 4: no capture shows keyboard cues or the current time in a date picker, and none a half-painted window.</summary>
+    public const int Format = 4;
 
     public CacheKey Build(
         CacheSession session,

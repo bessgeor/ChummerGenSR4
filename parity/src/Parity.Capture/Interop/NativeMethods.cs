@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace Parity.Capture.Interop;
 
@@ -205,6 +206,70 @@ internal static class NativeMethods
         public IntPtr MoveSize;
         public IntPtr Caret;
         public Rect CaretBounds;
+    }
+
+    public const int WmUpdateUiState = 0x0128;
+    public const int WmQueryUiState = 0x0129;
+    public const int DtmGetSystemTime = 0x1001;
+    public const int DtmSetSystemTime = 0x1002;
+    public const uint RdwInvalidate = 0x0001;
+    public const uint RdwErase = 0x0004;
+    public const uint RdwAllChildren = 0x0080;
+    public const uint RdwUpdateNow = 0x0100;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool RedrawWindow(IntPtr handle, IntPtr rectangle, IntPtr region, uint flags);
+
+    /// <summary><c>PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE</c>.</summary>
+    public const uint ProcessVmAccess = 0x0038;
+    public const uint MemCommitReserve = 0x3000;
+    public const uint MemRelease = 0x8000;
+    public const uint PageReadWrite = 0x04;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr VirtualAllocEx(SafeProcessHandle process, IntPtr address, nint size, uint type, uint protection);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool VirtualFreeEx(SafeProcessHandle process, IntPtr address, nint size, uint type);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReadProcessMemory(SafeProcessHandle process, IntPtr address, out SystemTime value, nint size, out nint read);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool WriteProcessMemory(SafeProcessHandle process, IntPtr address, ref SystemTime value, nint size, out nint written);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SystemTime
+    {
+        public ushort Year;
+        public ushort Month;
+        public ushort DayOfWeek;
+        public ushort Day;
+        public ushort Hour;
+        public ushort Minute;
+        public ushort Second;
+        public ushort Milliseconds;
+
+        public static SystemTime From(DateTime value) => new()
+        {
+            Year = (ushort)value.Year,
+            Month = (ushort)value.Month,
+            DayOfWeek = (ushort)value.DayOfWeek,
+            Day = (ushort)value.Day,
+            Hour = (ushort)value.Hour,
+            Minute = (ushort)value.Minute,
+            Second = (ushort)value.Second,
+            Milliseconds = (ushort)value.Millisecond,
+        };
+
+        public readonly DateTime ToDateTime() => new(Year, Month, Day, Hour, Minute, Second, Milliseconds, DateTimeKind.Unspecified);
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -44,6 +44,9 @@ internal static class Program
         services.AddSingleton<PointerParker>();
         services.AddSingleton<IPointerRest, PointerRest>();
         services.AddSingleton<CaretPhase>();
+        services.AddSingleton<KeyboardCues>();
+        services.AddSingleton<StillPicture>();
+        services.AddSingleton<CurrentTimePickers>();
         services.AddSingleton<UiTreeReader>();
         services.AddSingleton<IWindowGraph, Win32WindowGraph>();
         services.AddSingleton<ActiveWindowResolver>();
