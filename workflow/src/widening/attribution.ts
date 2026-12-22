@@ -5,7 +5,7 @@ import { differingPixels } from "../triage/size-change.js";
 import { differingShare, readPng } from "./png-pixels.js";
 
 /** Why a capture of a level that is not within the threshold differs, judged against the accepted source. */
-export const attributions = ["target", "introduced", "changed", "improved", "pre-existing", "unattributed"] as const;
+export const attributions = ["target", "introduced", "changed", "improved", "pre-existing", "unattributed", "not-reproduced"] as const;
 export type Attribution = (typeof attributions)[number];
 
 /** A capture of a level that is not within the threshold, with its attribution. */
@@ -104,7 +104,13 @@ export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline:
   return finding(compared.same ? "pre-existing" : "changed", `the accepted source differed too (${baseline.row.reason}, ${baseline.row.difference}); ${compared.detail}`);
 }
 
-/** Only pre-existing differences and captures whose size the patch corrected let a level pass. */
+/** Only pre-existing differences, captures whose size the patch corrected and differences the retake did not show again let a level pass. */
 export function blocks(finding: Finding): boolean {
-  return finding.attribution !== "pre-existing" && finding.attribution !== "improved";
+  return finding.attribution !== "pre-existing" && finding.attribution !== "improved" && finding.attribution !== "not-reproduced";
+}
+
+/** A finding after the level's retake: `not-reproduced` when its capture is within the threshold there, else as it was. */
+export function afterRetake(finding: Finding, retakeRun: string, retaken: CaptureResult | undefined): Finding {
+  if (!blocks(finding) || retaken === undefined || !retaken.passed) return finding;
+  return { ...finding, attribution: "not-reproduced", detail: `${finding.attribution} in the level run (${finding.detail}), but within the threshold in the retake ${retakeRun}` };
 }

@@ -82,6 +82,7 @@ function level(item: FixLevel): string[] {
     item.run === null ? "- Nothing new to capture." : `- Level ${run(item.run)}.`,
   ];
   if (item.baseline !== null) lines.push(`- Baseline ${run(item.baseline)}.`);
+  if (item.retake !== undefined) lines.push(`- Retake ${run(item.retake)}.`);
   lines.push(item.findings.length === 0 ? "- Findings: none." : "- Findings:");
   for (const finding of item.findings) {
     lines.push(`  - ${code(`${finding.case}/${finding.capture}`)} ${finding.attribution} (difference ${finding.difference}): ${inline(finding.detail)}`);

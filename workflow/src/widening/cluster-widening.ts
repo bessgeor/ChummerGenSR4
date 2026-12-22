@@ -12,11 +12,13 @@ export type LevelResult = {
   readonly run: CheckExecution | null;
   /** The capture of the accepted build for rows without a baseline, or null when none was needed. */
   readonly baseline: CheckExecution | null;
+  /** The second capture of the rows that would have failed the level; null when none was needed, absent in a level stored before levels had retakes. */
+  readonly retake?: CheckExecution | null;
   /** Every row of the level that is not within the threshold, attributed. */
   readonly findings: readonly Finding[];
   readonly outcome: "passed" | "failed" | "nothing-new";
   readonly reason: string | null;
-  /** Whether the level failed because its run or its baseline capture had execution failures. */
+  /** Whether the level failed because its run, its baseline capture or its retake had execution failures. */
   readonly executionFailure: boolean;
 };
 

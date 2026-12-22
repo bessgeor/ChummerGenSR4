@@ -21,6 +21,8 @@ const LevelSchema = z.strictObject({
   captures: z.array(z.string()).nullable(),
   run: RunSchema.nullable(),
   baseline: RunSchema.nullable(),
+  /** The second capture of the rows that would have failed the level; absent when there was none. */
+  retake: RunSchema.optional(),
   outcome: z.enum(["passed", "failed", "nothing-new"]),
   findings: z.array(z.strictObject({ case: z.string(), capture: z.string(), attribution: z.string(), difference: z.number(), detail: z.string() })),
 });

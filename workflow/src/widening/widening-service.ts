@@ -24,7 +24,7 @@ import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import { readDocument } from "../steps/read-document.js";
 import { TriageDocumentSchema } from "../triage/triage-document.js";
 import { AcceptedBranch, promote } from "./accepted-branch.js";
-import { attribute, BaselineIndex, blocks, key, readResults, type Finding } from "./attribution.js";
+import { afterRetake, attribute, BaselineIndex, blocks, key, readResults, type Finding } from "./attribution.js";
 import type { AcceptedState, ClusterWidening, LevelResult, WideningStage, WideningUpdate } from "./cluster-widening.js";
 import { levelSelection, nextLevel, type LevelName } from "./ladder.js";
 import type { LevelCapture } from "./level-capture.js";
@@ -79,6 +79,12 @@ export type WideningInput = {
 
 /** A step's change to its widening, and the accepted state when the step changed it. */
 export type WideningStep = { readonly update: WideningUpdate; readonly accepted: AcceptedState | null };
+
+/**
+ * At most this many captures of a level are captured again: one-off differences are a few in hundreds, and more than
+ * that many at once are what the patch did.
+ */
+export const maximumLevelRetake = 20;
 
 const executable = (build: string) => join(build, "bin", "ChummerGenSR4.exe");
 
@@ -300,7 +306,10 @@ export class WideningService {
     return { update: step, accepted: accepted === input.accepted ? null : accepted };
   }
 
-  /** Attributes a level run's failing rows, capturing the accepted build first for rows without a baseline. */
+  /**
+   * Attributes a level run's failing rows, capturing the accepted build first for rows without a baseline. Rows that
+   * would fail the level are captured once more, both sides live, before they do.
+   */
   private async judge(input: WideningInput, label: string, level: LevelName, run: CheckExecution, start: AcceptedState): Promise<{ result: Omit<LevelResult, "level" | "cases" | "captures" | "run">; accepted: AcceptedState }> {
     let accepted = start;
     const lost = (execution: CheckExecution, what: string) => ({
@@ -330,14 +339,38 @@ export class WideningService {
     }
     const threshold = readResults(run.runFolder).threshold;
     const findings: Finding[] = failing.map((found) => attribute(found, targets, index.find(found.row.case, found.row.capture), threshold));
+    const retake = await this.retakeOf(input, label, findings);
+    if (retake !== null && (retake.status === 2 || !retake.coverageValid)) {
+      const failed = lost(retake, "retake");
+      return { ...failed, result: { ...failed.result, baseline, retake, findings } };
+    }
+    if (retake !== null) {
+      const rows = new Map(readResults(retake.runFolder).results.map((row) => [key(row.case, row.capture), row]));
+      for (const [index, finding] of findings.entries()) findings[index] = afterRetake(finding, retake.runFolder, rows.get(key(finding.case, finding.capture)));
+    }
     const blocking = findings.filter(blocks);
     return {
       result: {
-        baseline, findings, outcome: blocking.length === 0 ? "passed" : "failed", executionFailure: false,
+        baseline, retake, findings, outcome: blocking.length === 0 ? "passed" : "failed", executionFailure: false,
         reason: blocking.length === 0 ? null : blocking.map((finding) => `${finding.case}/${finding.capture} ${finding.attribution}`).join(", "),
       },
       accepted,
     };
+  }
+
+  /** Captures the findings that would fail the level once more; null when none would, one is of the cluster itself, or they are too many to be one-offs. */
+  private async retakeOf(input: WideningInput, label: string, findings: readonly Finding[]): Promise<CheckExecution | null> {
+    const blocking = findings.filter(blocks);
+    if (blocking.length === 0 || blocking.length > maximumLevelRetake || blocking.some((finding) => finding.attribution === "target")) return null;
+    const cases = [...new Set(blocking.map((finding) => finding.case))];
+    await this.requireSameInputs(input, `${label} retake`);
+    const ran = await this.dependencies.capture({
+      label: `${label} retake`, cases, captures: [...new Set(blocking.map((finding) => finding.capture))], candidateExecutable: executable(join(input.widening.folder, "build")),
+      // A cached canonical capture may itself be the odd one out.
+      options: { ...input.options, canonicalCache: null }, ...(input.signal === undefined ? {} : { signal: input.signal }),
+    });
+    requireCoveredCases(`${label} retake`, ran.runFolder, cases);
+    return judgeNarrowCheck(ran.status, ran.runFolder).execution;
   }
 
   /** The accepted build: the promoted attempt's, or the snapshot built once into `widening/accepted/`. */
@@ -372,7 +405,7 @@ export class WideningService {
     if (commit === null) return this.failed(widening, "promote", "the widened source stages the same tree as the accepted source, so there is nothing to commit", false);
     const next: AcceptedState = {
       ...accepted, commit, source: join(widening.folder, "source"), build: join(widening.folder, "build"),
-      baselineRuns: widening.levels.flatMap((level) => (level.run === null ? [] : [level.run.runFolder])), promoted: [...accepted.promoted, widening.clusterId],
+      baselineRuns: widening.levels.flatMap((level) => [level.run, level.retake].flatMap((run) => (run == null ? [] : [run.runFolder]))), promoted: [...accepted.promoted, widening.clusterId],
     };
     return this.end({ ...widening, status: "promoted", commit }, store, next);
   }
