@@ -73,8 +73,8 @@ export function buildCaptureStage(steps: WorkflowSteps) {
       return { triageSummary: summary };
     }))
     .addNode("retake", pausable(async (state: WorkflowStateValue, config: LangGraphRunnableConfig) => {
-      if (state.triageSummary === null) throw new Error("The retake ran before triage.");
-      const input = { threadId: state.threadId, options: state.options, triagePath: state.triageSummary.path, ...(config.signal === undefined ? {} : { signal: config.signal }) };
+      if (state.triageSummary === null || state.fingerprints === null) throw new Error("The retake ran before triage.");
+      const input = { threadId: state.threadId, options: state.options, triagePath: state.triageSummary.path, fingerprints: state.fingerprints, ...(config.signal === undefined ? {} : { signal: config.signal }) };
       return { retakeSummary: await steps.retake(input, requireStore(config)) };
     }))
     .addNode("inventory", pausable(async (state: WorkflowStateValue) => {

@@ -7,13 +7,14 @@ import { observe } from "../diagnosis/check.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readCaseDetails } from "../steps/case-details.js";
 import { sha256File, sha256Text } from "../steps/fingerprint.js";
+import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import { readDocument } from "../steps/read-document.js";
 import { differingShare, readPng } from "../widening/png-pixels.js";
 import { TriageDocumentSchema, type TriageDocument } from "./triage-document.js";
 
 /**
  * Why a cluster is or is not investigated after the retake: `several-cases` (more than one case shows it, so it was not
- * retaken), `seen-again` (it was dropped as a one-off before and is back in new captures), `recurred`, `inconclusive`
+ * retaken), `seen-again` (independent captures showed it more than once before, so it was not retaken), `recurred`, `inconclusive`
  * (the retake cannot tell), or dropped as `not-reproduced`.
  */
 export const retakeVerdicts = ["several-cases", "seen-again", "recurred", "inconclusive", "not-reproduced"] as const;
@@ -42,10 +43,10 @@ export const OneOffRecordSchema = z.strictObject({
   /** The run that showed the difference. */
   runFolder: z.string(),
   /**
-   * The SHA-256 of the canonical captures, by capture, when they came from the cache and only they changed in the retake:
-   * a later run shows the same difference again for as long as the cache holds them.
+   * The SHA-256 of both sides' captures, by capture, when the canonical ones came from the cache and only they changed in
+   * the retake: a later run shows the same difference again for as long as the cache holds them.
    */
-  cachedCanonical: z.record(z.string(), z.string()).nullable(),
+  cached: z.record(z.string(), z.strictObject({ canonical: z.string(), candidate: z.string() })).nullable(),
   retakeRun: z.string(),
   threadId: z.string(),
   recordedUtc: z.string(),
@@ -56,11 +57,22 @@ export function oneOffNamespace(clusterId: string): string[] {
   return ["one-off", clusterId];
 }
 
+/** A difference that independent captures showed more than once, kept in the store under `["recurring", <cluster ID>]`: no later retake can drop it. */
+export const RecurringRecordSchema = z.strictObject({ reason: z.string(), threadId: z.string(), recordedUtc: z.string() });
+
+export function recurringNamespace(clusterId: string): string[] {
+  return ["recurring", clusterId];
+}
+
+const recurringKey = "first";
+
 export type RetakeCaptureRequest = { readonly cases: readonly string[]; readonly captures: readonly string[]; readonly options: RunOptions; readonly signal?: AbortSignal };
 
-export type RetakeInput = { readonly threadId: string; readonly options: RunOptions; readonly triagePath: string; readonly signal?: AbortSignal };
+export type RetakeInput = { readonly threadId: string; readonly options: RunOptions; readonly triagePath: string; readonly fingerprints: InputFingerprints; readonly signal?: AbortSignal };
 
 export type RetakeDependencies = {
+  /** Fails when an input of the captures is not the one the thread started with: another candidate would say nothing about this one's differences. */
+  readonly requireSameInputs: () => Promise<void>;
   readonly capture: (request: RetakeCaptureRequest) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string }>;
   readonly threadFolder: string;
   readonly now: () => Date;
@@ -76,18 +88,25 @@ function capturePath(run: { runFolder: string; results: CaptureResults }, member
   return file === undefined ? null : join(run.runFolder, file);
 }
 
-/** The hashes of the cluster's cached canonical captures when the candidate's captures are the same in the retake, so only the cached ones can be the odd ones out; else null. */
-async function cachedCanonical(cluster: Cluster, original: string, retake: string, source: string): Promise<Record<string, string> | null> {
+/** The hashes of both sides' captures of a member; a side that was not captured is the empty text, which no hash is. */
+async function captureHashes(run: { runFolder: string; results: CaptureResults }, member: Cluster["members"][number]): Promise<{ canonical: string; candidate: string }> {
+  const [canonical, candidate] = [capturePath(run, member, "canonicalCapture"), capturePath(run, member, "candidateCapture")];
+  return { canonical: canonical === null ? "" : await sha256File(canonical), candidate: candidate === null ? "" : await sha256File(candidate) };
+}
+
+/** The hashes of the cluster's captures when the canonical ones came from the cache and every one of them, and no candidate one, changed in the retake; else null. */
+async function cachedOddOnes(cluster: Cluster, original: string, retake: string, source: string): Promise<OneOffRecord["cached"]> {
   if (source !== "cache") return null;
   const before = { runFolder: original, results: results(original) };
   const after = { runFolder: retake, results: results(retake) };
-  const hashes: Record<string, string> = {};
+  const changed = (member: Cluster["members"][number], side: "canonicalCapture" | "candidateCapture"): boolean | null => {
+    const [first, second] = [capturePath(before, member, side), capturePath(after, member, side)];
+    return first === null || second === null ? null : differingShare(readPng(first), readPng(second)) > 0;
+  };
+  const hashes: NonNullable<OneOffRecord["cached"]> = {};
   for (const member of cluster.members) {
-    const [first, second] = [capturePath(before, member, "candidateCapture"), capturePath(after, member, "candidateCapture")];
-    const canonical = capturePath(before, member, "canonicalCapture");
-    if (first === null || second === null || canonical === null) return null;
-    if (differingShare(readPng(first), readPng(second)) > before.results.threshold) return null;
-    hashes[member.capture] = await sha256File(canonical);
+    if (changed(member, "canonicalCapture") !== true || changed(member, "candidateCapture") !== false) return null;
+    hashes[member.capture] = await captureHashes(before, member);
   }
   return hashes;
 }
@@ -95,11 +114,11 @@ async function cachedCanonical(cluster: Cluster, original: string, retake: strin
 /** Whether a record is of the very captures the cluster was found in now, rather than of an earlier appearance. */
 async function sameEvidence(record: OneOffRecord, cluster: Cluster, item: TriageDocument["cases"][number]): Promise<boolean> {
   if (record.runFolder === item.runFolder) return true;
-  if (record.cachedCanonical === null || item.execution.canonicalSource !== "cache") return false;
+  if (record.cached === null || item.execution.canonicalSource !== "cache") return false;
   const run = { runFolder: item.runFolder, results: results(item.runFolder) };
   for (const member of cluster.members) {
-    const path = capturePath(run, member, "canonicalCapture");
-    if (path === null || await sha256File(path) !== record.cachedCanonical[member.capture]) return false;
+    const [hashes, recorded] = [await captureHashes(run, member), record.cached[member.capture]];
+    if (recorded === undefined || hashes.canonical !== recorded.canonical || hashes.candidate !== recorded.candidate) return false;
   }
   return true;
 }
@@ -107,25 +126,37 @@ async function sameEvidence(record: OneOffRecord, cluster: Cluster, item: Triage
 /**
  * Captures the clusters that only one case shows once more, on both executables and never from the canonical cache, and
  * drops those the new captures do not show. A dropped cluster stays in `triage.json`, is listed in `retake.json` and is
- * recorded in the store: when it is found again in other captures it is investigated without another retake.
+ * recorded in the store: when it is found again in other captures it is investigated without another retake. A cluster
+ * that independent captures showed more than once is recorded too, and no later retake drops it.
  */
 export async function runRetake(input: RetakeInput, store: BaseStore, dependencies: RetakeDependencies): Promise<RetakeSummary> {
   const triage = readDocument(input.triagePath, TriageDocumentSchema);
   const entries = new Map<string, Entry>();
   const enter = (clusterId: string, verdict: RetakeVerdict, reason: string) => entries.set(clusterId, { clusterId, verdict, reason });
+  const recurs = async (clusterId: string, verdict: RetakeVerdict, reason: string) => {
+    enter(clusterId, verdict, reason);
+    const record = { reason, threadId: input.threadId, recordedUtc: dependencies.now().toISOString() };
+    if (await store.get(recurringNamespace(clusterId), recurringKey) === null) await store.put(recurringNamespace(clusterId), recurringKey, RecurringRecordSchema.parse(record));
+  };
   const retaken: { cluster: Cluster; item: TriageDocument["cases"][number] }[] = [];
   for (const cluster of triage.clusters) {
     if (cluster.cases.length > 1) {
-      enter(cluster.id, "several-cases", `${cluster.cases.length} cases show it`);
+      await recurs(cluster.id, "several-cases", `${cluster.cases.length} cases show it`);
       continue;
     }
     const item = triage.cases.find((other) => other.case === cluster.cases[0]);
     if (item === undefined) throw new Error(`Triage has no case for cluster ${cluster.id}.`);
+    const recurring = await store.get(recurringNamespace(cluster.id), recurringKey);
+    if (recurring !== null) {
+      const { reason, threadId } = RecurringRecordSchema.parse(recurring.value);
+      enter(cluster.id, "seen-again", `thread ${threadId} saw it more than once: ${reason}`);
+      continue;
+    }
     const records = (await store.search(oneOffNamespace(cluster.id), { limit: 10_000 })).map((stored) => OneOffRecordSchema.parse(stored.value));
     const same: OneOffRecord[] = [];
     const others: OneOffRecord[] = [];
     for (const record of records) (await sameEvidence(record, cluster, item) ? same : others).push(record);
-    if (others.length > 0) enter(cluster.id, "seen-again", `it did not come back in the retake ${others[0]!.retakeRun}, but other captures show it again`);
+    if (others.length > 0) await recurs(cluster.id, "seen-again", `it did not come back in the retake ${others[0]!.retakeRun}, but other captures show it again`);
     else if (same.length > 0) enter(cluster.id, "not-reproduced", `the retake ${same[0]!.retakeRun} of the same captures did not show it`);
     else retaken.push({ cluster, item });
   }
@@ -133,6 +164,7 @@ export async function runRetake(input: RetakeInput, store: BaseStore, dependenci
   let run: RetakeDocument["run"] = null;
   if (retaken.length > 0) {
     const union = (values: readonly string[]) => [...new Set(values)];
+    await dependencies.requireSameInputs();
     const { status, runFolder } = await dependencies.capture({
       cases: union(retaken.flatMap(({ cluster }) => cluster.cases)), captures: union(retaken.flatMap(({ cluster }) => cluster.captures)),
       // A cached canonical capture may itself be the odd one out.
@@ -145,12 +177,12 @@ export async function runRetake(input: RetakeInput, store: BaseStore, dependenci
       const observations = cluster.members.map((member) => observe(observed, member.case, member.capture));
       const differing = observations.find((observation) => observation.observation === "differs");
       if (differing !== undefined) {
-        enter(cluster.id, "recurred", `${differing.case}/${differing.capture} differs again: ${differing.detail}`);
+        await recurs(cluster.id, "recurred", `${differing.case}/${differing.capture} differs again: ${differing.detail}`);
       } else if (status === 2 || !execution.coverageValid || observations.some((observation) => observation.observation !== "matches")) {
         enter(cluster.id, "inconclusive", `the retake ${runFolder} had execution failures or lacks one of its captures`);
       } else {
         const record: OneOffRecord = {
-          runFolder: item.runFolder, cachedCanonical: await cachedCanonical(cluster, item.runFolder, runFolder, item.execution.canonicalSource),
+          runFolder: item.runFolder, cached: await cachedOddOnes(cluster, item.runFolder, runFolder, item.execution.canonicalSource),
           retakeRun: runFolder, threadId: input.threadId, recordedUtc: dependencies.now().toISOString(),
         };
         await store.put(oneOffNamespace(cluster.id), sha256Text(item.runFolder).slice(0, 16), OneOffRecordSchema.parse(record));

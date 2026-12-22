@@ -40,7 +40,7 @@ export function differingBand(canonical: Pixels, candidate: Pixels): PixelRect {
 }
 
 /** The pixels that differ with both captures laid on each other at the top left, those only one of them has included. */
-function differingPixels(canonical: Pixels, candidate: Pixels): number {
+export function differingPixels(canonical: Pixels, candidate: Pixels): number {
   const width = Math.min(canonical.width, candidate.width);
   const height = Math.min(canonical.height, candidate.height);
   let equal = 0;

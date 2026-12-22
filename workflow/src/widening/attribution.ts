@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { CaptureResultsSchema, type CaptureResult } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { readDocument } from "../steps/read-document.js";
+import { differingPixels } from "../triage/size-change.js";
 import { differingShare, readPng } from "./png-pixels.js";
 
 /** Why a capture of a level that is not within the threshold differs, judged against the accepted source. */
@@ -66,16 +67,29 @@ function sizeError(row: CaptureResult): readonly [number, number] | null {
   return canonical === undefined || candidate === undefined ? null : [Math.abs(candidate.width - canonical.width), Math.abs(candidate.height - canonical.height)];
 }
 
-/** Whether a row's size is nearer to the canonical one than its baseline's was, in no direction farther. */
-function nearerSize(row: CaptureResult, baseline: CaptureResult): boolean {
-  const [now, before] = [sizeError(row), sizeError(baseline)];
-  return now !== null && before !== null && now[0] <= before[0] && now[1] <= before[1] && now[0] + now[1] < before[0] + before[1];
+/** How many pixels of a row's two captures differ, laid on each other at the top left. */
+function difference(item: RunRow): number {
+  const { canonicalCapture, candidateCapture } = item.row;
+  if (canonicalCapture === undefined || candidateCapture === undefined) return Number.POSITIVE_INFINITY;
+  return differingPixels(readPng(join(item.runFolder, canonicalCapture)), readPng(join(item.runFolder, candidateCapture)));
+}
+
+/**
+ * Whether a row's width or height is now the canonical one and was not in its baseline, the other is as it was or
+ * canonical too, and fewer pixels differ: a capture that only came a little nearer, or lost content, is no improvement.
+ */
+function correctedSize(found: RunRow, baseline: RunRow): boolean {
+  const [now, before] = [sizeError(found.row), sizeError(baseline.row)];
+  if (now === null || before === null) return false;
+  const corrected = [0, 1].filter((axis) => now[axis] === 0 && before[axis] !== 0);
+  const kept = [0, 1].every((axis) => now[axis] === 0 || now[axis] === before[axis]);
+  return corrected.length > 0 && kept && difference(found) < difference(baseline);
 }
 
 /**
  * Attributes a row that is not within the threshold: `target` when it is a capture of the cluster, else against its
- * baseline row; `unattributed` without one. A capture whose size came nearer to the canonical one is `improved`: what
- * still differs in it could not be compared before. `threshold` is the level run's.
+ * baseline row; `unattributed` without one. A capture whose width or height the patch corrected is `improved`:
+ * what still differs in it could not be compared before. `threshold` is the level run's.
  */
 export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline: RunRow | null, threshold: number): Finding {
   const { row } = found;
@@ -85,12 +99,12 @@ export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline:
   if (targets.has(key(row.case, row.capture))) return finding("target", "a capture of the cluster is not within the threshold");
   if (baseline === null) return finding("unattributed", "no run of the accepted source has this capture");
   if (baseline.row.passed) return finding("introduced", `the accepted source passed it (${baseline.row.difference})`);
-  if (nearerSize(row, baseline.row)) return finding("improved", `the accepted source differed too (${baseline.row.reason}), and the size is now nearer to the canonical one`);
+  if (correctedSize(found, baseline)) return finding("improved", `the accepted source differed too (${baseline.row.reason}), and its width or height is now the canonical one`);
   const compared = sameCandidate(found, baseline, threshold);
   return finding(compared.same ? "pre-existing" : "changed", `the accepted source differed too (${baseline.row.reason}, ${baseline.row.difference}); ${compared.detail}`);
 }
 
-/** Only pre-existing differences and captures whose size improved let a level pass. */
+/** Only pre-existing differences and captures whose size the patch corrected let a level pass. */
 export function blocks(finding: Finding): boolean {
   return finding.attribution !== "pre-existing" && finding.attribution !== "improved";
 }

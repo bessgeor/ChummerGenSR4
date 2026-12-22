@@ -6,11 +6,14 @@ Host: Windows 10 Pro 22H2, Node 22.17.0. No screenshot was taken and no model jo
 
 | Command | Result |
 |---|---|
-| `triage-size`, `retake`, `widening-attribution`, `widening-graph`, `graph`, `diagnosis-graph`, `validation`, `repair-patch`, `tuning-prompts`, `dashboard` and `loop-activity` tests | 152 tests, 152 passed |
+| `retake`, `triage-size`, `widening-attribution`, `widening-graph`, `fix-priors`, `eval-dataset`, `graph` and `diagnosis-graph` tests, on the final code | 114 tests, 114 passed |
+| `validation`, `repair-patch`, `tuning-prompts`, `dashboard` and `loop-activity` tests, before the review's fixes | passed |
 | `npm run workflow:typecheck` | exit 0 |
 | `npm run openspec:validate` | 20 passed, 0 failed |
 
-A complete run of the workflow suite before the last edits had 902 of 912 tests passing; the 10 others are in the files above and pass now. The complete suite runs again in the pull request's CI.
+A complete run of the workflow suite on an earlier state had 902 of 912 tests passing; the 10 others are in the files above and pass now. The complete suite runs again in the pull request's CI.
+
+An independent review of the first implementation found six problems, all fixed: a difference that had come back could be dropped by a later retake, a cached canonical capture was blamed without having changed, the retake did not check its inputs, unattended threads would have used prompts no certificate covers, `improved` accepted a size that only came nearer, and an equal change of size ranked as an equal image in the retrieval of earlier fixes.
 
 ## The recorded run
 

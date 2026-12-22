@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, throws } from "node:assert/strict";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { SetupError } from "../src/host/setup-error.js";
@@ -106,19 +106,33 @@ test("each failing row is attributed against the newest baseline row of the acce
   deepStrictEqual(findings.map(blocks), [true, true, false, true, false, true, true]);
 });
 
-test("a capture whose size comes nearer to the canonical one is improved and does not block, one that moves away is changed", () => {
+test("a capture whose width or height a patch corrected is improved and does not block, unless it only came nearer or lost more", () => {
   const root = scratch("workflow-attribution-");
-  const baseline = writeRun(join(root, "baseline"), [{ case: "build-alpha", capture: "common", passed: false }]);
-  const level = writeRun(join(root, "level"), [{ case: "build-alpha", capture: "common", passed: false, candidate: [1, 2, 3] }]);
-  const sized = (runFolder: string, width: number, height: number): RunRow => (
-    { runFolder, row: { ...readResults(runFolder).results[0]!, canonicalSize: { width: 100, height: 50 }, candidateSize: { width, height } } });
-  const judged = (before: [number, number], now: [number, number]) => attribute(sized(level, ...now), new Set(), sized(baseline, ...before), 0.01);
-  equal(judged([100, 55], [100, 50]).attribution, "improved");
-  equal(blocks(judged([100, 55], [100, 50])), false);
-  equal(judged([91, 55], [91, 50]).attribution, "improved");
-  for (const [before, now] of [[[100, 55], [100, 56]], [[100, 55], [100, 45]], [[100, 55], [99, 50]], [[100, 50], [100, 50]]] as [[number, number], [number, number]][]) {
-    equal(judged(before, now).attribution, "changed", JSON.stringify([before, now]));
-    equal(blocks(judged(before, now)), true);
+  let runs = 0;
+  // Candidate pixels in the other colour stand for content that differs; the canonical capture is plain.
+  const sized = (width: number, height: number, changed: readonly number[] = []): RunRow => {
+    const runFolder = join(root, String(++runs));
+    mkdirSync(runFolder);
+    writeFileSync(join(runFolder, "canonical.png"), solidPng(20, 10));
+    writeFileSync(join(runFolder, "candidate.png"), solidPng(width, height, changed));
+    return { runFolder, row: {
+      case: "build-alpha", characterFile: "alpha.chum", mode: "build", capture: "common", passed: false, reason: "visual-difference", difference: 1,
+      canonicalCapture: "canonical.png", candidateCapture: "candidate.png", canonicalSize: { width: 20, height: 10 }, candidateSize: { width, height },
+    } };
+  };
+  const judged = (before: RunRow, now: RunRow) => attribute(now, new Set(), before, 0.0001);
+  const improved = judged(sized(20, 15), sized(20, 10, [1, 2, 3]));
+  equal(improved.attribution, "improved");
+  equal(blocks(improved), false);
+  // The width was wrong before and still is by as much.
+  equal(judged(sized(17, 15), sized(17, 10)).attribution, "improved");
+  const rejected: [string, RunRow, RunRow][] = [
+    ["farther", sized(20, 15), sized(20, 16)], ["only nearer", sized(20, 30), sized(20, 15)], ["the other side changed", sized(20, 15), sized(19, 10)],
+    ["more differs", sized(20, 11), sized(20, 10, Array.from({ length: 30 }, (_, pixel) => pixel))], ["the size was right", sized(20, 10, [1]), sized(20, 10, [2])],
+  ];
+  for (const [name, before, now] of rejected) {
+    equal(judged(before, now).attribution, "changed", name);
+    equal(blocks(judged(before, now)), true, name);
   }
 });
 

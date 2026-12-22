@@ -64,6 +64,8 @@ export type PrepareInput = {
   readonly hypotheses: number;
   /** Clusters the retake did not show again: no model looks at them. */
   readonly dropped: readonly string[];
+  /** Whether every job needs a certificate: none covers the prompts about a size difference, so those clusters are left undiagnosed. */
+  readonly unattended: boolean;
 };
 
 export type JobInput = {
@@ -98,7 +100,11 @@ export class DiagnosisService {
   /** Takes the source snapshot and seals one context per triage cluster the retake did not drop; no cluster needs no snapshot. */
   async prepare(input: PrepareInput): Promise<Record<string, ClusterDiagnosis>> {
     const triage = readDocument(input.triagePath, TriageDocumentSchema);
-    const investigated = triage.clusters.filter((cluster) => !input.dropped.includes(cluster.id));
+    const kept = triage.clusters.filter((cluster) => !input.dropped.includes(cluster.id));
+    const investigated = input.unattended ? kept.filter((cluster) => cluster.members.every((member) => member.size === undefined)) : kept;
+    if (investigated.length < kept.length) {
+      this.dependencies.log(`Diagnosis: ${kept.length - investigated.length} clusters of size differences are not diagnosed: no certificate covers their prompts (--unattended).`);
+    }
     if (investigated.length === 0) return {};
     const folders = diagnosisFolders(this.dependencies.threadFolder(input.threadId));
     // The models explain this source, so its compiled part must be the source the captured candidate was built from, as its build recorded it.

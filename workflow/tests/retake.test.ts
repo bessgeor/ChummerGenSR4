@@ -1,10 +1,12 @@
-import { deepStrictEqual, equal, ok } from "node:assert/strict";
+import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { RunOptions } from "../src/options/run-options.js";
+import { SetupError } from "../src/host/setup-error.js";
 import { SqliteStore } from "../src/store/sqlite-store.js";
+import type { InputFingerprints } from "../src/steps/input-fingerprints.js";
 import { oneOffNamespace, RetakeDocumentSchema, runRetake, type RetakeCaptureRequest } from "../src/triage/retake.js";
 import type { TriageDocument } from "../src/triage/triage-document.js";
 import { scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
@@ -37,13 +39,16 @@ const id = "d-0000000000000100";
 
 /** One retake of a triage of `spots` found in `folders`, whose new captures are `shots`. */
 async function retake(root: string, thread: string, store: BaseStore, spots: readonly Spot[], folders: Record<string, string>, shots: readonly Shot[],
-  extra: { readonly status?: 0 | 1 | 2; readonly source?: "live" | "cache" } = {}) {
+  extra: { readonly status?: 0 | 1 | 2; readonly source?: "live" | "cache"; readonly inputsChanged?: boolean } = {}) {
   const triage: TriageDocument = triageDocument(thread, spots, folders);
   for (const item of triage.cases) item.execution.canonicalSource = extra.source ?? "live";
   const triagePath = join(root, `${thread}.json`);
   writeFileSync(triagePath, JSON.stringify(triage));
   const requests: RetakeCaptureRequest[] = [];
-  const summary = await runRetake({ threadId: thread, options, triagePath }, store, {
+  const summary = await runRetake({ threadId: thread, options, triagePath, fingerprints: {} as InputFingerprints }, store, {
+    requireSameInputs: async () => {
+      if (extra.inputsChanged === true) throw new SetupError("inputs changed");
+    },
     capture: async (request) => {
       requests.push(request);
       return { status: extra.status ?? 0, runFolder: run(join(root, `${thread}-retake`), shots, extra.status !== 2) };
@@ -97,6 +102,34 @@ test("a dropped difference is not retaken again for the same captures, and is in
   deepStrictEqual([back.verdicts, back.requests.length, back.summary.dropped], [{ [id]: "seen-again" }, 0, []]);
   // It stays under investigation in the threads after it.
   deepStrictEqual((await retake(root, "t4", store, [alpha], later, matching)).summary.dropped, []);
+  // Also when a thread reuses the captures of the first appearance again.
+  deepStrictEqual((await retake(root, "t5", store, [alpha], first, matching)).verdicts, { [id]: "seen-again" });
+});
+
+test("a difference that came back once is never dropped by a later retake", async () => {
+  const root = scratch();
+  const folders = { "build-alpha": run(join(root, "a"), [{ case: "build-alpha", capture: "skills", passed: false, candidate: [1] }]) };
+  const store = new SqliteStore(":memory:");
+  deepStrictEqual((await retake(root, "t1", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: false }], { status: 1 })).verdicts, { [id]: "recurred" });
+  const later = await retake(root, "t2", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }]);
+  deepStrictEqual([later.verdicts, later.requests.length, later.summary.dropped], [{ [id]: "seen-again" }, 0, []]);
+});
+
+test("a retake whose inputs changed since the thread started captures and records nothing", async () => {
+  const root = scratch();
+  const folders = { "build-alpha": run(join(root, "a"), [{ case: "build-alpha", capture: "skills", passed: false }]) };
+  const store = new SqliteStore(":memory:");
+  await rejects(retake(root, "t1", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }], { inputsChanged: true }), SetupError);
+  equal((await store.search(oneOffNamespace(id))).length, 0);
+});
+
+test("a cached canonical capture that did not change in the retake is not the odd one out", async () => {
+  const root = scratch();
+  const store = new SqliteStore(":memory:");
+  const matching: Shot[] = [{ case: "build-alpha", capture: "skills", passed: true }];
+  const found = (name: string) => ({ "build-alpha": run(join(root, name), [{ case: "build-alpha", capture: "skills", passed: false, candidate: [7] }]) });
+  await retake(root, "t1", store, [alpha], found("a"), matching, { source: "cache" });
+  deepStrictEqual((await retake(root, "t2", store, [alpha], found("b"), matching, { source: "cache" })).verdicts, { [id]: "seen-again" });
 });
 
 test("a cached canonical capture that was the odd one out does not count as a second appearance", async () => {
@@ -109,5 +142,7 @@ test("a cached canonical capture that was the odd one out does not count as a se
   deepStrictEqual([again.verdicts, again.requests.length], [{ [id]: "not-reproduced" }, 0]);
   // Another canonical capture, or the same one captured live, is a new appearance.
   deepStrictEqual((await retake(root, "t3", store, [alpha], cached("c", [6]), matching, { source: "cache" })).verdicts, { [id]: "seen-again" });
-  deepStrictEqual((await retake(root, "t4", store, [alpha], cached("d", [5]), matching)).verdicts, { [id]: "seen-again" });
+  const other = new SqliteStore(":memory:");
+  await retake(root, "t4", other, [alpha], cached("d", [5]), matching, { source: "cache" });
+  deepStrictEqual((await retake(root, "t5", other, [alpha], cached("e", [5]), matching)).verdicts, { [id]: "seen-again" });
 });

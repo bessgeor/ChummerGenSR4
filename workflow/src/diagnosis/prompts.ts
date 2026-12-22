@@ -46,7 +46,10 @@ export function context(manifest: ContextManifest): string[] {
 /** The version of the section about a size difference, added to the version of every prompt that has it. */
 export const sizePromptVersion = "size-v1";
 
-const isSizeDifference = (manifest: ContextManifest): boolean => manifest.members.some((member) => member.size !== undefined);
+/** Whether a context is about captures of different sizes. */
+export function isSizeDifference(manifest: ContextManifest): boolean {
+  return manifest.members.some((member) => member.size !== undefined);
+}
 
 /** A prompt's version for a context: with a size difference it names that section too. */
 export function sizedPromptVersion(version: string, manifest: ContextManifest): string {
