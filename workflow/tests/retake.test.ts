@@ -132,6 +132,16 @@ test("a one-off beside a lasting difference of the same capture is investigated 
   deepStrictEqual((await retake(root, "t3", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }], { cores })).verdicts, { [id]: "seen-again" });
 });
 
+test("a difference that comes back a little beside its place is kept as recurring", async () => {
+  const root = scratch();
+  const cores = { [id]: { x: 5, y: 5, width: 1, height: 1 } };
+  const folders = { "build-alpha": run(join(root, "a"), [{ case: "build-alpha", capture: "skills", passed: false, candidate: [55] }]) };
+  const store = new SqliteStore(":memory:");
+  deepStrictEqual((await retake(root, "t1", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: false, candidate: [56] }], { status: 1, cores })).verdicts, { [id]: "recurred" });
+  const later = await retake(root, "t2", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }], { cores });
+  deepStrictEqual([later.verdicts, later.summary.dropped], [{ [id]: "seen-again" }, []]);
+});
+
 test("a retake whose inputs changed since the thread started captures and records nothing", async () => {
   const root = scratch();
   const folders = { "build-alpha": run(join(root, "a"), [{ case: "build-alpha", capture: "skills", passed: false }]) };

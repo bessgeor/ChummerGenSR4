@@ -112,22 +112,28 @@ async function cachedOddOnes(cluster: Cluster, original: string, retake: string,
 }
 
 /**
- * Whether a retake that differs in a member's capture shows the member's own difference: the sizes still differ, or a
- * pixel in its core does. Another difference in the same capture says nothing about it. True when that cannot be told.
+ * Whether a retake that differs in a member's capture may show the member's own difference: the sizes still differ, or a
+ * pixel differs that is not in the core of another cluster's difference in that capture. The difference may have moved a
+ * little, so a pixel nothing else explains counts as its own. True when that cannot be told.
  */
-function showsMember(run: { runFolder: string; results: CaptureResults }, member: Cluster["members"][number]): boolean {
+function showsMember(run: { runFolder: string; results: CaptureResults }, member: Cluster["members"][number], others: readonly Cluster[]): boolean {
   const [first, second] = [capturePath(run, member, "canonicalCapture"), capturePath(run, member, "candidateCapture")];
   if (first === null || second === null) return true;
   const [canonical, candidate] = [readPng(first), readPng(second)];
   if (canonical.width !== candidate.width || canonical.height !== candidate.height) return true;
   if (member.size !== undefined) return false;
-  const { x, y, width, height } = member.core;
-  if (x < 0 || y < 0 || x + width > canonical.width || y + height > canonical.height) return true;
-  for (let row = y; row < y + height; row++) {
-    const [start, end] = [(row * canonical.width + x) * 4, (row * canonical.width + x + width) * 4];
-    if (canonical.rgba.compare(candidate.rgba, start, end, start, end) !== 0) return true;
+  const inside = (core: typeof member.core, x: number, y: number) => x >= core.x && x < core.x + core.width && y >= core.y && y < core.y + core.height;
+  const explained = others.flatMap((cluster) => cluster.members.filter((other) => other.case === member.case && other.capture === member.capture).map((other) => other.core));
+  let elsewhere = false;
+  for (let y = 0; y < canonical.height; y++) {
+    for (let x = 0; x < canonical.width; x++) {
+      const at = (y * canonical.width + x) * 4;
+      if (canonical.rgba.readUInt32BE(at) === candidate.rgba.readUInt32BE(at)) continue;
+      if (inside(member.core, x, y) || !explained.some((core) => inside(core, x, y))) return true;
+      elsewhere = true;
+    }
   }
-  return false;
+  return !elsewhere;
 }
 
 /** Whether a record is of the very captures the cluster was found in now, rather than of an earlier appearance. */
@@ -198,8 +204,9 @@ export async function runRetake(input: RetakeInput, store: BaseStore, dependenci
       if (differing !== undefined) {
         const reason = `${differing.case}/${differing.capture} differs again: ${differing.detail}`;
         // Beside another lasting difference it is investigated all the same, but it is not on record as having come back.
-        if (cluster.members.some((member) => showsMember({ runFolder, results: observed }, member))) await recurs(cluster.id, "recurred", reason);
-        else enter(cluster.id, "recurred", `${reason}, though not where this difference was`);
+        const others = triage.clusters.filter((other) => other !== cluster);
+        if (cluster.members.some((member) => showsMember({ runFolder, results: observed }, member, others))) await recurs(cluster.id, "recurred", reason);
+        else enter(cluster.id, "recurred", `${reason}, though only where another difference is`);
       } else if (status === 2 || !execution.coverageValid || observations.some((observation) => observation.observation !== "matches")) {
         enter(cluster.id, "inconclusive", `the retake ${runFolder} had execution failures or lacks one of its captures`);
       } else {
