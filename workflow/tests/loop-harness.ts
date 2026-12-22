@@ -91,6 +91,10 @@ export class LaneSteps implements WorkflowSteps {
     return { path: "triage.json", discrepancies: 0, clusters: 0, newClusters: 0, otherFindings: 0, cases: input.plan.length };
   }
 
+  async retake(): Promise<never> {
+    throw new Error("No cluster is retaken here.");
+  }
+
   async inventory(input: InventoryInput) {
     return {
       folder: "inventory", classes: 1, activeClasses: 1, controls: { active: 1, observed: 1 }, interactions: { active: 1, exercised: 1 },

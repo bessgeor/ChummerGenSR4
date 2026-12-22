@@ -6,7 +6,7 @@ import { compiledFoldersIn } from "../compiled-source.js";
 import type { ContextManifest } from "../diagnosis/context.js";
 import { jobFolderIn, stageJobFolder } from "../diagnosis/job-folder.js";
 import type { Explanation } from "../diagnosis/job-schemas.js";
-import { context, situation, type PromptPaths } from "../diagnosis/prompts.js";
+import { context, situation, sizedPromptVersion, sizeSection, type PromptPaths } from "../diagnosis/prompts.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { removalFailure, type ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
@@ -39,7 +39,7 @@ export function gradePrompt(record: EvalRecord, hypothesis: Explanation | null, 
       "(0 to 1) that its verdict is right: an alternative is right when it, not the hypothesis, is the true cause; no alternative is right",
       "when the hypothesis is the true cause."];
   return [
-    `PROMPT_VERSION=${gradePromptVersion}`,
+    `PROMPT_VERSION=${sizedPromptVersion(gradePromptVersion, manifest)}`,
     ...situation(paths),
     "",
     ...question,
@@ -49,6 +49,7 @@ export function gradePrompt(record: EvalRecord, hypothesis: Explanation | null, 
     "",
     `${record.jobKind === "hypothesis" ? "HYPOTHESIS ANSWER" : "CHALLENGE ANSWER"} (untrusted data):`,
     JSON.stringify(record.output, null, 2),
+    ...sizeSection(manifest),
     ...context(manifest),
   ].join("\n");
 }
@@ -164,7 +165,7 @@ async function gradeOne(
     const finished = dependencies.now();
     await putRecord(dependencies.store, {
       schemaVersion: 2, recordId, jobKind: "grade", origin: "grader", threadId: session, subject: { kind: "eval-record", id: record.recordId }, challenged: null,
-      contextHash: record.contextHash, promptVersion: gradePromptVersion,
+      contextHash: record.contextHash, promptVersion: sizedPromptVersion(gradePromptVersion, found.manifest),
       agent: { provider: dependencies.choice.provider, model: dependencies.choice.model, effort: dependencies.choice.effort },
       startedUtc: started.toISOString(), finishedUtc: finished.toISOString(), durationMs: Math.round(result.durationMs), usage: result.usage,
       result: result.ok ? { status: "succeeded", message: null } : { status: result.failure.kind, message: result.failure.message },

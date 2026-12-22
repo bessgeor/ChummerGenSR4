@@ -49,6 +49,16 @@ test("hypotheses fan out per cluster, and challenges start once every hypothesis
   deepStrictEqual(record.labels, { ...noLabels, check: "confirmed" });
 });
 
+test("a cluster the retake dropped gets no model job and ends not reproduced", async () => {
+  const harness = diagnosisHarness({ spots: twoClusters, retakeDrops: ["d-0000000000000100"] });
+  equal(await harness.start(), 1);
+  deepStrictEqual([...new Set(harness.agents.calls.map((call) => call.cluster))], ["d-0000000000000400"]);
+  const { outcome } = await harness.state(harness.threadId());
+  equal(outcome!.outcome, "findings_remaining");
+  const dropped = outcome!.clusters.find((end) => end.clusterId === "d-0000000000000100")!;
+  deepStrictEqual([dropped.disposition, dropped.stage, dropped.reason], ["not_reproduced", "retake", "the retake matches"]);
+});
+
 test("an abstaining cluster gets no challenge", async () => {
   const agents = new FakeAgents((call) => ({
     answer: call.kind === "hypothesis"

@@ -9,10 +9,11 @@ import { readCaseDetails } from "../steps/case-details.js";
 import { reportPath } from "../steps/compare-step.js";
 import { clusterMembers, type Member } from "./clusters.js";
 import { assignIdentities } from "./identity.js";
+import { sizeMember } from "./size-change.js";
 import { TriageDocumentSchema, type OtherFinding, type TriageDocument } from "./triage-document.js";
 
 function members(report: CompareReport, runFolder: string): Member[] {
-  return report.discrepancies.map((discrepancy) => {
+  const discrepancies = report.discrepancies.map((discrepancy) => {
     const row = report.rows.find((item) => item.case === discrepancy.case && item.capture === discrepancy.capture);
     const captureSize = row?.canonicalSize ?? row?.candidateSize;
     if (captureSize === undefined) {
@@ -24,12 +25,13 @@ function members(report: CompareReport, runFolder: string): Member[] {
       canonicalCrop: join(runFolder, discrepancy.canonicalCrop), candidateCrop: join(runFolder, discrepancy.candidateCrop),
     };
   });
+  return [...discrepancies, ...report.rows.filter((row) => row.status === "size-mismatch").map((row) => sizeMember(row, runFolder))];
 }
 
 function otherFindings(report: CompareReport): OtherFinding[] {
   const findings: OtherFinding[] = [];
   for (const row of report.rows) {
-    if (row.status === "failed" || row.status === "size-mismatch" || row.status === "missing-canonical" || row.status === "missing-candidate") {
+    if (row.status === "failed" || row.status === "missing-canonical" || row.status === "missing-candidate") {
       findings.push({ case: row.case, capture: row.capture, kind: row.status, ...(row.failure === undefined ? {} : { detail: row.failure }) });
     }
   }
@@ -42,7 +44,7 @@ function otherFindings(report: CompareReport): OtherFinding[] {
 }
 
 /**
- * Reads every compared case's run, clusters the discrepancies across cases, gives each cluster its stable
+ * Reads every compared case's run, clusters the discrepancies and size differences across cases, gives each cluster its stable
  * identity and writes `triage.json` into the thread's folder.
  */
 export async function runTriage(input: TriageInput, store: BaseStore, threadFolder: string, now: Date): Promise<TriageSummary> {

@@ -174,6 +174,8 @@ export type HarnessOptions = {
   /** What the check capture observes per `case/capture`; anything not named passes. */
   readonly observed?: Readonly<Record<string, "passed" | "failed" | "missing-candidate" | "missing">>;
   readonly checkStatus?: 0 | 1 | 2;
+  /** The clusters the retake drops; none by default. */
+  readonly retakeDrops?: readonly string[];
   /** Makes the scratch folders of the model jobs; by default real ones. */
   readonly createScratchFolder?: typeof createScratchFolder;
   /** The compiled-source identity the candidate's build recorded; by default that of the fixture repository when the build step runs. */
@@ -227,6 +229,14 @@ export function diagnosisHarness(options: HarnessOptions) {
       writeFileSync(triagePath, JSON.stringify(triageDocument(input.threadId, options.spots, folders)));
       const clusters = new Set(options.spots.map((spot) => spot.x)).size;
       return { path: triagePath, discrepancies: options.spots.length, clusters, newClusters: clusters, otherFindings: 0 };
+    },
+    retake: async (input) => {
+      const dropped = options.retakeDrops ?? [];
+      const path = join(root, "retake.json");
+      writeFileSync(path, JSON.stringify({
+        threadId: input.threadId, run: null, clusters: dropped.map((clusterId) => ({ clusterId, verdict: "not-reproduced", reason: "the retake matches" })),
+      }));
+      return { path, runFolder: null, dropped, lines: [] };
     },
     inventory: async () => ({
       folder: join(root, "inventory"), classes: 1, activeClasses: 1, controls: { active: 0, observed: 0 }, interactions: { active: 0, exercised: 0 },

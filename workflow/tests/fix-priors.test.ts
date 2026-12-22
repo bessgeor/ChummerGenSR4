@@ -24,6 +24,8 @@ test("each part of the score: image hash, captures, cases and OCR words", () => 
   deepStrictEqual(scoreFix(traits, fixRecord({ imageHash: "hash-100", members: [{ case: "other", capture: "other" }] })), { score: 8, reasons: ["same image hash"] });
   deepStrictEqual(scoreFix(traits, fixRecord({ members: [{ case: "build-alpha", capture: "skills" }, { case: "career-beta", capture: "common" }] })),
     { score: 5, reasons: ["capture skills", "case build-alpha", "case career-beta"] });
+  // Unrelated causes can change a size alike, so the same change counts less than a shared capture and is not called an image hash.
+  deepStrictEqual(scoreFix({ ...traits, imageHash: "size:+0,+5" }, fixRecord({ imageHash: "size:+0,+5", members: [{ case: "other", capture: "other" }] })), { score: 2, reasons: ["same change of size"] });
   // {free, knowledge, skill, points, remaining} against {skill, points, left}: 2 shared of 6 words.
   const ocr = scoreFix(traits, fixRecord({ members: [{ case: "other", capture: "other", ocr: "Skill Points left" }] }));
   equal(ocr.score, 1.333);

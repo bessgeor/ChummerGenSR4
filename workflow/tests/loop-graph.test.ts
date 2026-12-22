@@ -137,7 +137,7 @@ test("a next attempt stops with a setup error when an earlier attempt's archive 
     script: {
       observe: (request, name, capture) => {
         if (request.label !== `widen ${first} character` || name !== "build-alpha" || capture !== "armor") return undefined;
-        rmSync(join(run.root, "threads", run.threadId(), "repair", first, "attempt-1", "patch.diff"));
+        rmSync(join(run.root, "threads", run.threadId(), "repair", first, "attempt-1", "patch.diff"), { force: true });
         removed = true;
         return { passed: false, candidate: [1] };
       },

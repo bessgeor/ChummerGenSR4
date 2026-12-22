@@ -1,3 +1,4 @@
+import { sizedPromptVersion } from "../diagnosis/prompts.js";
 import { z } from "zod";
 import { compiledFoldersText } from "../compiled-source.js";
 import { evidence, repairPrompt, repairSituation, type RepairBrief, type RepairPaths } from "./repair-prompt.js";
@@ -36,7 +37,7 @@ function rounds(earlier: readonly ReviewRound[]): string[] {
 export function reviewPrompt(brief: RepairBrief, paths: RepairPaths, diff: string, round: number, maxRounds: number, earlier: readonly ReviewRound[]): string {
   const shown = diff.length <= maximumReviewDiffCharacters ? diff : `${diff.slice(0, maximumReviewDiffCharacters)}\n[diff cut after ${maximumReviewDiffCharacters} of ${diff.length} characters]`;
   return [
-    `PROMPT_VERSION=${reviewPromptVersion}`,
+    `PROMPT_VERSION=${sizedPromptVersion(reviewPromptVersion, brief.manifest)}`,
     ...repairSituation(),
     "",
     `Another agent changed the candidate's C# source to remove that discrepancy. You review its change (round ${round} of at most ${maxRounds}) before it is`,

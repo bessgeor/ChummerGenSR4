@@ -15,6 +15,8 @@ export type WideningScript = {
   readonly build?: (request: AttemptBuildRequest) => number | "hang";
   /** What a capture observes; anything not named passes. `baseline` tells a capture of the accepted build. */
   readonly observe?: (request: LevelCaptureRequest, caseName: string, capture: string, baseline: boolean) => Observed | undefined;
+  /** What a level's retake observes; without it a retake shows what its level showed. */
+  readonly retake?: (request: LevelCaptureRequest, caseName: string, capture: string) => Observed | undefined;
   /** The exit status of a capture, or "hang" to run until its signal stops it; by default 1 with a failing row, else 0. */
   readonly status?: (request: LevelCaptureRequest, baseline: boolean) => 0 | 1 | 2 | "hang" | undefined;
   /** Cases a run covers besides the requested ones, as the runner does when a case name matches another fixture's file name. */
@@ -50,7 +52,9 @@ export class FakeWideningHost {
     const runFolder = join(this.root, "level-runs", String(this.captures.length + 1));
     this.captures.push({ request, baseline, runFolder });
     const rows: RowSpec[] = request.cases.flatMap((caseName) => (request.captures ?? this.captureNames(caseName)).flatMap((capture): RowSpec[] => {
-      const observed = this.script.observe?.(request, caseName, capture, baseline);
+      const retake = / retake \d$/.test(request.label);
+      const observed = retake && this.script.retake !== undefined ? this.script.retake(request, caseName, capture)
+        : this.script.observe?.(retake ? { ...request, label: request.label.replace(/ retake \d$/, "") } : request, caseName, capture, baseline);
       if (observed === "missing") return [];
       return [observed === undefined ? { case: caseName, capture, passed: true } : { case: caseName, capture, passed: false, candidate: observed.candidate ?? [] }];
     }));

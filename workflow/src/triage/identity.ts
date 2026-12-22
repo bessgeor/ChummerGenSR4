@@ -1,7 +1,7 @@
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import { sha256Text } from "../steps/fingerprint.js";
-import { minimumPositionMatch, positionMatch, type Cluster } from "./clusters.js";
+import { samePlace, type Cluster } from "./clusters.js";
 
 const rect = z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
@@ -29,8 +29,8 @@ export function newIdentityId(cluster: Cluster, attempt = 0): string {
 }
 
 /**
- * Gives each cluster a stable identity: a stored identity with the same image hash whose core matches the
- * cluster's representative at 97 % or more is reused; otherwise a new one is derived and stored. An identity
+ * Gives each cluster a stable identity: a stored identity with the same image hash whose core is at the
+ * place of the cluster's representative (see `samePlace`) is reused; otherwise a new one is derived and stored. An identity
  * the same thread stored on an earlier, unfinished triage keeps its id and is reported as new.
  */
 export async function assignIdentities(clusters: readonly Cluster[], store: BaseStore, threadId: string, now: Date): Promise<Identity[]> {
@@ -42,7 +42,7 @@ export async function assignIdentities(clusters: readonly Cluster[], store: Base
     let firstSeenHere = false;
     const match = stored.find((item) => {
       const record = IdentityRecordSchema.parse(item.value);
-      const matches = !assigned.has(item.key) && positionMatch(record, representative) >= minimumPositionMatch;
+      const matches = !assigned.has(item.key) && samePlace(cluster.imageHash, record, representative);
       firstSeenHere = matches && record.firstThread === threadId;
       return matches;
     });

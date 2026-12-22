@@ -112,6 +112,11 @@ test("every hypothesis record is counted from one search, whatever the store's p
   const sqlite = new SqliteStore(join(folder, "store.sqlite"));
   for (const recordId of ids) await putRecord(sqlite, record({ recordId }));
   deepStrictEqual(await newHypothesisRecords(sqlite, new Set(ids.slice(0, 5))), ids.slice(5));
+
+  // A freeze leaves records about a size difference out, so they never make a tuning due.
+  const sizes = new SqliteStore(join(folder, "sizes.sqlite"));
+  for (const recordId of ids.slice(0, 12)) await putRecord(sizes, { ...record({ recordId }), promptVersion: "hypothesis-v2+size-v1" });
+  deepStrictEqual(await newHypothesisRecords(sizes, new Set()), []);
 });
 
 test("of two overlapping starts one records its tuning and the other is refused, whatever process holds the lock", async () => {

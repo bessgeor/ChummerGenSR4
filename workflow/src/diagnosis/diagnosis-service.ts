@@ -25,10 +25,10 @@ import { diagnosisDocument, writeDiagnosisDocument } from "./diagnosis-document.
 import { ContextManifestSchema, contextHash, sealContext, type ContextManifest } from "./context.js";
 import { jobFolderIn, stageJobFolder } from "./job-folder.js";
 import {
-  ChallengeOutputSchema, challengePromptVersion, HypothesisOutputSchema,
+  ChallengeOutputSchema, HypothesisOutputSchema,
   type ChallengeOutput, type Explanation, type HypothesisOutput,
 } from "./job-schemas.js";
-import { challengePrompt, hypothesisPrompt, hypothesisPromptVersionOf } from "./prompts.js";
+import { challengePrompt, challengePromptVersionOf, hypothesisPrompt, hypothesisPromptVersionOf } from "./prompts.js";
 import type { QuotaWaiter } from "./quota-waiter.js";
 import { requireRecordedSource, requireSameSource } from "./candidate-source.js";
 import { createSourceSnapshot, type Git } from "./source-snapshot.js";
@@ -62,6 +62,10 @@ export type PrepareInput = {
   readonly fixChanges: boolean;
   /** How many hypotheses each cluster gets. */
   readonly hypotheses: number;
+  /** Clusters the retake did not show again: no model looks at them. */
+  readonly dropped: readonly string[];
+  /** Whether every job needs a certificate: none covers the prompts about a size difference, so those clusters are left undiagnosed. */
+  readonly unattended: boolean;
 };
 
 export type JobInput = {
@@ -93,17 +97,22 @@ export class DiagnosisService {
 
   constructor(private readonly dependencies: DiagnosisDependencies) {}
 
-  /** Takes the source snapshot and seals one context per triage cluster; no cluster needs no snapshot. */
+  /** Takes the source snapshot and seals one context per triage cluster the retake did not drop; no cluster needs no snapshot. */
   async prepare(input: PrepareInput): Promise<Record<string, ClusterDiagnosis>> {
     const triage = readDocument(input.triagePath, TriageDocumentSchema);
-    if (triage.clusters.length === 0) return {};
+    const kept = triage.clusters.filter((cluster) => !input.dropped.includes(cluster.id));
+    const investigated = input.unattended ? kept.filter((cluster) => cluster.members.every((member) => member.size === undefined)) : kept;
+    if (investigated.length < kept.length) {
+      this.dependencies.log(`Diagnosis: ${kept.length - investigated.length} clusters of size differences are not diagnosed: no certificate covers their prompts (--unattended).`);
+    }
+    if (investigated.length === 0) return {};
     const folders = diagnosisFolders(this.dependencies.threadFolder(input.threadId));
     // The models explain this source, so its compiled part must be the source the captured candidate was built from, as its build recorded it.
     // Without a record nothing can be compared, so no snapshot is taken.
     requireRecordedSource(input.candidateSource, "it was not built by the workflow's build step. Run without --only so that the build records it.");
     const snapshot = await createSourceSnapshot(this.dependencies.repositoryRoot, folders.source, this.dependencies.git);
     requireSameSource(input.candidateSource, snapshot.compiledIdentity, "the pixels do not show this source. Build again: run without --only.");
-    this.dependencies.log(`Diagnosis: source snapshot of ${snapshot.files} files at ${snapshot.commit.slice(0, 12)}; ${triage.clusters.length} clusters.`);
+    this.dependencies.log(`Diagnosis: source snapshot of ${snapshot.files} files at ${snapshot.commit.slice(0, 12)}; ${investigated.length} clusters.`);
     const cases = this.dependencies.allCases(input.caseFile);
     // Clusters share run folders, and a report is large: read and validate each once.
     const reports = new Map<string, CompareReport>();
@@ -119,7 +128,7 @@ export class DiagnosisService {
     const fixes = input.fixChanges ? readArchivedFixes(fixArchiveOf(fixesRootOf(this.dependencies.repositoryRoot))) : null;
     if (fixes !== null) this.dependencies.log(`Diagnosis: ${fixes.length} archived fix changes to rank as priors.`);
     const clusters: Record<string, ClusterDiagnosis> = {};
-    for (const cluster of triage.clusters) {
+    for (const cluster of investigated) {
       const sealed = await sealContext({ triage, clusterId: cluster.id, cases, readReport, snapshot, candidate: input.candidate, fixes },
         folders.cluster(cluster.id));
       clusters[cluster.id] = {
@@ -290,7 +299,7 @@ export class DiagnosisService {
       schemaVersion: 2, recordId, jobKind: kind, origin: "workflow", threadId: input.threadId, subject: { kind: "discrepancy-cluster", id: cluster.clusterId },
       challenged: kind === "challenge" ? variant.hypothesis!.recordId : null,
       hypothesis: variant.variant,
-      contextHash: cluster.contextHash, promptVersion: tunedPromptVersion(kind === "hypothesis" ? hypothesisPromptVersionOf(manifest) : challengePromptVersion, tuning),
+      contextHash: cluster.contextHash, promptVersion: tunedPromptVersion(kind === "hypothesis" ? hypothesisPromptVersionOf(manifest) : challengePromptVersionOf(manifest), tuning),
       agent: { provider: choice.provider, model: choice.model, effort: choice.effort },
       startedUtc: started.toISOString(), finishedUtc: finished.toISOString(), durationMs: measuredDuration(label, result),
       usage: result.usage,

@@ -9,7 +9,7 @@ import { SetupError } from "../src/host/setup-error.js";
 import type { BranchGit } from "../src/git/branch-git.js";
 import type { ClusterWidening } from "../src/widening/cluster-widening.js";
 import type { WideningDocument } from "../src/widening/widening-report.js";
-import type { WideningDependencies } from "../src/widening/widening-service.js";
+import { maximumLevelRetake, type WideningDependencies } from "../src/widening/widening-service.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource } from "./repair-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -64,6 +64,8 @@ function failAt(label: string, caseName: string, capture: string, candidate: num
   };
 }
 
+const retakesOf = (label: string) => [1, 2, 3].map((index) => `${label} retake ${index}`);
+
 test("passed attempts are widened one after the other through the levels and promoted as commits on the accepted branch", async () => {
   const run = harness();
   const repository = run.sourceRepository;
@@ -95,7 +97,7 @@ test("passed attempts are widened one after the other through the levels and pro
   ok(existsSync(join(run.root, "threads", threadId, "widening", first, "attempt-1", "widening.json")));
   ok(run.lines.includes(`Widening ${second}: attempt 1 PROMOTED as ${tip} on accepted/${threadId}`));
   ok(run.lines.some((line) => line.startsWith(`Widening ${first} narrow execution: capture status 0, coverage valid, `)));
-  ok(run.lines.includes(`Widening ${first} narrow visual: 1 passed, 0 failed (target 0, introduced 0, changed 0, pre-existing 0, unattributed 0); PASSED`));
+  ok(run.lines.includes(`Widening ${first} narrow visual: 1 passed, 0 failed (target 0, introduced 0, changed 0, improved 0, pre-existing 0, unattributed 0, not-reproduced 0); PASSED`));
   ok(run.lines.includes(`Widening ${second} mode: nothing new to capture`));
   ok(run.lines.some((line) => line.startsWith(`Widening: 2 attempts, 2 promoted, 0 rejected; accepted/${threadId} at ${tip}; `)));
   const label = EvalRecordSchema.parse((await run.store.get(recordNamespace("repair"), `${threadId}/${second}/repair/1`))!.value).labels.widening;
@@ -113,8 +115,8 @@ test("a level with a difference the patch brought rolls the attempt back, and it
   equal(await run.start(), 1);
   const threadId = run.threadId();
   deepStrictEqual(run.wideningHost.labels(), [
-    `widen ${first} narrow`, `widen ${first} character`, `widen ${first} character baseline`,
-    `widen ${second} narrow`, `widen ${second} character`, `widen ${second} suite`,
+    `widen ${first} narrow`, `widen ${first} character`, `widen ${first} character baseline`, ...retakesOf(`widen ${first} character`),
+    `widen ${second} narrow`, `widen ${second} character`, `widen ${second} suite`, ...retakesOf(`widen ${second} suite`),
   ]);
   const state = await run.state(threadId);
   const rejected = state.widenings[first]!;
@@ -132,9 +134,92 @@ test("a level with a difference the patch brought rolls the attempt back, and it
   equal(state.accepted?.commit, null);
   ok(run.lines.includes(`Widening ${first}: attempt 1 rejected at character: build-alpha/armor introduced`));
   ok(run.lines.some((line) => line.startsWith(`Widening ${first} character baseline execution: capture status 0, coverage valid`)));
-  ok(run.lines.includes(`Widening ${first} character visual: 2 passed, 1 failed (target 0, introduced 1, changed 0, pre-existing 0, unattributed 0); FAILED`));
+  ok(run.lines.includes(`Widening ${first} character visual: 2 passed, 1 failed (target 0, introduced 1, changed 0, improved 0, pre-existing 0, unattributed 0, not-reproduced 0); FAILED`));
   const label = EvalRecordSchema.parse((await run.store.get(recordNamespace("repair"), `${threadId}/${first}/repair/1`))!.value).labels.widening;
   deepStrictEqual([label?.outcome, label?.stage, label?.commit], ["rejected", "character", null]);
+});
+
+test("a difference that a level's retake does not show again is recorded and does not reject the attempt", async () => {
+  const run = harness({ spots: [twoClusters[0]!], script: { observe: failAt(`widen ${first} suite`, "career-beta", "armor", [3]), retake: () => undefined } });
+  equal(await run.start(), 1);
+  const widening: ClusterWidening = (await run.state(run.threadId())).widenings[first]!;
+  equal(widening.status, "promoted");
+  const level = widening.levels[3]!;
+  deepStrictEqual(level.findings.map((finding) => [finding.case, finding.capture, finding.attribution]), [["career-beta", "armor", "not-reproduced"]]);
+  const captured = run.wideningHost.captures.at(-1)!;
+  deepStrictEqual([captured.request.label, captured.request.cases, captured.request.captures, captured.request.options.canonicalCache], [`widen ${first} suite retake 1`, ["career-beta"], ["armor"], null]);
+  equal(captured.request.candidateExecutable, run.wideningHost.captures[0]!.request.candidateExecutable);
+  deepStrictEqual(level.retakes?.map((retake) => retake.runFolder), [captured.runFolder]);
+  ok(run.lines.some((line) => line.startsWith(`Widening ${first} suite retake 1 execution: capture status 0, coverage valid`)));
+  ok(run.lines.some((line) => line.startsWith(`Widening ${first} suite visual: `) && line.endsWith("not-reproduced 1); PASSED")));
+});
+
+test("retakes go on with the rows that still differ, and one with execution failures shows nothing and is not one of the level", async () => {
+  const differs = [failAt(`widen ${first} suite`, "career-beta", "armor", [3]), failAt(`widen ${first} suite`, "career-beta", "skills", [4])];
+  const run = harness({
+    spots: [twoClusters[0]!],
+    script: {
+      observe: (request, name, capture, baseline) => differs.map((fail) => fail(request, name, capture, baseline)).find((observed) => observed !== undefined),
+      // The first retake is lost, the second clears one capture, the third the other.
+      status: (request) => (request.label.endsWith(" retake 1") ? 2 : undefined),
+      retake: (request, _name, capture) => (request.label.endsWith(" retake 2") && capture === "skills" ? { passed: false, candidate: [4] } : undefined),
+    },
+  });
+  equal(await run.start(), 1);
+  const widening: ClusterWidening = (await run.state(run.threadId())).widenings[first]!;
+  equal(widening.status, "promoted");
+  deepStrictEqual(run.wideningHost.captures.slice(-3).map((item) => item.request.captures?.length), [2, 2, 1]);
+  deepStrictEqual(widening.levels[3]!.retakes?.map((retake) => retake.status), [2, 1, 0]);
+  deepStrictEqual(widening.levels[3]!.findings.map((finding) => finding.attribution), ["not-reproduced", "not-reproduced"]);
+  deepStrictEqual((await run.state(run.threadId())).accepted?.clearedRows?.map((row) => [row.capture, row.runFolder]).sort(),
+    [["armor", widening.levels[3]!.retakes![1]!.runFolder], ["skills", widening.levels[3]!.retakes![2]!.runFolder]]);
+});
+
+test("a retake that shows only what the accepted source shows clears a one-off on top of it", async () => {
+  const run = harness({
+    spots: [twoClusters[0]!],
+    script: {
+      observe: (_request, name, capture, baseline) => (name === "career-beta" && capture === "armor" ? { passed: false, candidate: baseline ? [1] : [1, 2, 3, 4, 5, 6, 7] } : undefined),
+      retake: () => ({ passed: false, candidate: [1] }),
+    },
+  });
+  equal(await run.start(), 1);
+  const widening: ClusterWidening = (await run.state(run.threadId())).widenings[first]!;
+  equal(widening.status, "promoted");
+  const finding = widening.levels[3]!.findings[0]!;
+  equal(finding.attribution, "not-reproduced");
+  ok(finding.detail.startsWith("changed in the level run") && finding.detail.includes("pre-existing"));
+});
+
+test("after a promotion the retake that cleared a one-off is the baseline, not the row with the one-off", async () => {
+  // The accepted source differs at pixel 1 for good; only the first cluster's suite level shows a one-off on top.
+  const oneOff = [1, 2, 3, 4, 5, 6, 7];
+  const run = harness({
+    script: {
+      observe: (request, name, capture) => (name === "build-gamma" && capture === "armor" ? { passed: false, candidate: request.label === `widen ${first} mode` ? oneOff : [1] } : undefined),
+      retake: () => ({ passed: false, candidate: [1] }),
+    },
+  });
+  equal(await run.start(), 1);
+  const { widenings } = await run.state(run.threadId());
+  deepStrictEqual([widenings[first]!.status, widenings[second]!.status], ["promoted", "promoted"]);
+  const later = widenings[second]!.levels.flatMap((level) => level.findings);
+  deepStrictEqual(later.map((finding) => [finding.attribution, finding.baselineRun]), [["pre-existing", widenings[first]!.levels[2]!.retakes![0]!.runFolder]]);
+});
+
+test("more differences than a level retakes reject the attempt without a retake", async () => {
+  const names = Array.from({ length: maximumLevelRetake + 1 }, (_, index) => `screen-${index}`);
+  const run = harness({
+    spots: [twoClusters[0]!],
+    script: { observe: (request, name, capture, baseline) => (!baseline && request.label === `widen ${first} suite` && name === "career-beta" && names.includes(capture) ? { passed: false, candidate: [1] } : undefined) },
+  });
+  // The fake host asks for the captures of a case; the last level shows more of them than usual.
+  const observed = run.wideningHost as unknown as { captureNames: (caseName: string) => readonly string[] };
+  const usual = observed.captureNames;
+  observed.captureNames = (caseName) => (caseName === "career-beta" ? [...usual(caseName), ...names] : usual(caseName));
+  equal(await run.start(), 1);
+  equal((await run.state(run.threadId())).widenings[first]!.rejection?.stage, "suite");
+  ok(!run.wideningHost.labels().some((label) => label.includes(" retake ")));
 });
 
 test("after a promotion the promoted attempt's level runs are the baseline", async () => {
@@ -154,7 +239,7 @@ test("a difference with the same candidate pixels on the accepted build is pre-e
   equal(widening.status, "promoted");
   const finding = widening.levels[3]!.findings[0]!;
   deepStrictEqual([finding.case, finding.capture, finding.attribution], ["career-beta", "armor", "pre-existing"]);
-  ok(run.lines.includes(`Widening ${first} suite visual: 2 passed, 1 failed (target 0, introduced 0, changed 0, pre-existing 1, unattributed 0); PASSED`));
+  ok(run.lines.includes(`Widening ${first} suite visual: 2 passed, 1 failed (target 0, introduced 0, changed 0, improved 0, pre-existing 1, unattributed 0, not-reproduced 0); PASSED`));
   const stored = JSON.parse(readFileSync(join(widening.folder, "widening.json"), "utf8")) as ClusterWidening;
   equal(stored.levels[3]!.findings[0]!.attribution, "pre-existing");
 });

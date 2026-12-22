@@ -48,6 +48,7 @@ function levelLines(head: string, level: LevelResult): string[] {
   if (level.run === null) return [`${head} ${level.level}: nothing new to capture`];
   const lines = [`${head} ${level.level} execution: ${execution("capture", level.run)}`];
   if (level.baseline !== null) lines.push(`${head} ${level.level} baseline execution: ${execution("capture", level.baseline)}`);
+  for (const [index, retake] of (level.retakes ?? []).entries()) lines.push(`${head} ${level.level} retake ${index + 1} execution: ${execution("capture", retake)}`);
   const counts = attributions.map((name) => `${name} ${level.findings.filter((finding) => finding.attribution === name).length}`).join(", ");
   lines.push(`${head} ${level.level} visual: ${level.run.passed} passed, ${level.run.failed} failed (${counts}); ${level.outcome.toUpperCase()}`);
   return lines;

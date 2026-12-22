@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
+import { isSizeChange } from "../triage/size-change.js";
 import { FixRecordSchema, type FixRecord } from "./fix-record.js";
 
 /** At most this many archived fixes go into a cluster's context. */
@@ -57,7 +58,11 @@ function shared(left: readonly string[], right: readonly string[]): string[] {
 export function scoreFix(cluster: ClusterTraits, fix: FixRecord): { score: number; reasons: string[] } {
   const reasons: string[] = [];
   let score = 0;
-  if (fix.cluster.imageHash === cluster.imageHash) {
+  if (fix.cluster.imageHash === cluster.imageHash && isSizeChange(cluster.imageHash)) {
+    // Unrelated causes can change a size by the same pixels.
+    score += 2;
+    reasons.push("same change of size");
+  } else if (fix.cluster.imageHash === cluster.imageHash) {
     score += 8;
     reasons.push("same image hash");
   }

@@ -15,6 +15,7 @@ import type { SourceSnapshot } from "./source-snapshot.js";
 export const maximumMembers = 5;
 
 const rect = z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+const size = z.strictObject({ width: z.number(), height: z.number() });
 const ocr = z.strictObject({ status: z.string(), text: z.string().nullable() });
 const { type: _type, name, label, milliseconds, optional, control, value, item, ...laterFields } = CaseActionSchema.shape;
 /**
@@ -34,6 +35,8 @@ export const ContextManifestSchema = z.strictObject({
     /** Paths relative to the context folder. */
     canonicalCrop: z.string(), canonicalCropSha256: z.string(), candidateCrop: z.string(), candidateCropSha256: z.string(),
     canonicalOcr: ocr, candidateOcr: ocr,
+    /** The sizes of both captures when they differ: the crops are then the whole captures and no text was read. */
+    size: z.strictObject({ canonical: size, candidate: size }).optional(),
   })).min(1),
   scenarios: z.array(z.strictObject({
     case: z.string(), mode: z.enum(["build", "career"]), fixture: z.strictObject({ file: z.string(), sha256: z.string() }),
@@ -125,6 +128,9 @@ function copyCrop(source: string, folder: string, name: string): string {
   return `evidence/${name}`;
 }
 
+/** The comparer reads no text in captures of different sizes. */
+const notRead = { status: "size-differs", text: null };
+
 /** Writes a cluster's context folder (`context.json` and `evidence/`) and returns its manifest and hash. */
 export async function sealContext(input: ContextInput, folder: string): Promise<SealedContext> {
   const cluster = input.triage.clusters.find((item) => item.id === input.clusterId);
@@ -141,7 +147,7 @@ export async function sealContext(input: ContextInput, folder: string): Promise<
   for (const [index, member] of cluster.members.slice(0, maximumMembers).entries()) {
     const runFolder = input.triage.cases.find((item) => item.case === member.case)?.runFolder;
     if (runFolder === undefined) throw new SetupError(`Triage has no run folder for case ${member.case}.`);
-    const discrepancy = input.readReport(runFolder).discrepancies.find((item) => item.id === member.discrepancy);
+    const discrepancy = member.size === undefined ? input.readReport(runFolder).discrepancies.find((item) => item.id === member.discrepancy) : null;
     if (discrepancy === undefined) throw new SetupError(`The report in ${runFolder} has no discrepancy ${member.discrepancy}.`);
     const canonicalCrop = copyCrop(member.canonicalCrop, folder, `${index + 1}-canonical.png`);
     const candidateCrop = copyCrop(member.candidateCrop, folder, `${index + 1}-candidate.png`);
@@ -150,8 +156,9 @@ export async function sealContext(input: ContextInput, folder: string): Promise<
       differingPixels: member.differingPixels,
       canonicalCrop, canonicalCropSha256: await sha256File(join(folder, canonicalCrop)),
       candidateCrop, candidateCropSha256: await sha256File(join(folder, candidateCrop)),
-      canonicalOcr: { status: discrepancy.canonicalOcr.status, text: discrepancy.canonicalOcr.text ?? null },
-      candidateOcr: { status: discrepancy.candidateOcr.status, text: discrepancy.candidateOcr.text ?? null },
+      canonicalOcr: discrepancy === null ? notRead : { status: discrepancy.canonicalOcr.status, text: discrepancy.canonicalOcr.text ?? null },
+      candidateOcr: discrepancy === null ? notRead : { status: discrepancy.candidateOcr.status, text: discrepancy.candidateOcr.text ?? null },
+      ...(member.size === undefined ? {} : { size: member.size }),
     });
     if (!scenarios.some((item) => item.case === member.case && item.capture === member.capture)) {
       const item = plannedCase(member.case);

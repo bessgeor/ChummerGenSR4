@@ -18,16 +18,24 @@ export function widens(options: RunOptions): boolean {
   return repairs(options) && options.widening === true;
 }
 
+/** Whether the clusters of triage are captured again before a model looks at them: only when the thread goes on to diagnose them. */
+export function retakes(state: WorkflowStateValue): boolean {
+  return state.options.diagnosis && state.options.only === null && (state.triageSummary?.clusters ?? 0) > 0;
+}
+
 /**
  * Whether a thread discovers after `capture`: discovery is on for it, its inventory ran, every planned case captured and
- * compared with status 0, and triage found no discrepancy and no other finding.
+ * compared with status 0, and triage found no cluster and no other finding. Clusters the retake dropped do not count, nor
+ * does the status 1 of the captures and compares that found them.
  */
 export function discovers(state: WorkflowStateValue): boolean {
   // A thread stored before discovery ran in threads, or before the inventory existed, has no such field.
   if (state.options.discovery == null || state.triageSummary === null || state.inventorySummary == null) return false;
   const triage = state.triageSummary;
-  if (triage.discrepancies > 0 || triage.clusters > 0 || triage.otherFindings > 0) return false;
-  return state.plan.every((item) => state.captures[item.name]?.status === 0 && state.compares[item.name]?.status === 0);
+  const dropped = state.retakeSummary?.dropped.length ?? 0;
+  if (triage.clusters > dropped || triage.otherFindings > 0) return false;
+  const highest = dropped > 0 ? 1 : 0;
+  return state.plan.every((item) => (state.captures[item.name]?.status ?? 2) <= highest && (state.compares[item.name]?.status ?? 2) <= highest);
 }
 
 /** Whether a node runs its steps, only reuses recorded ones (it comes before `--only`), or is skipped. */
