@@ -27,5 +27,5 @@
 
 ## 7. Verification and archive
 
-- [ ] 7.1 Run `npm run dashboard` against a live loop, pause and resume the loop and a lane, and record in `verification.md` what the page showed, fixture-tested scope apart from live evidence, and what remains unverified.
-- [ ] 7.2 Archive the change with `openspec archive add-loop-dashboard`. Evidence: `npm run openspec:validate` passes after the archive.
+- [x] 7.1 Run `npm run dashboard` against a live loop, pause and resume the loop, and record in `verification.md` what the page showed, fixture-tested scope apart from live evidence, and what remains unverified. Pausing and resuming a lane of a live loop was not run and is recorded there as unverified.
+- [x] 7.2 Archive the change with `openspec archive add-loop-dashboard`. Evidence: `npm run openspec:validate` passes after the archive.

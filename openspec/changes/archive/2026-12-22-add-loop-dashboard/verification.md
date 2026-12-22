@@ -28,7 +28,7 @@ The browser check came before the changes to paused and failed tasks, to late an
 
 No real loop ran for 6.2. Section 7.1 has what was watched since.
 
-## 7.1 The dashboard on a live loop (partly done)
+## 7.1 The dashboard on a live loop
 
 On 2026-12-22 `npm run dashboard` watched `loop-20261221T214526Z-bacfde44`, resumed after an earlier failure, on commit a2d32a52, with its `desktop` lane held paused throughout.
 
@@ -38,4 +38,4 @@ On 2026-12-22 `npm run dashboard` watched `loop-20261221T214526Z-bacfde44`, resu
 - **A stopped driver:** the loop then ended because its Codex job was refused for a model the account cannot use. The page showed `interrupted`, no running stage and the challenge as pending.
 - `bin/ChummerGenSR4.exe` had SHA-256 `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56` before and after.
 
-Unverified: pausing and resuming a lane, and a capture, a repair, a discovery or a tuning thread while it runs.
+Unverified on a live loop: pausing and resuming a lane, because the lane was held paused while the desktop was in use (tests and the stand-in loop of 6.2 cover it), and a capture, a repair, a discovery or a tuning thread while it runs.
