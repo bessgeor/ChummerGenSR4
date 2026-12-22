@@ -171,7 +171,8 @@ test("retakes go on with the rows that still differ, and one with execution fail
   deepStrictEqual(run.wideningHost.captures.slice(-3).map((item) => item.request.captures?.length), [2, 2, 1]);
   deepStrictEqual(widening.levels[3]!.retakes?.map((retake) => retake.status), [2, 1, 0]);
   deepStrictEqual(widening.levels[3]!.findings.map((finding) => finding.attribution), ["not-reproduced", "not-reproduced"]);
-  deepStrictEqual((await run.state(run.threadId())).accepted?.baselineRetakes, widening.levels[3]!.retakes?.slice(1).map((retake) => retake.runFolder));
+  deepStrictEqual((await run.state(run.threadId())).accepted?.clearedRows?.map((row) => [row.capture, row.runFolder]).sort(),
+    [["armor", widening.levels[3]!.retakes![1]!.runFolder], ["skills", widening.levels[3]!.retakes![2]!.runFolder]]);
 });
 
 test("a retake that shows only what the accepted source shows clears a one-off on top of it", async () => {
@@ -188,6 +189,22 @@ test("a retake that shows only what the accepted source shows clears a one-off o
   const finding = widening.levels[3]!.findings[0]!;
   equal(finding.attribution, "not-reproduced");
   ok(finding.detail.startsWith("changed in the level run") && finding.detail.includes("pre-existing"));
+});
+
+test("after a promotion the retake that cleared a one-off is the baseline, not the row with the one-off", async () => {
+  // The accepted source differs at pixel 1 for good; only the first cluster's suite level shows a one-off on top.
+  const oneOff = [1, 2, 3, 4, 5, 6, 7];
+  const run = harness({
+    script: {
+      observe: (request, name, capture) => (name === "build-gamma" && capture === "armor" ? { passed: false, candidate: request.label === `widen ${first} mode` ? oneOff : [1] } : undefined),
+      retake: () => ({ passed: false, candidate: [1] }),
+    },
+  });
+  equal(await run.start(), 1);
+  const { widenings } = await run.state(run.threadId());
+  deepStrictEqual([widenings[first]!.status, widenings[second]!.status], ["promoted", "promoted"]);
+  const later = widenings[second]!.levels.flatMap((level) => level.findings);
+  deepStrictEqual(later.map((finding) => [finding.attribution, finding.baselineRun]), [["pre-existing", widenings[first]!.levels[2]!.retakes![0]!.runFolder]]);
 });
 
 test("more differences than a level retakes reject the attempt without a retake", async () => {
