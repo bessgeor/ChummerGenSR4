@@ -70,8 +70,8 @@ public sealed class InterruptedSideTests : IDisposable
     [Fact]
     public void A_side_runs_again_when_another_program_held_the_foreground_but_not_when_the_app_did()
     {
-        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted browser", heldByApp: false));
-        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted dialog", heldByApp: true));
+        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted browser", causedByApp: false));
+        _driver.ActivationFailures.Enqueue(new WindowActivationException("scripted dialog", causedByApp: true));
 
         CaseRun run = Run();
 

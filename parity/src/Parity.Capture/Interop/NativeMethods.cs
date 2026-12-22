@@ -183,6 +183,10 @@ internal static class NativeMethods
     public static extern bool GetCursorPos(out PointStruct point);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsHungAppWindow(IntPtr handle);
+
+    [DllImport("user32.dll")]
     public static extern uint GetCaretBlinkTime();
 
     [DllImport("user32.dll")]

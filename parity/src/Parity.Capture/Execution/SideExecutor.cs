@@ -151,7 +151,7 @@ internal sealed class SideExecutor(IUiDriver driver)
     private static ActionRecord Record(int index, ParityAction action, OutcomeKind outcome, string? reason, ActionFailureKind? kind = null) =>
         new(index, action.Describe(), action.Required, outcome, reason, kind);
 
-    private static bool IsInterruption(Exception error) => error is PointerException or WindowActivationException { HeldByApp: false };
+    private static bool IsInterruption(Exception error) => error is PointerException or WindowActivationException { CausedByApp: false };
 
     private static string Describe(Exception error) =>
         error is WindowActivationException or PointerException or ActionFailedException ? error.Message : $"{error.GetType().Name}: {error.Message}";

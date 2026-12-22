@@ -65,7 +65,7 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
             if (_nextIsCapture && owner.ActivationFailuresBeforeCapture == 0)
             {
-                throw new WindowActivationException("scripted foreground loss", heldByApp: true);
+                throw new WindowActivationException("scripted foreground loss", causedByApp: true);
             }
         }
 

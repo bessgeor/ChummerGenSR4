@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The pointer position does not decide captures
-Once the app's main window is maximized and its bounds are stable, the capture runner SHALL move the mouse pointer to the middle of the window's title bar, before the startup delay. Before each capture it SHALL check that the pointer is still there; if it is not, or if it cannot be moved or read, the capture action SHALL fail with a reason that starts with `pointer:`. A side that such a failure stopped, or a `window-activation:` failure while the foreground window was none or one of another process, SHALL run again, up to three times, after the pointer has rested for 10 s or 2 minutes have passed: its captures and UI trees SHALL be deleted, the character copy restored from the fixture and the app started anew. The side's outcomes SHALL be those of its last run, and the summary SHALL list the failures of the interrupted runs in the side's `interruptions`. No other failure SHALL be repeated. The cache key's format version SHALL change whenever this placement changes.
+Once the app's main window is maximized and its bounds are stable, the capture runner SHALL move the mouse pointer to the middle of the window's title bar, before the startup delay. Before each capture it SHALL check that the pointer is still there; if it is not, or if it cannot be moved or read, the capture action SHALL fail with a reason that starts with `pointer:`. A side that such a failure stopped, or a `window-activation:` failure while the app's window existed and responded and the foreground window was none or one of another process other than the Windows crash dialog, SHALL run again, up to three times, after the pointer has rested for 10 s or 2 minutes have passed: its captures and UI trees SHALL be deleted, the character copy restored from the fixture and the app started anew. The side's outcomes SHALL be those of its last run, and the summary SHALL list the failures of the interrupted runs in the side's `interruptions`. No other failure SHALL be repeated. The cache key's format version SHALL change whenever this placement changes.
 
 #### Scenario: Pointer left over a control
 - **WHEN** the pointer rests over a button or a text box of the app's window before a side starts
@@ -23,3 +23,7 @@ Once the app's main window is maximized and its bounds are stable, the capture r
 #### Scenario: A window of the app in the foreground
 - **WHEN** another window of the app itself keeps the foreground
 - **THEN** the side is failed with the `window-activation:` reason and does not run again
+
+#### Scenario: The app crashed
+- **WHEN** the app's window is gone or does not respond when its activation fails
+- **THEN** the side is failed with a reason that says so and does not run again, whatever window is in the foreground
