@@ -4,7 +4,7 @@ import type { BranchGit } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
 import { describeFix, markedFix, type FixEvidence } from "./fix-evidence.js";
-import { withoutPaths } from "./without-paths.js";
+import { valueWithoutPaths, withoutPaths } from "./without-paths.js";
 import { refused, type GateState, type PullRequest, type PullRequestHost } from "./pull-request-host.js";
 
 /** What became of the fixes the default branch lacked: `failure` says why none could be looked at. */
@@ -43,21 +43,46 @@ const toleratedFailures = 5;
 /** A fix the loop merged into its branch: the merge commit, whose first parent is the branch before it. */
 type PendingFix = { readonly fix: string; readonly threadId: string; readonly clusterId: string; readonly merge: string };
 
-/** The fixes merged into `branch`, directly or with another branch, that `base` lacks, oldest first; one that was reverted there is none. */
-export function pendingFixes(git: BranchGit, base: string, branch: string): PendingFix[] {
-  const messages = git(["log", "--format=%B", `${base}..refs/heads/${branch}`]);
-  const seen = new Set<string>();
+/** What the branch has that `base` lacks: its fixes to publish, oldest first, and the commits that made or undid a fix. */
+type BranchFixes = { readonly pending: readonly PendingFix[]; readonly undone: readonly string[]; readonly ownCommits: ReadonlySet<string> };
+
+/** The commits of `base..branch` that are undone, by the commits there that say "This reverts commit" and are not undone themselves; and all those. */
+function reverts(git: BranchGit, base: string, branch: string): { isReverted: (commit: string) => boolean; commits: ReadonlySet<string> } {
+  const by = new Map<string, string[]>();
+  const commits = new Set<string>();
+  for (const entry of git(["log", "--format=%H%x1f%B%x1e", `${base}..refs/heads/${branch}`]).split("\x1e")) {
+    const [commit, message] = entry.trim().split("\x1f");
+    for (const match of (message ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)) {
+      by.set(match[1]!, [...(by.get(match[1]!) ?? []), commit!]);
+      commits.add(commit!);
+    }
+  }
+  // A commit can only name older ones, so this ends.
+  const isReverted = (commit: string): boolean => (by.get(commit) ?? []).some((item) => !isReverted(item));
+  return { isReverted, commits };
+}
+
+/** The fixes merged into `branch`, directly or with another branch, that `base` lacks; one that was undone there is not published. */
+export function branchFixes(git: BranchGit, base: string, branch: string): BranchFixes {
+  const { isReverted, commits } = reverts(git, base, branch);
+  const pending = new Map<string, PendingFix>();
+  const undone: string[] = [];
+  const ownCommits = new Set(commits);
   const text = git(["log", "--topo-order", "--reverse", "--format=%H%x1f%(trailers:key=Merged-Fix,valueonly,separator=%x1d)", `${base}..refs/heads/${branch}`]);
-  return text.split(/\r?\n/).flatMap((line) => {
+  for (const line of text.split(/\r?\n/)) {
     const [merge, value] = line.split("\x1f");
     const fix = value?.trim() ?? "";
-    if (merge === undefined || fix.length === 0) return [];
+    if (merge === undefined || fix.length === 0) continue;
     const parts = /^([A-Za-z0-9][A-Za-z0-9_-]*)\/([A-Za-z0-9][A-Za-z0-9_-]*)$/.exec(fix);
     if (parts === null) throw new SetupError(`The commit ${merge} has the trailer Merged-Fix: ${fix}, which names no fix.`);
-    if (seen.has(fix)) return [];
-    seen.add(fix);
-    return messages.includes(`This reverts commit ${merge}`) || isUndone(git, merge, branch) ? [] : [{ fix, threadId: parts[1]!, clusterId: parts[2]!, merge }];
-  });
+    const made = git(["rev-list", `${merge}^1..${merge}^2`]).split(/\r?\n/).filter((commit) => commit.length > 0);
+    for (const commit of made) ownCommits.add(commit);
+    if (pending.has(fix) || undone.includes(fix)) continue;
+    if ([merge, ...made].some(isReverted) || isUndone(git, merge, branch)) undone.push(fix);
+    // A fix whose change the branch had already is that other change, which is not the loop's to publish.
+    else if (changedPaths(git, merge).length > 0) pending.set(fix, { fix, threadId: parts[1]!, clusterId: parts[2]!, merge });
+  }
+  return { pending: [...pending.values()], undone, ownCommits };
 }
 
 /** The paths a fix changed. */
@@ -81,8 +106,14 @@ function mergedTree(git: BranchGit, fix: PendingFix, base: string): string | nul
   }
 }
 
-/** Whether the app the fix was verified in had changes, other than the fix, that `base` lacks. */
-function buildsOnMore(git: BranchGit, fix: PendingFix, tree: string, base: string): boolean {
+/**
+ * Whether the app the fix was verified in had somebody else's changes that `base` lacks: commits that neither made nor
+ * undid a fix, unless `base` got the same content in another way, such as a squashed merge.
+ */
+function buildsOnMore(git: BranchGit, fix: PendingFix, ownCommits: ReadonlySet<string>, tree: string, base: string): boolean {
+  const others = git(["rev-list", "--no-merges", "--cherry-pick", "--right-only", `${base}...${fix.merge}^1`, "--", ...compiledFolders])
+    .split(/\r?\n/).filter((commit) => commit.length > 0 && !ownCommits.has(commit));
+  if (others.length === 0) return false;
   const whole = mergedTree(git, fix, base);
   return whole === null || git(["diff-tree", "-r", "--name-only", tree, whole, "--", ...compiledFolders]).trim().length > 0;
 }
@@ -92,8 +123,10 @@ function recordsWithPaths(git: BranchGit, merge: string, files: readonly string[
   return files.filter((path) => {
     if (isCompiledPath(path) || git(["ls-tree", merge, "--", `:(literal)${path}`]).trim().length === 0) return false;
     const text = git(["cat-file", "blob", `${merge}:${path}`]);
-    // JSON doubles the backslashes.
-    return withoutPaths(text) !== text || withoutPaths(text.replaceAll("\\\\", "\\")) !== text.replaceAll("\\\\", "\\");
+    if (!path.endsWith(".json")) return withoutPaths(text) !== text;
+    // JSON doubles every backslash, which would look like a share.
+    const value: unknown = JSON.parse(text);
+    return JSON.stringify(valueWithoutPaths(value)) !== JSON.stringify(value);
   });
 }
 
@@ -146,6 +179,7 @@ async function waitForGate(dependencies: PublicationDependencies, pullRequest: P
   const { host, sleep, now } = dependencies;
   const deadline = now().getTime() + gateTimeoutMilliseconds;
   let failures = 0;
+  let failedBefore = false;
   for (;;) {
     let current: PullRequest;
     let gate: GateState;
@@ -163,7 +197,9 @@ async function waitForGate(dependencies: PublicationDependencies, pullRequest: P
     if (current.headCommit !== pullRequest.headCommit) throw new NotMerged("its branch changed while the loop waited for CI");
     if (current.base !== pullRequest.base) throw new NotMerged("it was pointed at another branch while the loop waited for CI");
     if (current.mergeable === "CONFLICTING") throw new NotMerged("it conflicts with the default branch");
-    if (gate === "failed") throw new NotMerged("CI's gate failed");
+    // A cancelled run's gate can be there before the first check of the run that replaces it.
+    if (gate === "failed" && failedBefore) throw new NotMerged("CI's gate failed");
+    failedBefore = gate === "failed";
     if (gate === "passed" && current.mergeable === "MERGEABLE") return;
     if (now().getTime() >= deadline) throw new NotMerged(`CI's gate did not pass within ${gateTimeoutMilliseconds / 60_000} minutes`);
     if (dependencies.stopRequested()) throw new NotMerged("the loop was asked to stop while it waited for CI");
@@ -186,7 +222,7 @@ async function openPullRequest(dependencies: PublicationDependencies, fix: Pendi
   return host.open({ branch, base: base.branch, title, body });
 }
 
-async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, existing: PullRequest | null, baseBranch: string): Promise<PublishedFix> {
+async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, ownCommits: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string): Promise<PublishedFix> {
   const { git, host, log } = dependencies;
   let pullRequest = existing;
   const result = (status: PublishedFix["status"], reason: string | null): PublishedFix => ({ fix: fix.fix, status, pullRequest: pullRequest?.url ?? null, reason });
@@ -204,7 +240,7 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
     if (outside.length > 0) throw new NotMerged(`the fix changes ${outside.join(", ")}, which the loop may not publish`);
     const withPaths = recordsWithPaths(git, fix.merge, files);
     if (withPaths.length > 0) throw new NotMerged(`${withPaths.join(", ")} would publish a path of this machine`);
-    if (buildsOnMore(git, fix, tree, base)) throw new NotMerged(`it was verified with changes to ${compiledFoldersText} that ${baseBranch} lacks`);
+    if (buildsOnMore(git, fix, ownCommits, tree, base)) throw new NotMerged(`it was verified with changes to ${compiledFoldersText} that ${baseBranch} lacks`);
     if (pullRequest === null) {
       pullRequest = await openPullRequest(dependencies, fix, tree, { branch: baseBranch, commit: base }, files);
       log(`Fix ${fix.fix}: opened ${pullRequest.url}; waiting for CI.`);
@@ -237,7 +273,8 @@ export async function publishFixes(dependencies: PublicationDependencies): Promi
     const baseBranch = host.defaultBranch();
     const base = host.fetch(baseBranch);
     if (base === null) throw new SetupError(`The remote repository has no branch ${baseBranch}.`);
-    const pending = pendingFixes(git, base, branch);
+    const { pending, undone, ownCommits } = branchFixes(git, base, branch);
+    for (const fix of undone) log(`Fix ${fix}: not published; ${branch} no longer has it.`);
     if (pending.length === 0) return { failure: null, fixes };
     const known = new Map<string, PullRequest>();
     // The newest first: a fix keeps the one that was merged, else its newest.
@@ -248,7 +285,7 @@ export async function publishFixes(dependencies: PublicationDependencies): Promi
     let waitsFor: string | null = null;
     for (const fix of pending) {
       const published: PublishedFix = waitsFor === null
-        ? await publishFix(dependencies, fix, known.get(fix.fix) ?? null, baseBranch)
+        ? await publishFix(dependencies, fix, ownCommits, known.get(fix.fix) ?? null, baseBranch)
         : { fix: fix.fix, status: "not_merged", pullRequest: known.get(fix.fix)?.url ?? null, reason: `it was verified on top of ${waitsFor}, which is not merged` };
       fixes.push(published);
       log(`Fix ${fix.fix}: ${published.status === "merged" ? "merged" : "NOT merged"}${published.pullRequest === null ? "" : `, ${published.pullRequest}`}${published.reason === null ? "" : `; ${published.reason}`}.`);

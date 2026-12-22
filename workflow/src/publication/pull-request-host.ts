@@ -53,15 +53,14 @@ const CheckRunsSchema = z.object({
 });
 
 /**
- * The state of the newest `gate` run of GitHub Actions. A run that was cancelled because a newer one started leaves a
- * failed `gate`, and the newer one gets its own only at its end, so a failure counts once nothing of Actions runs.
+ * The state of the newest `gate` run of GitHub Actions. While anything of Actions runs, a newer `gate` can follow: a
+ * run that was cancelled because another started, or that skipped the tests, leaves one that says nothing.
  */
 export function gateState(checkRuns: unknown): GateState {
   const runs = CheckRunsSchema.parse(checkRuns).check_runs.filter((run) => run.app?.slug === "github-actions");
   const newest = runs.filter((run) => run.name === "gate").sort((left, right) => right.id - left.id)[0];
-  if (newest === undefined || newest.status !== "completed") return "pending";
-  if (newest.conclusion === "success") return "passed";
-  return runs.some((run) => run.status !== "completed") ? "pending" : "failed";
+  if (newest === undefined || runs.some((run) => run.status !== "completed")) return "pending";
+  return newest.conclusion === "success" ? "passed" : "failed";
 }
 
 function toPullRequest(value: z.infer<typeof PullRequestSchema>): PullRequest {

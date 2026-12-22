@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { describeFix, type FixEvidence } from "../src/publication/fix-evidence.js";
-import { gateTimeoutMilliseconds, pendingFixes, publishFixes } from "../src/publication/fix-publication.js";
+import { branchFixes, gateTimeoutMilliseconds, publishFixes } from "../src/publication/fix-publication.js";
 import { gateState, gitHubHost, type GateState, type PullRequest } from "../src/publication/pull-request-host.js";
 import { scratch } from "./diagnosis-fixtures.js";
 
@@ -254,6 +254,29 @@ test("a reverted fix is not published, and one merged with another branch is", a
   undone.commit({ "Chummer/a.cs": "one\n" }, "Undo it by hand");
   deepStrictEqual(brief(await undone.publish()), []);
 
+  // The fix's own commit reverted, and the file changed again since.
+  const lines = (first: string, last: string) => `${first}\n2\n3\n4\n5\n6\n${last}\n`;
+  const own = publishing();
+  own.commit({ "Chummer/a.cs": lines("1", "7") }, "Longer");
+  own.plain("push", "-q", "origin", "HEAD:refs/heads/main");
+  own.fix("wf-1/d-1", { "Chummer/a.cs": lines("one", "7") });
+  own.plain("revert", "--no-edit", "HEAD^2");
+  own.fix("wf-1/d-2", { "Chummer/a.cs": lines("1", "seven") });
+  deepStrictEqual([brief(await own.publish()), own.onDefault("Chummer/a.cs")], [["wf-1/d-2 merged: null"], lines("1", "seven").trim()]);
+  // Reverted, and that undone again: the branch has it.
+  const again = publishing();
+  again.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  again.plain("revert", "--no-edit", "-m1", "HEAD");
+  again.plain("revert", "--no-edit", "HEAD");
+  deepStrictEqual(brief(await again.publish()), ["wf-1/d-1 merged: null"]);
+  // An earlier fix reverted after a later one: the later ones go on.
+  const late = publishing();
+  late.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  late.fix("wf-1/d-2", { "Chummer/b.cs": "two\n" });
+  late.plain("revert", "--no-edit", "-m1", "HEAD^1");
+  late.fix("wf-2/d-3", { "Core/c.cs": "two\n" });
+  deepStrictEqual([brief(await late.publish()), late.onDefault("Chummer/a.cs")], [["wf-1/d-2 merged: null", "wf-2/d-3 merged: null"], "one"]);
+
   const joined = publishing();
   joined.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
   joined.plain("branch", "-m", "loop/old");
@@ -272,6 +295,27 @@ test("a fix verified with other changes to the app that the default branch lacks
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: null"]);
 });
 
+test("fixes that change the same line are published one after the other, also after somebody changed it on the default branch", async () => {
+  const repository = publishing();
+  repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  repository.fix("wf-1/d-2", { "Chummer/a.cs": "three\n" });
+  repository.fix("wf-1/d-3", { "Chummer/b.cs": "two\n" });
+  deepStrictEqual([brief(await repository.publish()), repository.onDefault("Chummer/a.cs")], [["wf-1/d-1 merged: null", "wf-1/d-2 merged: null", "wf-1/d-3 merged: null"], "three"]);
+  repository.onMain({ "Chummer/a.cs": "four\n" });
+  repository.fix("wf-2/d-4", { "Chummer/b.cs": "three\n" });
+  deepStrictEqual(brief(await repository.publish()).at(-1), "wf-2/d-4 merged: null");
+});
+
+test("a fix whose change somebody had committed on the loop's branch is not said to be merged", async () => {
+  const repository = publishing();
+  repository.commit({ "Chummer/a.cs": "two\n" }, "Somebody's change");
+  repository.plain("switch", "-q", "-c", "fix-branch", "main");
+  repository.commit({ "Chummer/a.cs": "two\n" }, "Fix");
+  repository.plain("switch", "-q", "loop/x");
+  repository.plain("merge", "-q", "--no-ff", "-m", "Merge the fix\n\nMerged-Fix: wf-1/d-1", "fix-branch");
+  deepStrictEqual([brief(await repository.publish()), repository.onDefault("Chummer/a.cs")], [[], "one"]);
+});
+
 test("a pull request pointed at another branch is not merged and does not count as merged", async () => {
   for (const state of ["OPEN", "MERGED"] as const) {
     const repository = publishing({ gate: () => "failed" });
@@ -286,6 +330,9 @@ test("records that name a folder of the machine are not published", async () => 
   const repository = publishing();
   repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n", "fixes/d-1/fix.json": JSON.stringify({ run: "E:\\out\\runs" }) });
   deepStrictEqual([brief(await repository.publish()), repository.pulls.length], [["wf-1/d-1 not_merged: fixes/d-1/fix.json would publish a path of this machine"], 0]);
+  const relative = publishing();
+  relative.fix("wf-1/d-1", { "Chummer/a.cs": "two\n", "fixes/d-1/fix.json": JSON.stringify({ claim: "Chummer\\a.cs splits on '\\n'" }) });
+  deepStrictEqual(brief(await relative.publish()), ["wf-1/d-1 merged: null"]);
 });
 
 test("a few failed answers of GitHub do not end the wait, a request to stop does", async () => {
@@ -309,7 +356,7 @@ test("a few failed answers of GitHub do not end the wait, a request to stop does
 test("a trailer that names no fix is refused", () => {
   const repository = publishing();
   repository.fix("../x", { "Chummer/a.cs": "two\n" });
-  throws(() => pendingFixes(repository.git, "main", "loop/x"), /names no fix/);
+  throws(() => branchFixes(repository.git, "main", "loop/x"), /names no fix/);
 });
 
 test("the gate is the newest one GitHub Actions ran, and failed only once nothing of Actions runs", () => {
@@ -319,5 +366,5 @@ test("the gate is the newest one GitHub Actions ran, and failed only once nothin
   deepStrictEqual([state(), state(run("success")), state(run("success"), run(null)), state(run("cancelled")), state(run("skipped")), state(run("success", "other")), state(run("success", "github-actions", "build"))],
     ["pending", "passed", "pending", "failed", "failed", "pending", "pending"]);
   // A cancelled run leaves a failed gate; the run that replaced it gets its own at its end.
-  deepStrictEqual([state(run("failure"), run("success")), state(run("failure"), run(null, "github-actions", "build")), state(run("success"), run("failure"))], ["passed", "pending", "failed"]);
+  deepStrictEqual([state(run("failure"), run("success")), state(run("failure"), run(null, "github-actions", "build")), state(run("success"), run(null, "github-actions", "build")), state(run("success"), run("failure"))], ["passed", "pending", "pending", "failed"]);
 });

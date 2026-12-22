@@ -9,3 +9,11 @@ const absolutePath = /(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\(?=[^\s\\])|(?<![\w.:/]
 export function withoutPaths(text: string): string {
   return text.replace(absolutePath, "<path>");
 }
+
+/** A JSON value whose texts are without the machine's absolute paths. */
+export function valueWithoutPaths<T>(value: T): T {
+  if (typeof value === "string") return withoutPaths(value) as T;
+  if (Array.isArray(value)) return value.map(valueWithoutPaths) as T;
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, valueWithoutPaths(item)])) as T;
+}
