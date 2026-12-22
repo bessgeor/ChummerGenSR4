@@ -44,6 +44,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/discovery-attempts.test.ts": [],
   "workflow/tests/discovery-plan-actions.test.ts": ["contracts/schemas/"],
   "workflow/tests/fix-fixtures.ts": ["fixes/"],
+  "workflow/tests/goal-rules.test.ts": ["workflow/goals/"],
   "workflow/tests/host.test.ts": [],
   "workflow/tests/inventory-call-graph.test.ts": appSource,
   "workflow/tests/inventory-command.test.ts": appSource,
@@ -62,7 +63,7 @@ export const CHECKOUT_READS = {
 /** Seconds of the slow test files on a hosted machine, to spread them evenly; any other file counts as `otherSeconds`. */
 const slowSeconds = {
   "loop-graph": 204, "tuning-worktree": 175, "git-integration": 168, "widening-graph": 152, "repair-service": 138, "tuning-graph": 99,
-  "repair-planned": 95, "widening-branch": 82, "repair-tries": 82, "fix-promotion": 66, "diagnosis-graph": 64, "discovery-graph": 41,
+  "repair-planned": 95, "widening-branch": 82, "repair-tries": 82, "fix-promotion": 66, "goal-graph": 64, "diagnosis-graph": 64, "discovery-graph": 41,
   "widening-tries": 37, "repair-graph": 36, "tuning-cycle": 36, "eval-yield": 33, "tuning-holdout": 29, "eval-run": 26,
   "discovery-attempts": 23, "inventory-command": 21, "eval-dataset": 21, "diagnosis-hypotheses": 21, "tuning-propose": 17,
 };
