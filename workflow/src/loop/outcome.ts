@@ -69,7 +69,21 @@ export type OutcomeDocument = {
   readonly discovery: ThreadDiscovery | null;
   /** The thread's coverage from its inventory and its discovery; null when no inventory ran. */
   readonly coverage: CoverageRecord | null;
+  /** The thread's work toward its goal, or null when it did none; like the discovery it does not change the outcome. */
+  readonly goal: GoalOutcome | null;
   readonly concludedUtc: string;
+};
+
+/** What a thread did for its goal; `goal.json` has the details. */
+export type GoalOutcome = {
+  readonly name: string;
+  readonly status: "met" | "unmet";
+  readonly reason: string | null;
+  /** Forbidden uses the compiled model had before the thread's steps and after them; null when it was not measured. */
+  readonly usesBefore: number | null;
+  readonly usesAfter: number | null;
+  readonly promoted: readonly string[];
+  readonly rejected: readonly string[];
 };
 
 /** Verified when every cluster is fixed and the scope had no problem; else out of budget when a cluster stopped for the budget; else findings remain. */

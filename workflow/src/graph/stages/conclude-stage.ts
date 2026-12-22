@@ -13,6 +13,7 @@ export function buildConcludeStage(loop: LoopSteps) {
         triagePath: state.triageSummary.path, otherFindings: state.triageSummary.otherFindings, clusters: state.clusters ?? {}, check: state.diagnosisCheck ?? null,
         repairs: state.repairs ?? {}, widenings: state.widenings ?? {}, accepted: state.accepted ?? null, base: state.base ?? null, agentMilliseconds: state.agentMilliseconds ?? 0,
         startedUtc: state.startedUtc ?? null, discovery: state.threadDiscovery ?? null, inventory: state.inventorySummary ?? null, retakePath: state.retakeSummary?.path ?? null,
+        goal: state.goalWork ?? null,
       });
       return { outcome: document, outcomePath: path };
     }))

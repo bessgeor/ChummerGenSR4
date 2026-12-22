@@ -38,6 +38,17 @@ export function discovers(state: WorkflowStateValue): boolean {
   return state.plan.every((item) => (state.captures[item.name]?.status ?? 2) <= highest && (state.compares[item.name]?.status ?? 2) <= highest);
 }
 
+/**
+ * Whether a thread works toward its goal next: it has one that no stage worked on yet, every planned case was captured and
+ * compared without an execution failure, and no fix was promoted. A promoted fix changes what the screens show, so the
+ * next thread, whose captures show it, goes on with the goal.
+ */
+export function pursuesGoal(state: WorkflowStateValue): boolean {
+  if (state.options.goal == null || state.triageSummary === null || (state.goalWork ?? null) !== null) return false;
+  if ((state.accepted?.promoted.length ?? 0) > 0) return false;
+  return state.plan.every((item) => (state.captures[item.name]?.status ?? 2) <= 1 && (state.compares[item.name]?.status ?? 2) <= 1);
+}
+
 /** Whether a node runs its steps, only reuses recorded ones (it comes before `--only`), or is skipped. */
 export function nodeMode(node: NodeName, only: NodeName | null): StepMode | "skip" {
   if (only === null || only === node) return "run";

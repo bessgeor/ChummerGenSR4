@@ -27,6 +27,8 @@ export type Arguments = {
   readonly unattended: boolean;
   /** Work in fix changes: priors in diagnosis, planned repair and a fix change with every promotion. */
   readonly fixChanges: boolean;
+  /** The goal the thread works toward after its scope is clean; null for none. */
+  readonly goal: string | null;
 };
 
 export type Command =
@@ -60,6 +62,10 @@ export const usage = `Usage: npm start -- [options]
                                (repair has none, so it needs --no-repair)
     --fix-changes              work in fix changes: archived fixes as priors for diagnosis, repair planned as subtasks,
                                and every promoted fix archived as a fix change under fixes/ in its commit
+    --goal <name>              work toward the goal workflow/goals/<name>.json with what the thread has left once its scope
+                               shows no difference it could fix: assess it on the compiled code, then plan, write, review
+                               and prove one step after another; a step is accepted like a fix
+                               (needs diagnosis, repair and widening, and has no certificate)
     --resume <thread>          continue a thread that stopped, with the options it was started with
     --help
 
@@ -118,7 +124,7 @@ export function parseArguments(args: readonly string[], helpCommand = "npm start
   const captures: string[] = [];
   let parsed: Omit<Arguments, "cases" | "captures"> = {
     settingsOverlay: null, threshold: null, caseFile: null, canonicalCache: null,
-    liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false,
+    liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false, goal: null,
   };
   for (let index = 0; index < args.length; index++) {
     const option = args[index]!;
@@ -140,6 +146,7 @@ export function parseArguments(args: readonly string[], helpCommand = "npm start
       case "--no-discovery": parsed = { ...parsed, noDiscovery: true }; break;
       case "--unattended": parsed = { ...parsed, unattended: true }; break;
       case "--fix-changes": parsed = { ...parsed, fixChanges: true }; break;
+      case "--goal": parsed = { ...parsed, goal: value(args, index++) }; break;
       default:
         throw new SetupError(workflowOwned.has(option)
           ? `Option '${option}' is set by the workflow; run npm run parity to use it.`
@@ -158,6 +165,16 @@ export function parseArguments(args: readonly string[], helpCommand = "npm start
   }
   if (parsed.fixChanges && parsed.unattended) {
     throw new SetupError("--fix-changes and --unattended contradict each other: no certificate covers the prompts fix changes add.");
+  }
+  if (parsed.goal !== null) {
+    const contradicting = [
+      ["--only", parsed.only !== null], ["--no-diagnosis", parsed.noDiagnosis], ["--no-repair", parsed.noRepair],
+      ["--no-widening", parsed.noWidening], ["--unattended", parsed.unattended],
+    ].filter(([, given]) => given).map(([option]) => option);
+    if (contradicting.length > 0) {
+      throw new SetupError(`--goal and ${contradicting.join(", ")} contradict each other: a goal's steps are accepted as fixes are, `
+        + "and no certificate covers their jobs.");
+    }
   }
   return { kind: "start", arguments: { ...parsed, cases, captures } };
 }

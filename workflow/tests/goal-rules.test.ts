@@ -1,0 +1,311 @@
+import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { InMemoryStore } from "@langchain/langgraph";
+import { SetupError } from "../src/host/setup-error.js";
+import { parseArguments, type Arguments } from "../src/options/arguments.js";
+import { resolveRunOptions } from "../src/options/run-options.js";
+import type { Patch } from "../src/repair/patch.js";
+import { inAreas, readGoal } from "../src/goal/goal-file.js";
+import { countTests, guardStep } from "../src/goal/goal-guard.js";
+import {
+  describeHistory,
+  goalHistory,
+  goalNames,
+  mayPrepare,
+  recordStep,
+  tunedSize,
+  type GoalHistoryEntry,
+} from "../src/goal/goal-history.js";
+import { buildErrors, readTestResults } from "../src/goal/goal-host.js";
+import { validatePlan } from "../src/goal/goal-schemas.js";
+import { restoreLineEndings } from "../src/goal/line-endings.js";
+import { noProgress, remaining, type ModelAssessment } from "../src/goal/model-assessment.js";
+import { normalSave } from "../src/goal/save-proof.js";
+import { styleOf } from "../src/goal/style-report.js";
+import { scratch } from "./diagnosis-fixtures.js";
+import { fixtureGoal, goalPlan } from "./goal-fixtures.js";
+
+const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+test("the character model's goal asks for .NET Standard, a model without XML, short whole files and narrow lines", () => {
+  const goal = readGoal(checkout, "character-model");
+  deepStrictEqual(goal.preferences, {
+    maximumFileLines: 600,
+    maximumLineWidth: 100,
+    wholeTypes: true,
+  });
+  equal(goal.model.targetFramework, ".NETStandard,");
+  ok(goal.model.forbiddenNamespaces.includes("System.Xml"));
+  // No agent may change the goal, its measure, the released app or what the screens are compared
+  // with.
+  for (const path of [
+    "workflow/goals/character-model.json",
+    "parity/src/Parity.ModelClosure/Program.cs",
+    "bin/ChummerGenSR4.exe",
+    "parity/cases/characters.json",
+  ]) {
+    equal(inAreas(goal.areas, path), false, path);
+  }
+  throws(() => readGoal(checkout, "no-such-goal"), SetupError);
+  throws(() => readGoal(checkout, "../goals/character-model"), SetupError);
+});
+
+function start(args: string[]): Arguments {
+  const command = parseArguments(args);
+  if (command.kind !== "start") throw new Error(`expected start, got ${command.kind}`);
+  return command.arguments;
+}
+
+test("--goal reads the goal's file into the options, with the profile's limits, and needs everything a step is accepted by", () => {
+  const root = scratch("workflow-goal-options-");
+  const goal = resolveRunOptions(
+    start(["--goal", "character-model"]),
+    { goal: { steps: 2, stepMinutes: 90 } },
+    { LOCALAPPDATA: root },
+    checkout,
+  ).goal!;
+  deepStrictEqual(
+    [
+      goal.file.name,
+      goal.steps,
+      goal.rounds,
+      goal.reviewRounds,
+      goal.budgetMinutes,
+      goal.stepMinutes,
+    ],
+    ["character-model", 2, 6, 3, 240, 90],
+  );
+  equal(resolveRunOptions(start([]), {}, { LOCALAPPDATA: root }, root).goal, null);
+  throws(
+    () => resolveRunOptions(start(["--goal", "unknown"]), {}, { LOCALAPPDATA: root }, root),
+    /no goal 'unknown'/,
+  );
+  for (const option of [
+    ["--only", "triage"],
+    ["--no-diagnosis"],
+    ["--no-repair"],
+    ["--no-widening"],
+    ["--unattended"],
+  ]) {
+    throws(
+      () => parseArguments(["--goal", "character-model", ...option]),
+      (error: Error) => error instanceof SetupError && error.message.includes(option[0]!),
+    );
+  }
+});
+
+const measure = (uses: number, onTarget = false): ModelAssessment => ({
+  commit: "c",
+  uses,
+  types: 9,
+  targetFramework: onTarget ? ".NETStandard,Version=v2.0" : ".NETFramework,Version=v4.8",
+  onTarget,
+  byType: [],
+  implementers: [],
+  report: "model.json",
+});
+
+test("a step makes progress when less is left of the goal; a preparatory one may only not make it worse", () => {
+  equal(remaining(measure(0)), 1);
+  equal(remaining(measure(0, true)), 0);
+  equal(noProgress(measure(10), measure(9), false), null);
+  equal(noProgress(measure(10), measure(10, true), false), null);
+  match(noProgress(measure(10), measure(10), false)!, /still has 10/);
+  equal(noProgress(measure(10), measure(10), true), null);
+  match(noProgress(measure(10), measure(11), true)!, /more than the 10 before/);
+  match(noProgress(measure(10, true), measure(3), false)!, /had reached the goal's framework/);
+  // After an audit's findings the measure has nothing left to lower.
+  equal(noProgress(measure(0, true), measure(0, true), false), null);
+});
+
+const patch = (files: Partial<Patch["files"][number]>[], change: Partial<Patch> = {}): Patch =>
+  ({
+    text: "",
+    added: 5,
+    removed: 5,
+    others: [],
+    files: files.map((file) => ({ path: "Core/a.cs", binary: false, ...file })) as Patch["files"],
+    ...change,
+  }) as Patch;
+const counted = { tests: 3, rows: 2, skipped: 0 };
+
+test("a step is refused outside the goal's areas, for other files, too large, or with fewer or skipped tests", () => {
+  const guard = (change: Patch, after = counted) =>
+    guardStep(change, fixtureGoal, 100, counted, after);
+  deepStrictEqual(guard(patch([{}, { path: "tests/New.cs" }, { path: "Core/Core.csproj" }])), []);
+  match(guard(patch([]))[0]!, /empty/);
+  match(guard(patch([{ path: "workflow/goals/plain-model.json" }]))[0]!, /is outside/);
+  match(guard(patch([{ path: "Core/run.ps1" }]))[0]!, /no source file/);
+  match(guard(patch([{}], { added: 150, removed: 51 }))[0]!, /201 lines changed/);
+  match(guard(patch([{}]), { tests: 2, rows: 2, skipped: 0 })[0]!, /the tests shrank/);
+  match(guard(patch([{}]), { tests: 3, rows: 2, skipped: 1 })[0]!, /skipped/);
+  deepStrictEqual(
+    countTests([
+      "[Fact] void A() {} [Theory] [InlineData(1)] [InlineData(2)] void B() {}",
+      '[Fact(Skip = "later")] void C() {}',
+    ]),
+    { tests: 3, rows: 2, skipped: 1 },
+  );
+});
+
+test("the style report names long files, wide added lines and new partial types, and refuses nothing", () => {
+  const texts: Record<string, { before: string | null; after: string }> = {
+    "Core/long.cs": { before: "1\n2\n3\n", after: "1\n2\n3\n4\n5\n6\n" },
+    "Core/split.cs": { before: null, after: "partial class A {}\n" },
+    "Core/old.cs": { before: "partial class B {}\n", after: "partial class B { int x; }\n" },
+  };
+  const wide = "x".repeat(41);
+  const text =
+    `diff --git a/Core/long.cs b/Core/long.cs\n--- a/Core/long.cs\n+++ ` +
+    `b/Core/long.cs\n@@ -3,0 +4,3 @@\n+4\n+${wide}\n+6\n`;
+  const style = styleOf(
+    fixtureGoal,
+    patch(
+      Object.keys(texts).map((path) => ({ path })),
+      { text },
+    ),
+    (path, side) => texts[path]![side],
+  );
+  deepStrictEqual(style, {
+    longFiles: [{ path: "Core/long.cs", lines: 6, before: 3 }],
+    wideLines: [{ path: "Core/long.cs", count: 1 }],
+    partialTypes: ["Core/split.cs"],
+  });
+});
+
+test("a plan names a task inside the areas with known cases, and lowers the uses after two preparatory steps", () => {
+  const errors = (change: Parameters<typeof goalPlan>[0], mayPrepareNow = true) =>
+    validatePlan(goalPlan(change), fixtureGoal, ["build-alpha"], mayPrepareNow);
+  deepStrictEqual(errors({}), []);
+  deepStrictEqual(errors({ files: ["Core", "Core/Models/"] }), []);
+  deepStrictEqual(errors({ outcome: "stuck", title: "", files: [], cases: [] }), []);
+  match(errors({ files: ["workflow/src/a.ts"] })[0]!, /is outside/);
+  ok(errors({ files: ["Core/../bin/data"] }).length > 0);
+  match(errors({ cases: ["build-none"] })[0]!, /no case/);
+  match(errors({ title: "a\nb" })[0]!, /not one line/);
+  match(errors({ title: "x".repeat(73) })[0]!, /73 characters/);
+  match(errors({ preparatory: true }, false)[0]!, /must lower/);
+});
+
+const entry = (change: Partial<GoalHistoryEntry> = {}): GoalHistoryEntry => ({
+  schemaVersion: 1,
+  goal: "plain-model",
+  thread: "wf-1",
+  step: "goal-1",
+  title: "Split it",
+  preparatory: false,
+  outcome: "promoted",
+  stage: null,
+  reason: null,
+  usesBefore: 10,
+  usesAfter: 4,
+  changedLines: 120,
+  sizeLimit: 1600,
+  rounds: 1,
+  modelMilliseconds: 600_000,
+  style: { longFiles: 0, wideLines: 0, partialTypes: 0 },
+  models: { plan: "p", challenge: "c", develop: "d", review: "r" },
+  concludedUtc: "2026-10-01T10:00:00Z",
+  ...change,
+});
+const rejected = (stage: GoalHistoryEntry["stage"]) => entry({ outcome: "rejected", stage });
+
+test("the size of the next task follows from the steps before it", () => {
+  equal(tunedSize([]), 1600);
+  equal(tunedSize([rejected("review")]), 800);
+  equal(tunedSize([rejected("review"), rejected("build"), rejected("screens")]), 400);
+  equal(tunedSize([rejected("plan")]), 1600);
+  equal(tunedSize([entry()]), 1600);
+  equal(tunedSize([entry(), entry()]), 3200);
+  equal(tunedSize([rejected("tests"), entry(), entry()]), 1600);
+  equal(mayPrepare([entry({ preparatory: true })]), true);
+  equal(
+    mayPrepare([entry({ preparatory: true }), rejected("build"), entry({ preparatory: true })]),
+    false,
+  );
+  equal(mayPrepare([entry({ preparatory: true }), entry()]), true);
+});
+
+test("the history keeps every step over all threads, oldest first, and its report sums them up", async () => {
+  const store = new InMemoryStore();
+  await recordStep(
+    store,
+    entry({
+      thread: "wf-2",
+      concludedUtc: "2026-10-02T10:00:00Z",
+      outcome: "rejected",
+      stage: "tests",
+      usesAfter: 10,
+    }),
+  );
+  await recordStep(store, entry());
+  await recordStep(store, entry({ goal: "another" }));
+  const history = await goalHistory(store, "plain-model");
+  deepStrictEqual(
+    history.map((item) => item.thread),
+    ["wf-1", "wf-2"],
+  );
+  deepStrictEqual(await goalNames(store), ["another", "plain-model"]);
+  const text = describeHistory("plain-model", history).join("\n");
+  match(text, /1 of 2 steps promoted \(50%\), 6 forbidden uses removed, 20 model minutes/);
+  match(text, /Rejected at: tests 1\./);
+});
+
+test("test results name the failed tests with their messages, and a build log its errors", () => {
+  const trx = `<Results><UnitTestResult testName="A" outcome="Passed" />
+    <UnitTestResult testName="B(x: &quot;1&quot;)" outcome="Failed"><Output><ErrorInfo><Message>Expected &lt;3&gt;</Message></ErrorInfo></Output></UnitTestResult>
+    <UnitTestResult testName="C" outcome="NotExecuted"></UnitTestResult></Results>`;
+  const { tests, failed } = readTestResults(trx);
+  equal(tests, 3);
+  deepStrictEqual([...failed], [['B(x: "1")', "Expected <3>"]]);
+  equal(
+    buildErrors("ok\nA.cs(1,2): error CS1: no\nA.cs(1,2): error CS1: no\nend"),
+    "A.cs(1,2): error CS1: no",
+  );
+  equal(buildErrors("nothing named"), "nothing named");
+});
+
+test("a changed source file gets Windows line endings back, unless it had others, and keeps its bytes", () => {
+  const root = scratch("workflow-goal-lines-");
+  mkdirSync(join(root, "Core"));
+  const write = (name: string, bytes: Buffer | string) =>
+    writeFileSync(join(root, "Core", name), bytes);
+  write("mixed.cs", "a\r\nb\nc\n");
+  write("unix.cs", "a\r\nb\n");
+  write("mark.cs", "a\n");
+  write("page.cs", Buffer.from([0xe9, 0x0a]));
+  write("notes.txt", "a\n");
+  const before: Record<string, string> = {
+    "Core/mixed.cs": "a\r\n",
+    "Core/unix.cs": "a\n",
+    "Core/mark.cs": "\ufeffa\r\n",
+  };
+  restoreLineEndings(
+    root,
+    ["mixed.cs", "unix.cs", "mark.cs", "page.cs", "notes.txt", "gone.cs"].map(
+      (name) => `Core/${name}`,
+    ),
+    (path) => before[path] ?? null,
+  );
+  const read = (name: string) => readFileSync(join(root, "Core", name));
+  equal(read("mixed.cs").toString(), "a\r\nb\r\nc\r\n");
+  equal(read("unix.cs").toString(), "a\nb\n");
+  equal(read("mark.cs").toString(), "\ufeffa\r\n");
+  deepStrictEqual([...read("page.cs")], [0xe9, 0x0d, 0x0a]);
+  equal(read("notes.txt").toString(), "a\n");
+});
+
+test("two saves compare by content: generated IDs are numbered, everything else counts", () => {
+  const save = (id: string, name = "Ann") =>
+    `\ufeff<c><id>${id}</id>\r\n<ref>${id}</ref><name>${name}</name></c>`;
+  const [one, two] = [
+    "11111111-2222-3333-4444-555555555555",
+    "AAAAAAAA-bbbb-cccc-dddd-eeeeeeeeeeee",
+  ];
+  equal(normalSave(save(one)), normalSave(save(two)));
+  ok(normalSave(save(one)) !== normalSave(save(one, "Bob")));
+  ok(normalSave(save(one)) !== normalSave(save(one).replace(`<ref>${one}`, `<ref>${two}`)));
+});

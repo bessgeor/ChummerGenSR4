@@ -22,6 +22,7 @@ import type { Arguments, NodeName } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { Profile } from "../src/options/profile.js";
 import { RunnerDiscovery } from "../src/discovery/thread-discovery.js";
+import { noGoal } from "./goal-fixtures.js";
 import { FakeDiscoveryRunner, noDiscovery, type FakeConclusion } from "./thread-discovery-fixtures.js";
 import type { CompareReport } from "../../contracts/generated/typescript/parity-compare-report.js";
 import type { CaseDetails } from "../src/steps/case-details.js";
@@ -175,7 +176,7 @@ class FakeLoop implements LoopSteps {
     const document: OutcomeDocument = {
       threadId: input.threadId, outcome: "verified_for_scope", scope: { cases: input.plan.map((item) => item.name), captures: null },
       problems: { cases: [], otherFindings: 0 }, clusters: [], accepted: null, merge: null,
-      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: input.discovery, coverage: null,
+      measures: { clusters: 0, fixed: 0, fixRate: null, attempts: 0, modelMilliseconds: 0, elapsedMilliseconds: null, pausedMilliseconds: 0 }, discovery: input.discovery, coverage: null, goal: null,
       concludedUtc: "2026-10-01T12:00:00Z",
     };
     return { document, path: "outcome.json" };
@@ -184,7 +185,7 @@ class FakeLoop implements LoopSteps {
 
 const baseArguments: Arguments = {
   cases: [], captures: [], settingsOverlay: null, threshold: null, caseFile: null, canonicalCache: null,
-  liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false,
+  liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false, goal: null,
 };
 
 /** A run that may discover: its options are resolved as `npm start` resolves them, without repair, and diagnosis only records that it ran. */
@@ -212,7 +213,7 @@ function harness(cases: string[], steps = new FakeSteps(), checkpointer = new Me
   const pauses: { threadId: string; pause: Pause }[] = [];
   const log = (line: string) => lines.push(line);
   const graph = buildWorkflowGraph(steps, discovery === undefined ? noDiagnosis : recordingDiagnosis(discovery.diagnosed), noRepair, noWidening, loop,
-    discovery === undefined ? noDiscovery : new RunnerDiscovery(discovery.runner, log, (threadId, pause) => pauses.push({ threadId, pause }))).compile({ checkpointer, store: new InMemoryStore() });
+    discovery === undefined ? noDiscovery : new RunnerDiscovery(discovery.runner, log, (threadId, pause) => pauses.push({ threadId, pause })), noGoal).compile({ checkpointer, store: new InMemoryStore() });
   const readCalls: [string, boolean][] = [];
   const dependencies: RunDependencies = {
     graph,
@@ -456,12 +457,12 @@ test("an inventory setup error ends the run with 3, and the resumed thread runs 
 
 test("a thread stored before the inventory existed skips it and its report says so", async () => {
   const run = harness(["a"]);
-  const graph = buildWorkflowGraph(run.steps, noDiagnosis, noRepair, noWidening, run.loop, noDiscovery).compile({ checkpointer: new MemorySaver(), store: new InMemoryStore() });
+  const graph = buildWorkflowGraph(run.steps, noDiagnosis, noRepair, noWidening, run.loop, noDiscovery, noGoal).compile({ checkpointer: new MemorySaver(), store: new InMemoryStore() });
   const options = run.dependencies.resolveOptions({ kind: "start", arguments: baseArguments }, "wf-test");
   const { inventorySummary: _absent, ...stored }: WorkflowStateValue = {
     threadId: "wf-old", options, plan: [plannedCase("a")], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, retakeSummary: null, inventorySummary: null,
     clusters: {}, agentMilliseconds: 0, diagnosisCheck: null, diagnosisPath: null, repairs: {}, repairPath: null, widenings: {}, earlierWidenings: [], accepted: null,
-    wideningPath: null, threadDiscovery: null, startedUtc: null, base: { branch: "main", commit: "c0ffee" }, outcome: null, outcomePath: null,
+    wideningPath: null, threadDiscovery: null, goalWork: null, goalPath: null, startedUtc: null, base: { branch: "main", commit: "c0ffee" }, outcome: null, outcomePath: null,
   };
   const final = await graph.invoke(stored as WorkflowStateValue, { configurable: { thread_id: "wf-old" } });
   deepStrictEqual(run.steps.calls.filter((call) => !call.startsWith("capture") && !call.startsWith("compare")), ["triage"]);
@@ -668,6 +669,10 @@ test("the drawing with xray shows every stage with its inner nodes", async () =>
     diagnose: ["prepare_diagnosis", "route_diagnosis", "hypothesize", "challenge", "wait_for_quota", "check", "finish_diagnosis"],
     repair: ["prepare_repair", "route_repair", "repair", "wait_for_repair_quota", "finish_repair", "retry_repair"],
     widen: ["prepare_widening", "route_widening", "widen", "promote", "roll_back", "finish_widening", "retry_repair"],
+    goal: [
+      "prepare_goal", "route_goal", "assess", "audit", "plan_step", "challenge", "develop", "check", "review", "prove", "widen", "promote", "roll_back",
+      "wait_for_goal_quota", "finish_goal",
+    ],
     conclude: ["conclude"],
   };
   const subgraphs: Record<string, string[]> = {};

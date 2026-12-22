@@ -38,6 +38,9 @@ import { fixesRootOf, openSpecArchiver, processOpenSpecCli, type FixChangeArchiv
 import { plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import type { DispatchedTuning } from "../src/tuning/tuning.js";
 import { noDiscovery } from "./thread-discovery-fixtures.js";
+import { GoalService } from "../src/goal/goal-service.js";
+import type { GoalOptions } from "../src/options/run-options.js";
+import { noGoal, type FakeGoalHost } from "./goal-fixtures.js";
 import { memoryCheckpointedThread } from "./memory-checkpointed-thread.js";
 
 export const hypothesisAnswer = (claim = "The Skills tab label moved in frmCreate."): HypothesisOutput => ({
@@ -150,7 +153,7 @@ const fingerprints = (candidateSource: string): InputFingerprints => ({
 
 const baseArguments: Arguments = {
   cases: [], captures: [], settingsOverlay: null, threshold: null, caseFile: null, canonicalCache: null,
-  liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false,
+  liveCanonical: false, noOcr: false, tessdata: null, only: null, recapture: false, noDiagnosis: false, noRepair: false, noWidening: false, noDiscovery: false, unattended: false, fixChanges: false, goal: null,
 };
 
 const details: CaseDetails = {
@@ -201,6 +204,8 @@ export type HarnessOptions = {
     /** The fix change archiver; by default the real OpenSpec CLI with this checkout's fixes root. */
     readonly archive?: FixChangeArchiver;
   };
+  /** Gives the thread a goal (it needs repair and widening), with a fake host for its closures, tests and saves. */
+  readonly goal?: { readonly options: GoalOptions; readonly host: (widening: FakeWideningHost, repository: string) => FakeGoalHost };
   /** Runs when the thread concludes, before its fixes are merged, with the fixture repository's folder. */
   readonly beforeMerge?: (repository: string) => void;
 };
@@ -306,7 +311,18 @@ export function diagnosisHarness(options: HarnessOptions) {
     },
     removeWorktree: (folder) => worktrees.remove(folder),
   });
-  const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, noDiscovery).compile({ checkpointer, store });
+  const goalHost = options.goal?.host(wideningHost, sourceRepository) ?? null;
+  // The candidate the thread captured, which a saves baseline runs.
+  if (goalHost !== null) {
+    mkdirSync(join(root, "candidate"), { recursive: true });
+    writeFileSync(join(root, "candidate", "ChummerGenSR4.exe"), "candidate");
+  }
+  const goal = goalHost === null ? null : new GoalService({
+    repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), candidateApp: join(root, "candidate"), host: goalHost,
+    agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
+    createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
+  });
+  const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, noDiscovery, goal ?? noGoal).compile({ checkpointer, store });
   const settings = resolveAgentSettings({ ...fixtureAgents, ...(options.budgetMinutes === undefined ? {} : { runBudgetMinutes: options.budgetMinutes }) });
   const dependencies: RunDependencies = {
     graph,
@@ -318,7 +334,7 @@ export function diagnosisHarness(options: HarnessOptions) {
         deadlineMinutes: options.repair.deadlineMinutes, maxAttempts: options.repair.maxAttempts ?? 1, ...(options.repair.tries === undefined ? {} : { tries: options.repair.tries }),
       },
       widening: options.repair !== undefined && options.widening !== undefined && !command.arguments.noRepair && !command.arguments.noWidening,
-      fixChanges: command.arguments.fixChanges, ...(options.hypotheses === undefined ? {} : { hypotheses: options.hypotheses }), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
+      fixChanges: command.arguments.fixChanges, ...(options.goal === undefined ? {} : { goal: options.goal.options }), ...(options.hypotheses === undefined ? {} : { hypotheses: options.hypotheses }), ...(options.tuning === undefined ? {} : { tuning: options.tuning }),
     }),
     prepareThread: (_command, resolved, threadId) => {
       prepared.push(threadId);
@@ -336,7 +352,7 @@ export function diagnosisHarness(options: HarnessOptions) {
     ...(options.signal === undefined ? {} : { signal: options.signal }),
   };
   return {
-    root, agents, sleeps, checks, reportReads, lines, prepared, store, checkpointer, graph, repairHost, wideningHost, sourceRepository,
+    root, agents, sleeps, checks, reportReads, lines, prepared, store, checkpointer, graph, repairHost, wideningHost, goalHost, sourceRepository,
     start: (overrides: Partial<Arguments> = {}, loopControl?: PauseGate) =>
       runWorkflow({ kind: "start", arguments: { ...baseArguments, ...overrides } }, dependencies, loopControl === undefined ? {} : { loopControl }),
     resume: (threadId: string) => runWorkflow({ kind: "resume", threadId }, dependencies),

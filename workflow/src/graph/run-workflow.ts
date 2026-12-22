@@ -6,6 +6,7 @@ import type { Command } from "../options/arguments.js";
 import type { RunOptions } from "../options/run-options.js";
 import { inventoryLines } from "../inventory/inventory-service.js";
 import { describeOutcome } from "../loop/outcome.js";
+import { describeGoal, goalStatus } from "../goal/goal-report.js";
 import { describeRepair, repairStatus } from "../repair/repair-report.js";
 import { describeWidening, wideningStatus } from "../widening/widening-report.js";
 import type { CaseDetails } from "../steps/case-details.js";
@@ -67,13 +68,13 @@ export function threadConfig(threadId: string, signal: AbortSignal | undefined) 
   };
 }
 
-/** The highest finished status of every capture and compare, of the diagnosis, of the repair, of the widening and of the discovery; the outcome does not count. */
+/** The highest finished status of every capture and compare, of the diagnosis, of the repair, of the widening, of the goal and of the discovery; the outcome does not count. */
 export function exitStatus(state: Pick<WorkflowStateValue, "captures" | "compares">
-  & Partial<Pick<WorkflowStateValue, "clusters" | "diagnosisCheck" | "repairs" | "widenings" | "earlierWidenings" | "threadDiscovery">>): number {
+  & Partial<Pick<WorkflowStateValue, "clusters" | "diagnosisCheck" | "repairs" | "widenings" | "earlierWidenings" | "threadDiscovery" | "goalWork">>): number {
   const statuses = [...Object.values(state.captures), ...Object.values(state.compares)].map((outcome) => outcome.status);
   const widenings = [...(state.earlierWidenings ?? []), ...Object.values(state.widenings ?? {})];
   return Math.max(0, ...statuses, diagnosisStatus(state.clusters ?? {}, state.diagnosisCheck ?? null), repairStatus(state.repairs ?? {}), wideningStatus(widenings),
-    threadDiscoveryStatus(state.threadDiscovery ?? null));
+    threadDiscoveryStatus(state.threadDiscovery ?? null), goalStatus(state.goalWork));
 }
 
 function report(state: WorkflowStateValue, readCase: RunDependencies["readCase"], log: (line: string) => void): void {
@@ -97,6 +98,7 @@ function report(state: WorkflowStateValue, readCase: RunDependencies["readCase"]
   for (const line of describeDiagnosis(state.clusters ?? {}, state.diagnosisCheck ?? null, state.diagnosisPath ?? null)) log(line);
   for (const line of describeRepair(state.repairs ?? {}, state.repairPath ?? null)) log(line);
   for (const line of describeWidening([...(state.earlierWidenings ?? []), ...Object.values(state.widenings ?? {})], state.accepted ?? null, state.wideningPath ?? null)) log(line);
+  for (const line of describeGoal(state.goalWork)) log(line);
   if (state.outcome != null && state.outcomePath != null) for (const line of describeOutcome(state.outcome, state.outcomePath)) log(line);
 }
 
@@ -157,7 +159,7 @@ async function start(command: Extract<Command, { kind: "start" }>, request: RunR
   const input: WorkflowStateValue = {
     threadId, options, plan: [...plan.cases], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, retakeSummary: null, inventorySummary: null,
     clusters: {}, agentMilliseconds: 0, diagnosisCheck: null, diagnosisPath: null, repairs: {}, repairPath: null, widenings: {}, earlierWidenings: [], accepted: null, wideningPath: null,
-    threadDiscovery: null, startedUtc: dependencies.now().toISOString(), base, outcome: null, outcomePath: null,
+    threadDiscovery: null, goalWork: null, goalPath: null, startedUtc: dependencies.now().toISOString(), base, outcome: null, outcomePath: null,
   };
   return { threadId, input };
 }

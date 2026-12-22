@@ -1,0 +1,350 @@
+import { deepStrictEqual, equal, match, ok } from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { listRecords } from "../src/evals/eval-record.js";
+import { goalHistory } from "../src/goal/goal-history.js";
+import type { GoalDocument } from "../src/goal/goal-report.js";
+import type { GoalOptions } from "../src/options/run-options.js";
+import { repository } from "./diagnosis-fixtures.js";
+import {
+  diagnosisHarness,
+  FakeAgents,
+  twoClusters,
+  type HarnessOptions,
+} from "./diagnosis-harness.js";
+import {
+  changed,
+  FakeGoalHost,
+  goalOptions,
+  goalPlan,
+  goalReply,
+  revise,
+  type GoalReplies,
+  type GoalScript,
+} from "./goal-fixtures.js";
+import { FakeRepairHost } from "./repair-fixtures.js";
+import { FakeWideningHost, type WideningScript } from "./widening-fixtures.js";
+
+function git(root: string, ...args: string[]): string {
+  return execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
+}
+
+type Scenario = {
+  readonly replies?: GoalReplies;
+  readonly script?: GoalScript;
+  readonly widening?: WideningScript;
+  readonly options?: Partial<GoalOptions>;
+  readonly harness?: Partial<HarnessOptions>;
+};
+
+/**
+ * A thread with a goal whose only cluster its retake dropped, over a repository without
+ * uncommitted changes.
+ */
+function goalHarness(scenario: Scenario = {}) {
+  const sources = repository();
+  git(sources, "add", "-A");
+  git(sources, "commit", "-q", "-m", "clean");
+  const agents = new FakeAgents(goalReply(scenario.replies));
+  const run = diagnosisHarness({
+    spots: twoClusters.slice(0, 1),
+    retakeDrops: ["d-0000000000000100"],
+    repository: sources,
+    agents,
+    repair: { deadlineMinutes: 60, host: (root) => new FakeRepairHost(root) },
+    widening: { host: (root, names) => new FakeWideningHost(root, names, scenario.widening) },
+    goal: {
+      options: { ...goalOptions, ...scenario.options },
+      host: (widening, folder) => new FakeGoalHost(widening, folder, scenario.script),
+    },
+    ...scenario.harness,
+  });
+  const document = (name: string) =>
+    JSON.parse(readFileSync(join(run.root, "threads", run.threadId(), name), "utf8")) as unknown;
+  return {
+    ...run,
+    sources,
+    kinds: () => agents.calls.map((call) => call.kind),
+    goal: () => document("goal.json") as GoalDocument,
+    document,
+    head: () => git(sources, "rev-parse", "HEAD").trim(),
+  };
+}
+
+test("a step is planned, challenged, written, checked, reviewed, proven and merged, and the next assessment meets the goal", async () => {
+  const run = goalHarness({ options: { steps: 2 } });
+  const before = run.head();
+  // The captured screens of the thread differ (a dropped cluster), so it exits with 1.
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual(run.kinds(), [
+    "goal-plan",
+    "goal-challenge",
+    "goal-dev",
+    "goal-review",
+    "goal-audit",
+  ]);
+
+  const goal = run.goal();
+  equal(goal.status, "met");
+  deepStrictEqual([goal.before!.uses, goal.before!.onTarget], [1, false]);
+  deepStrictEqual([goal.after!.uses, goal.after!.onTarget], [0, true]);
+  const [step] = goal.steps;
+  deepStrictEqual(
+    [step!.id, step!.outcome, step!.before, step!.after, step!.rounds, step!.savesCompared],
+    ["goal-1", "promoted", 1, 0, 1, true],
+  );
+  deepStrictEqual(
+    run.goalHost!.tests.map((item) => [item.project, item.desktop]),
+    [
+      ["tests/Unit.csproj", false],
+      ["tests/Windows.csproj", true],
+    ],
+  );
+  equal(run.goalHost!.saves.length, 1);
+
+  // It is merged into the branch the thread started on, with the step's own words.
+  const message = git(run.sources, "log", "-1", "--format=%B", "HEAD^2");
+  match(message, /^Load the model outside of it\n/);
+  match(message, /\nGoal: plain-model\nGoal-Step: goal-1\n/);
+  equal(git(run.sources, "rev-parse", "HEAD^1").trim(), before);
+  match(
+    git(run.sources, "log", "-1", "--format=%s"),
+    /^Merge step toward plain-model: Load the model/,
+  );
+  match(git(run.sources, "show", "HEAD:Core/XmlManager.cs"), /netstandard/);
+  const outcome = run.document("outcome.json") as {
+    goal: unknown;
+    measures: { modelMilliseconds: number };
+  };
+  deepStrictEqual(outcome.goal, {
+    name: "plain-model",
+    status: "met",
+    reason: "It holds.",
+    usesBefore: 1,
+    usesAfter: 0,
+    promoted: ["goal-1"],
+    rejected: [],
+  });
+  equal(outcome.measures.modelMilliseconds, 5000);
+
+  // Every job of the step has its label, and the step is part of the goal's history.
+  const records = await listRecords(run.store);
+  deepStrictEqual(
+    records
+      .filter((record) => record.labels.goal !== null)
+      .map((record) => [record.jobKind, record.labels.goal!.outcome])
+      .sort(),
+    [
+      ["goal-challenge", "promoted"],
+      ["goal-dev", "promoted"],
+      ["goal-plan", "promoted"],
+      ["goal-review", "promoted"],
+    ],
+  );
+  equal(
+    records.find((record) => record.jobKind === "goal-dev")!.labels.widening!.outcome,
+    "promoted",
+  );
+  const [entry] = await goalHistory(run.store, "plain-model");
+  deepStrictEqual(
+    [entry!.outcome, entry!.usesBefore, entry!.usesAfter, entry!.rounds],
+    ["promoted", 1, 0, 1],
+  );
+  ok(
+    run.lines.some((line) => /^Goal plain-model: MET/.test(line)),
+    run.lines.join("\n"),
+  );
+  equal(existsSync(join(run.root, "threads", run.threadId(), "goal", "goal-1", "source")), false);
+});
+
+test("what a check finds goes back to the developer, who gets the reasons, and the change is checked again", async () => {
+  let builds = 0;
+  const good = "class Manager { /* netstandard */ }\r\n";
+  const run = goalHarness({
+    options: { rounds: 6 },
+    replies: {
+      "goal-dev": (call, attempt) =>
+        changed(
+          attempt === 1
+            ? { "Core/XmlManager.cs": good, "README.md": "Not mine to change." }
+            : { "Core/XmlManager.cs": `${good}// ${attempt}\r\n`, "README.md": "readme" },
+        )(call),
+      "goal-review": (_call, attempt) => ({
+        answer:
+          attempt === 1
+            ? revise("The loader is public.")
+            : { verdict: "approve", summary: "Good.", findings: [] },
+      }),
+    },
+    script: {
+      test: (request, n) =>
+        n === 1
+          ? { passed: false, stage: "tests", failures: ["LoadsSkills: expected 3"] }
+          : undefined,
+      saved: (_n, label) => (label.includes("baseline") ? "<character/>" : undefined),
+    },
+    widening: {
+      build: (request) => (request.label === "goal goal-1 build" && builds++ === 0 ? 1 : 0),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const prompts = run.agents.calls
+    .filter((call) => call.kind === "goal-dev")
+    .map((call) => call.prompt);
+  equal(prompts.length, 5);
+  match(prompts[1]!, /README\.md is outside/);
+  match(prompts[2]!, /build of/);
+  match(prompts[3]!, /LoadsSkills: expected 3/);
+  match(prompts[4]!, /The loader is public\./);
+  deepStrictEqual(
+    run.goal().steps.map((step) => [step.outcome, step.rounds]),
+    [["promoted", 5]],
+  );
+});
+
+test("new differences on screens and in saved characters go back to the developer; old ones do not", async () => {
+  let developed = 0;
+  const run = goalHarness({
+    options: { rounds: 4 },
+    replies: {
+      "goal-dev": (call, attempt) => {
+        developed = attempt;
+        return changed({
+          "Core/XmlManager.cs": `class Manager { /* netstandard ${attempt} */ }\r\n`,
+        })(call);
+      },
+    },
+    script: {
+      // The first change saves another file than the accepted build; the later ones save what
+      // that one saved.
+      saved: (n) => (n === 1 ? "<character><new/></character>" : "<character><old/></character>"),
+    },
+    widening: {
+      observe: (_request, caseName, capture, baseline) =>
+        !baseline && developed === 2 && caseName === "build-alpha" && capture === "common"
+          ? { passed: false, candidate: [1, 2, 3] }
+          : undefined,
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const rounds = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  equal(rounds.length, 3, run.lines.join("\n"));
+  match(rounds[1]!.prompt, /saves characters otherwise/);
+  match(rounds[2]!.prompt, /differ from the released one/);
+  ok(rounds[2]!.workspace.readOnly.length > 1, "the developer may look at the captures");
+  equal(run.goal().steps[0]!.outcome, "promoted");
+});
+
+test("a step that ran out of rounds is given up, leaves the branch as it was, and does not fail the thread", async () => {
+  const run = goalHarness({
+    options: { rounds: 2 },
+    replies: {
+      "goal-dev": (call, attempt) =>
+        changed({ "Core/XmlManager.cs": `class XmlManager { int a${attempt}; }\r\n` })(call),
+    },
+  });
+  const before = run.head();
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const goal = run.goal();
+  equal(goal.status, "unmet");
+  const [step] = goal.steps;
+  deepStrictEqual(
+    [step!.outcome, step!.stage, step!.rounds, step!.commit],
+    ["rejected", "progress", 2, null],
+  );
+  match(step!.reason!, /still has 1 forbidden uses/);
+  equal(run.head(), before);
+  equal(run.goalHost!.saves.length, 0);
+  const records = await listRecords(run.store);
+  ok(records.every((record) => record.labels.goal?.outcome === "rejected"));
+});
+
+test("a goal is not met while the audit finds what the measure cannot see", async () => {
+  const run = goalHarness({
+    options: { steps: 1 },
+    replies: {
+      "goal-audit": () => ({ answer: revise("Core/XmlManager.cs builds markup from strings.") }),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const goal = run.goal();
+  deepStrictEqual(
+    [goal.status, goal.after!.uses, goal.audit],
+    ["unmet", 0, ["Core/XmlManager.cs builds markup from strings."]],
+  );
+});
+
+test("a plan that is refused twice ends its step, and a planner without a task ends the goal's work", async () => {
+  const refused = goalHarness({
+    replies: { "goal-challenge": () => ({ answer: revise("It hides the XML.") }) },
+  });
+  equal(await refused.start(), 1, refused.lines.join("\n"));
+  deepStrictEqual(refused.kinds(), ["goal-plan", "goal-challenge", "goal-plan", "goal-challenge"]);
+  match(refused.agents.calls[2]!.prompt, /It hides the XML\./);
+  match(refused.goal().steps[0]!.reason!, /refused 2 times/);
+
+  const stuck = goalHarness({
+    options: { steps: 3 },
+    replies: {
+      "goal-plan": () => ({
+        answer: goalPlan({ outcome: "stuck", reason: "Nothing is left to split." }),
+      }),
+    },
+  });
+  equal(await stuck.start(), 1, stuck.lines.join("\n"));
+  deepStrictEqual(stuck.kinds(), ["goal-plan"]);
+  match(stuck.goal().reason, /no next step was found: Nothing is left to split\./);
+});
+
+test("characters that cannot be saved because of the desktop end the step as an execution failure", async () => {
+  const run = goalHarness({ script: { savesStatus: () => 2 } });
+  equal(await run.start(), 2, run.lines.join("\n"));
+  deepStrictEqual(run.goalHost!.saves, ["goal goal-1 saves", "goal goal-1 saves again"]);
+  const [step] = run.goal().steps;
+  deepStrictEqual([step!.stage, step!.executionFailure], ["saves", true]);
+});
+
+test("a usage limit waits and repeats only the job it stopped, with what the job left", async () => {
+  const run = goalHarness({
+    replies: {
+      "goal-dev": (call, attempt) => {
+        if (attempt > 1) {
+          match(
+            readFileSync(join(call.workspace.folder, "Core", "XmlManager.cs"), "utf8"),
+            /half done/,
+          );
+          return changed({ "Core/XmlManager.cs": "class Manager { /* netstandard */ }\r\n" })(call);
+        }
+        changed({ "Core/XmlManager.cs": "class XmlManager { /* half done */ }\r\n" })(call);
+        return {
+          failure: { kind: "quota_exhausted", message: "limit reached", resetsAt: null } as never,
+        };
+      },
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual(run.kinds(), [
+    "goal-plan",
+    "goal-challenge",
+    "goal-dev",
+    "goal-dev",
+    "goal-review",
+    "goal-audit",
+  ]);
+  equal(run.sleeps.length, 1);
+  deepStrictEqual(
+    run.goal().steps.map((step) => [step.outcome, step.rounds]),
+    [["promoted", 1]],
+  );
+});
+
+test("a thread without a goal never enters the stage", async () => {
+  const without = diagnosisHarness({
+    spots: twoClusters.slice(0, 1),
+    retakeDrops: ["d-0000000000000100"],
+  });
+  equal(await without.start(), 1);
+  equal((await without.state(without.threadId())).goalWork, null);
+});

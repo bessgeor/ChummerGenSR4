@@ -3,6 +3,7 @@ import { resolveAgentSettings, type AgentSettings } from "../agents/agent-settin
 import { fixtureCaseFile } from "../cases/case-plan.js";
 import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
 import type { Arguments, NodeName } from "./arguments.js";
+import { readGoal, type GoalFile } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
 import { localDataFolder, type Environment, type Profile } from "./profile.js";
@@ -46,7 +47,22 @@ export type RunOptions = {
    * or the registry's case file), and absent in a thread stored before discovery ran in threads, which does not either.
    */
   readonly discovery?: DiscoverySettings | null;
+  /** The goal the thread works toward (--goal), as its file was when the thread started; absent in a thread stored before goals existed. */
+  readonly goal?: GoalOptions | null;
 };
+
+export type GoalOptions = {
+  readonly file: GoalFile;
+  /** The most steps a thread takes, the rounds of a step's developer and the reviews that may ask for changes. */
+  readonly steps: number;
+  readonly rounds: number;
+  readonly reviewRounds: number;
+  /** The model time after which no step starts, and after which a step is given up. */
+  readonly budgetMinutes: number;
+  readonly stepMinutes: number;
+};
+
+export const defaultGoalOptions = { steps: 3, rounds: 6, reviewRounds: 3, budgetMinutes: 240, stepMinutes: 240 } as const;
 
 export type DiscoverySettings = {
   /** The fixture case file the discovery's scenarios start from: the thread's --case-file, else `parity/cases/characters.json`. */
@@ -148,5 +164,13 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     widening: !args.noRepair && !args.noWidening,
     fixChanges: args.fixChanges,
     discovery,
+    goal: args.goal === null ? null : {
+      file: readGoal(repositoryRoot, args.goal),
+      steps: profile.goal?.steps ?? defaultGoalOptions.steps,
+      rounds: profile.goal?.rounds ?? defaultGoalOptions.rounds,
+      reviewRounds: profile.goal?.reviewRounds ?? defaultGoalOptions.reviewRounds,
+      budgetMinutes: profile.goal?.budgetMinutes ?? defaultGoalOptions.budgetMinutes,
+      stepMinutes: profile.goal?.stepMinutes ?? defaultGoalOptions.stepMinutes,
+    },
   };
 }

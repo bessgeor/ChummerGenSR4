@@ -4,6 +4,8 @@ import type { PlannedCase } from "../cases/case-plan.js";
 import type { CheckResult } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
+import { goalOutcome } from "../goal/goal-report.js";
+import type { GoalState } from "../goal/goal-state.js";
 import type { InventorySummary } from "../inventory/inventory-service.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { ClusterRepair } from "../repair/cluster-repair.js";
@@ -54,6 +56,8 @@ export type ConcludeInput = {
   readonly inventory: InventorySummary | null;
   /** The retake's `retake.json`, or null when no retake ran. */
   readonly retakePath: string | null;
+  /** The thread's work toward its goal, or null when it did none. */
+  readonly goal: GoalState | null;
 };
 
 /** The thread's outcome and the path of its `outcome.json`. */
@@ -77,7 +81,8 @@ export class LoopService {
     const promoted = (input.accepted?.promoted ?? []).map((clusterId) => {
       const widening = input.widenings[clusterId];
       if (widening?.status !== "promoted" || widening.commit === null) throw new Error(`Cluster ${clusterId} is listed as promoted, but its widening is ${widening?.status ?? "missing"}.`);
-      return { clusterId, commit: widening.commit };
+      const { goal } = widening;
+      return { clusterId, commit: widening.commit, subject: goal == null ? `Merge fix for discrepancy ${clusterId}` : `Merge step toward ${goal.name}: ${goal.title}` };
     });
     if (promoted.length === 0) return { merges: {}, document: null };
     if (input.base === null) {
@@ -89,8 +94,8 @@ export class LoopService {
     const threadId = input.threadId;
     const integration = this.dependencies.integrate({
       branch: input.base.branch,
-      items: promoted.map(({ clusterId, commit }) => ({
-        name: clusterId, commit, branch: threadBranches.fix(threadId, clusterId), subject: `Merge fix for discrepancy ${clusterId}`,
+      items: promoted.map(({ clusterId, commit, subject }) => ({
+        name: clusterId, commit, branch: threadBranches.fix(threadId, clusterId), subject,
         trailer: { key: "Merged-Fix", value: `${threadId}/${clusterId}` }, trailers: [{ key: "Workflow-Thread", value: threadId }],
       })),
       worktree: join(this.dependencies.threadFolder(threadId), "merge"),
@@ -144,12 +149,13 @@ export class LoopService {
       measures: {
         clusters: ends.length, fixed, fixRate: ends.length === 0 ? null : fixed / ends.length,
         attempts: ends.reduce((sum, end) => sum + end.attempts, 0),
-        modelMilliseconds: input.agentMilliseconds,
+        modelMilliseconds: input.agentMilliseconds + (input.goal?.spentMs ?? 0),
         elapsedMilliseconds: input.startedUtc === null ? null : now.getTime() - Date.parse(input.startedUtc) - pausedMilliseconds,
         pausedMilliseconds,
       },
       discovery: input.discovery,
       coverage: coverageRecord(input.inventory, input.discovery?.coverage),
+      goal: goalOutcome(input.goal),
       concludedUtc: now.toISOString(),
     };
     const path = join(this.dependencies.threadFolder(input.threadId), "outcome.json");

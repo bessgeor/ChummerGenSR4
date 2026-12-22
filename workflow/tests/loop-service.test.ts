@@ -39,7 +39,7 @@ function conclude(discovery: ThreadDiscovery | null, extra: Partial<ConcludeInpu
   const step: StepOutcome = { case: item.name, status: 0, runFolder: "runs/a", key: "k", reusedFrom: null };
   const input: ConcludeInput = {
     threadId: "wf-1", options, plan: [item], captures: { [item.name]: step }, compares: { [item.name]: step }, triagePath, otherFindings: 0, clusters: {}, check: null,
-    repairs: {}, widenings: {}, accepted: null, base: { branch: "main", commit: "c0ffee" }, agentMilliseconds: 0, startedUtc: null, discovery, inventory: null, retakePath: null, ...extra,
+    repairs: {}, widenings: {}, accepted: null, base: { branch: "main", commit: "c0ffee" }, agentMilliseconds: 0, startedUtc: null, discovery, inventory: null, retakePath: null, goal: null, ...extra,
   };
   try {
     const service = new LoopService({
