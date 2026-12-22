@@ -67,7 +67,7 @@ internal sealed class ReflectionModel
     public Type? Find() => Type.GetType("System.Xml.XmlDocument, System.Xml");
 }
 
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.All)]
 internal sealed class UsesAttribute(Type type) : Attribute
 {
     public Type Type { get; } = type;
@@ -75,6 +75,25 @@ internal sealed class UsesAttribute(Type type) : Attribute
 
 [Uses(typeof(XmlDocument))]
 internal sealed class AttributeModel;
+
+internal sealed class ParameterModel
+{
+    public string Name([Uses(typeof(XmlDocument))] string name) => name;
+}
+
+internal sealed class ReturnModel
+{
+    [return: Uses(typeof(XmlDocument))]
+    public string Name() => "";
+}
+
+internal sealed class EventModel
+{
+    [Uses(typeof(XmlDocument))]
+    public event EventHandler? Changed;
+
+    public void Change() => Changed?.Invoke(this, EventArgs.Empty);
+}
 
 internal interface IStore
 {

@@ -12,6 +12,7 @@ internal sealed partial class ClosureWalker : IDisposable
 {
     private readonly IReadOnlyList<string> _forbidden;
     private readonly Dictionary<string, ModelAssembly> _assemblies = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _framework = new(StringComparer.OrdinalIgnoreCase);
     private readonly ModelAssembly _start;
 
     public ClosureWalker(string assembly, IReadOnlyList<string> forbidden)
@@ -77,12 +78,21 @@ internal sealed partial class ClosureWalker : IDisposable
         string folder = Path.GetDirectoryName(_start.Path)!;
         string? path = new[] { ".dll", ".exe" }.Select(end => Path.Combine(folder, name + end))
             .FirstOrDefault(File.Exists);
-        if (path is null || IsFramework(name))
+        if (path is null || _framework.Contains(name))
         {
             return null;
         }
 
-        return _assemblies[name] = ModelAssembly.Open(path);
+        ModelAssembly assembly = ModelAssembly.Open(path);
+        // The framework's own libraries are signed; one of the app's that only takes such a name is not.
+        if (IsFramework(name) && assembly.IsSigned)
+        {
+            assembly.Dispose();
+            _framework.Add(name);
+            return null;
+        }
+
+        return _assemblies[name] = assembly;
     }
 
     public static bool IsFramework(string assembly) =>
@@ -131,7 +141,7 @@ internal sealed partial class ClosureWalker : IDisposable
         foreach (string path in Directory.EnumerateFiles(Path.GetDirectoryName(_start.Path)!).Order(StringComparer.Ordinal))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (Path.GetExtension(path).ToLowerInvariant() is not (".dll" or ".exe") || IsFramework(name))
+            if (Path.GetExtension(path).ToLowerInvariant() is not (".dll" or ".exe"))
             {
                 continue;
             }

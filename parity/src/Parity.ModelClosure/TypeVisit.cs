@@ -56,6 +56,13 @@ internal sealed class TypeVisit
             Attributes(property.GetCustomAttributes());
         }
 
+        foreach (EventDefinitionHandle handle in type.GetEvents())
+        {
+            EventDefinition definition = _metadata.GetEventDefinition(handle);
+            At(_metadata.GetString(definition.Name));
+            Attributes(definition.GetCustomAttributes());
+        }
+
         foreach (MethodDefinitionHandle handle in type.GetMethods())
         {
             Method(_metadata.GetMethodDefinition(handle));
@@ -86,6 +93,12 @@ internal sealed class TypeVisit
         At(_metadata.GetString(method.Name));
         method.DecodeSignature(_signatures, null);
         Attributes(method.GetCustomAttributes());
+        // The return value is the parameter before the first.
+        foreach (ParameterHandle handle in method.GetParameters())
+        {
+            Attributes(_metadata.GetParameter(handle).GetCustomAttributes());
+        }
+
         Constraints(method.GetGenericParameters());
         if (method.RelativeVirtualAddress == 0)
         {
@@ -125,6 +138,7 @@ internal sealed class TypeVisit
     {
         foreach (GenericParameterHandle handle in parameters)
         {
+            Attributes(_metadata.GetGenericParameter(handle).GetCustomAttributes());
             foreach (GenericParameterConstraintHandle constraint in _metadata.GetGenericParameter(handle).GetConstraints())
             {
                 Name(_metadata.GetGenericParameterConstraint(constraint).Type);

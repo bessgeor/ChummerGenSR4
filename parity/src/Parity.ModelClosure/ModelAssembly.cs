@@ -23,6 +23,8 @@ internal sealed class ModelAssembly : IDisposable
 
     public MetadataReader Metadata { get; }
 
+    public bool IsSigned => !Metadata.GetAssemblyDefinition().PublicKey.IsNil;
+
     public IReadOnlyDictionary<string, TypeDefinitionHandle> TypesByName { get; }
 
     public static ModelAssembly Open(string path)

@@ -37,6 +37,9 @@ public sealed class ClosureWalkerTests
     [InlineData("HandWrittenModel")]
     [InlineData("ReflectionModel")]
     [InlineData("AttributeModel")]
+    [InlineData("ParameterModel")]
+    [InlineData("ReturnModel")]
+    [InlineData("EventModel")]
     public void XmlWithoutAReferenceIsFoundInTheStrings(string root)
     {
         Assert.Contains(Walk(root).Findings, item => item.Kind == FindingKind.Literal);
@@ -77,6 +80,26 @@ public sealed class ClosureWalkerTests
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void OnlyASignedLibraryIsTheFrameworks()
+    {
+        string folder = Directory.CreateTempSubdirectory("model-closure-").FullName;
+        try
+        {
+            string copy = Path.Combine(folder, Path.GetFileName(Assembly));
+            File.Copy(Assembly, copy);
+            File.Copy(typeof(ClosureWalker).Assembly.Location, Path.Combine(folder, "System.Hidden.dll"));
+            File.Copy(typeof(System.Reflection.Metadata.MetadataReader).Assembly.Location, Path.Combine(folder, "System.Real.dll"));
+            using ClosureWalker walker = new(copy, ["System.Xml"]);
+            Assert.NotNull(walker.Find("System.Hidden"));
+            Assert.Null(walker.Find("System.Real"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
         }
     }
 
