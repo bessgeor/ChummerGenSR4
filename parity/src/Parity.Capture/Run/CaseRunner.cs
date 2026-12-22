@@ -12,15 +12,19 @@ namespace Parity.Capture.Run;
 /// Runs a case on the canonical side, then the candidate side, then compares their captures; with UI trees, the
 /// candidate side records one after each capture. With a
 /// cache, the canonical side is restored when its key is stored; one that completed live is queued for
-/// the run to store once the canonical executable is verified again.
+/// the run to store once the canonical executable is verified again. A side that a moved mouse pointer stopped runs again,
+/// up to <see cref="MaximumRepeats"/> times, and its record keeps why; every other failure stands.
 /// </summary>
 internal sealed class CaseRunner(
     SideExecutor executor,
+    IPointerRest pointerRest,
     VisualResultBuilder results,
     TimingRecorder timingRecorder,
     CacheKeyBuilder keyBuilder,
     CanonicalCaptureCache cache)
 {
+    public const int MaximumRepeats = 3;
+
     public CaseRun Run(
         ParityCase parityCase,
         RunLayout layout,
@@ -86,22 +90,52 @@ internal sealed class CaseRunner(
     {
         Console.WriteLine($"  {side}: {executable}");
         SideRun run;
+        List<string> interruptions = [];
         using (timingRecorder.BeginSide(parityCase.Name, side))
         {
-            run = executor.Run(
-                side,
-                executable,
-                parityCase,
-                character,
-                timing,
-                captureFilter,
-                captureName => layout.CapturePath(parityCase.Name, side, captureName),
-                trees);
+            while (true)
+            {
+                run = executor.Run(
+                    side,
+                    executable,
+                    parityCase,
+                    character,
+                    timing,
+                    captureFilter,
+                    captureName => layout.CapturePath(parityCase.Name, side, captureName),
+                    trees);
+                if (!run.PointerMoved || interruptions.Count == MaximumRepeats)
+                {
+                    break;
+                }
+
+                interruptions.Add(run.Failure!);
+                Console.WriteLine($"  {side}: interrupted after {run.Duration.TotalSeconds:0.0} s, repeat {interruptions.Count} of {MaximumRepeats}: {run.Failure}");
+                StartOver(run, parityCase, character, side, layout);
+                pointerRest.Wait();
+            }
         }
+
+        run = run with { Interruptions = interruptions };
 
         Console.WriteLine(run.Failed
             ? $"  {side}: FAILED after {run.Duration.TotalSeconds:0.0} s: {run.Failure}"
             : $"  {side}: completed in {run.Duration.TotalSeconds:0.0} s, {run.Captures.Count} captures");
         return run;
+    }
+
+    /// <summary>Removes what the interrupted run captured and restores the character it may have saved.</summary>
+    private static void StartOver(SideRun run, ParityCase parityCase, string character, string side, RunLayout layout)
+    {
+        foreach ((string captureName, string path) in run.Captures)
+        {
+            File.Delete(path);
+            if (side == RunLayout.CandidateSide && Directory.Exists(layout.UiTrees))
+            {
+                File.Delete(layout.UiTreePath(parityCase.Name, captureName));
+            }
+        }
+
+        File.Copy(parityCase.CharacterPath, character, overwrite: true);
     }
 }

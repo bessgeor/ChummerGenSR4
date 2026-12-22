@@ -172,6 +172,8 @@ public sealed class CaptureRunTests
         SideExecution canonical = readBack.Cases[0].Sides[0];
         Assert.Equal(Status.Failed, canonical.Status);
         Assert.Equal("action 1: boom", canonical.Failure);
+        Assert.Equal(["action 0: pointer: moved"], canonical.Interruptions);
+        Assert.Null(readBack.Cases[0].Sides[1].Interruptions);
         Assert.Equal(1, canonical.Counts.Performed);
         Assert.Equal(1, canonical.Counts.Failed);
         Assert.Equal(ActionOutcome.Failed, canonical.Actions[1].Outcome);
@@ -208,7 +210,10 @@ public sealed class CaptureRunTests
             ],
             new Dictionary<string, string>(),
             canonicalFailure,
-            TimeSpan.FromSeconds(1));
+            TimeSpan.FromSeconds(1))
+        {
+            Interruptions = canonicalFailure is null ? [] : ["action 0: pointer: moved"],
+        };
         SideRun candidate = canonical with
         {
             Side = RunLayout.CandidateSide,
@@ -218,6 +223,7 @@ public sealed class CaptureRunTests
                 new ActionRecord(1, "selectTab:Magic", false, OutcomeKind.OptionalAbsent, "No tab named 'Magic'."),
             ],
             Failure = null,
+            Interruptions = [],
         };
         CaptureResult row = new()
         {

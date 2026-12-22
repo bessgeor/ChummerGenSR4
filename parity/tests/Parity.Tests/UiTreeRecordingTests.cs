@@ -97,6 +97,7 @@ public sealed class UiTreeRecordingTests : IDisposable
         FileHasher hasher = new();
         CaseRunner runner = new(
             new SideExecutor(_driver),
+            new CountedRest(),
             new VisualResultBuilder(new PixelComparer()),
             new TimingRecorder(),
             new CacheKeyBuilder(hasher),

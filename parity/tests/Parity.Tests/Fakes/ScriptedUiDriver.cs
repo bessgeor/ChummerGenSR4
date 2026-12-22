@@ -26,6 +26,9 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
     public bool PointerMovedBeforeCapture { get; set; }
 
+    /// <summary>The numbers of the captures, counted over all sessions from 1, before which the pointer moves.</summary>
+    public HashSet<int> PointerMovesAtCaptures { get; } = [];
+
     public Color CaptureColor { get; set; } = Color.White;
 
     /// <summary>Thrown by every tree request when set.</summary>
@@ -118,7 +121,7 @@ internal sealed class ScriptedUiDriver : IUiDriver
         public Bitmap Capture()
         {
             owner.Calls.Add("capture");
-            if (owner.PointerMovedBeforeCapture)
+            if (owner.PointerMovedBeforeCapture || owner.PointerMovesAtCaptures.Contains(owner.Calls.Count(call => call == "capture")))
             {
                 throw new PointerException("scripted pointer move");
             }

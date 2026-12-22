@@ -38,6 +38,7 @@ function checkLines(head: string, check: CheckExecution | null): string[] {
   return [
     `${head} execution: capture status ${check.status}, coverage ${check.coverageValid ? "valid" : `INVALID: ${check.invalidReasons.join("; ")}`}, ${check.failures} failures; run folder ${check.runFolder}`,
     `${head} visual: ${check.passed} passed, ${check.failed} failed`,
+    ...(check.retakes ?? []).flatMap((retake, index) => checkLines(`${head} retake ${index + 1}`, retake)),
   ];
 }
 

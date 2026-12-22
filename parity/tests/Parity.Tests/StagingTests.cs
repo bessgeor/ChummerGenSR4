@@ -136,7 +136,7 @@ public sealed class StagingTests : IDisposable
         StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, CanonicalExecutable, Candidate(), null, [clicking]);
         ScriptedUiDriver driver = new() { ClickWritesTheCharacter = true };
         CaseRunner runner = new(
-            new SideExecutor(driver),
+            new SideExecutor(driver), new CountedRest(),
             new VisualResultBuilder(new PixelComparer()),
             new TimingRecorder(),
             new CacheKeyBuilder(_hasher),

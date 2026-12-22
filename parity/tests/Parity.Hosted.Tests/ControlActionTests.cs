@@ -46,6 +46,22 @@ public sealed class ControlActionTests
     }
 
     [Fact]
+    public void A_focused_text_box_is_captured_while_its_text_cursor_is_visible()
+    {
+        using FormHost host = new(form => Add(form, new TextBox { Name = "txtValue" }));
+        host.Activate();
+        host.Read<TextBox, bool>("txtValue", box => box.Focus());
+        CaretPhase caret = new(TimeProvider.System);
+
+        foreach (int pause in new[] { 0, 130, 370, 610 })
+        {
+            Thread.Sleep(pause);
+            Assert.True(caret.WaitUntilVisibleInForeground(host.Handle));
+            Assert.True(CaretPhase.IsVisible(host.Handle));
+        }
+    }
+
+    [Fact]
     public void Click_invokes_a_button()
     {
         int clicks = 0;

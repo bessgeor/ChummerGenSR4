@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { SetupError } from "../src/host/setup-error.js";
-import { attribute, BaselineIndex, blocks, readResults, type RunRow } from "../src/widening/attribution.js";
+import { afterRetake, attribute, BaselineIndex, blocks, readResults, type RunRow } from "../src/widening/attribution.js";
 import { levelSelection, nextLevel } from "../src/widening/ladder.js";
 import { differingShare, readPng } from "../src/widening/png-pixels.js";
 import { plannedCase, scratch } from "./diagnosis-fixtures.js";
@@ -104,6 +104,15 @@ test("each failing row is attributed against the newest baseline row of the acce
   equal(findings[2]!.baselineRun, baseline);
   equal(findings[6]!.baselineRun, null);
   deepStrictEqual(findings.map(blocks), [true, true, false, true, false, true, true]);
+});
+
+test("a capture of the cluster that differs in the retake as the accepted source does is not fixed", () => {
+  const row = (passed: boolean): RunRow => ({ runFolder: "run", row: { case: "build-alpha", characterFile: "alpha.chum", mode: "build", capture: "skills", passed, reason: passed ? "within-threshold" : "missing-candidate", difference: passed ? 0 : 1 } });
+  const target = attribute(row(false), new Set(["build-alpha/skills"]), row(false), 0.0001);
+  equal(target.attribution, "target");
+  equal(afterRetake(target, row(false), row(false), 0.0001).attribution, "target");
+  equal(afterRetake({ ...target, attribution: "changed" }, row(false), row(false), 0.0001).attribution, "not-reproduced");
+  equal(afterRetake(target, row(true), row(false), 0.0001).attribution, "not-reproduced");
 });
 
 test("a capture whose width or height a patch corrected is improved and does not block, unless it only came nearer or lost more", () => {

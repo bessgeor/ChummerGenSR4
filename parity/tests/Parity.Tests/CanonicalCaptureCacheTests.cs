@@ -288,7 +288,7 @@ public sealed class CanonicalCaptureCacheTests : IDisposable
             null,
             new Dictionary<string, CharacterCopy> { [_case.Name] = new(_case.CharacterPath, _case.CharacterPath) });
         CaseRunner runner = new(
-            new SideExecutor(_driver),
+            new SideExecutor(_driver), new CountedRest(),
             new VisualResultBuilder(new PixelComparer()),
             new TimingRecorder(),
             new CacheKeyBuilder(_hasher),

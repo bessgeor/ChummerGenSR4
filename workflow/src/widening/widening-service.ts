@@ -362,10 +362,10 @@ export class WideningService {
     };
   }
 
-  /** Captures the findings that would fail the level again; null when none would, one is of the cluster itself, or they are too many to be one-offs. */
+  /** Captures the findings that would fail the level again; null when none would, or they are too many to be one-offs. */
   private async retakeOf(input: WideningInput, label: string, findings: readonly Finding[]): Promise<CheckExecution | null> {
     const blocking = findings.filter(blocks);
-    if (blocking.length === 0 || blocking.length > maximumLevelRetake || blocking.some((finding) => finding.attribution === "target")) return null;
+    if (blocking.length === 0 || blocking.length > maximumLevelRetake) return null;
     const cases = [...new Set(blocking.map((finding) => finding.case))];
     await this.requireSameInputs(input, label);
     const ran = await this.dependencies.capture({

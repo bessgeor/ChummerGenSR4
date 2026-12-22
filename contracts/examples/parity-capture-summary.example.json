@@ -73,6 +73,7 @@
           "durationMilliseconds": 12000,
           "counts": { "performed": 2, "failed": 1, "optionalAbsent": 0, "skippedOptional": 0, "filtered": 0, "notRun": 3 },
           "failure": "action 2 (waitFor:Active Skills): TimeoutException: Timed out waiting for visible UI label 'Active Skills'.",
+          "interruptions": ["action 0 (capture:common): pointer: the pointer moved from {X=960,Y=17} to {X=960,Y=19} during the side; leave the mouse alone during a run."],
           "actions": [
             { "index": 0, "action": "capture:common", "optional": false, "outcome": "performed" },
             { "index": 1, "action": "selectTab:Skills", "optional": false, "outcome": "performed" },

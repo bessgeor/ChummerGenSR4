@@ -28,6 +28,7 @@ internal sealed class SideExecutor(IUiDriver driver)
         List<ActionRecord> records = [];
         Dictionary<string, string> captures = new(StringComparer.Ordinal);
         string? failure = null;
+        bool pointerMoved = false;
         IAppSession session;
         try
         {
@@ -37,7 +38,7 @@ internal sealed class SideExecutor(IUiDriver driver)
         {
             failure = $"startup: {Describe(error)}";
             records.AddRange(actions.Select((action, index) => Record(index, action, OutcomeKind.NotRun, null)));
-            return new SideRun(side, records, captures, failure, timer.Elapsed);
+            return new SideRun(side, records, captures, failure, timer.Elapsed) { PointerMoved = error is PointerException };
         }
 
         using (session)
@@ -80,13 +81,14 @@ internal sealed class SideExecutor(IUiDriver driver)
                 catch (Exception error)
                 {
                     string reason = Describe(error);
+                    pointerMoved = error is PointerException;
                     failure = $"action {index} ({action.Describe()}): {reason}";
                     records.Add(Record(index, action, OutcomeKind.Failed, reason, FailureClassifier.Classify(error)));
                 }
             }
         }
 
-        return new SideRun(side, records, captures, failure, timer.Elapsed);
+        return new SideRun(side, records, captures, failure, timer.Elapsed) { PointerMoved = pointerMoved };
     }
 
     private static void Perform(

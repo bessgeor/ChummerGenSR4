@@ -22,6 +22,7 @@ internal sealed class ChummerSession(
     LabelWaiter labels,
     WindowCapturer capturer,
     PointerParker pointer,
+    CaretPhase caret,
     UiTreeReader trees,
     ActiveWindowResolver activeWindows,
     ControlActions controls,
@@ -36,6 +37,8 @@ internal sealed class ChummerSession(
     private static readonly TimeSpan SelectionTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan CharacterFormTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ActiveWindowTimeout = TimeSpan.FromSeconds(10);
+
+    private const int CaretAttempts = 3;
 
     private readonly Dictionary<string, AccessibleTab> _tabCache = new(StringComparer.Ordinal);
     private IntPtr _tabWindow;
@@ -162,6 +165,17 @@ internal sealed class ChummerSession(
         if (window == LiveWindow())
         {
             capturer.FocusStatusBar(window);
+        }
+
+        // The wait is long enough for another window to take the foreground, and with it the focus and the text cursor.
+        for (int attempt = 1; !caret.WaitUntilVisibleInForeground(window); attempt++)
+        {
+            if (attempt == CaretAttempts)
+            {
+                throw new WindowActivationException($"another window took the foreground in each of {CaretAttempts} waits for the text cursor.");
+            }
+
+            activator.Activate(window);
         }
 
         pointer.EnsureAt(_pointerSpot);
