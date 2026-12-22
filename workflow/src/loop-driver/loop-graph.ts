@@ -2,6 +2,7 @@ import { pausable } from "../loop/loop-control.js";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { ThreadProgress } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
+import type { Publication } from "../publication/fix-publication.js";
 import type { Arguments } from "../options/arguments.js";
 import type { AutoTuningResult, AutoTuningStart } from "../tuning/tune-commands.js";
 import { defaultSaturation, type Decision, type Iteration, type LoopDocument, type LoopProgress, type ThreadSummary } from "./loop-document.js";
@@ -19,6 +20,8 @@ export interface LoopSteps {
   runThread(threadId: string, args: Arguments, reason: string): Promise<number>;
   /** Resumes the unfinished workflow thread `threadId` as `npm start -- --resume` would, and returns its exit status; `reason` says why it started. */
   resumeThread(threadId: string, reason: string): Promise<number>;
+  /** Publishes the fixes the loop merged as pull requests and merges those CI passed; what failed is part of the result. */
+  publish(): Promise<Publication>;
   /** What the finished thread changed, from its `outcome.json` and the commits of its merges. */
   threadSummary(threadId: string): ThreadSummary;
   /** Whether the automatic tuning holds the tuning `tuningId`, in progress or ended. */
@@ -149,8 +152,8 @@ export function decide(document: LoopProgress): Decision {
 }
 
 /**
- * start_thread → run_thread → decide_thread → tune → decide → start_thread …, ending `failed` at `decide_thread` after a
- * thread that exited with 2, and `failed`, `converged` or `limit` at `decide`. Every node writes `loop.json` before it returns: the
+ * start_thread → run_thread → publish → decide_thread → tune → decide → start_thread …, ending `failed` at `decide_thread` after a
+ * thread that exited with 2, and `failed`, `converged` or `limit` at `decide`. `publish` does nothing without `--pull-requests`. Every node writes `loop.json` before it returns: the
  * thread's ID before the thread starts and the tuning's before the tuning runs. A thread stopped by a setup error or an
  * interruption fails `run_thread`, and the loop stays `running`; resumed, `run_thread` resumes that thread (or starts it
  * when it had not started, under a new ID when the old one is in use) and `tune` the tuning in progress. A stop request
@@ -214,6 +217,10 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
       if (exitStatus === threadSetupErrorStatus) throw new SetupError(`Thread ${thread} of loop ${state.loopId} stopped with exit status ${exitStatus}; the loop stays running.`);
       return { document, exitStatus };
     }))
+    .addNode("publish", pausable(async (state: LoopStateValue) => {
+      if (state.document.options.pullRequests !== true) return {};
+      return { document: recordIteration(steps, state.document, { publication: await steps.publish() }) };
+    }))
     .addNode("decide_thread", pausable((state: LoopStateValue) => {
       const iteration = current(state.document);
       const exitStatus = state.exitStatus;
@@ -257,7 +264,8 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
     }))
     .addEdge(START, "start_thread")
     .addConditionalEdges("start_thread", (state: LoopStateValue) => (state.document.status === "stopped" ? END : "run_thread"), ["run_thread", END])
-    .addConditionalEdges("run_thread", (state: LoopStateValue) => (state.document.status === "running" ? "decide_thread" : END), ["decide_thread", END])
+    .addConditionalEdges("run_thread", (state: LoopStateValue) => (state.document.status === "running" ? "publish" : END), ["publish", END])
+    .addEdge("publish", "decide_thread")
     .addConditionalEdges("decide_thread", (state: LoopStateValue) => (state.document.status === "running" ? "tune" : END), ["tune", END])
     .addConditionalEdges("tune", (state: LoopStateValue) => (state.document.status === "running" ? "decide" : END), ["decide", END])
     .addConditionalEdges("decide", (state: LoopStateValue) => (current(state.document).decision?.next === "thread" ? "start_thread" : END), ["start_thread", END]);

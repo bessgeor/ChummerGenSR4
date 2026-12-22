@@ -30,8 +30,8 @@ export class GitCommandError extends SetupError {
 /** The empty tree, which git knows without an object: attributes are read from it instead of from the working tree. */
 const emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
-/** Commands that read the working tree's attributes: git cannot clean up a conflicting rebase or merge with the empty tree's. */
-const treeAttributesKept = new Set(["rebase", "merge"]);
+/** Commands that read the working tree's attributes: git cannot clean up a conflicting rebase or merge with the empty tree's, and crashes when it merges a file's content with them. */
+const treeAttributesKept = new Set(["rebase", "merge", "merge-tree"]);
 
 /**
  * Settings every command gets, so the machine's configuration cannot quote paths, and no line-ending conversion or
