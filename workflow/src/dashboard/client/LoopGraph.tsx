@@ -6,7 +6,7 @@ import { formatCount, formatDuration } from "./format.js";
 const layout: Readonly<Record<StageId, { x: number; y: number; w: number }>> = {
   start: { x: 90, y: 40, w: 300 }, capture: { x: 90, y: 115, w: 300 }, discovery: { x: 470, y: 185, w: 240 },
   diagnose: { x: 90, y: 265, w: 300 }, repair: { x: 90, y: 340, w: 300 }, widen: { x: 90, y: 415, w: 300 },
-  conclude: { x: 90, y: 495, w: 300 }, tune: { x: 90, y: 580, w: 300 },
+  goal: { x: 470, y: 265, w: 240 }, conclude: { x: 90, y: 495, w: 300 }, tune: { x: 90, y: 580, w: 300 },
 };
 
 function StageBox({ stage, selected, onSelect }: { stage: StageView; selected: boolean; onSelect: (id: StageId) => void }) {
@@ -68,7 +68,11 @@ export function LoopGraph({ stages, selected, onSelect }: { stages: readonly Sta
       <path className="edge" d="M240 465V493" markerEnd="url(#a)" />
       <path className="edge" d="M390 440H420V365H392" markerEnd="url(#a)" />
       <text className="lbl" x="428" y="405">rejected, tries left</text>
-      <path className="edge" d="M590 235V520H392" markerEnd="url(#a)" />
+      <path className="edge" d="M440 210V290H468" markerEnd="url(#a)" />
+      <path className="edge" d="M390 452H590V317" markerEnd="url(#a)" />
+      <path className="edge" d="M590 265V237" markerEnd="url(#a)" />
+      <path className="edge" d="M650 315V510H392" markerEnd="url(#a)" />
+      <path className="edge" d="M710 210H725V530H392" markerEnd="url(#a)" />
       <path className="edge" d="M240 545V578" markerEnd="url(#a)" />
       <path className="edge" d="M240 630V650" markerEnd="url(#a)" />
       <path className="edge" d="M340 684H468" markerEnd="url(#a)" />

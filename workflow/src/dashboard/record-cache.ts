@@ -7,7 +7,7 @@ export function statRecord({ recordId, jobKind, origin, threadId, subject, durat
   return {
     recordId, jobKind, origin, threadId, subject: subject.id, durationMs, succeeded: result.status === "succeeded",
     abstained: (output as { readonly outcome?: unknown } | null)?.outcome === "abstain",
-    labels: { check: labels.check, repair: labels.repair?.outcome ?? null, widening: labels.widening?.outcome ?? null, discovery: labels.discovery?.outcome ?? null },
+    labels: { check: labels.check, repair: labels.repair?.outcome ?? null, widening: labels.widening?.outcome ?? null, discovery: labels.discovery?.outcome ?? null, goal: labels.goal?.outcome ?? null },
   };
 }
 

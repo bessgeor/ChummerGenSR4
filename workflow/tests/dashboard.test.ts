@@ -330,6 +330,20 @@ test("rejections per cluster and widenings before rejection count each repair tr
   deepStrictEqual(stats.widen.counts, [{ name: "widenings before rejection", value: 1, detail: "2 widenings · 1 promoted" }]);
 });
 
+test("the goal's steps count once whatever jobs they took, by what became of them", () => {
+  const goal = (outcome: "promoted" | "rejected") => ({
+    goal: "plain-model", outcome, stage: null, reason: null, usesBefore: 9, usesAfter: 4, rounds: 1, labelledUtc: "2026-10-25T10:00:00.000Z",
+  });
+  const job = (thread: string, step: string, kind: "goal-plan" | "goal-dev", outcome: "promoted" | "rejected") => record({
+    recordId: `${thread}/${step}/${kind}`, jobKind: kind, threadId: thread, subject: { kind: "goal-step", id: step }, durationMs: 4 * minute,
+    labels: { ...noLabels, goal: goal(outcome) },
+  });
+  const stats = stageStats(statsInput({
+    records: [job("wf-1", "goal-1", "goal-plan", "promoted"), job("wf-1", "goal-1", "goal-dev", "promoted"), job("wf-2", "goal-1", "goal-dev", "rejected")].map(statRecord),
+  }));
+  deepStrictEqual(stats.goal, { duration: { p80Ms: 4 * minute, samples: 3, source: "records" }, counts: [{ name: "steps accepted", value: 1, detail: "of 2 steps" }] });
+});
+
 test("counts without data are missing, never zero", () => {
   const stats = stageStats(statsInput());
   for (const stage of Object.values(stats)) {
