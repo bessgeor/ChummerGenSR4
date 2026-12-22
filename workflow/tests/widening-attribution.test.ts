@@ -106,6 +106,22 @@ test("each failing row is attributed against the newest baseline row of the acce
   deepStrictEqual(findings.map(blocks), [true, true, false, true, false, true, true]);
 });
 
+test("a capture whose size comes nearer to the canonical one is improved and does not block, one that moves away is changed", () => {
+  const root = scratch("workflow-attribution-");
+  const baseline = writeRun(join(root, "baseline"), [{ case: "build-alpha", capture: "common", passed: false }]);
+  const level = writeRun(join(root, "level"), [{ case: "build-alpha", capture: "common", passed: false, candidate: [1, 2, 3] }]);
+  const sized = (runFolder: string, width: number, height: number): RunRow => (
+    { runFolder, row: { ...readResults(runFolder).results[0]!, canonicalSize: { width: 100, height: 50 }, candidateSize: { width, height } } });
+  const judged = (before: [number, number], now: [number, number]) => attribute(sized(level, ...now), new Set(), sized(baseline, ...before), 0.01);
+  equal(judged([100, 55], [100, 50]).attribution, "improved");
+  equal(blocks(judged([100, 55], [100, 50])), false);
+  equal(judged([91, 55], [91, 50]).attribution, "improved");
+  for (const [before, now] of [[[100, 55], [100, 56]], [[100, 55], [100, 45]], [[100, 55], [99, 50]], [[100, 50], [100, 50]]] as [[number, number], [number, number]][]) {
+    equal(judged(before, now).attribution, "changed", JSON.stringify([before, now]));
+    equal(blocks(judged(before, now)), true);
+  }
+});
+
 test("a change within the threshold is pre-existing, one beyond it changed", () => {
   const root = scratch("workflow-attribution-");
   const baseline = writeRun(join(root, "baseline"), [{ case: "build-alpha", capture: "common", passed: false, candidate: [1] }]);

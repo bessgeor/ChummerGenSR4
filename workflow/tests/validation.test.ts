@@ -73,7 +73,7 @@ test("prompts are versioned, name the folders, mark run text as untrusted and ca
   write(snapshotFolder, "Chummer/frmCreate.cs", "class frmCreate {}");
   write(snapshotFolder, "Core/XmlManager.cs", "class XmlManager {}");
   const paths = { contextFolder: join("C:", "ctx"), snapshotFolder, compiledFolders: compiledFoldersIn(snapshotFolder) };
-  const full = { ...manifest, cluster: { id: "d-1" } } as unknown as ContextManifest;
+  const full = { ...manifest, cluster: { id: "d-1" }, members: [] } as unknown as ContextManifest;
   const hypothesis = hypothesisPrompt(full, paths);
   ok(hypothesis.startsWith("PROMPT_VERSION=hypothesis-v2\n"));
   ok(hypothesis.includes(paths.contextFolder) && hypothesis.includes(paths.snapshotFolder));
@@ -89,7 +89,7 @@ test("prompts are versioned, name the folders, mark run text as untrusted and ca
 test("the prompts name only the compiled folders that the snapshot holds", () => {
   const oldSnapshot = scratch();
   write(oldSnapshot, "Chummer/frmCreate.cs", "class frmCreate {}");
-  const prompt = hypothesisPrompt({ ...manifest, cluster: { id: "d-1" } } as unknown as ContextManifest, { contextFolder: join("C:", "ctx"), snapshotFolder: join("C:", "job", "source"), compiledFolders: compiledFoldersIn(oldSnapshot) });
+  const prompt = hypothesisPrompt({ ...manifest, cluster: { id: "d-1" }, members: [] } as unknown as ContextManifest, { contextFolder: join("C:", "ctx"), snapshotFolder: join("C:", "job", "source"), compiledFolders: compiledFoldersIn(oldSnapshot) });
   ok(prompt.includes("(Chummer/ is the app's C# source, bin/data/ and bin/lang/ its data and"));
   ok(!prompt.includes("Core/"));
 });

@@ -4,7 +4,7 @@ import { readDocument } from "../steps/read-document.js";
 import { differingShare, readPng } from "./png-pixels.js";
 
 /** Why a capture of a level that is not within the threshold differs, judged against the accepted source. */
-export const attributions = ["target", "introduced", "changed", "pre-existing", "unattributed"] as const;
+export const attributions = ["target", "introduced", "changed", "improved", "pre-existing", "unattributed"] as const;
 export type Attribution = (typeof attributions)[number];
 
 /** A capture of a level that is not within the threshold, with its attribution. */
@@ -60,9 +60,22 @@ function sameCandidate(left: RunRow, right: RunRow, threshold: number): { same: 
   return { same: share <= threshold, detail: `candidate pixels differ from the baseline's in a share of ${share}` };
 }
 
+/** How far a row's candidate is from the canonical size, in width and height; null when a side was not captured. */
+function sizeError(row: CaptureResult): readonly [number, number] | null {
+  const { canonicalSize: canonical, candidateSize: candidate } = row;
+  return canonical === undefined || candidate === undefined ? null : [Math.abs(candidate.width - canonical.width), Math.abs(candidate.height - canonical.height)];
+}
+
+/** Whether a row's size is nearer to the canonical one than its baseline's was, in no direction farther. */
+function nearerSize(row: CaptureResult, baseline: CaptureResult): boolean {
+  const [now, before] = [sizeError(row), sizeError(baseline)];
+  return now !== null && before !== null && now[0] <= before[0] && now[1] <= before[1] && now[0] + now[1] < before[0] + before[1];
+}
+
 /**
  * Attributes a row that is not within the threshold: `target` when it is a capture of the cluster, else against its
- * baseline row; `unattributed` without one. `threshold` is the level run's.
+ * baseline row; `unattributed` without one. A capture whose size came nearer to the canonical one is `improved`: what
+ * still differs in it could not be compared before. `threshold` is the level run's.
  */
 export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline: RunRow | null, threshold: number): Finding {
   const { row } = found;
@@ -72,11 +85,12 @@ export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline:
   if (targets.has(key(row.case, row.capture))) return finding("target", "a capture of the cluster is not within the threshold");
   if (baseline === null) return finding("unattributed", "no run of the accepted source has this capture");
   if (baseline.row.passed) return finding("introduced", `the accepted source passed it (${baseline.row.difference})`);
+  if (nearerSize(row, baseline.row)) return finding("improved", `the accepted source differed too (${baseline.row.reason}), and the size is now nearer to the canonical one`);
   const compared = sameCandidate(found, baseline, threshold);
   return finding(compared.same ? "pre-existing" : "changed", `the accepted source differed too (${baseline.row.reason}, ${baseline.row.difference}); ${compared.detail}`);
 }
 
-/** Only pre-existing differences let a level pass. */
+/** Only pre-existing differences and captures whose size improved let a level pass. */
 export function blocks(finding: Finding): boolean {
-  return finding.attribution !== "pre-existing";
+  return finding.attribution !== "pre-existing" && finding.attribution !== "improved";
 }

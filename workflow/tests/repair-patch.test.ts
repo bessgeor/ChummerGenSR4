@@ -176,7 +176,7 @@ test("a repair answer is validated: reasons, file lists and safe paths", () => {
 });
 
 test("the repair prompt carries its version, the two folders, the rules, and the evidence as untrusted data", () => {
-  const manifest = { cluster: { id: "d-0000000000000100" }, vocabulary: [] } as unknown as ContextManifest;
+  const manifest = { cluster: { id: "d-0000000000000100" }, members: [], vocabulary: [] } as unknown as ContextManifest;
   const hypothesis = hypothesisAnswer().explanation!;
   const observations = [{ case: "build-alpha", capture: "skills", observation: "differs" as const, detail: "visual difference (0.01)" }];
   const paths = { sourceFolder: "C:/scratch/source", contextFolder: "C:/scratch/d-1" };
@@ -196,7 +196,7 @@ test("the repair prompt carries its version, the two folders, the rules, and the
 });
 
 test("an earlier attempt's patch is cut in the next prompt past a fixed length", () => {
-  const manifest = { cluster: { id: "d-0000000000000100" }, vocabulary: [] } as unknown as ContextManifest;
+  const manifest = { cluster: { id: "d-0000000000000100" }, members: [], vocabulary: [] } as unknown as ContextManifest;
   const huge = `+${"x".repeat(maximumPatchCharacters)}TAIL`;
   const prompt = repairPrompt({
     manifest, hypothesis: hypothesisAnswer().explanation!, challenge: null, observations: [],

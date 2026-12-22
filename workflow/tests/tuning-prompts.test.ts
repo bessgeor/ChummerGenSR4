@@ -50,7 +50,7 @@ test("a configuration made for another prompt version is stale and cannot be use
   throws(() => requireCurrent(stale, "the active file"), (error: Error) => error instanceof SetupError && /the active file: .*rank-v1.*rank-v7/.test(error.message));
 });
 
-const manifest = { cluster: { id: "d-1" }, vocabulary: [] } as unknown as ContextManifest;
+const manifest = { cluster: { id: "d-1" }, members: [], vocabulary: [] } as unknown as ContextManifest;
 
 test("diagnosis prompts carry the tuned version and guidance, and with the file layout no context", () => {
   const plain = hypothesisPrompt(manifest, paths);

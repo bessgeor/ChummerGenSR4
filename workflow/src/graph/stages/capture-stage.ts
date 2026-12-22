@@ -6,7 +6,7 @@ import type { NodeName } from "../../options/arguments.js";
 import type { StepContext } from "../../steps/step-outcome.js";
 import type { WorkflowSteps } from "../workflow-graph.js";
 import { WorkflowState, type CaseTask, type WorkflowStateValue } from "../workflow-state.js";
-import { nodeMode, requireStore } from "./stage-support.js";
+import { nodeMode, requireStore, retakes } from "./stage-support.js";
 
 function context(state: WorkflowStateValue, node: NodeName, signal: AbortSignal | undefined): StepContext {
   const mode = nodeMode(node, state.options.only);
@@ -50,7 +50,7 @@ function caseRoute(state: WorkflowStateValue, lanes: number): Send[] | "triage" 
 }
 
 /**
- * The `capture` stage: capture(cases k…k+n-1) → compare(cases k…k+n-1) ∥ capture(cases k+n…k+2n-1) → … → triage → inventory,
+ * The `capture` stage: capture(cases k…k+n-1) → compare(cases k…k+n-1) ∥ capture(cases k+n…k+2n-1) → … → triage → retake → inventory,
  * with n the number of desktop lanes. `route_cases` sends each case to its node, so the compares of one step and the
  * captures of the next run in the same super-step and each is checkpointed in the stage's namespace.
  */
@@ -72,6 +72,11 @@ export function buildCaptureStage(steps: WorkflowSteps) {
       const summary = await steps.triage({ threadId: state.threadId, plan: state.plan, captures: state.captures, compares: state.compares }, requireStore(config));
       return { triageSummary: summary };
     }))
+    .addNode("retake", pausable(async (state: WorkflowStateValue, config: LangGraphRunnableConfig) => {
+      if (state.triageSummary === null) throw new Error("The retake ran before triage.");
+      const input = { threadId: state.threadId, options: state.options, triagePath: state.triageSummary.path, ...(config.signal === undefined ? {} : { signal: config.signal }) };
+      return { retakeSummary: await steps.retake(input, requireStore(config)) };
+    }))
     .addNode("inventory", pausable(async (state: WorkflowStateValue) => {
       // A thread stored before the inventory existed has no such field, and its capture runs recorded no UI trees.
       const recorded: InventorySummary | null | undefined = state.inventorySummary;
@@ -85,7 +90,8 @@ export function buildCaptureStage(steps: WorkflowSteps) {
     .addEdge("capture", "route_cases")
     .addEdge("compare", "route_cases")
     .addConditionalEdges("route_cases", (state: WorkflowStateValue) => caseRoute(state, steps.captureLanes), ["capture", "compare", "triage", END])
-    // The inventory reads the same capture runs as triage, so it runs whenever triage does.
-    .addEdge("triage", "inventory")
+    // The inventory reads the same capture runs as triage, so it runs whenever triage does, after the retake when there is one.
+    .addConditionalEdges("triage", (state: WorkflowStateValue) => (retakes(state) ? "retake" : "inventory"), ["retake", "inventory"])
+    .addEdge("retake", "inventory")
     .addEdge("inventory", END);
 }

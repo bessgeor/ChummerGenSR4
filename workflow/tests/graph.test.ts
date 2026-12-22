@@ -91,6 +91,14 @@ class FakeSteps implements WorkflowSteps {
     return { path: "triage.json", discrepancies, clusters: discrepancies, newClusters: discrepancies, otherFindings, cases: input.plan.length };
   }
 
+  /** The clusters the retake drops. */
+  retakeDrops: string[] = [];
+
+  async retake() {
+    this.calls.push("retake");
+    return { path: "retake.json", runFolder: "runs/retake", dropped: this.retakeDrops, lines: [`Retake: ${this.retakeDrops.length} dropped`] };
+  }
+
   failInventory = false;
 
   async inventory(input: InventoryInput): Promise<InventorySummary> {
@@ -451,7 +459,7 @@ test("a thread stored before the inventory existed skips it and its report says 
   const graph = buildWorkflowGraph(run.steps, noDiagnosis, noRepair, noWidening, run.loop, noDiscovery).compile({ checkpointer: new MemorySaver(), store: new InMemoryStore() });
   const options = run.dependencies.resolveOptions({ kind: "start", arguments: baseArguments }, "wf-test");
   const { inventorySummary: _absent, ...stored }: WorkflowStateValue = {
-    threadId: "wf-old", options, plan: [plannedCase("a")], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, inventorySummary: null,
+    threadId: "wf-old", options, plan: [plannedCase("a")], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, retakeSummary: null, inventorySummary: null,
     clusters: {}, agentMilliseconds: 0, diagnosisCheck: null, diagnosisPath: null, repairs: {}, repairPath: null, widenings: {}, earlierWidenings: [], accepted: null,
     wideningPath: null, threadDiscovery: null, startedUtc: null, base: { branch: "main", commit: "c0ffee" }, outcome: null, outcomePath: null,
   };
@@ -655,7 +663,7 @@ test("the drawing with xray shows every stage with its inner nodes", async () =>
   deepStrictEqual(stages, [...stageIds]);
   const inner = {
     start: ["build"],
-    capture: ["route_cases", "capture", "compare", "triage", "inventory"],
+    capture: ["route_cases", "capture", "compare", "triage", "retake", "inventory"],
     discovery: ["discover"],
     diagnose: ["prepare_diagnosis", "route_diagnosis", "hypothesize", "challenge", "wait_for_quota", "check", "finish_diagnosis"],
     repair: ["prepare_repair", "route_repair", "repair", "wait_for_repair_quota", "finish_repair", "retry_repair"],
@@ -804,6 +812,36 @@ test("a scope with a difference, a failed step or another finding is diagnosed a
     deepStrictEqual([setup.runner.calls, setup.diagnosed, run.loop.concluded], [[], [run.threadId()], [run.threadId()]], name);
     equal((await stateOf(run)).threadDiscovery, null, name);
   }
+});
+
+test("clusters are retaken before diagnosis, and a scope whose clusters the retake dropped discovers", async () => {
+  const found = (dropped: string[], otherFindings = 0) => {
+    const steps = new FakeSteps();
+    steps.triageFinds = { discrepancies: 2, otherFindings };
+    steps.captureStatus = { b: 1 };
+    steps.compareStatus = { b: 1 };
+    steps.retakeDrops = dropped;
+    return steps;
+  };
+  const runs: [string, FakeSteps, boolean][] = [
+    ["every cluster dropped", found(["d-1", "d-2"]), true], ["one cluster left", found(["d-1"]), false], ["another finding", found(["d-1", "d-2"], 1), false],
+  ];
+  for (const [name, steps, discovers] of runs) {
+    const setup = discovering();
+    const run = harness(["a", "b"], steps, new MemorySaver(), undefined, setup);
+    await run.startRun();
+    deepStrictEqual(steps.calls.slice(-3), ["triage", "retake", "inventory src a,b"], name);
+    deepStrictEqual([setup.runner.calls.length > 0, setup.diagnosed.length > 0], [discovers, !discovers], name);
+    ok(run.lines.includes(`Retake: ${steps.retakeDrops.length} dropped`), name);
+  }
+});
+
+test("a thread that does not diagnose its clusters retakes nothing", async () => {
+  const steps = new FakeSteps();
+  steps.triageFinds = { discrepancies: 1, otherFindings: 0 };
+  const run = harness(["a"], steps);
+  await run.startRun();
+  ok(!steps.calls.includes("retake"), steps.calls.join(", "));
 });
 
 test("--no-discovery, --no-diagnosis, --only and the registry's case file turn discovery off; a clean scope then goes on as before", async () => {

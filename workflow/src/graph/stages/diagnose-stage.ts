@@ -34,7 +34,7 @@ export function buildDiagnoseStage(diagnosis: DiagnosisSteps) {
       if (state.triageSummary === null || state.fingerprints === null) throw new Error("Diagnosis ran before triage.");
       const clusters = await diagnosis.prepare({
         threadId: state.threadId, triagePath: state.triageSummary.path, caseFile: state.options.caseFile, candidate: state.fingerprints.candidate, candidateSource: state.fingerprints.candidateSource,
-        fixChanges: usesFixChanges(state.options), hypotheses: hypothesesOf(state.options),
+        fixChanges: usesFixChanges(state.options), hypotheses: hypothesesOf(state.options), dropped: state.retakeSummary?.dropped ?? [],
       });
       return { clusters };
     }))

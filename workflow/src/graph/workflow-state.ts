@@ -10,6 +10,7 @@ import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
 import type { HeadBranch } from "../git/integration.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import type { StepOutcome } from "../steps/step-outcome.js";
+import type { RetakeSummary } from "../triage/retake.js";
 import { mergeWidenings, type AcceptedState, type ClusterWidening, type WideningUpdate } from "../widening/cluster-widening.js";
 
 /** What triage reports back to the graph; the full result is in its `triage.json`. */
@@ -40,6 +41,8 @@ export const WorkflowState = Annotation.Root({
   captures: byCase(),
   compares: byCase(),
   triageSummary: Annotation<TriageSummary | null>(),
+  /** What the retake after triage dropped; null when none ran, absent in a thread stored before it existed. */
+  retakeSummary: Annotation<RetakeSummary | null>(),
   /** The inventory's totals and folder, once the inventory after triage ran; absent in a thread stored before it existed. */
   inventorySummary: Annotation<InventorySummary | null>(),
   /** Each triage cluster's diagnosis, by cluster ID; job nodes update the clusters they ran. */

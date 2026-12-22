@@ -9,6 +9,7 @@ import type { RunOptions } from "../options/run-options.js";
 import type { ClusterRepair } from "../repair/cluster-repair.js";
 import { readDocument } from "../steps/read-document.js";
 import type { StepOutcome } from "../steps/step-outcome.js";
+import { RetakeDocumentSchema } from "../triage/retake.js";
 import { TriageDocumentSchema } from "../triage/triage-document.js";
 import type { AcceptedState, ClusterWidening } from "../widening/cluster-widening.js";
 import type { HeadBranch, Integration, IntegrationRequest } from "../git/integration.js";
@@ -51,6 +52,8 @@ export type ConcludeInput = {
   readonly discovery: ThreadDiscovery | null;
   /** The inventory's totals, or null when no inventory ran. */
   readonly inventory: InventorySummary | null;
+  /** The retake's `retake.json`, or null when no retake ran. */
+  readonly retakePath: string | null;
 };
 
 /** The thread's outcome and the path of its `outcome.json`. */
@@ -114,12 +117,14 @@ export class LoopService {
 
   conclude(input: ConcludeInput): Conclusion {
     const triage = readDocument(input.triagePath, TriageDocumentSchema);
+    const retaken = input.retakePath === null ? [] : readDocument(input.retakePath, RetakeDocumentSchema).clusters;
+    const notReproduced = Object.fromEntries(retaken.filter((entry) => entry.verdict === "not-reproduced").map((entry) => [entry.clusterId, entry.reason]));
     const { budget } = retryPlan(input.repairs, input.widenings, retryLimits(input.options, input.agentMilliseconds));
     // Before the merges: a removal that fails leaves the thread to be resumed with nothing merged yet.
     this.removeWideningWorktrees(input);
     const merge = this.merge(input);
     const ends = triage.clusters.map((cluster) => cluster.id).sort()
-      .map((id) => clusterEnd(id, { clusters: input.clusters, check: input.check, repairs: input.repairs, widenings: input.widenings, budgetBlocked: budget, merges: merge.merges }));
+      .map((id) => clusterEnd(id, { clusters: input.clusters, check: input.check, repairs: input.repairs, widenings: input.widenings, budgetBlocked: budget, merges: merge.merges, notReproduced }));
     const cases: ScopeProblem[] = input.plan.flatMap((item) => {
       const capture = input.captures[item.name]?.status ?? null;
       const compare = input.compares[item.name]?.status ?? null;
