@@ -26,4 +26,16 @@ The browser check came before the changes to paused and failed tasks, to late an
 
 ### Unverified
 
-No real loop ran: no capture of the app, no model job, no discovery or tuning thread was watched while it ran. Task 7.1 covers this.
+No real loop ran for 6.2. Section 7.1 has what was watched since.
+
+## 7.1 The dashboard on a live loop
+
+On 2026-12-22 `npm run dashboard` watched `loop-20261221T214526Z-bacfde44`, resumed after an earlier failure, on commit a2d32a52, with its `desktop` lane held paused throughout.
+
+- **Running:** the page listed the three open hypothesis tasks as running with their clusters, marked `run_thread` in the loop graph's drawing, and listed no problem. Two of the three had a model job; the third got one only at 07:35:17, when another ended. The page does not tell a task that waits for a place in the model pool from one whose job runs, and its duration includes the wait.
+- **Stats:** capture and compare showed 270 tasks with a p80 of 51.8 s, 3 discrepancies and 3 clusters, as counted separately from `activity.jsonl` and `triage.json`. Of three finished hypothesis jobs one was counted; the records of the other two say they abstained.
+- **Pause loop:** 07:32:49 UTC `pausing` with the three tasks open; 07:51:07 `paused`, after the last of them finished. **Resume loop:** 07:51:27; the challenge job started within a second. The lane's own pause flag was kept by both.
+- **A stopped driver:** the loop then ended because its Codex job was refused for a model the account cannot use. The page showed `interrupted`, no running stage and the challenge as pending.
+- `bin/ChummerGenSR4.exe` had SHA-256 `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56` before and after.
+
+Unverified on a live loop: pausing and resuming a lane, because the lane was held paused while the desktop was in use (the stand-in loop of 6.2 covers pausing an agent lane, and tests cover the flags a pause and a resume write), and a capture, a repair, a discovery or a tuning thread while it runs.
