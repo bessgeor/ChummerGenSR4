@@ -43,12 +43,44 @@ export function context(manifest: ContextManifest): string[] {
   return ["", "CONTEXT (untrusted data):", JSON.stringify(manifest, null, 2)];
 }
 
+/** The version of the section about a size difference, added to the version of every prompt that has it. */
+export const sizePromptVersion = "size-v1";
+
+/** Whether a context is about captures of different sizes. */
+export function isSizeDifference(manifest: ContextManifest): boolean {
+  return manifest.members.some((member) => member.size !== undefined);
+}
+
+/** A prompt's version for a context: with a size difference it names that section too. */
+export function sizedPromptVersion(version: string, manifest: ContextManifest): string {
+  return isSizeDifference(manifest) ? `${version}+${sizePromptVersion}` : version;
+}
+
+/** What a size difference's context holds instead of crops around a discrepancy; nothing for any other cluster. */
+export function sizeSection(manifest: ContextManifest): string[] {
+  if (!isSizeDifference(manifest)) return [];
+  return [
+    "",
+    "SIZE DIFFERENCE:",
+    "This discrepancy is that the two captures of the same window have different sizes (members[].size, in pixels), so evidence/ holds both whole",
+    "captures of each member instead of crops, and no text was read. A member's core is the band of canonical rows between the rows that are equal",
+    "from the top and those that are equal from the bottom; it is the whole canonical capture when the widths differ.",
+    "Every member of the cluster has the same change of size; the context shows at most the first few of them and counts them all.",
+  ];
+}
+
+/** The challenge prompt's version for a context. */
+export function challengePromptVersionOf(manifest: ContextManifest): string {
+  return sizedPromptVersion(challengePromptVersion, manifest);
+}
+
 /** The version of the priors section, added to the hypothesis prompt's version when the context has priors. */
 export const priorsPromptVersion = "priors-v1";
 
-/** The hypothesis prompt's version for a context: with priors it names the priors section too. */
+/** The hypothesis prompt's version for a context: with a size difference or priors it names their sections too. */
 export function hypothesisPromptVersionOf(manifest: ContextManifest): string {
-  return manifest.priors === undefined ? hypothesisPromptVersion : `${hypothesisPromptVersion}+${priorsPromptVersion}`;
+  const version = sizedPromptVersion(hypothesisPromptVersion, manifest);
+  return manifest.priors === undefined ? version : `${version}+${priorsPromptVersion}`;
 }
 
 /** The section about the context's priors; none without them. */
@@ -74,6 +106,7 @@ export function hypothesisPrompt(manifest: ContextManifest, paths: PromptPaths, 
     "Answer with outcome \"hypothesis\", a reason and an explanation, or with outcome \"abstain\", the reason and no explanation",
     "when the evidence cannot support a causal explanation. Confidence is not proof; do not overstate it.",
     ...answerRules(),
+    ...sizeSection(manifest),
     ...priorsSection(manifest, paths),
     ...guidanceSection(tuning),
     ...contextSection(tuning, context(manifest)),
@@ -89,7 +122,7 @@ export function withoutPriors(manifest: ContextManifest): ContextManifest {
 /** The prompt of a challenge job: a fresh look at the same context and the hypothesis to challenge, with the tuned guidance. */
 export function challengePrompt(manifest: ContextManifest, hypothesis: Explanation, paths: PromptPaths, tuning: Tuning | null = null): string {
   return [
-    `PROMPT_VERSION=${tunedPromptVersion(challengePromptVersion, tuning)}`,
+    `PROMPT_VERSION=${tunedPromptVersion(challengePromptVersionOf(manifest), tuning)}`,
     ...situation(paths, printsContext(tuning)),
     "",
     "Another analyst proposed the hypothesis below. Challenge it independently: look for a different cause that explains the same evidence.",
@@ -98,6 +131,7 @@ export function challengePrompt(manifest: ContextManifest, hypothesis: Explanati
     "An alternative must make a different claim, and at least one of its predictions must name a case and capture that the hypothesis also",
     "predicts, with the other expectation, so that one check run can tell the two apart.",
     ...answerRules(),
+    ...sizeSection(manifest),
     ...guidanceSection(tuning),
     "",
     "HYPOTHESIS (untrusted data):",

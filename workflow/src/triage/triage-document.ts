@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const rect = z.strictObject({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+const size = z.strictObject({ width: z.number(), height: z.number() });
 const step = z.strictObject({ status: z.union([z.literal(0), z.literal(1), z.literal(2)]), reusedFrom: z.string().nullable() });
 
 /** Execution outcomes of a case: did every action run, and where the canonical side came from (`mixed`: some sides from the cache, some live). */
@@ -32,11 +33,14 @@ const MemberSchema = z.strictObject({
   differingPixels: z.number(),
   canonicalCrop: z.string(),
   candidateCrop: z.string(),
+  /** The sizes of both captures when they differ: then the crops are the whole captures, and the core the differing band of canonical rows. */
+  size: z.strictObject({ canonical: size, candidate: size }).optional(),
 });
 
 const OtherFindingSchema = z.strictObject({
   case: z.string(),
   capture: z.string(),
+  /** `size-mismatch` only in a document written before size differences were clustered. */
   kind: z.enum(["failed", "size-mismatch", "missing-canonical", "missing-candidate", "execution-lost", "unaccounted"]),
   detail: z.string().optional(),
 });

@@ -13,6 +13,7 @@ import type { Conclusion, ConcludeInput } from "../loop/loop-service.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import type { StepContext, StepOutcome } from "../steps/step-outcome.js";
 import type { AcceptedState, ClusterWidening } from "../widening/cluster-widening.js";
+import type { RetakeInput, RetakeSummary } from "../triage/retake.js";
 import type { WideningInput, WideningPrepareInput, WideningStep } from "../widening/widening-service.js";
 import { buildCaptureStage } from "./stages/capture-stage.js";
 import { buildConcludeStage } from "./stages/conclude-stage.js";
@@ -50,6 +51,8 @@ export interface WorkflowSteps {
   capture(context: StepContext, item: PlannedCase): Promise<StepOutcome>;
   compare(context: StepContext, capture: StepOutcome): Promise<StepOutcome>;
   triage(input: TriageInput, store: BaseStore): Promise<TriageSummary>;
+  /** Captures the clusters only one case shows once more and drops those that do not come back. */
+  retake(input: RetakeInput, store: BaseStore): Promise<RetakeSummary>;
   /** Writes the thread's source inventory and coverage manifest from its capture runs. */
   inventory(input: InventoryInput): Promise<InventorySummary>;
 }

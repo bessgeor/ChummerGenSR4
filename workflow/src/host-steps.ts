@@ -11,12 +11,13 @@ import { SetupError } from "./host/setup-error.js";
 import { defaultScopeFile, plannedCaptures, writeInventory, type InventorySummary } from "./inventory/inventory-service.js";
 import type { RunOptions } from "./options/run-options.js";
 import type { WorkflowPaths } from "./paths.js";
-import { readEnvironmentFingerprint, type CaptureStep } from "./steps/capture-step.js";
+import { readEnvironmentFingerprint, runCaptureRunner, type CaptureStep } from "./steps/capture-step.js";
 import { requireCurrentReport, type CompareStep } from "./steps/compare-step.js";
 import { sha256File } from "./steps/fingerprint.js";
-import { fingerprintInputs, type InputFingerprints } from "./steps/input-fingerprints.js";
+import { captureInputs, changedInputs, fingerprintInputs, type InputFingerprints } from "./steps/input-fingerprints.js";
 import type { StepContext, StepOutcome } from "./steps/step-outcome.js";
 import type { StepStore } from "./steps/step-store.js";
+import { runRetake, type RetakeInput, type RetakeSummary } from "./triage/retake.js";
 import { runTriage } from "./triage/triage.js";
 
 const toolProjects = ["Parity.Capture", "Parity.Compare"];
@@ -87,6 +88,21 @@ export class HostSteps implements WorkflowSteps {
   async triage(input: TriageInput, store: BaseStore): Promise<TriageSummary> {
     for (const outcome of Object.values(input.compares)) await requireCurrentReport(this.stepStore, outcome);
     return runTriage(input, store, this.paths.threadFolder(input.threadId), this.now());
+  }
+
+  retake(input: RetakeInput, store: BaseStore): Promise<RetakeSummary> {
+    return runRetake(input, store, {
+      requireSameInputs: async () => {
+        const changed: string[] = await changedInputs(this.paths, input.options, input.fingerprints, captureInputs);
+        if (await readEnvironmentFingerprint(this.paths, this.host, this.createScratchFolder, "environment retake", input.signal) !== input.fingerprints.environment) changed.push("environment");
+        if (changed.length > 0) throw new SetupError(`Retake: inputs changed since the thread started (${changed.join(", ")}); start a new thread.`);
+      },
+      capture: ({ cases, captures, options, signal }) => runCaptureRunner({
+        paths: this.paths, host: this.host, createScratchFolder: this.createScratchFolder, options, selection: { cases, captures },
+        subject: "retake capture", ...(signal === undefined ? {} : { signal }),
+      }),
+      threadFolder: this.paths.threadFolder(input.threadId), now: this.now,
+    });
   }
 
   inventory(input: InventoryInput): Promise<InventorySummary> {

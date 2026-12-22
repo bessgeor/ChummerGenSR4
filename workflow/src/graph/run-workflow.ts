@@ -88,6 +88,7 @@ function report(state: WorkflowStateValue, readCase: RunDependencies["readCase"]
     log(`Triage: ${triage.discrepancies} discrepancies in ${triage.clusters} clusters (${triage.newClusters} new), `
       + `${triage.otherFindings} other findings; ${triage.path}`);
   }
+  for (const line of state.retakeSummary?.lines ?? []) log(line);
   // A thread checkpointed before the inventory existed has no such field at all.
   for (const line of inventoryLines(state.inventorySummary, state.triageSummary !== null)) log(line);
   // A thread checkpointed before discovery existed has no such field at all.
@@ -154,7 +155,7 @@ async function start(command: Extract<Command, { kind: "start" }>, request: RunR
   const cache = options.canonicalCache === null ? "off (--live-canonical)" : `${options.canonicalCache} (${options.canonicalCacheSource})`;
   dependencies.log(`Thread ${threadId}: ${plan.cases.length} cases, canonical cache ${cache}.`);
   const input: WorkflowStateValue = {
-    threadId, options, plan: [...plan.cases], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, inventorySummary: null,
+    threadId, options, plan: [...plan.cases], pendingCaseIndexes: [], fingerprints: null, captures: {}, compares: {}, triageSummary: null, retakeSummary: null, inventorySummary: null,
     clusters: {}, agentMilliseconds: 0, diagnosisCheck: null, diagnosisPath: null, repairs: {}, repairPath: null, widenings: {}, earlierWidenings: [], accepted: null, wideningPath: null,
     threadDiscovery: null, startedUtc: dependencies.now().toISOString(), base, outcome: null, outcomePath: null,
   };

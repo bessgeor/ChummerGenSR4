@@ -6,6 +6,7 @@ import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import type { AttemptDeadline } from "./attempt-deadline.js";
 import { planPrompt, subtaskPrompt } from "./plan-prompt.js";
+import { sizedPromptVersion } from "../diagnosis/prompts.js";
 import { blockerClosure, PlanOutputSchema, planPromptVersion, subtaskPromptVersion, validatePlan, type PlanOutput, type Subtask } from "./plan-schemas.js";
 import type { RepairBrief } from "./repair-prompt.js";
 import { runRecordedJob, type AttemptJobs, type RecordedJob } from "./repair-job.js";
@@ -129,7 +130,7 @@ export class PlannedAttempt {
     const { workspace, jobs } = input;
     const guard = new WorktreeGuard(input.git.worktrees);
     const ran = await runRecordedJob<PlanOutput>(jobs, {
-      label: `${input.label} plan`, recordId: input.recordId, promptVersion: planPromptVersion,
+      label: `${input.label} plan`, recordId: input.recordId, promptVersion: sizedPromptVersion(planPromptVersion, input.manifest),
       prompt: planPrompt(input.brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
       images: crops(input.manifest, workspace.context), schema: PlanOutputSchema, validate: validatePlan,
       workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, Math.max(input.deadline.minutesLeft(), 1 / 60)),
@@ -254,7 +255,7 @@ export class PlannedAttempt {
     let failing = false;
     try {
       const job = await runRecordedJob<RepairOutput>(input.jobs, {
-        label, recordId: `${input.recordId}/task-${task.id}`, promptVersion: subtaskPromptVersion,
+        label, recordId: `${input.recordId}/task-${task.id}`, promptVersion: sizedPromptVersion(subtaskPromptVersion, input.manifest),
         prompt: subtaskPrompt(input.brief, plan, task, { sourceFolder: copy.source, contextFolder: copy.context }),
         images: crops(input.manifest, copy.context), schema: RepairOutputSchema, validate: validateRepair,
         workspace: { folder: copy.source, readOnly: [copy.context], writable: true },

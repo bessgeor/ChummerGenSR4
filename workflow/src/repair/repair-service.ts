@@ -28,6 +28,7 @@ import { repairPrompt, type EarlierBrief, type EarlierTry, type RepairBrief } fr
 import { runRecordedJob, type AttemptJobs } from "./repair-job.js";
 import { repairDocument, writeRepairDocument } from "./repair-report.js";
 import { maximumSubtasks } from "./plan-schemas.js";
+import { sizedPromptVersion } from "../diagnosis/prompts.js";
 import { RepairOutputSchema, repairPromptVersion, validateRepair, type RepairOutput } from "./repair-schemas.js";
 import { ReviewOutputSchema, reviewPrompt, reviewPromptVersion, revisionPrompt, validateReview, type ReviewOutput, type ReviewRound } from "./review.js";
 import type { AgentChoice, AgentFailure } from "../agents/agent-job.js";
@@ -440,7 +441,7 @@ export class RepairService {
     review: ReviewSettings | null): Promise<JobsOutcome> {
     const logFile = logFiles("");
     const ran = await runRecordedJob<RepairOutput>(jobs, {
-      label, recordId, promptVersion: repairPromptVersion, prompt: repairPrompt(brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
+      label, recordId, promptVersion: sizedPromptVersion(repairPromptVersion, brief.manifest), prompt: repairPrompt(brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
       images: brief.manifest.members.flatMap((member) => [join(workspace.context, member.canonicalCrop), join(workspace.context, member.candidateCrop)]),
       schema: RepairOutputSchema, validate: validateRepair,
       workspace: { folder: workspace.source, readOnly: [workspace.context], writable: true },
@@ -498,7 +499,7 @@ export class RepairService {
     for (let round = 1; round <= review.rounds; round++) {
       const diff = this.dependencies.worktrees.stagedDiff(workspace.source, review.source);
       const reviewed = await runRecordedJob<ReviewOutput>(jobs, {
-        kind: "review", choice: review.choice, label: `${label} review ${round}`, recordId: `${recordId}/review-${round}`, promptVersion: reviewPromptVersion,
+        kind: "review", choice: review.choice, label: `${label} review ${round}`, recordId: `${recordId}/review-${round}`, promptVersion: sizedPromptVersion(reviewPromptVersion, brief.manifest),
         prompt: reviewPrompt(brief, paths, diff, round, review.rounds, earlier), images, schema: ReviewOutputSchema, validate: validateReview,
         workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes, expired: () => deadline.passed,
         logFile: logFiles(`-review-${round}`), stage: () => undefined, outside,
@@ -515,7 +516,7 @@ export class RepairService {
       if (output.verdict === "approve") break;
       const thisRound: ReviewRound = { round, review: output };
       const revised = await runRecordedJob<RepairOutput>(jobs, {
-        label: `${label} revision ${round}`, recordId: `${recordId}/revision-${round}`, promptVersion: repairPromptVersion,
+        label: `${label} revision ${round}`, recordId: `${recordId}/revision-${round}`, promptVersion: sizedPromptVersion(repairPromptVersion, brief.manifest),
         prompt: revisionPrompt(brief, paths, thisRound, earlier), images, schema: RepairOutputSchema, validate: validateRepair,
         workspace: { folder: workspace.source, readOnly: [workspace.context], writable: true },
         timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, timeoutMinutes()), expired: () => deadline.passed,

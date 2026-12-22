@@ -1,3 +1,4 @@
+import { sizedPromptVersion } from "../diagnosis/prompts.js";
 import { compiledFoldersText } from "../compiled-source.js";
 import { maximumChangedLines, maximumFiles } from "./patch-guard.js";
 import { blockerClosure, maximumSubtasks, planPromptVersion, subtaskPromptVersion, type PlanOutput, type Subtask } from "./plan-schemas.js";
@@ -15,7 +16,7 @@ function rules(): string[] {
 /** The prompt of a plan job: divide the fix of the confirmed cause into subtasks with their files and blockers, changing nothing. */
 export function planPrompt(brief: RepairBrief, paths: RepairPaths): string {
   return [
-    `PROMPT_VERSION=${planPromptVersion}`,
+    `PROMPT_VERSION=${sizedPromptVersion(planPromptVersion, brief.manifest)}`,
     ...repairSituation(),
     "",
     "Your folders, both read only (never change, create or delete a file):",
@@ -43,7 +44,7 @@ export function subtaskPrompt(brief: RepairBrief, plan: PlanOutput, task: Subtas
   // The copy holds the changes of every subtask this one waits for, directly or through others.
   const blockers = [...(blockerClosure(plan.tasks).get(task.id) ?? [])].sort((left, right) => left - right);
   return [
-    `PROMPT_VERSION=${subtaskPromptVersion}`,
+    `PROMPT_VERSION=${sizedPromptVersion(subtaskPromptVersion, brief.manifest)}`,
     ...repairSituation(),
     "",
     "Your folders:",

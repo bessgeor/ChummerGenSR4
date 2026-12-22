@@ -1,7 +1,7 @@
 import type { ObservedCapture } from "../diagnosis/check.js";
 import type { ContextManifest } from "../diagnosis/context.js";
 import type { ChallengeOutput, Explanation } from "../diagnosis/job-schemas.js";
-import { context } from "../diagnosis/prompts.js";
+import { context, sizedPromptVersion, sizeSection } from "../diagnosis/prompts.js";
 import { compiledFoldersText } from "../compiled-source.js";
 import { maximumChangedLines, maximumFiles } from "./patch-guard.js";
 import { repairPromptVersion } from "./repair-schemas.js";
@@ -84,7 +84,7 @@ export function repairSituation(): string[] {
 /** The prompt of a repair job: the versioned instructions, the folders and the cluster's evidence as untrusted data. */
 export function repairPrompt(brief: RepairBrief, paths: RepairPaths): string {
   return [
-    `PROMPT_VERSION=${repairPromptVersion}`,
+    `PROMPT_VERSION=${sizedPromptVersion(repairPromptVersion, brief.manifest)}`,
     ...repairSituation(),
     "",
     "Your folders:",
@@ -119,6 +119,7 @@ export function evidence(brief: RepairBrief): string[] {
     "CHECK OBSERVATIONS (untrusted data):",
     JSON.stringify(brief.observations, null, 2),
     ...earlierAttempts(brief.earlier),
+    ...sizeSection(brief.manifest),
     ...context(brief.manifest),
   ];
 }

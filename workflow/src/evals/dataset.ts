@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ContextManifestSchema, canonicalJson, contextHash, type ContextManifest } from "../diagnosis/context.js";
 import { ExplanationSchema, mechanisms, type Explanation } from "../diagnosis/job-schemas.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
+import { isSizeDifference } from "../diagnosis/prompts.js";
 import { SetupError } from "../host/setup-error.js";
 import { fingerprintFolder, sha256File, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
@@ -160,6 +161,10 @@ export async function freezeDataset(input: FreezeInput): Promise<{ folder: strin
       continue;
     }
     const found = recordContext(input.threadFolder, record);
+    if (isSizeDifference(found.manifest)) {
+      input.log(`Freeze: record ${record.recordId} is left out: its prompt has the section about a size difference, which no eval run measures.`);
+      continue;
+    }
     const hypothesis = record.jobKind === "challenge" ? challengedHypothesis(input.records, record)?.explanation ?? null : null;
     if (record.jobKind === "challenge" && hypothesis === null) {
       input.log(`Freeze: ${missingHypothesisMessage(record)} It is left out.`);

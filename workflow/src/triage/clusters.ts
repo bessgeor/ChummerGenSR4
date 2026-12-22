@@ -1,8 +1,9 @@
 import type { PixelRect } from "../../../contracts/generated/typescript/parity-compare-report.js";
+import { isSizeChange, sameBand } from "./size-change.js";
 
 export type Size = { readonly width: number; readonly height: number };
 
-/** One discrepancy from a case's report, with what triage needs to place it. */
+/** One discrepancy from a case's report, or a capture whose size differs (see `sizeMember`), with what triage needs to place it. */
 export type Member = {
   readonly case: string;
   readonly capture: string;
@@ -15,6 +16,8 @@ export type Member = {
   readonly differingPixels: number;
   readonly canonicalCrop: string;
   readonly candidateCrop: string;
+  /** The sizes of both captures when they differ; then the crops are the whole captures. */
+  readonly size?: { readonly canonical: Size; readonly candidate: Size };
 };
 
 export type Cluster = { readonly imageHash: string; readonly members: Member[] };
@@ -39,9 +42,14 @@ export function positionMatch(a: { core: PixelRect; captureSize: Size }, b: { co
     + coordinate(a.core.y + a.core.height, b.core.y + b.core.height, height)) / 4;
 }
 
+/** Whether two members with the same image hash are the same change: at nearly the same place or, for a size difference, in the same band of rows. */
+export function samePlace(imageHash: string, a: { core: PixelRect; captureSize: Size }, b: { core: PixelRect; captureSize: Size }): boolean {
+  return isSizeChange(imageHash) ? sameBand(imageHash, a.core, b.core) : positionMatch(a, b) >= minimumPositionMatch;
+}
+
 /**
  * Puts each member into the first cluster whose representative (its first member) has the same image hash
- * and a position match of at least 97 %, across cases; OCR text plays no part.
+ * and is at the same place (see `samePlace`), across cases; OCR text plays no part.
  */
 export function clusterMembers(members: readonly Member[]): Cluster[] {
   const clusters: Cluster[] = [];
@@ -49,7 +57,7 @@ export function clusterMembers(members: readonly Member[]): Cluster[] {
   for (const member of members) {
     const sameHash = byHash.get(member.imageHash) ?? [];
     byHash.set(member.imageHash, sameHash);
-    const cluster = sameHash.find((candidate) => positionMatch(candidate.members[0]!, member) >= minimumPositionMatch);
+    const cluster = sameHash.find((candidate) => samePlace(member.imageHash, candidate.members[0]!, member));
     if (cluster === undefined) {
       const created: Cluster = { imageHash: member.imageHash, members: [member] };
       clusters.push(created);
