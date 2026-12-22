@@ -34,7 +34,8 @@ Runs workflow threads one after another, each started as npm start would start i
 an automatic tuning (npm run eval -- tune auto), which tunes only when it is due. The next thread starts when the last
 one merged a fix or admitted a scenario, or the tuning activated a configuration, or when its discovery admitted nothing
 but left feasible untried targets and fewer than --saturation discoveries in a row admitted nothing; a thread that did not
-discover counts toward neither. The loop is recorded in out/loop/<loop>/loop.json, with each thread's coverage, and
+discover counts toward neither. With --goal, the next thread also starts while the goal is not met, until 3 threads in a
+row had no step accepted. The loop is recorded in out/loop/<loop>/loop.json, with each thread's coverage, and
 checkpointed in out/loop/checkpoints.sqlite.
 
   --max-runs <n>               run at most n threads (default: no limit)

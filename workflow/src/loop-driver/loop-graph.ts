@@ -129,10 +129,30 @@ export function saturation(document: LoopProgress): { readonly goOn: boolean; re
   return { goOn: true, reason: `the discovery of thread ${iteration.thread} admitted nothing and ${remain}; ${row}` };
 }
 
+/** How many threads in a row may work on a goal without a step that is accepted before the loop gives the goal up. */
+export const goalPatience = 3;
+
+/**
+ * For an iteration that changed nothing, whether the goal leaves work for the next thread: it is not met, and fewer than
+ * `goalPatience` threads in a row that worked on it had no step accepted. The next thread plans anew and is told what was
+ * rejected. Null when no thread of the loop worked on a goal.
+ */
+export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } | null {
+  const worked = document.iterations.flatMap((iteration) => (iteration.summary?.goal == null ? [] : [iteration.summary.goal]));
+  const last = worked.at(-1);
+  if (last === undefined) return null;
+  if (last.status === "met") return { goOn: false, reason: `the goal ${last.name} is met` };
+  const accepted = [...worked].reverse().findIndex((goal) => goal.promoted.length > 0);
+  const fruitless = accepted < 0 ? worked.length : accepted;
+  const reason = `the goal ${last.name} is NOT met (${last.usesAfter ?? "unknown"} uses left): ${last.reason ?? "no reason"}`;
+  const row = `${fruitless} of ${goalPatience} threads in a row had no step accepted`;
+  return { goOn: fruitless < goalPatience, reason: `${reason}; ${row}` };
+}
+
 /**
  * After the tuning: `failed` when the tuning's job failed (exit status 2), whatever the thread changed; else the next
  * thread when the iteration changed something, or its discovery left feasible untried targets before saturation (see
- * `saturation`), and the limit is not reached; else `converged`.
+ * `saturation`), or its goal is not met (see `goalWork`), and the limit is not reached; else `converged`.
  */
 export function decide(document: LoopProgress): Decision {
   const iteration = current(document);
@@ -143,8 +163,13 @@ export function decide(document: LoopProgress): Decision {
   let reasons = changes(iteration);
   if (reasons.length === 0) {
     const discovery = saturation(document);
-    if (!discovery.goOn) return { next: "converged", reasons: ["the thread and the tuning after it changed nothing", discovery.reason] };
-    reasons = [discovery.reason];
+    const goal = goalWork(document);
+    if (!discovery.goOn && goal?.goOn !== true) {
+      return {
+        next: "converged", reasons: ["the thread and the tuning after it changed nothing", discovery.reason, ...(goal === null ? [] : [goal.reason])],
+      };
+    }
+    reasons = goal?.goOn === true ? [goal.reason] : [discovery.reason];
   }
   const runs = document.options.maxRuns;
   if (runs !== null && document.iterations.length >= runs) return { next: "limit", reasons: [...reasons, `${runs} of --max-runs ${runs} threads ran`] };

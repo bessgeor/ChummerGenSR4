@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { describeFix, type FixEvidence } from "../src/publication/fix-evidence.js";
+import type { GoalEvidence } from "../src/publication/goal-evidence.js";
 import { branchFixes, gateTimeoutMilliseconds, publishFixes } from "../src/publication/fix-publication.js";
 import { gateState, gitHubHost, type GateState, type PullRequest } from "../src/publication/pull-request-host.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -15,7 +16,7 @@ const evidence: FixEvidence = {
 };
 
 /** A repository with a bare `origin` whose default branch is `main`, the loop's branch `loop/x`, and a GitHub that answers from memory. */
-function publishing(options: { gate?: (commit: string) => GateState; stop?: () => boolean } = {}) {
+function publishing(options: { gate?: (commit: string) => GateState; stop?: () => boolean; evidence?: FixEvidence } = {}) {
   const root = scratch("workflow-publication-");
   const origin = join(root, "origin.git");
   const folder = join(root, "repository");
@@ -92,7 +93,7 @@ function publishing(options: { gate?: (commit: string) => GateState; stop?: () =
   };
   const git = processBranchGit(folder);
   const publish = (sleep: (milliseconds: number) => Promise<void> = async (milliseconds) => void (clock += milliseconds), use = gh) => publishFixes({
-    git, host: gitHubHost(git, use), evidence: async () => evidence, sleep, stopRequested: options.stop ?? (() => false), now: () => new Date(clock), log: (line) => lines.push(line),
+    git, host: gitHubHost(git, use), evidence: async () => options.evidence ?? evidence, sleep, stopRequested: options.stop ?? (() => false), now: () => new Date(clock), log: (line) => lines.push(line),
   });
   const onDefault = (path: string) => {
     plain("fetch", "-q", "origin", "main");
@@ -120,6 +121,26 @@ test("each fix becomes a pull request of its own on the default branch and is me
   // Published once: the pull requests are found again.
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: merged before", "wf-1/d-2 merged: merged before"]);
   equal(repository.pulls.length, 2);
+});
+
+const goal: GoalEvidence = {
+  title: "A plain model", step: "Load it outside", areas: ["Core/", "tests/"], models: [], before: 9, after: 4, preparatory: false,
+  change: { files: 2, added: 5, removed: 7 }, rounds: 2, style: ["The change keeps to every preference."],
+};
+
+test("a step toward a goal is published under its title, with the tests it may change, and nothing outside the goal's folders", async () => {
+  const repository = publishing({ evidence: { ...evidence, claim: null, targets: [], goal } });
+  repository.fix("wf-1/goal-1", { "Core/a.cs": "two\n", "tests/ModelTests.cs": "two\n" });
+  repository.fix("wf-1/goal-2", { "workflow/x.ts": "two\n" });
+  deepStrictEqual(brief(await repository.publish()), ["wf-1/goal-1 merged: null", "wf-1/goal-2 not_merged: the fix changes workflow/x.ts, which the loop may not publish"]);
+  deepStrictEqual(repository.pulls.map((pull) => [pull.title, pull.state]), [["Loop step: Load it outside", "MERGED"]]);
+  const { body } = repository.pulls[0]!;
+  ok(body.includes('A step toward the goal "A plain model".') && body.includes("had 9 uses of XML and window code before, and has 4 now"), body);
+  ok(body.includes("2 rounds: 2 files, +5 -7 lines") && !body.includes("The fix was made for these captures"), body);
+  // A fix of a discrepancy gets no more folders than before.
+  const fixes = publishing({ evidence: { ...evidence, goal } });
+  fixes.fix("wf-1/d-1", { "tests/ModelTests.cs": "two\n" });
+  equal((await fixes.publish()).fixes[0]!.status, "not_merged");
 });
 
 test("a gate that fails leaves the pull request open and the later fix unpublished, and a later try merges both", async () => {

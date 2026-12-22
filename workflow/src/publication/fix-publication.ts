@@ -3,6 +3,7 @@ import { compiledFolders, isCompiledPath } from "../compiled-source.js";
 import type { BranchGit, GitCommandError } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
+import { inAreas } from "../goal/goal-file.js";
 import { describeFix, markedFix, type FixEvidence } from "./fix-evidence.js";
 import { valueWithoutPaths, withoutPaths } from "./without-paths.js";
 import { refused, type GateState, type PullRequest, type PullRequestHost } from "./pull-request-host.js";
@@ -42,6 +43,9 @@ const toleratedFailures = 5;
 
 /** A fix the loop merged into its branch: the merge commit, whose first parent is the branch before it. */
 type PendingFix = { readonly fix: string; readonly threadId: string; readonly clusterId: string; readonly merge: string };
+
+/** Whether it is a step toward a goal, which may change more than what is compiled into the app: the goal's areas. */
+const isGoalStep = (fix: PendingFix) => /^goal-\d+$/.test(fix.clusterId);
 
 /**
  * What the branch has that `base` lacks: its fixes to publish, oldest first, those it is not to publish with the
@@ -136,7 +140,7 @@ function missingChanges(git: BranchGit, fix: PendingFix, ownCommits: ReadonlySet
 /** The files of the fix's own records that hold a path of the machine. */
 function recordsWithPaths(git: BranchGit, merge: string, files: readonly string[]): string[] {
   return files.filter((path) => {
-    if (isCompiledPath(path) || git(["ls-tree", merge, "--", `:(literal)${path}`]).trim().length === 0) return false;
+    if (!path.startsWith("fixes/") || git(["ls-tree", merge, "--", `:(literal)${path}`]).trim().length === 0) return false;
     const text = git(["cat-file", "blob", `${merge}:${path}`]);
     if (!path.endsWith(".json")) return withoutPaths(text) !== text;
     // JSON doubles every backslash, which would look like a share.
@@ -223,17 +227,18 @@ async function waitForGate(dependencies: PublicationDependencies, pullRequest: P
 }
 
 /** Opens the fix's pull request, on its branch when an earlier try pushed it already. */
-async function openPullRequest(dependencies: PublicationDependencies, fix: PendingFix, tree: string, base: { readonly branch: string; readonly commit: string }, files: readonly string[]): Promise<PullRequest> {
+async function openPullRequest(dependencies: PublicationDependencies, fix: PendingFix, tree: string, base: { readonly branch: string; readonly commit: string }, files: readonly string[], evidence: FixEvidence): Promise<PullRequest> {
   const { git, host } = dependencies;
-  // Read first: without its evidence a fix is not pushed.
-  const body = describeFix(fix.fix, await dependencies.evidence(fix.threadId, fix.clusterId));
+  const body = describeFix(fix.fix, evidence);
   const branch = `loop-fix/${fix.fix}`;
-  const title = `Loop fix ${fix.clusterId}: ${files.length > 2 ? `${files.length} files` : files.join(", ")}`;
+  // The commit's message holds no text of a model.
+  const subject = `Loop ${evidence.goal === undefined ? "fix" : "step"} ${fix.clusterId}: ${files.length > 2 ? `${files.length} files` : files.join(", ")}`;
   // Interrupted: nothing is pushed any more.
   await dependencies.sleep(0);
   const pushed = host.fetch(branch);
-  if (pushed === null) host.push(commitFix(git, fix, tree, base.commit, title), branch);
+  if (pushed === null) host.push(commitFix(git, fix, tree, base.commit, subject), branch);
   else if (!holdsOnlyFix(git, fix, pushed, base.commit)) throw new NotMerged(`the branch ${branch} holds something else than the fix`);
+  const title = evidence.goal === undefined ? subject : `Loop step: ${withoutPaths(evidence.goal.step)}`;
   return host.open({ branch, base: base.branch, title, body });
 }
 
@@ -251,14 +256,17 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
     if (tree === null) throw new NotMerged(`the fix conflicts with ${baseBranch}`);
     if (tree === git(["rev-parse", `${base}^{tree}`]).trim()) return result("merged", `${baseBranch} holds the change already`);
     const files = changedPaths(git, fix.merge);
-    const outside = files.filter((path) => !isCompiledPath(path) && !path.startsWith("fixes/"));
+    // Without its evidence a fix is not pushed.
+    const evidence = pullRequest === null || isGoalStep(fix) ? await dependencies.evidence(fix.threadId, fix.clusterId) : null;
+    const areas = isGoalStep(fix) ? evidence?.goal?.areas ?? [] : [];
+    const outside = files.filter((path) => !isCompiledPath(path) && !path.startsWith("fixes/") && !inAreas(areas, path));
     if (outside.length > 0) throw new NotMerged(`the fix changes ${outside.join(", ")}, which the loop may not publish`);
     const withPaths = recordsWithPaths(git, fix.merge, files);
     if (withPaths.length > 0) throw new NotMerged(`${withPaths.join(", ")} would publish a path of this machine`);
     const missing = missingChanges(git, fix, ownCommits, base);
     if (missing.length > 0) throw new NotMerged(`it was verified with changes to ${missing.join(", ")} that ${baseBranch} lacks`);
     if (pullRequest === null) {
-      pullRequest = await openPullRequest(dependencies, fix, tree, { branch: baseBranch, commit: base }, files);
+      pullRequest = await openPullRequest(dependencies, fix, tree, { branch: baseBranch, commit: base }, files, evidence!);
       log(`Fix ${fix.fix}: opened ${pullRequest.url}; waiting for CI.`);
     } else {
       log(`Fix ${fix.fix}: ${pullRequest.url} is open; waiting for CI.`);
