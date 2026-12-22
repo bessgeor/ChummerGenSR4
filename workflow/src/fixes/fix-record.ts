@@ -70,6 +70,8 @@ export const FixRecordSchema = z.strictObject({
     added: z.number().int(), removed: z.number().int(),
   }),
   narrowCheck: RunSchema,
+  /** The repeated captures of what still differed in the narrow check; absent when there was none. */
+  narrowRetakes: z.array(RunSchema).optional(),
   widening: z.array(LevelSchema).nullable(),
 });
 export type FixRecord = z.infer<typeof FixRecordSchema>;

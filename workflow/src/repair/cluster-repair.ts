@@ -12,9 +12,11 @@ export type CheckExecution = {
   /** Selected captures that passed and that still differ (or lack a side). */
   readonly passed: number;
   readonly failed: number;
+  /** The repeated captures of what still differed, both sides live, those with execution failures included; absent when there was none. */
+  readonly retakes?: readonly CheckExecution[];
 };
 
-/** Whether a narrow check failed to execute: its capture run had status 2 or invalid coverage. */
+/** Whether a narrow check failed to execute: its capture run had status 2 or invalid coverage; a retake that failed to execute only shows nothing. */
 export function lostExecution(check: CheckExecution | null): boolean {
   return check !== null && (check.status === 2 || !check.coverageValid);
 }

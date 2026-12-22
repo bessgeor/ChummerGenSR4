@@ -256,6 +256,15 @@ test("the target still differing at a wider level, and a changed pre-existing di
   equal((await changed.state(changed.threadId())).widenings[first]!.rejection?.reason, "career-beta/armor changed");
 });
 
+test("a capture of the cluster is retaken too, and only one within the threshold there clears it", async () => {
+  const differs = (request: { readonly label: string }, name: string, capture: string) => (request.label === `widen ${first} character` && name === "build-alpha" && capture === "skills" ? { passed: false as const } : undefined);
+  const cleared = harness({ spots: [twoClusters[0]!], script: { observe: differs, retake: () => undefined } });
+  equal(await cleared.start(), 1);
+  const widening: ClusterWidening = (await cleared.state(cleared.threadId())).widenings[first]!;
+  equal(widening.status, "promoted");
+  equal(widening.levels[1]!.findings[0]!.attribution, "not-reproduced");
+});
+
 test("execution failures of a level or of its baseline capture reject the attempt and make the status 2", async () => {
   const level = harness({ spots: [twoClusters[0]!], script: { status: (request) => (request.label === `widen ${first} narrow` ? 2 : undefined) } });
   equal(await level.start(), 2);

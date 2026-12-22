@@ -12,7 +12,7 @@ import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { RunOptions } from "../src/options/run-options.js";
 import type { AttemptDocument } from "../src/repair/attempt-archive.js";
-import type { ClusterRepair } from "../src/repair/cluster-repair.js";
+import { attemptLostExecution, type ClusterRepair } from "../src/repair/cluster-repair.js";
 import { RepairService, type RepairInput } from "../src/repair/repair-service.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource, type BuildBehaviour, type CheckBehaviour } from "./repair-fixtures.js";
@@ -153,7 +153,7 @@ test("each stage rejects an attempt with its reason, and the steps after it do n
     { setup: { reply: patchedReply({ "bin/data/skills.xml": "<skills changed/>" }) }, stage: "patch", reason: /bin\/data\/skills\.xml is outside Chummer\//, builds: 0, checks: 0, status: "rejected" },
     { setup: { reply: patchedReply({ "Chummer/frmCreate.cs": repairedSource, "Chummer/untracked.cs": "x" }, { files: ["Chummer/frmCreate.cs"] }) }, stage: "patch", reason: /changed but not listed in the answer: Chummer\/untracked\.cs/, builds: 0, checks: 0, status: "rejected" },
     { setup: { build: 1 }, stage: "build", reason: /does not build/, builds: 1, checks: 0, status: "rejected" },
-    { setup: { check: { observed: { "build-alpha/skills": "failed" } } }, stage: "check", reason: /still differs: build-alpha\/skills visual-difference \(0\.01\)/, builds: 1, checks: 1, status: "rejected" },
+    { setup: { check: { observed: { "build-alpha/skills": "failed" } } }, stage: "check", reason: /still differs: build-alpha\/skills visual-difference \(0\.01\)/, builds: 1, checks: 4, status: "rejected" },
     { setup: { check: { status: 2 } }, stage: "check", reason: /execution failure: capture status 2, coverage invalid/, builds: 1, checks: 1, status: "rejected" },
     { setup: { reply: patchedReply({ "Chummer/frmCreate.cs": repairedSource }, { files: [] }) }, stage: "model", reason: /invalid_output/, builds: 0, checks: 0, status: "failed" },
     { setup: { reply: () => ({ failure: { kind: "refused", message: "no" } }) }, stage: "model", reason: /refused: no/, builds: 0, checks: 0, status: "failed" },
@@ -174,6 +174,19 @@ test("each stage rejects an attempt with its reason, and the steps after it do n
     deepStrictEqual([stored.labels.repair?.outcome, stored.labels.repair?.stage], ["rejected", item.stage]);
     if (item.stage === "check") equal(attempt.check?.status, item.setup.check?.status ?? 1);
   }
+});
+
+test("a difference that one live retake does not show lets the attempt pass, and a retake with execution failures shows nothing", async () => {
+  const failed = { "build-alpha/skills": "failed" as const };
+  const setup = await diagnosed({ check: { observed: failed, retake: (n) => (n === 1 ? { observed: {}, status: 2 } : { observed: {} }) } });
+  const step = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  equal(step.update.status, "passed");
+  const attempt = step.update.attempt!;
+  deepStrictEqual(setup.host.checks.map((request) => [request.label.replace(/^.* check/, "check"), request.options.canonicalCache === null]).slice(1), [["check retake 1", true], ["check retake 2", true]]);
+  deepStrictEqual([attempt.check?.status, attempt.check?.failed, attempt.check?.retakes?.map((retake) => retake.status)], [1, 1, [2, 0]]);
+  equal(attemptLostExecution(attempt), false);
+  const row = documentOf(attempt.folder).check!.rows.find((item) => !item.passed)!;
+  equal(row.clearedBy, attempt.check!.retakes![1]!.runFolder);
 });
 
 test("a build still running at the deadline is stopped and rejects the attempt; a stopped run stays a setup error", async () => {

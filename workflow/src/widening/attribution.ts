@@ -120,10 +120,11 @@ export function blocks(finding: Finding): boolean {
 
 /**
  * A finding after a retake of the level: `not-reproduced` when its capture is within the threshold there, or differs
- * there only as the accepted source does; else as it was. `retaken` is null when the retake has no such capture.
+ * there only as the accepted source does, which a capture of the cluster must not; else as it was. `retaken` is null when the retake has no such capture.
  */
 export function afterRetake(finding: Finding, retaken: RunRow | null, baseline: RunRow | null, threshold: number): Finding {
   if (!blocks(finding) || retaken === null) return finding;
+  if (finding.attribution === "target" && !retaken.row.passed) return finding;
   const again = retaken.row.passed ? null : attribute(retaken, new Set(), baseline, threshold);
   if (again !== null && blocks(again)) return finding;
   const shown = again === null ? "is within the threshold" : `is ${again.attribution} (${again.detail})`;

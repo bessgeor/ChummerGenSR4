@@ -19,7 +19,7 @@ import { maximumTries, triesOf, usesFixChanges, type RunOptions } from "../optio
 import { readDocument } from "../steps/read-document.js";
 import { AttemptDeadline } from "./attempt-deadline.js";
 import { attemptFolder, tryFolderName, writeArchive, type AttemptDocument, type TryDocument, type TrySummary } from "./attempt-archive.js";
-import { judgeNarrowCheck, type AttemptBuild, type CheckRow, type NarrowCheck } from "./attempt-host.js";
+import { checkNarrowly, type AttemptBuild, type CheckRow, type NarrowCheck } from "./attempt-host.js";
 import type { AttemptSummary, CheckExecution, ClusterRepair, EarlierAttempt, RepairStatus, RepairUpdate } from "./cluster-repair.js";
 import { commitPatch, type Patch } from "./patch.js";
 import { guardPatch } from "./patch-guard.js";
@@ -593,11 +593,10 @@ export class RepairService {
     if (status === 1) return rejected("build", "the patched source does not build; see build.log", { build });
     if (status !== 0) throw new SetupError(`${label}: the build script exited with ${status} (see its output above).`);
     const manifest = readSealedManifest(input.diagnosis);
-    const run = await this.dependencies.narrowCheck({
+    const judged = await checkNarrowly(this.dependencies.narrowCheck, {
       label: `${label} check`, cases: manifest.cluster.cases, captures: manifest.cluster.captures,
       candidateExecutable: join(workspace.build, "bin", "ChummerGenSR4.exe"), options: input.options, ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
-    const judged = judgeNarrowCheck(run.status, run.runFolder);
     const check = { execution: judged.execution, rows: judged.rows };
     return judged.rejection === null ? { patch, guard: [], build, check, stage: null, reason: null } : rejected("check", judged.rejection, { build, check });
   }

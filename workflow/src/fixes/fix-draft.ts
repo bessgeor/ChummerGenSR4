@@ -69,6 +69,7 @@ export function draftFixRecord(input: DraftInput): FixRecord {
       added: input.patch.added, removed: input.patch.removed,
     },
     narrowCheck: fixRun(input.narrowCheck),
+    ...(input.narrowCheck.retakes === undefined ? {} : { narrowRetakes: input.narrowCheck.retakes.map(fixRun) }),
     widening: null,
   });
 }

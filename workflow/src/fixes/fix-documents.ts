@@ -100,6 +100,7 @@ export function renderVerification(record: FixRecord): string {
     "## Narrow check",
     "",
     `- ${run(record.narrowCheck)}.`,
+    ...(record.narrowRetakes ?? []).map((retake) => `- Retake ${run(retake)}.`),
     "",
     "## Widening",
     "",
