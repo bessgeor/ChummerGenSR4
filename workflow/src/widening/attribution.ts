@@ -18,6 +18,8 @@ export type Finding = {
   /** The run whose row was the baseline, or null when there was none. */
   readonly baselineRun: string | null;
   readonly detail: string;
+  /** The retake whose row made it `not-reproduced`: what the build shows without the one-off. */
+  readonly clearedBy?: string;
 };
 
 export type RunRow = { readonly runFolder: string; readonly row: CaptureResult };
@@ -27,15 +29,19 @@ export function readResults(runFolder: string) {
   return readDocument(join(runFolder, "results.json"), CaptureResultsSchema);
 }
 
+/** A row of a retake that showed a one-off to be one. */
+export type ClearedRow = { readonly case: string; readonly capture: string; readonly runFolder: string };
+
 /** The rows of runs of the accepted source, where the newest run's row for a case and capture is its baseline. */
 export class BaselineIndex {
   private readonly rows = new Map<string, RunRow>();
 
-  /** `runs` oldest first. Of `retakes`, whose failing rows no finding may hold, only the rows within the threshold count. */
-  constructor(runs: readonly string[], retakes: readonly string[] = []) {
+  /** `runs` oldest first. `cleared` names the rows of retakes that stand for those of the runs: a retake can hold other rows, which no finding lists. */
+  constructor(runs: readonly string[], cleared: readonly ClearedRow[] = []) {
     for (const runFolder of runs) this.add(runFolder);
-    for (const runFolder of retakes) {
-      for (const row of readResults(runFolder).results.filter((item) => item.passed)) this.rows.set(key(row.case, row.capture), { runFolder, row });
+    for (const item of cleared) {
+      const row = readResults(item.runFolder).results.find((other) => other.case === item.case && other.capture === item.capture);
+      if (row !== undefined) this.rows.set(key(row.case, row.capture), { runFolder: item.runFolder, row });
     }
   }
 
@@ -121,5 +127,5 @@ export function afterRetake(finding: Finding, retaken: RunRow | null, baseline: 
   const again = retaken.row.passed ? null : attribute(retaken, new Set(), baseline, threshold);
   if (again !== null && blocks(again)) return finding;
   const shown = again === null ? "is within the threshold" : `is ${again.attribution} (${again.detail})`;
-  return { ...finding, attribution: "not-reproduced", detail: `${finding.attribution} in the level run (${finding.detail}), but ${shown} in the retake ${retaken.runFolder}` };
+  return { ...finding, attribution: "not-reproduced", clearedBy: retaken.runFolder, detail: `${finding.attribution} in the level run (${finding.detail}), but ${shown} in the retake ${retaken.runFolder}` };
 }

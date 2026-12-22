@@ -323,7 +323,7 @@ export class WideningService {
     if (run.status === 2 || !run.coverageValid) return lost(run, "level run");
     const failing = readResults(run.runFolder).results.filter((row) => !row.passed).map((row) => ({ runFolder: run.runFolder, row }));
     const targets = new Set(input.widening.targets);
-    const index = new BaselineIndex(accepted.baselineRuns, accepted.baselineRetakes);
+    const index = new BaselineIndex(accepted.baselineRuns, accepted.clearedRows);
     const missing = failing.filter((found) => !targets.has(key(found.row.case, found.row.capture)) && index.find(found.row.case, found.row.capture) === null);
     let baseline: CheckExecution | null = null;
     if (missing.length > 0) {
@@ -410,7 +410,8 @@ export class WideningService {
     const next: AcceptedState = {
       ...accepted, commit, source: join(widening.folder, "source"), build: join(widening.folder, "build"),
       baselineRuns: widening.levels.flatMap((level) => (level.run === null ? [] : [level.run.runFolder])),
-      baselineRetakes: widening.levels.flatMap((level) => (level.retakes ?? []).filter((run) => run.status !== 2 && run.coverageValid).map((run) => run.runFolder)), promoted: [...accepted.promoted, widening.clusterId],
+      clearedRows: widening.levels.flatMap((level) => level.findings.flatMap((finding) =>
+        (finding.clearedBy === undefined ? [] : [{ case: finding.case, capture: finding.capture, runFolder: finding.clearedBy }]))), promoted: [...accepted.promoted, widening.clusterId],
     };
     return this.end({ ...widening, status: "promoted", commit }, store, next);
   }

@@ -1,5 +1,5 @@
 import type { CheckExecution } from "../repair/cluster-repair.js";
-import type { Finding } from "./attribution.js";
+import type { ClearedRow, Finding } from "./attribution.js";
 import type { ClusterScope, LevelName } from "./ladder.js";
 
 /** One level of a widening: what it captured, its execution outcome apart from its findings, and its verdict. */
@@ -76,8 +76,8 @@ export type AcceptedState = {
   readonly build: string | null;
   /** Capture runs of the accepted source, oldest first: the baseline of attribution. */
   readonly baselineRuns: readonly string[];
-  /** The retakes of the promoted attempt's levels: only their rows within the threshold are baselines. */
-  readonly baselineRetakes?: readonly string[];
+  /** The retake rows that cleared findings of the promoted attempt's levels: baselines in the place of the level rows with the one-offs. */
+  readonly clearedRows?: readonly ClearedRow[];
   readonly promoted: readonly string[];
 };
 
