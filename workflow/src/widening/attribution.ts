@@ -5,7 +5,7 @@ import { differingPixels } from "../triage/size-change.js";
 import { differingShare, readPng } from "./png-pixels.js";
 
 /** Why a capture of a level that is not within the threshold differs, judged against the accepted source. */
-export const attributions = ["target", "introduced", "changed", "improved", "pre-existing", "unattributed"] as const;
+export const attributions = ["target", "introduced", "changed", "improved", "pre-existing", "unattributed", "not-reproduced"] as const;
 export type Attribution = (typeof attributions)[number];
 
 /** A capture of a level that is not within the threshold, with its attribution. */
@@ -31,9 +31,12 @@ export function readResults(runFolder: string) {
 export class BaselineIndex {
   private readonly rows = new Map<string, RunRow>();
 
-  /** `runs` oldest first. */
-  constructor(runs: readonly string[]) {
+  /** `runs` oldest first. Of `retakes`, whose failing rows no finding may hold, only the rows within the threshold count. */
+  constructor(runs: readonly string[], retakes: readonly string[] = []) {
     for (const runFolder of runs) this.add(runFolder);
+    for (const runFolder of retakes) {
+      for (const row of readResults(runFolder).results.filter((item) => item.passed)) this.rows.set(key(row.case, row.capture), { runFolder, row });
+    }
   }
 
   add(runFolder: string): void {
@@ -104,7 +107,19 @@ export function attribute(found: RunRow, targets: ReadonlySet<string>, baseline:
   return finding(compared.same ? "pre-existing" : "changed", `the accepted source differed too (${baseline.row.reason}, ${baseline.row.difference}); ${compared.detail}`);
 }
 
-/** Only pre-existing differences and captures whose size the patch corrected let a level pass. */
+/** Only pre-existing differences, captures whose size the patch corrected and differences the retake did not show again let a level pass. */
 export function blocks(finding: Finding): boolean {
-  return finding.attribution !== "pre-existing" && finding.attribution !== "improved";
+  return finding.attribution !== "pre-existing" && finding.attribution !== "improved" && finding.attribution !== "not-reproduced";
+}
+
+/**
+ * A finding after a retake of the level: `not-reproduced` when its capture is within the threshold there, or differs
+ * there only as the accepted source does; else as it was. `retaken` is null when the retake has no such capture.
+ */
+export function afterRetake(finding: Finding, retaken: RunRow | null, baseline: RunRow | null, threshold: number): Finding {
+  if (!blocks(finding) || retaken === null) return finding;
+  const again = retaken.row.passed ? null : attribute(retaken, new Set(), baseline, threshold);
+  if (again !== null && blocks(again)) return finding;
+  const shown = again === null ? "is within the threshold" : `is ${again.attribution} (${again.detail})`;
+  return { ...finding, attribution: "not-reproduced", detail: `${finding.attribution} in the level run (${finding.detail}), but ${shown} in the retake ${retaken.runFolder}` };
 }

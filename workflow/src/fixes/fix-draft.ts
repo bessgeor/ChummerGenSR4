@@ -77,7 +77,7 @@ export function draftFixRecord(input: DraftInput): FixRecord {
 export function fixLevel(level: LevelResult): FixLevel {
   return {
     level: level.level, cases: [...level.cases], captures: level.captures === null ? null : [...level.captures],
-    run: level.run === null ? null : fixRun(level.run), baseline: level.baseline === null ? null : fixRun(level.baseline), outcome: level.outcome,
+    run: level.run === null ? null : fixRun(level.run), baseline: level.baseline === null ? null : fixRun(level.baseline), ...(level.retakes === undefined || level.retakes.length === 0 ? {} : { retakes: level.retakes.map(fixRun) }), outcome: level.outcome,
     findings: level.findings.map((finding) => ({ case: finding.case, capture: finding.capture, attribution: finding.attribution, difference: finding.difference, detail: finding.detail })),
   };
 }

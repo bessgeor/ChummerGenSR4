@@ -12,6 +12,8 @@ export type LevelResult = {
   readonly run: CheckExecution | null;
   /** The capture of the accepted build for rows without a baseline, or null when none was needed. */
   readonly baseline: CheckExecution | null;
+  /** The repeated captures of the rows that would have failed the level, those with execution failures included; absent in a level stored before levels had retakes. */
+  readonly retakes?: readonly CheckExecution[];
   /** Every row of the level that is not within the threshold, attributed. */
   readonly findings: readonly Finding[];
   readonly outcome: "passed" | "failed" | "nothing-new";
@@ -74,6 +76,8 @@ export type AcceptedState = {
   readonly build: string | null;
   /** Capture runs of the accepted source, oldest first: the baseline of attribution. */
   readonly baselineRuns: readonly string[];
+  /** The retakes of the promoted attempt's levels: only their rows within the threshold are baselines. */
+  readonly baselineRetakes?: readonly string[];
   readonly promoted: readonly string[];
 };
 
