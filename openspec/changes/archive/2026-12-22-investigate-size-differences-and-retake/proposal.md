@@ -28,6 +28,7 @@ None.
 - `discrepancy-diagnosis`: the context of a size difference; no job for a dropped cluster.
 - `deterministic-widening`: the attribution `improved`.
 - `self-fixing-loop`: the disposition `not_reproduced`.
+- `bounded-self-tuning`: records about size differences do not make an automatic tuning due.
 - `interaction-discovery`: dropped clusters do not prevent discovery.
 
 ## Impact

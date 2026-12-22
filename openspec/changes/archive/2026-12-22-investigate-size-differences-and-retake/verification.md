@@ -15,6 +15,8 @@ A complete run of the workflow suite on an earlier state had 902 of 912 tests pa
 
 An independent review of the first implementation found six problems, all fixed: a difference that had come back could be dropped by a later retake, a cached canonical capture was blamed without having changed, the retake did not check its inputs, unattended threads would have used prompts no certificate covers, `improved` accepted a size that only came nearer, and an equal change of size ranked as an equal image in the retrieval of earlier fixes.
 
+A second review of those fixes found three more, fixed too: records about size differences could make an automatic tuning due that has nothing to freeze, a one-off beside a lasting difference of the same capture was recorded as recurring, and `improved` accepted a side that was wrong the other way.
+
 ## The recorded run
 
 Triage of this change ran over the captures and reports of a recorded thread with 134 cases, into a scratch folder.

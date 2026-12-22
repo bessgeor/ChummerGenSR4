@@ -111,6 +111,25 @@ async function cachedOddOnes(cluster: Cluster, original: string, retake: string,
   return hashes;
 }
 
+/**
+ * Whether a retake that differs in a member's capture shows the member's own difference: the sizes still differ, or a
+ * pixel in its core does. Another difference in the same capture says nothing about it. True when that cannot be told.
+ */
+function showsMember(run: { runFolder: string; results: CaptureResults }, member: Cluster["members"][number]): boolean {
+  const [first, second] = [capturePath(run, member, "canonicalCapture"), capturePath(run, member, "candidateCapture")];
+  if (first === null || second === null) return true;
+  const [canonical, candidate] = [readPng(first), readPng(second)];
+  if (canonical.width !== candidate.width || canonical.height !== candidate.height) return true;
+  if (member.size !== undefined) return false;
+  const { x, y, width, height } = member.core;
+  if (x < 0 || y < 0 || x + width > canonical.width || y + height > canonical.height) return true;
+  for (let row = y; row < y + height; row++) {
+    const [start, end] = [(row * canonical.width + x) * 4, (row * canonical.width + x + width) * 4];
+    if (canonical.rgba.compare(candidate.rgba, start, end, start, end) !== 0) return true;
+  }
+  return false;
+}
+
 /** Whether a record is of the very captures the cluster was found in now, rather than of an earlier appearance. */
 async function sameEvidence(record: OneOffRecord, cluster: Cluster, item: TriageDocument["cases"][number]): Promise<boolean> {
   if (record.runFolder === item.runFolder) return true;
@@ -177,7 +196,10 @@ export async function runRetake(input: RetakeInput, store: BaseStore, dependenci
       const observations = cluster.members.map((member) => observe(observed, member.case, member.capture));
       const differing = observations.find((observation) => observation.observation === "differs");
       if (differing !== undefined) {
-        await recurs(cluster.id, "recurred", `${differing.case}/${differing.capture} differs again: ${differing.detail}`);
+        const reason = `${differing.case}/${differing.capture} differs again: ${differing.detail}`;
+        // Beside another lasting difference it is investigated all the same, but it is not on record as having come back.
+        if (cluster.members.some((member) => showsMember({ runFolder, results: observed }, member))) await recurs(cluster.id, "recurred", reason);
+        else enter(cluster.id, "recurred", `${reason}, though not where this difference was`);
       } else if (status === 2 || !execution.coverageValid || observations.some((observation) => observation.observation !== "matches")) {
         enter(cluster.id, "inconclusive", `the retake ${runFolder} had execution failures or lacks one of its captures`);
       } else {

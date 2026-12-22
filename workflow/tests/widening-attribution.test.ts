@@ -127,7 +127,7 @@ test("a capture whose width or height a patch corrected is improved and does not
   // The width was wrong before and still is by as much.
   equal(judged(sized(17, 15), sized(17, 10)).attribution, "improved");
   const rejected: [string, RunRow, RunRow][] = [
-    ["farther", sized(20, 15), sized(20, 16)], ["only nearer", sized(20, 30), sized(20, 15)], ["the other side changed", sized(20, 15), sized(19, 10)],
+    ["farther", sized(20, 15), sized(20, 16)], ["only nearer", sized(20, 30), sized(20, 15)], ["the other side is wrong the other way", sized(17, 15), sized(23, 10)], ["the other side changed", sized(20, 15), sized(19, 10)],
     ["more differs", sized(20, 11), sized(20, 10, Array.from({ length: 30 }, (_, pixel) => pixel))], ["the size was right", sized(20, 10, [1]), sized(20, 10, [2])],
   ];
   for (const [name, before, now] of rejected) {

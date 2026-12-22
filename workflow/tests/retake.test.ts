@@ -39,9 +39,10 @@ const id = "d-0000000000000100";
 
 /** One retake of a triage of `spots` found in `folders`, whose new captures are `shots`. */
 async function retake(root: string, thread: string, store: BaseStore, spots: readonly Spot[], folders: Record<string, string>, shots: readonly Shot[],
-  extra: { readonly status?: 0 | 1 | 2; readonly source?: "live" | "cache"; readonly inputsChanged?: boolean } = {}) {
+  extra: { readonly status?: 0 | 1 | 2; readonly source?: "live" | "cache"; readonly inputsChanged?: boolean; readonly cores?: Record<string, { x: number; y: number; width: number; height: number }> } = {}) {
   const triage: TriageDocument = triageDocument(thread, spots, folders);
   for (const item of triage.cases) item.execution.canonicalSource = extra.source ?? "live";
+  for (const cluster of triage.clusters) for (const member of cluster.members) member.core = extra.cores?.[cluster.id] ?? member.core;
   const triagePath = join(root, `${thread}.json`);
   writeFileSync(triagePath, JSON.stringify(triage));
   const requests: RetakeCaptureRequest[] = [];
@@ -113,6 +114,22 @@ test("a difference that came back once is never dropped by a later retake", asyn
   deepStrictEqual((await retake(root, "t1", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: false }], { status: 1 })).verdicts, { [id]: "recurred" });
   const later = await retake(root, "t2", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }]);
   deepStrictEqual([later.verdicts, later.requests.length, later.summary.dropped], [{ [id]: "seen-again" }, 0, []]);
+});
+
+test("a one-off beside a lasting difference of the same capture is investigated but not kept as recurring", async () => {
+  const root = scratch();
+  const beside: Spot = { case: "build-alpha", capture: "skills", x: 600 };
+  const other = "d-0000000000000600";
+  // The first difference is pixel 0 and lasts; the second is pixel 55 and does not come back.
+  const cores = { [id]: { x: 0, y: 0, width: 2, height: 2 }, [other]: { x: 4, y: 4, width: 3, height: 3 } };
+  const folders = { "build-alpha": run(join(root, "a"), [{ case: "build-alpha", capture: "skills", passed: false, candidate: [0, 55] }]) };
+  const store = new SqliteStore(":memory:");
+  const first = await retake(root, "t1", store, [alpha, beside], folders, [{ case: "build-alpha", capture: "skills", passed: false, candidate: [0] }], { status: 1, cores });
+  deepStrictEqual([first.verdicts, first.summary.dropped], [{ [id]: "recurred", [other]: "recurred" }, []]);
+  const alone = { "build-alpha": run(join(root, "b"), [{ case: "build-alpha", capture: "skills", passed: false, candidate: [55] }]) };
+  const later = await retake(root, "t2", store, [beside], alone, [{ case: "build-alpha", capture: "skills", passed: true }], { cores });
+  deepStrictEqual([later.verdicts, later.requests.length], [{ [other]: "not-reproduced" }, 1]);
+  deepStrictEqual((await retake(root, "t3", store, [alpha], folders, [{ case: "build-alpha", capture: "skills", passed: true }], { cores })).verdicts, { [id]: "seen-again" });
 });
 
 test("a retake whose inputs changed since the thread started captures and records nothing", async () => {

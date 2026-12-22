@@ -61,10 +61,10 @@ function sameCandidate(left: RunRow, right: RunRow, threshold: number): { same: 
   return { same: share <= threshold, detail: `candidate pixels differ from the baseline's in a share of ${share}` };
 }
 
-/** How far a row's candidate is from the canonical size, in width and height; null when a side was not captured. */
+/** How much wider and higher a row's candidate is than the canonical capture; null when a side was not captured. */
 function sizeError(row: CaptureResult): readonly [number, number] | null {
   const { canonicalSize: canonical, candidateSize: candidate } = row;
-  return canonical === undefined || candidate === undefined ? null : [Math.abs(candidate.width - canonical.width), Math.abs(candidate.height - canonical.height)];
+  return canonical === undefined || candidate === undefined ? null : [candidate.width - canonical.width, candidate.height - canonical.height];
 }
 
 /** How many pixels of a row's two captures differ, laid on each other at the top left. */

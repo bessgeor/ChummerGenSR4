@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { readRecord, recordNamespace } from "../evals/eval-record.js";
 import { datasetNamePattern } from "../evals/dataset.js";
+import { sizePromptVersion } from "../diagnosis/prompts.js";
 import { isGradable } from "../evals/hindsight.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
@@ -79,7 +80,8 @@ export function newTuningId(now: Date): string {
 }
 
 /**
- * The IDs of the succeeded workflow hypothesis records that no automatic tuning counted, in order. The records come from
+ * The IDs of the succeeded workflow hypothesis records that no automatic tuning counted, in order. Those about a
+ * size difference are not counted: a freeze leaves them out, so a tuning they made due would have nothing new to measure. The records come from
  * one search: reading them in pages by offset would repeat or miss a record that a running workflow stores between two pages.
  */
 export async function newHypothesisRecords(store: BaseStore, counted: ReadonlySet<string>): Promise<string[]> {
@@ -87,7 +89,7 @@ export async function newHypothesisRecords(store: BaseStore, counted: ReadonlySe
   const found = new Set<string>();
   for (const item of items) {
     const record = readRecord(item.value);
-    if (isGradable(record) && !counted.has(record.recordId)) found.add(record.recordId);
+    if (isGradable(record) && !record.promptVersion.split("+").includes(sizePromptVersion) && !counted.has(record.recordId)) found.add(record.recordId);
   }
   return [...found].sort();
 }
