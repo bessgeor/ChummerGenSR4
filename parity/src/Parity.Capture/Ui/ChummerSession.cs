@@ -167,14 +167,14 @@ internal sealed class ChummerSession(
         Rectangle bounds = WaitForStableBounds();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
-        if (window == LiveWindow())
-        {
-            capturer.FocusStatusBar(window);
-        }
-
         // The waits are long enough for another window to take the foreground, and with it the focus and the text cursor.
         for (int attempt = 1; ; attempt++)
         {
+            if (window == LiveWindow())
+            {
+                capturer.FocusStatusBar(window);
+            }
+
             // After each activation, which presses a key and so can show them again.
             cues.Hide(window);
             if (pickers.Fix(window, _firstStart, () => CaptureAtRest(window, bounds)) is { } picture)
