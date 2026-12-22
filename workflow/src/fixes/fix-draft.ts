@@ -1,3 +1,4 @@
+import { valueWithoutPaths, withoutPaths } from "../publication/without-paths.js";
 import { basename } from "node:path";
 import type { CheckResult, ObservedCapture } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
@@ -37,7 +38,8 @@ export function draftFixRecord(input: DraftInput): FixRecord {
   const plan = planned.plan.output;
   if (hypothesis === null || explanation === null || plan === null) throw new Error(`The fix change of ${manifest.cluster.id} needs a hypothesis and a plan.`);
   const challenge = diagnosis.challenge;
-  return FixRecordSchema.parse({
+  // The record is committed with the fix, and the models' texts can name folders of this machine.
+  return FixRecordSchema.parse(valueWithoutPaths({
     schemaVersion: 1, name: fixChangeName(manifest.cluster.id, input.threadId), threadId: input.threadId,
     cluster: { id: manifest.cluster.id, imageHash: manifest.cluster.imageHash, cases: manifest.cluster.cases, captures: manifest.cluster.captures, members: manifest.cluster.members },
     members: manifest.members.map((member) => ({
@@ -71,7 +73,7 @@ export function draftFixRecord(input: DraftInput): FixRecord {
     narrowCheck: fixRun(input.narrowCheck),
     ...(input.narrowCheck.retakes === undefined ? {} : { narrowRetakes: input.narrowCheck.retakes.map(fixRun) }),
     widening: null,
-  });
+  }));
 }
 
 /** A widening level as its fix change records it. */
@@ -79,7 +81,7 @@ export function fixLevel(level: LevelResult): FixLevel {
   return {
     level: level.level, cases: [...level.cases], captures: level.captures === null ? null : [...level.captures],
     run: level.run === null ? null : fixRun(level.run), baseline: level.baseline === null ? null : fixRun(level.baseline), ...(level.retakes === undefined || level.retakes.length === 0 ? {} : { retakes: level.retakes.map(fixRun) }), outcome: level.outcome,
-    findings: level.findings.map((finding) => ({ case: finding.case, capture: finding.capture, attribution: finding.attribution, difference: finding.difference, detail: finding.detail })),
+    findings: level.findings.map((finding) => ({ case: finding.case, capture: finding.capture, attribution: finding.attribution, difference: finding.difference, detail: withoutPaths(finding.detail) })),
   };
 }
 

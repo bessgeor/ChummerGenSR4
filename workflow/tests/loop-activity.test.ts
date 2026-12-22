@@ -18,6 +18,10 @@ import { loopId, now, until, workflowOn, startOf, quietSteps, loopOn } from "./l
 
 const brief = (line: ActivityLine) => `${line.graph} ${line.stage}/${line.node} ${line.subject ?? "-"} ${line.lane ?? "-"} ${line.status}`;
 
+const noGh = () => {
+  throw new Error("the GitHub CLI was not expected");
+};
+
 test("a loop's thread captures cases a and b on lanes desktop and vm: state.json shows each lane busy with its thread, node and case, and activity.jsonl gets a line for each with its lane", async () => {
   const root = scratch("workflow-loop-activity-");
   const run = workflowOn(root, ["desktop", "vm"], ["a", "b"]);
@@ -59,7 +63,7 @@ test("a loop's thread captures cases a and b on lanes desktop and vm: state.json
   const top = activity.filter((line) => line.graph === "workflow" && line.namespace === "").map((line) => `${line.node} ${line.status}`);
   deepStrictEqual(top, ["start succeeded", "capture succeeded", "conclude succeeded"]);
   deepStrictEqual(activity.filter((line) => line.graph === "loop").map(brief),
-    ["start_thread", "run_thread", "decide_thread", "tune", "decide"].map((node) => `loop ${node}/${node} - - succeeded`));
+    ["start_thread", "run_thread", "publish", "decide_thread", "tune", "decide"].map((node) => `loop ${node}/${node} - - succeeded`));
   ok(activity.every((line) => line.pausedMs === 0 && line.thread === (line.graph === "loop" ? loopId : "wf-1")));
   // The loop's thread is in loop.json with its graph, times and reason.
   deepStrictEqual(readLoopDocument(run.paths.document(loopId)).threads, [{ thread: "wf-1", graph: "workflow", startedUtc: now().toISOString(), endedUtc: now().toISOString(), reason: "the loop started" }]);
@@ -84,14 +88,14 @@ test("the files a loop writes match their exported schemas, and the four graphs'
   const nodes = (graph: string) => drawn(graph).nodes.map((node) => node.id);
   ok(nodes("workflow").includes("conclude") && nodes("workflow").includes("capture:capture"), nodes("workflow").join(", "));
   ok(drawn("workflow").edges.some((edge) => edge.target === "conclude"));
-  deepStrictEqual(nodes("loop"), ["__start__", "start_thread", "run_thread", "decide_thread", "tune", "decide", "__end__"]);
+  deepStrictEqual(nodes("loop"), ["__start__", "start_thread", "run_thread", "publish", "decide_thread", "tune", "decide", "__end__"]);
   ok(nodes("discovery").includes("scenario") && nodes("tuning").includes("activate"));
   for (const graph of ["loop", "workflow", "discovery", "tuning"]) ok(readFileSync(join(run.paths.graphs, `${graph}.mmd`), "utf8").includes("graph TD;"), graph);
   // A later start replaces them.
   writeFileSync(join(run.paths.graphs, "loop.json"), "{}");
   const second = workflowOn(root, ["desktop"], ["a"]);
   equal(await loopOn(second, startOf([]), quietSteps(second.paths, second.workflow, second.log), { newLoopId: () => "loop-20261101T110000Z-0000abcd" }), 0, second.lines.join("\n"));
-  deepStrictEqual(nodes("loop").length, 7);
+  deepStrictEqual(nodes("loop").length, 8);
 });
 
 test("a loop paused while a case captures shows pausing until the capture ends and paused once the thread waits; the interrupted tasks' lines say so, and only the task that ran through the pause has paused time", async () => {
@@ -135,7 +139,7 @@ test("a loop paused while a case captures shows pausing until the capture ends a
     "workflow capture/triage - - succeeded 0 in", "workflow capture/inventory - - succeeded 0 in", "workflow capture/capture - - succeeded 0 top",
     "workflow conclude/conclude - - succeeded 0 in", "workflow conclude/conclude - - succeeded 0 top",
     `loop run_thread/run_thread - - succeeded ${30 * 60_000} top`,
-    "loop decide_thread/decide_thread - - succeeded 0 top", "loop tune/tune - - succeeded 0 top", "loop decide/decide - - succeeded 0 top",
+    "loop publish/publish - - succeeded 0 top", "loop decide_thread/decide_thread - - succeeded 0 top", "loop tune/tune - - succeeded 0 top", "loop decide/decide - - succeeded 0 top",
   ]);
   deepStrictEqual(readLoopState(folder)!.paused, false);
 });
@@ -313,7 +317,7 @@ test("a loop's tuning gets a line per task of the tuning graph, and loop.json li
   const root = scratch("workflow-loop-activity-");
   const run = workflowOn(root, ["desktop"], ["a"]);
   const status = await loopOn(run, startOf([]),
-    (id) => hostLoopSteps(id, { paths: run.paths, workflow: run.workflow, threadFolder: run.threadFolder, evalContext: context, now, log: run.log }));
+    (id) => hostLoopSteps(id, { paths: run.paths, workflow: run.workflow, threadFolder: run.threadFolder, gh: noGh, evalContext: context, now, log: run.log }));
   equal(status, 0, [...run.lines, ...context.lines].join("\n"));
   const document = readLoopDocument(run.paths.document(loopId));
   const tuning = readAutoTuning(context.paths.evalsFolder).tunings[0]!;

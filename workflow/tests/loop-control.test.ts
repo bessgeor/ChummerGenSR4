@@ -207,6 +207,7 @@ test("a paused loop starts no thread: its graph is interrupted on entry, and aft
     resumeThread: async () => {
       throw new Error("no thread to resume");
     },
+    publish: async () => ({ failure: null, fixes: [] }),
     threadSummary: () => ({ outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [] }),
     tuningStarted: () => false,
     tune: async () => ({ kind: "not_due", count: 0, every: 12 }),
@@ -221,7 +222,7 @@ test("a paused loop starts no thread: its graph is interrupted on entry, and aft
   const seen: { runs: number; interrupted: boolean; status: string }[] = [];
   let status;
   try {
-    status = await runLoop({ kind: "start", options: [], arguments: parseStart(), maxRuns: null, saturation: 2 }, {
+    status = await runLoop({ kind: "start", options: [], arguments: parseStart(), maxRuns: null, saturation: 2, pullRequests: false }, {
       paths, compose: (id) => ({ checkpointer, steps: steps(id), close: () => {} }), newLoopId: () => loopId, now, log: (line) => lines.push(line), lanes: ["desktop"],
       pause: {
         pollMilliseconds: 1,

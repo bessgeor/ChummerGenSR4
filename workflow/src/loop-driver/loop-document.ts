@@ -6,6 +6,7 @@ import { SetupError } from "../host/setup-error.js";
 import { CoverageRecordSchema } from "../loop/coverage-record.js";
 import { LoopThreadSchema } from "../loop/loop-control.js";
 import { threadOutcomes } from "../loop/outcome.js";
+import { PublicationSchema } from "../publication/fix-publication.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 
@@ -109,6 +110,8 @@ const IterationSchema = z.strictObject({
   startedUtc: z.string(),
   endedUtc: z.string().nullable(),
   exitStatus: z.number().int().nullable(),
+  /** The pull requests of the fixes; absent without `--pull-requests` and until they were published. */
+  publication: PublicationSchema.optional(),
   /** Null until the thread ended. */
   summary: ThreadSummarySchema.nullable(),
   /** Null until the tuning step starts. */
@@ -124,9 +127,10 @@ export const LoopDocumentSchema = z.strictObject({
   startedUtc: z.string(),
   /**
    * The options every thread is started with, as given, the most threads the loop runs, and how many discoveries in a row
-   * that admit nothing end it (absent in a loop started before it was recorded, which takes the default).
+   * that admit nothing end it (absent in a loop started before it was recorded, which takes the default), and whether it
+   * publishes its fixes as pull requests (absent when not).
    */
-  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional() }),
+  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional(), pullRequests: z.boolean().optional() }),
   status: z.enum(loopStatuses),
   iterations: z.array(IterationSchema),
   /** The threads the loop ran, in the order they started: workflow threads, their discovery threads and tunings. */

@@ -4,11 +4,11 @@ import { checkLoopId, defaultSaturation } from "./loop-document.js";
 
 /**
  * `npm run loop`: a start with the options every thread is started with, the most threads the loop runs (null: no limit)
- * and how many discoveries in a row that admit nothing end it, a resume of a loop that stopped, or a stop request for a loop.
+ * how many discoveries in a row that admit nothing end it and whether it publishes its fixes, a resume of a loop that stopped, or a stop request for a loop.
  */
 export type LoopCommand =
   | { readonly kind: "help" }
-  | { readonly kind: "start"; readonly options: readonly string[]; readonly arguments: Arguments; readonly maxRuns: number | null; readonly saturation: number }
+  | { readonly kind: "start"; readonly options: readonly string[]; readonly arguments: Arguments; readonly maxRuns: number | null; readonly saturation: number; readonly pullRequests: boolean }
   | { readonly kind: "resume"; readonly loopId: string }
   | { readonly kind: "stop"; readonly loopId: string }
   /** `--pause` or `--unpause` of a loop, or of one of its desktop lanes (`lane`). */
@@ -40,6 +40,9 @@ checkpointed in out/loop/checkpoints.sqlite.
   --max-runs <n>               run at most n threads (default: no limit)
   --saturation <n>             end converged after n discoveries in a row that admitted nothing, also when feasible
                                untried targets remain (default: 2)
+  --pull-requests              after each thread, push every fix the loop merged and the default branch of origin lacks,
+                               open a pull request for it and merge it once CI's gate passed; uses the GitHub CLI's
+                               sign-in (default: nothing is pushed)
   --resume <loop>              continue a loop that stopped with a setup error or Ctrl+C, with the options it was
                                started with: the thread or tuning it was running is resumed, then the loop goes on
   --stop <loop>                ask a loop to stop: it ends stopped before its next thread or tuning, after the step
@@ -104,10 +107,15 @@ export function parseLoopArguments(args: readonly string[]): LoopCommand {
   const options: string[] = [];
   let runs: number | null = null;
   let saturation: number | null = null;
+  let pullRequests = false;
   for (let index = 0; index < args.length; index++) {
     const option = args[index]!;
     const reason = excluded.get(option);
     if (reason !== undefined) throw new SetupError(`npm run loop does not take ${option}: ${reason}.`);
+    if (option === "--pull-requests") {
+      pullRequests = true;
+      continue;
+    }
     if (option === "--max-runs" || option === "--saturation") {
       const count = positiveInteger(option, args[++index]);
       if (option === "--max-runs") runs = count;
@@ -118,5 +126,5 @@ export function parseLoopArguments(args: readonly string[]): LoopCommand {
   }
   const command = parseArguments(options, "npm run loop -- --help");
   if (command.kind !== "start") throw new Error(`The options ${options.join(" ")} did not parse as a start.`);
-  return { kind: "start", options, arguments: command.arguments, maxRuns: runs, saturation: saturation ?? defaultSaturation };
+  return { kind: "start", options, arguments: command.arguments, maxRuns: runs, saturation: saturation ?? defaultSaturation, pullRequests };
 }

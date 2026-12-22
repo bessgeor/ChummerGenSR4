@@ -9,6 +9,7 @@ import { interruptSignal } from "../host/interrupt-signal.js";
 import { SetupError } from "../host/setup-error.js";
 import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
+import { processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId } from "./loop-document.js";
 import { pauseLoop } from "./pause-loop.js";
@@ -38,7 +39,7 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
     const evals = composeEvalContext(repositoryRoot, log, signal);
     opened.push(evals.close);
     const threadFolder = workflowPaths(repositoryRoot).threadFolder;
-    return { checkpointer, steps: hostLoopSteps(loopId, { paths, workflow, threadFolder, evalContext: evals.context, now, log }), close };
+    return { checkpointer, steps: hostLoopSteps(loopId, { paths, workflow, threadFolder, evalContext: evals.context, gh: processGh(repositoryRoot), now, log }), close };
   } catch (error) {
     close();
     throw error;

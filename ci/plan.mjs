@@ -47,6 +47,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/host.test.ts": [],
   "workflow/tests/inventory-call-graph.test.ts": appSource,
   "workflow/tests/inventory-command.test.ts": appSource,
+  "workflow/tests/fix-evidence.test.ts": ["contracts/examples/"],
   "workflow/tests/inventory-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/inventory-prompts.test.ts": appSource,
   "workflow/tests/inventory-scope.test.ts": appSource,

@@ -16,10 +16,15 @@ import { endedAutoTuning, hostLoopSteps, openLoopCheckpointer, runLoop, startedA
 import { setPaused } from "../src/loop/loop-control.js";
 import { autoTuningPath, readAutoTuning } from "../src/tuning/auto-tuning.js";
 import { writeDocument } from "../src/steps/write-document.js";
+import type { Publication } from "../src/publication/fix-publication.js";
 import type { AutoTuningResult } from "../src/tuning/tune-commands.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { agents, dueTuning, proposal } from "./tuning-auto-fixtures.js";
 
+/** No test reaches GitHub. */
+const noGh = () => {
+  throw new Error("the GitHub CLI was not expected");
+};
 const loopId = "loop-20261029T090000Z-0000abcd";
 const now = () => new Date("2026-10-29T09:00:00Z");
 
@@ -64,11 +69,12 @@ type ThreadRun = { threadId: string; kind: "start" | "resume"; args: Arguments |
  * a resume in a new process finds them. `compositions` counts the runs that composed what a loop runs on and those that
  * closed it.
  */
-function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void } = {}) {
+function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; publications?: (Publication | "setup-error")[] } = {}) {
   const root = scratch("workflow-loop-");
   const paths = loopPaths(root);
   const lines: string[] = [];
   const runs: ThreadRun[] = [];
+  const published: string[] = [];
   const tuningStarts: { recorded: boolean }[] = [];
   const tuneCalls: (string | null)[] = [];
   const checkpointed = new Map<string, { script: ThreadScript; finished: number | null }>();
@@ -115,6 +121,13 @@ function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript
         if (thread.script.resumed === undefined) throw new Error(`thread ${threadId} was not expected to resume`);
         thread.finished = thread.script.resumed;
         return thread.script.resumed;
+      },
+      publish: async () => {
+        published.push(`after ${runs.at(-1)!.threadId}`);
+        const publication = hooks.publications?.shift();
+        if (publication === undefined) throw new Error("no publication was expected");
+        if (publication === "setup-error") throw new SetupError("The publication stopped.");
+        return publication;
       },
       threadSummary: (threadId) => {
         const script = checkpointed.get(threadId)!.script;
@@ -178,7 +191,7 @@ function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript
   };
   const stop = () => equal(stopLoop(loopId, paths, now, (line) => lines.push(line)), 0);
   const compositions = () => ({ composed, closed });
-  return { root, paths, lines, runs, tuningStarts, tuneCalls, compositions, run, stop, document: () => readLoopDocument(paths.document(loopId)) };
+  return { root, paths, lines, runs, published, tuningStarts, tuneCalls, compositions, run, stop, document: () => readLoopDocument(paths.document(loopId)) };
 }
 
 const decisions = (document: LoopDocument) => document.iterations.map((iteration) => iteration.decision?.next ?? null);
@@ -710,6 +723,34 @@ test("the loop is checkpointed under its ID in out/loop/checkpoints.sqlite and r
   }
 });
 
+const mergedFix: Publication = { failure: null, fixes: [{ fix: "wf-1/d-1", status: "merged", pullRequest: "https://example.test/pull/7", reason: null }] };
+const openFix: Publication = { failure: null, fixes: [{ fix: "wf-1/d-1", status: "not_merged", pullRequest: "https://example.test/pull/7", reason: "CI's gate failed" }] };
+
+test("with --pull-requests the fixes are published after every thread and recorded, and what was not merged ends nothing", async () => {
+  const loop = fakeLoop([{ status: 0, summary: { fixed: ["d-1"], merged: ["d-1"], sourceChanged: true } }, { status: 0 }], [notDue, notDue], { publications: [openFix, mergedFix] });
+  equal(await loop.run(["--pull-requests"]), 0, loop.lines.join("\n"));
+  deepStrictEqual(loop.published, ["after wf-1", "after wf-2"]);
+  deepStrictEqual(loop.document().iterations.map((iteration) => iteration.publication), [openFix, mergedFix]);
+  deepStrictEqual([loop.document().status, loop.document().options.pullRequests], ["converged", true]);
+});
+
+test("the fixes of a thread that exits with 2 are published before the loop ends failed; without --pull-requests nothing is published", async () => {
+  const failed = fakeLoop([{ status: 2 }], [], { publications: [mergedFix] });
+  equal(await failed.run(["--pull-requests"]), 2);
+  deepStrictEqual([failed.published, failed.document().iterations[0]!.publication], [["after wf-1"], mergedFix]);
+  const quiet = fakeLoop([{ status: 0 }], [notDue]);
+  equal(await quiet.run([]), 0);
+  deepStrictEqual([quiet.published, quiet.document().iterations[0]!.publication, quiet.document().options.pullRequests], [[], undefined, undefined]);
+});
+
+test("a loop stopped while it publishes publishes again when it is resumed, without running its thread again", async () => {
+  const loop = fakeLoop([{ status: 0 }], [notDue], { publications: ["setup-error", mergedFix] });
+  equal(await loop.run(["--pull-requests"]), 3);
+  equal(loop.document().status, "running");
+  equal(await loop.run(["--resume", loopId]), 0, loop.lines.join("\n"));
+  deepStrictEqual([loop.published, loop.runs.length, loop.document().iterations[0]!.publication], [["after wf-1", "after wf-1"], 1, mergedFix]);
+});
+
 test("npm run loop takes npm start's options except --only, --max-runs and --saturation as positive integers, or --resume or --stop with a loop ID alone", () => {
   deepStrictEqual(parseLoopArguments(["--case", "a", "--help"]), { kind: "help" });
   deepStrictEqual(parseLoopArguments(["--resume", loopId]), { kind: "resume", loopId });
@@ -718,11 +759,12 @@ test("npm run loop takes npm start's options except --only, --max-runs and --sat
   const command = startOf(["--case", "a", "--max-runs", "2", "--no-repair"]);
   deepStrictEqual([command.options, command.maxRuns, command.arguments], [["--case", "a", "--no-repair"], 2, argumentsOf(["--case", "a", "--no-repair"])]);
   equal(startOf([]).maxRuns, null);
+  deepStrictEqual([startOf([]).pullRequests, startOf(["--pull-requests", "--no-ocr"]).pullRequests, startOf(["--pull-requests", "--no-ocr"]).options], [false, true, ["--no-ocr"]]);
   deepStrictEqual([startOf([]).saturation, startOf(["--saturation", "3", "--no-ocr"]).saturation, startOf(["--saturation", "3", "--no-ocr"]).options], [2, 3, ["--no-ocr"]]);
   deepStrictEqual(startOf(["--case", "constructor,toString"]).arguments.cases, ["constructor", "toString"]);
   for (const args of [["--only", "capture"], ["--resume", "wf-1"], ["--resume"], ["--resume", "--case"], ["--resume", loopId, "--case", "a"], ["--stop", "loop-../x"],
     ["--stop", loopId, "--max-runs", "2"], ["--max-runs"], ["--max-runs", "0"], ["--max-runs", "-1"], ["--max-runs", "1.5"], ["--max-runs", "x"],
-    ["--max-runs", "--case"], ["--saturation"], ["--saturation", "0"], ["--saturation", "1.5"], ["--saturation", "--case"], ["--stop", loopId, "--saturation", "2"], ["--bogus"], ["--case"], ["--canonical-exe", "x"], ["--live-canonical", "--canonical-cache", "c"]]) {
+    ["--max-runs", "--case"], ["--saturation"], ["--saturation", "0"], ["--saturation", "1.5"], ["--saturation", "--case"], ["--stop", loopId, "--saturation", "2"], ["--resume", loopId, "--pull-requests"], ["--bogus"], ["--case"], ["--canonical-exe", "x"], ["--live-canonical", "--canonical-cache", "c"]]) {
     throws(() => parseLoopArguments(args), SetupError, args.join(" "));
   }
   throws(() => parseLoopArguments(["--saturation", "0"]), (error: Error) => error.message === "--saturation must be a positive integer, got '0'.");
@@ -806,7 +848,7 @@ test("on this machine's steps, threads start through the composed workflow with 
       const checkpointer = openLoopCheckpointer(paths);
       return {
         checkpointer, close: () => checkpointer.db.close(),
-        steps: hostLoopSteps(id, { paths, workflow, threadFolder, evalContext: context, now, log: (line) => lines.push(line) }),
+        steps: hostLoopSteps(id, { paths, workflow, threadFolder, evalContext: context, gh: noGh, now, log: (line) => lines.push(line) }),
       };
     },
   });
@@ -826,7 +868,7 @@ test("on this machine's steps, threads start through the composed workflow with 
       return 0;
     },
   };
-  const host = hostLoopSteps(loopId, { paths, workflow: resuming, threadFolder, evalContext: context, now, log: () => {} });
+  const host = hostLoopSteps(loopId, { paths, workflow: resuming, threadFolder, evalContext: context, gh: noGh, now, log: () => {} });
   deepStrictEqual([host.tuningStarted(ended.tuningId), host.tuningStarted("tune-never")], [true, false]);
   // A resumed thread pauses with the loop too.
   equal(await host.resumeThread("wf-1", "the loop started"), 0);

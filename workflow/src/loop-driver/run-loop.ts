@@ -8,6 +8,11 @@ import { graphEnded } from "../graph/graph-ended.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
+import { findRecord } from "../evals/eval-record.js";
+import { readFixEvidence } from "../publication/fix-evidence.js";
+import { publishFixes } from "../publication/fix-publication.js";
+import { gitHubHost, type Gh } from "../publication/pull-request-host.js";
+import { setTimeout as delay } from "node:timers/promises";
 import { invokePausable, type LoopThread, type PauseGate } from "../loop/loop-control.js";
 import { LoopMonitor } from "../loop/loop-monitor.js";
 import { readAutoTuning } from "../tuning/auto-tuning.js";
@@ -32,6 +37,8 @@ export type LoopHost = {
   readonly threadFolder: (threadId: string) => string;
   /** The evaluation context the automatic tuning runs in; its git is the repository's. */
   readonly evalContext: EvalContext;
+  /** The GitHub CLI, which publishes the fixes of a loop with `--pull-requests`. */
+  readonly gh: Gh;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -63,6 +70,11 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     threadProgress: (threadId) => workflow.progress(threadId),
     runThread: (threadId, args, reason) => workflow.run({ kind: "start", arguments: args }, { threadId, loopControl: gate(reason) }),
     resumeThread: (threadId, reason) => workflow.run({ kind: "resume", threadId }, { loopControl: gate(reason) }),
+    publish: () => publishFixes({
+      git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
+      evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
+      sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
+    }),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),
     tuningStarted: (tuningId) => startedAutoTuning(evalContext.paths.evalsFolder, tuningId),
     tune: async (onStart, recorded, reason) => {
@@ -223,7 +235,7 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
       release = acquireExclusiveLock(dependencies.paths.lock(newId), `Loop ${newId} is running in another process`, lockWaitMilliseconds);
       loopId = newId;
       const document: LoopProgress = {
-        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation }, status: "running", iterations: [],
+        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation, ...(command.pullRequests ? { pullRequests: true } : {}) }, status: "running", iterations: [],
       };
       log(`Loop ${loopId}: ${dependencies.paths.document(loopId)}`);
       log(`Resume it after an interruption with: npm run loop -- --resume ${loopId}; stop it with: npm run loop -- --stop ${loopId}`);
