@@ -98,8 +98,9 @@ function failureOfError(label: string, error: unknown): AgentFailure {
     const failed = failure(classifyFailure(error.message, status), `${label}: the Claude API failed (status ${status ?? "none"}): ${error.message}`);
     // A request the API rejects as invalid (an unknown model, a model the organization may not use, a bad image or schema)
     // fails the same way on every try: it is a configuration error to fix, not a reason to bill the subscription instead.
-    // An account without credit rejects every request, so there the subscription does run the job.
-    if (emptyBalance.test(error.message)) return failed;
+    // An account without credit, or at the spend limit its owner set, rejects every request with the same status, so there
+    // the subscription does run the job.
+    if (failed.kind === "quota_exhausted" || emptyBalance.test(error.message)) return failed;
     return status !== null && [400, 404, 413, 422].includes(status) ? { ...failed, noFallback: true } : failed;
   }
   return failure("infra", `${label}: the Claude API could not be reached: ${(error as Error).message}`);
