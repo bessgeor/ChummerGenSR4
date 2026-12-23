@@ -4,7 +4,7 @@ import { checkLoopId, defaultSaturation } from "./loop-document.js";
 
 /**
  * `npm run loop`: a start with the options every thread is started with, the most threads the loop runs (null: no limit)
- * how many discoveries in a row that admit nothing end it and whether it publishes its fixes and discovered cases, a resume of a loop that stopped, or a stop request for a loop.
+ * how many discoveries in a row that admit nothing end it and whether it publishes its fixes, tunings and discovered cases, a resume of a loop that stopped, or a stop request for a loop.
  */
 export type LoopCommand =
   | { readonly kind: "help" }
@@ -41,8 +41,8 @@ checkpointed in out/loop/checkpoints.sqlite.
   --max-runs <n>               run at most n threads (default: no limit)
   --saturation <n>             end converged after n discoveries in a row that admitted nothing, also when feasible
                                untried targets remain (default: 2)
-  --pull-requests              after each thread, push every fix the loop merged and every discovery's new cases that
-                               the default branch of origin lacks, open a pull request for each and merge it once CI's
+  --pull-requests              after each thread, push every fix and tuning the loop merged and every discovery's new
+                               cases that the default branch of origin lacks, open a pull request for each and merge it once CI's
                                gate passed, one after the other; uses the GitHub CLI's sign-in (default: nothing is
                                pushed)
   --resume <loop>              continue a loop that stopped with a setup error or Ctrl+C, with the options it was

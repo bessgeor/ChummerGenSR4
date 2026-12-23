@@ -76,6 +76,17 @@ function recordIteration(steps: LoopGraphSteps, document: LoopProgress, change: 
   return next;
 }
 
+/** An iteration's second publication, with what the first one ended and the second no longer names. */
+function withEarlier(earlier: Publication | undefined, later: Publication): Publication {
+  if (earlier === undefined) return later;
+  const discoveries = later.cases?.discoveries ?? [];
+  const cases = earlier.cases === undefined ? later.cases : {
+    failure: later.cases === undefined ? earlier.cases.failure : later.cases.failure,
+    discoveries: [...earlier.cases.discoveries.filter((item) => !discoveries.some(({ discovery }) => discovery === item.discovery)), ...discoveries],
+  };
+  return { ...later, fixes: [...earlier.fixes.filter((item) => !later.fixes.some(({ fix }) => fix === item.fix)), ...later.fixes], ...(cases === undefined ? {} : { cases }) };
+}
+
 const stopReason = (step: string) => `a stop was requested before the ${step}`;
 
 /** Why the current iteration's thread starts: the loop started, or what the iteration before it changed. */
@@ -295,14 +306,18 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
         : { kind: "tuning" as const, tuningId: result.tuningId, cycle: result.cycleId, outcome: result.outcome, exitStatus: result.status };
       return { document: recordIteration(steps, state.document, { tuning }) };
     }))
-    .addNode("decide", pausable((state: LoopStateValue) => {
+    .addNode("decide", pausable(async (state: LoopStateValue) => {
       const decided = decide(state.document);
       const decision: Decision = decided.next === "thread" && steps.stopRequested()
         ? { next: "stopped", reasons: [...decided.reasons, stopReason("next thread")] }
         : decided;
       const status = decision.next === "thread" ? "running" : decision.next;
       steps.log(`Loop ${state.loopId}: ${decision.next === "thread" ? "next thread" : decision.next}; ${decision.reasons.join("; ")}.`);
-      return { document: recordIteration(steps, state.document, { decision }, status) };
+      // The next thread's `publish` publishes a tuning; the last one has none after it.
+      const { tuning, publication } = current(state.document);
+      const isLast = decision.next !== "thread" && tuning?.kind === "tuning" && state.document.options.pullRequests === true;
+      const published = isLast ? { publication: withEarlier(publication, await steps.publish()) } : {};
+      return { document: recordIteration(steps, state.document, { decision, ...published }, status) };
     }))
     .addEdge(START, "start_thread")
     .addConditionalEdges("start_thread", (state: LoopStateValue) => (state.document.status === "stopped" ? END : "run_thread"), ["run_thread", END])
