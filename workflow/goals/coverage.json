@@ -19,7 +19,8 @@
     }
   ],
   "blindSpots": [
-    "A method counts when a matching case ran it, whichever of its branches it took and whether or not a screen shows its result.",
+    "A method counts when a matching case ran it, whichever of its branches it took, when it ran, and whether or not a screen shows its result.",
+    "Most confirmation messages belong to actions that first open a dialog; they are not asked for.",
     "Printing, exporting, the sheet viewer and the update dialog are never compared.",
     "Actions that need a key, a double click, a drag, a label's click or the main menu cannot be made by a case.",
     "Saved files are compared for the test characters as opened and renamed, not after every action."

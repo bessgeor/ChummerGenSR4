@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { GoalState } from "../src/goal/goal-state.js";
 import { goalStatus } from "../src/goal/goal-report.js";
-import { pursuesGoal } from "../src/graph/stages/stage-support.js";
+import { discovers, discoversWhileHeld, pursuesGoal } from "../src/graph/stages/stage-support.js";
 import type { WorkflowStateValue } from "../src/graph/workflow-state.js";
 import { decide, goalPatience } from "../src/loop-driver/loop-graph.js";
 import type { LoopProgress, ThreadSummary } from "../src/loop-driver/loop-document.js";
@@ -111,6 +111,27 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   equal(decide(loop([goal()], 1)).next, "limit");
   const met = decide(loop([accepted, goal({ status: "met", usesAfter: 0, rejected: [] })]));
   deepStrictEqual([met.next, met.reasons.at(-1)], ["converged", "the goal plain-model is met"]);
+});
+
+test("a thread whose goal is held discovers although a difference is left", () => {
+  const held = { coverage: { met: false } } as unknown as GoalState;
+  const options = { goal: goalOptions, discovery: { caseFile: "c", targets: 10 } } as never;
+  const triageSummary = {
+    path: "t",
+    discrepancies: 1,
+    clusters: 1,
+    newClusters: 1,
+    otherFindings: 0,
+  };
+  const inventorySummary = {} as never;
+  const left = { options, triageSummary, inventorySummary, goalWork: held };
+  equal(discovers(state(left)), false);
+  equal(discoversWhileHeld(state(left)), true);
+  equal(discoversWhileHeld(state(left, 2)), false);
+  equal(discoversWhileHeld(state({ ...left, accepted: { promoted: ["d-1"] } as never })), false);
+  const met = { coverage: { met: true } } as unknown as GoalState;
+  equal(discoversWhileHeld(state({ ...left, goalWork: met })), false);
+  equal(discoversWhileHeld(state({ ...left, options: { goal: goalOptions } as never })), false);
 });
 
 test("while a goal is held the discovery's targets decide whether the loop goes on", () => {

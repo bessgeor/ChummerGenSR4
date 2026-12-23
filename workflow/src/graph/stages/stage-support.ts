@@ -39,6 +39,17 @@ export function discovers(state: WorkflowStateValue): boolean {
 }
 
 /**
+ * Whether a thread whose goal waits for coverage discovers: discovery is on, its inventory ran, every planned case was
+ * captured and compared without an execution failure and no fix was promoted. Differences left over do not matter here:
+ * one that no repair could fix would otherwise keep the cases from ever covering more.
+ */
+export function discoversWhileHeld(state: WorkflowStateValue): boolean {
+  if (state.goalWork?.coverage?.met !== false || state.options.discovery == null || state.inventorySummary == null) return false;
+  if ((state.accepted?.promoted.length ?? 0) > 0) return false;
+  return state.plan.every((item) => (state.captures[item.name]?.status ?? 2) <= 1 && (state.compares[item.name]?.status ?? 2) <= 1);
+}
+
+/**
  * Whether a thread works toward its goal next: it has one that no stage worked on yet, every planned case was captured and
  * compared without an execution failure, and no fix was promoted. A promoted fix changes what the screens show, so the
  * next thread, whose captures show it, goes on with the goal.

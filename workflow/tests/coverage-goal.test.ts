@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, match, ok, rejects } from "node:assert/strict";
+import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { test } from "node:test";
@@ -20,8 +20,10 @@ import {
   type CoverageInput,
 } from "../src/coverage/coverage-service.js";
 import { methodCoverage, readMethodRuns } from "../src/coverage/method-runs.js";
+import { screenCoverage } from "../src/coverage/screen-coverage.js";
 import { goalsFolder } from "../src/goal/goal-file.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
+import type { CoverageManifest } from "../src/inventory/coverage-manifest-document.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
@@ -52,6 +54,7 @@ const goal: CoverageGoal = CoverageGoalSchema.parse({
 const methodList = {
   schemaVersion: 1 as const,
   library: "Core.dll",
+  fieldAccessors: 5,
   methods: ["Load", "Save", "Print", "get_Cost"].map((name, id) => ({
     id,
     type: "Chummer.Gear",
@@ -167,10 +170,14 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     differing: [] as string[],
     saved: "<character/>",
     methods: [0, 2, 3] as number[],
+    tool: "tool-1",
+    /** What the `n`-th run does before it starts. */
+    before: undefined as ((n: number) => void) | undefined,
   };
   const captures: LevelCaptureRequest[] = [];
   const instrumented: string[] = [];
   const host: CoverageHost = {
+    prepareInstrument: async () => script.tool,
     async instrument(request) {
       equal(readFileSync(join(request.app, request.library), "utf8"), "library");
       instrumented.push(request.app);
@@ -179,6 +186,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     },
     async capture(request) {
       captures.push(request);
+      script.before?.(captures.length);
       const done = request.cases.map(pages);
       const folder = writeRun(root, `run-${captures.length + 1}`, done);
       writeResults(folder, done, script.differing);
@@ -209,6 +217,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     threadFolder: thread,
     app,
     source: "source-1",
+    conditions: ["overlay-1"],
   };
   return {
     folder,
@@ -246,11 +255,18 @@ test("the cases that match count for the screens they show, the actions a later 
   deepStrictEqual(report.notCounted.methods, [
     { reason: "no case prints", methods: ["Chummer.Gear.Print()"] },
   ]);
-  deepStrictEqual(report.notCounted.controls, [{ reason: "opened by a button", count: 1 }]);
+  deepStrictEqual(report.notCounted.controls, [
+    {
+      reason: "It has no window of its own that a capture could show, such as a menu item.",
+      count: 1,
+    },
+    { reason: "opened by a button", count: 1 },
+  ]);
   deepStrictEqual(report.notCounted.actions, [
     { reason: "lifecycle", count: 2 },
     { reason: "opened by a button", count: 1 },
   ]);
+  equal(report.notCounted.fieldAccessors, 5);
   deepStrictEqual(report.notCounted.blindSpots, goal.blindSpots);
 
   // The thread's own app stays as it was; the copy is the one that ran, the saves use the app.
@@ -289,19 +305,72 @@ test("a later thread runs only the cases that are new or did not match, unless t
   await run.measure();
   deepStrictEqual(
     run.captures.map((item) => item.cases.length),
-    [10, 3, 1],
+    // The case that differed ran again at once, live.
+    [10, 1, 3, 1],
   );
   deepStrictEqual(run.report().casesWithoutMethods, ["build-a@case-3"]);
   run.script.differing = [];
   await run.measure();
   deepStrictEqual(
-    run.captures.slice(3).map((item) => [item.label, item.cases]),
+    run.captures.slice(4).map((item) => [item.label, item.cases]),
     [["coverage methods 1", ["build-a@case-3"]]],
   );
+  equal(run.captures[1]!.options.canonicalCache, null);
   await run.measure();
-  equal(run.captures.length, 4);
+  equal(run.captures.length, 5);
   await run.measure({ source: "source-2" });
-  equal(run.captures.length, 7);
+  equal(run.captures.length, 8);
+  // A changed overlay changes the screens, and another tool may number the methods otherwise.
+  await run.measure({ conditions: ["overlay-2"] });
+  equal(run.captures.length, 11);
+  run.script.tool = "tool-2";
+  await run.measure();
+  equal(run.captures.length, 14);
+});
+
+test("a measurement that was stopped goes on after the cases it finished", async () => {
+  const names = Array.from({ length: 12 }, (_, index) => `build-a@case-${index + 1}`);
+  const run = fixture(["build-a", ...names]);
+  run.script.before = (n) => {
+    if (n === 2) throw new Error("stopped");
+  };
+  await rejects(run.measure(), /stopped/);
+  await run.measure();
+  deepStrictEqual(
+    run.captures.slice(2).map((item) => item.cases.length),
+    [3, 1],
+  );
+  equal(run.report().measures.methods.covered, 2);
+});
+
+test("an action whose own capture differs is not covered by a later screen that matches", async () => {
+  const run = fixture(["build-a"], ["build-a/armor"]);
+  run.script.differing = ["build-a/armor"];
+  await run.measure();
+  const { uncovered } = run.report();
+  ok(uncovered.actions.includes("frmCreate.tabStreetGearTabs.SelectedIndexChanged"));
+  ok(!uncovered.actions.includes("frmCreate.cmdAdd.Click"));
+
+  // The capture right after the click is the one that counts, not the last of the case.
+  const compared = (matches: boolean) =>
+    new Map([
+      [
+        "build-a",
+        [
+          { capture: "added", actionIndex: 6, matches },
+          { capture: "later", actionIndex: 9, matches: true },
+        ],
+      ],
+    ]);
+  const read = (file: string) =>
+    JSON.parse(readFileSync(join(run.input.threadFolder, "inventory", file), "utf8")) as unknown;
+  const actions = (matches: boolean) =>
+    screenCoverage({
+      inventory,
+      manifest: read("coverage-manifest.json") as CoverageManifest,
+      compared: compared(matches),
+    }).actions.uncovered.includes("frmCreate.cmdAdd.Click");
+  deepStrictEqual([actions(true), actions(false)], [false, true]);
 });
 
 test("a character the app saves otherwise than the original keeps the goal from being met", async () => {
@@ -335,7 +404,9 @@ test("the notes are read by the case in the app's command line, over every start
   // An app that noted nothing is not the instrumented one, which must not read as "ran nothing".
   const silent = writeRun(root, "run-2", [pages("build-a")]);
   writeResults(silent, [pages("build-a")], []);
-  await rejects(async () => readMethodRuns(silent), /noted no methods for build-a/);
+  await rejects(async () => readMethodRuns(silent), /noted no methods in/);
+  writeNotes(silent, "1.txt", command("build-b"), [1]);
+  deepStrictEqual(readMethodRuns(silent), []);
 });
 
 test("the methods set aside are the ones that only printing runs", () => {
@@ -366,6 +437,15 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   equal(due.goal!.coverage!.name, "coverage");
   equal(due.discovery!.targets, 10);
   equal(resolved({ discovery: { targets: 4 } }).discovery!.targets, 4);
+
+  for (const partial of [["--case", "a"], ["--threshold", "0.5"], ["--no-discovery"]]) {
+    const other = parseArguments(["--goal", "character-model", ...partial]);
+    if (other.kind !== "start") throw new Error("expected a start");
+    throws(
+      () => resolveRunOptions(other.arguments, {}, { LOCALAPPDATA: root }, root),
+      new RegExp(`leave out ${partial[0]}`),
+    );
+  }
 
   const folder = coverageFolder(join(root, "out", "workflow"));
   mkdirSync(folder, { recursive: true });

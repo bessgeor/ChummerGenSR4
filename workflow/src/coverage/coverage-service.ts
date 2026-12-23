@@ -52,6 +52,8 @@ export type InstrumentRequest = {
 
 /** The host work of a coverage measurement. */
 export interface CoverageHost {
+  /** Builds the instrumenting tool and returns what identifies it: it numbers the methods. */
+  prepareInstrument(signal?: AbortSignal): Promise<string>;
   /** Makes the app in a folder note which methods of its library it runs. */
   instrument(request: InstrumentRequest): Promise<void>;
   readonly capture: LevelCapture;
@@ -75,6 +77,8 @@ export type CoverageInput = {
   /** The built app the thread captured, and the identity of its source. */
   readonly app: string;
   readonly source: string;
+  /** Everything else that decides what a capture shows: the machine, the app's data, the tools. */
+  readonly conditions: readonly string[];
   readonly signal?: AbortSignal;
 };
 
@@ -93,7 +97,8 @@ export class CoverageService {
     const { goal, threadId } = input;
     const { folder, log, now } = this.dependencies;
     const suite = this.dependencies.allCases(input.options.caseFile);
-    const build = this.buildFolder(input);
+    const tool = await this.dependencies.host.prepareInstrument(input.signal);
+    const build = this.buildFolder(input, tool);
     const methods = await this.methodRuns(input, suite, build);
     const saves = await this.saves(input, suite, build);
     const report = this.report(input, suite, methods, saves, build);
@@ -110,14 +115,9 @@ export class CoverageService {
     return { goal: goal.name, met: report.met, measures: report.measures };
   }
 
-  /** The results that hold for one source under the options that decide what a capture shows. */
-  private buildFolder({ goal, options, source }: CoverageInput): string {
-    const key = sha256Lines([
-      source,
-      goal.library,
-      options.settingsOverlay ?? "",
-      String(options.threshold),
-    ]);
+  /** Where the results are that hold for one source, one tool and the same conditions. */
+  private buildFolder({ goal, options, source, conditions }: CoverageInput, tool: string): string {
+    const key = sha256Lines([source, goal.library, tool, ...conditions, String(options.threshold)]);
     return join(this.dependencies.folder, key.slice(0, 16));
   }
 
@@ -142,18 +142,24 @@ export class CoverageService {
     const app = await this.instrumentedApp(input, build);
     for (let start = 0; start < due.length; start += casesPerRun) {
       const cases = due.slice(start, start + casesPerRun).map((item) => item.name);
-      const { runFolder } = await host.capture({
-        label: `coverage methods ${start / casesPerRun + 1}`,
-        cases,
-        captures: null,
-        candidateExecutable: join(app, executable),
-        options: input.options,
-        ...(input.signal === undefined ? {} : { signal: input.signal }),
-      });
-      for (const run of readMethodRuns(runFolder)) {
-        const path = kept.get(run.case);
-        if (path !== undefined) writeDocument(path, run);
-      }
+      const label = `coverage methods ${start / casesPerRun + 1}`;
+      const run = async (due: readonly string[], options: RunOptions, name: string) => {
+        const { runFolder } = await host.capture({
+          label: name,
+          cases: due,
+          captures: null,
+          candidateExecutable: join(app, executable),
+          options,
+          ...(input.signal === undefined ? {} : { signal: input.signal }),
+        });
+        const matched = readMethodRuns(runFolder).filter((item) => due.includes(item.case));
+        for (const item of matched) writeDocument(kept.get(item.case)!, item);
+        return due.filter((item) => !matched.some((found) => found.case === item));
+      };
+      const left = await run(cases, input.options, label);
+      // A disturbed capture, also one kept in the cache of the released app's, is taken again live.
+      if (left.length > 0)
+        await run(left, { ...input.options, canonicalCache: null }, `${label} again`);
     }
     return known();
   }
@@ -269,6 +275,8 @@ export class CoverageService {
       notCounted: {
         controls: [...screens.notCounted.controls],
         actions: [...screens.notCounted.actions],
+        messages: [...screens.notCounted.messages],
+        fieldAccessors: listed.fieldAccessors,
         methods: methods.setAside.map((item) => ({ ...item, methods: [...item.methods] })),
         blindSpots: goal.blindSpots,
       },
@@ -292,8 +300,9 @@ function comparedCaptures(
     for (const item of readRunObservation(runFolder).cases) {
       const captures = item.captures.flatMap(({ capture, actionIndex }) => {
         const row = results.find((entry) => entry.case === item.case && entry.capture === capture);
-        if (row === undefined || actionIndex === null) return [];
-        return [{ capture, actionIndex, matches: row.passed || runs.has(item.case) }];
+        // A capture without a comparison stays, so that an action before it is not taken as shown.
+        if (actionIndex === null) return [];
+        return [{ capture, actionIndex, matches: row?.passed === true || runs.has(item.case) }];
       });
       compared.set(item.case, captures);
     }

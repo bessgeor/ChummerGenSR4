@@ -3,6 +3,7 @@ import { resolveAgentSettings, type AgentSettings } from "../agents/agent-settin
 import { fixtureCaseFile } from "../cases/case-plan.js";
 import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
 import { workflowPaths } from "../paths.js";
+import { SetupError } from "../host/setup-error.js";
 import type { Arguments, NodeName } from "./arguments.js";
 import { coverageFolder, readCoverageGoal, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
 import { goalsFolder, readGoal, type GoalFile } from "../goal/goal-file.js";
@@ -140,6 +141,18 @@ function dueCoverage(goal: GoalFile, repositoryRoot: string): CoverageGoal | nul
   return wasMet(coverageFolder(workflowPaths(repositoryRoot).workflowFolder), coverage) ? null : coverage;
 }
 
+/** The coverage goal is about every case and the usual threshold; a part of them could never meet it, or would meet another one. */
+function requireWholeSuite(args: Arguments): void {
+  const partial = [
+    ...(args.cases.length > 0 ? ["--case"] : []), ...(args.captures.length > 0 ? ["--capture"] : []),
+    ...(args.caseFile === null ? [] : ["--case-file"]), ...(args.threshold === null ? [] : ["--threshold"]),
+    ...(args.noDiscovery ? ["--no-discovery"] : []),
+  ];
+  if (partial.length > 0) {
+    throw new SetupError(`--goal ${args.goal} waits for its coverage goal, which needs every case and discovery: leave out ${partial.join(", ")}.`);
+  }
+}
+
 /** Fills in defaults from the profile and the environment and makes every path absolute. */
 export function resolveRunOptions(args: Arguments, profile: Profile, env: Environment, repositoryRoot: string): RunOptions {
   const absolute = (path: string | null): string | null => (path === null ? null : resolve(repositoryRoot, path));
@@ -147,6 +160,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
   const goal = args.goal === null ? null : readGoal(repositoryRoot, args.goal);
   const coverage = goal === null ? null : dueCoverage(goal, repositoryRoot);
+  if (coverage !== null) requireWholeSuite(args);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null
     : { caseFile, targets: profile.discovery?.targets ?? coverage?.targetsPerThread ?? defaultDiscoveryTargets };
   return {

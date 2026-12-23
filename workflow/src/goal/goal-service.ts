@@ -248,6 +248,13 @@ export class GoalService {
       threadFolder: this.dependencies.threadFolder(threadId),
       app: join(input.accepted.build!, "bin"),
       source: fingerprints.candidateSource,
+      conditions: [
+        fingerprints.canonicalExecutable,
+        fingerprints.canonicalSupport,
+        fingerprints.overlay,
+        fingerprints.captureTools,
+        fingerprints.environment,
+      ],
       ...(signal === undefined ? {} : { signal }),
     });
     if (coverage.met) return { ...goal, coverage, next: "assess" };

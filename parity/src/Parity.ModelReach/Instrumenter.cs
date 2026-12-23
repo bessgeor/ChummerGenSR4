@@ -26,8 +26,15 @@ internal static class Instrumenter
         MethodReference hit = module.ImportReference(HitMethod(probeModule));
         List<ListedMethod> listed = [];
         IEnumerable<MethodDefinition> methods = module.GetTypes().SelectMany(type => type.Methods);
+        int accessors = 0;
         foreach (MethodDefinition method in methods.Where(IsWritten))
         {
+            if (IsFieldAccessor(method))
+            {
+                accessors++;
+                continue;
+            }
+
             int id = listed.Count;
             Instruction first = method.Body.Instructions[0];
             ILProcessor code = method.Body.GetILProcessor();
@@ -44,7 +51,7 @@ internal static class Instrumenter
         }
 
         module.Write(library);
-        return new MethodList(1, Path.GetFileName(library), listed);
+        return new MethodList(1, Path.GetFileName(library), accessors, listed);
     }
 
     private static MethodDefinition HitMethod(ModuleDefinition probe) =>
@@ -56,7 +63,7 @@ internal static class Instrumenter
 
     private static bool IsWritten(MethodDefinition method) =>
         method.HasBody && method.Body.Instructions.Count > 0 && !IsGenerated(method)
-        && !AreGenerated(method.DeclaringType) && !IsFieldAccessor(method);
+        && !AreGenerated(method.DeclaringType);
 
     /// <summary>A getter that returns a field, or a setter that stores its value in one.</summary>
     private static bool IsFieldAccessor(MethodDefinition method)

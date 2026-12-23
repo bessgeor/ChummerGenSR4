@@ -50,6 +50,9 @@ export const CoverageReportSchema = z.strictObject({
   notCounted: z.strictObject({
     controls: z.array(ReasonCountSchema),
     actions: z.array(ReasonCountSchema),
+    messages: z.array(ReasonCountSchema),
+    /** Methods that only read or write a field. */
+    fieldAccessors: count,
     methods: z.array(z.strictObject({ reason: z.string(), methods: z.array(z.string()) })),
     blindSpots: z.array(z.string()),
   }),

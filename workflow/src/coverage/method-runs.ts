@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { z } from "zod";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
@@ -13,6 +13,8 @@ import type { CoverageGoal } from "./coverage-goal.js";
 export const MethodListSchema = z.object({
   schemaVersion: z.literal(1),
   library: z.string(),
+  /** Accessors that only read or write a field, which are left out. */
+  fieldAccessors: z.number().int().nonnegative(),
   methods: z.array(
     z.object({
       id: z.number().int().nonnegative(),
@@ -71,12 +73,19 @@ function notes(runFolder: string): Map<string, Set<number>> {
 /**
  * The cases of a run of the instrumented app that ran to their end with every capture like the
  * original's, with the methods they ran. A case that did not says nothing: what its methods did
- * was not compared, or it was not the same.
+ * was not compared, or it was not the same. A case whose app noted nothing says nothing either; when
+ * none noted anything, the app was not the instrumented one.
  */
 export function readMethodRuns(runFolder: string): MethodRun[] {
   const results = readDocument(join(runFolder, "results.json"), CaptureResultsSchema).results;
   const coverage = readDocument(join(runFolder, "coverage.json"), ExecutionCoverageSchema);
   const noted = notes(runFolder);
+  if (noted.size === 0 && coverage.valid) {
+    throw new SetupError(
+      `The app noted no methods in ${runFolder}: is its apps/candidate the instrumented app, and ` +
+        "may the app write there?",
+    );
+  }
   return coverage.cases.flatMap((item) => {
     const captures = results.filter((row) => row.case === item.case);
     const failed = item.sides.some(
@@ -84,12 +93,7 @@ export function readMethodRuns(runFolder: string): MethodRun[] {
     );
     const methods = noted.get(segment(item.case));
     if (failed || captures.length === 0 || !captures.every((row) => row.passed)) return [];
-    if (methods === undefined) {
-      throw new SetupError(
-        `The app noted no methods for ${item.case} in ${runFolder}: is ` +
-          `${basename(runFolder)}/apps/candidate the instrumented app?`,
-      );
-    }
+    if (methods === undefined) return [];
     return [
       {
         case: item.case,

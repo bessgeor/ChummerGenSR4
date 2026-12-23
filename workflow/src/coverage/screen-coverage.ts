@@ -31,11 +31,22 @@ export type ScreenCoverage = {
   readonly notCounted: {
     readonly controls: readonly { readonly reason: string; readonly count: number }[];
     readonly actions: readonly { readonly reason: string; readonly count: number }[];
+    readonly messages: readonly { readonly reason: string; readonly count: number }[];
   };
 };
 
 /** Why no case can do an action. */
 const outOfReach = "a case cannot do it:";
+
+const noWindow = "It has no window of its own that a capture could show, such as a menu item.";
+
+/** Why a message is not asked for. */
+const unasked = {
+  text: "The source does not say its text.",
+  ambiguous: "The code found for it may belong to another class.",
+  single: "It is the only message of its action, which counts without it.",
+  dialog: "Its action also opens a dialog, and the message may come only after it.",
+} as const;
 
 function counts(reasons: readonly string[]): { reason: string; count: number }[] {
   const found = new Map<string, number>();
@@ -57,7 +68,7 @@ function isSelection(item: InventoryClass, interaction: InventoryInteraction): b
 
 /**
  * What the thread's captures compare of the app's windows. A control counts once a capture that
- * shows it matched the original's. An action counts once a case did it and a later capture of that
+ * shows it matched the original's. An action counts once a case did it and the next capture of the
  * case matched, since only that compares what it did; a message once the capture that shows it
  * matched.
  */
@@ -65,17 +76,22 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
   const { inventory, manifest, compared } = input;
   const matches = (name: string, capture: string) =>
     compared.get(name)?.some((item) => item.capture === capture && item.matches) === true;
+  // The first capture after an action is the one that shows what it did, alone or with the actions
+  // between them; a later one that matches says nothing when that one differs.
+  const next = (name: string, after: number) =>
+    (compared.get(name) ?? [])
+      .filter((item) => item.actionIndex > after)
+      .sort((left, right) => left.actionIndex - right.actionIndex)[0];
   const isCompared = (proof: ExerciseProof) =>
     "actionIndex" in proof
-      ? compared
-          .get(proof.case)
-          ?.some((item) => item.matches && item.actionIndex > proof.actionIndex) === true
+      ? next(proof.case, proof.actionIndex)?.matches === true
       : matches(proof.case, proof.to);
 
   const controls = { total: 0, uncovered: [] as string[] };
   const leftOut: string[] = [];
   for (const control of manifest.controls) {
     if (control.status === "deferred") leftOut.push(control.reason);
+    if (control.status === "windowless") leftOut.push(noWindow);
     if (control.status === "deferred" || control.status === "windowless") continue;
     controls.total++;
     const seen =
@@ -87,6 +103,7 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
   const actions = { total: 0, uncovered: [] as string[] };
   const messages = { total: 0, uncovered: [] as string[] };
   const impossible: string[] = [];
+  const unaskedMessages: string[] = [];
   const classes = new Map(inventory.classes.map((item) => [item.name, item]));
   for (const interaction of manifest.interactions) {
     if (interaction.status === "deferred") {
@@ -104,11 +121,26 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     if (interaction.status !== "exercised" || !interaction.proofs.some(isCompared))
       actions.uncovered.push(interaction.id);
     if (selection) continue;
-    for (const prompt of countedPrompts(interaction.prompts)) {
-      messages.total++;
+    const asked = countedPrompts(interaction.prompts);
+    for (const prompt of interaction.prompts) {
       const shown =
         prompt.status === "proved" &&
         prompt.proofs.some((proof) => matches(proof.case, proof.capture));
+      const why =
+        prompt.text === null
+          ? unasked.text
+          : prompt.ambiguous
+            ? unasked.ambiguous
+            : !asked.includes(prompt)
+              ? unasked.single
+              : source.opens.length > 0 && !shown
+                ? unasked.dialog
+                : null;
+      if (why !== null) {
+        unaskedMessages.push(why);
+        continue;
+      }
+      messages.total++;
       if (!shown) messages.uncovered.push(`${interaction.id}: ${prompt.text}`);
     }
   }
@@ -116,6 +148,10 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     controls,
     actions,
     messages,
-    notCounted: { controls: counts(leftOut), actions: counts(impossible) },
+    notCounted: {
+      controls: counts(leftOut),
+      actions: counts(impossible),
+      messages: counts(unaskedMessages),
+    },
   };
 }
