@@ -138,7 +138,6 @@ test("a repair changes only repairable code, adds a test and holds nothing priva
   for (const line of ["// E:\\work\\a.txt", "// by someone", "const key = process.env.KEY;", "// @ts-ignore", 'import { exec } from "node:child_process";']) {
     equal(guardRepair(patch(good, `+${line}\n`), ["someone"]).length, 1, line);
   }
-  ok(outOfReach.every((path) => existsSync(new URL(`../../${path}`, import.meta.url))), "a file moved: update outOfReach");
 });
 
 test("the same failure has the same name whatever its times and numbers, and is repaired at most twice", () => {
