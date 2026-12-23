@@ -133,7 +133,7 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
             ? unasked.ambiguous
             : !asked.includes(prompt)
               ? unasked.single
-              : source.opens.length > 0 && !shown
+              : source.opens.length > 0
                 ? unasked.dialog
                 : null;
       if (why !== null) {

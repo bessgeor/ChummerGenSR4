@@ -80,7 +80,14 @@ export function readMethodRuns(runFolder: string): MethodRun[] {
   const results = readDocument(join(runFolder, "results.json"), CaptureResultsSchema).results;
   const coverage = readDocument(join(runFolder, "coverage.json"), ExecutionCoverageSchema);
   const noted = notes(runFolder);
-  if (noted.size === 0 && coverage.valid) {
+  const failed = new Set(
+    coverage.cases
+      .filter((item) =>
+        item.sides.some((side) => side.failures.length > 0 || side.startupFailure !== undefined),
+      )
+      .map((item) => item.case),
+  );
+  if (noted.size === 0 && failed.size < coverage.cases.length) {
     throw new SetupError(
       `The app noted no methods in ${runFolder}: is its apps/candidate the instrumented app, and ` +
         "may the app write there?",
@@ -88,11 +95,9 @@ export function readMethodRuns(runFolder: string): MethodRun[] {
   }
   return coverage.cases.flatMap((item) => {
     const captures = results.filter((row) => row.case === item.case);
-    const failed = item.sides.some(
-      (side) => side.failures.length > 0 || side.startupFailure !== undefined,
-    );
     const methods = noted.get(segment(item.case));
-    if (failed || captures.length === 0 || !captures.every((row) => row.passed)) return [];
+    if (failed.has(item.case) || captures.length === 0 || !captures.every((row) => row.passed))
+      return [];
     if (methods === undefined) return [];
     return [
       {

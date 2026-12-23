@@ -150,7 +150,10 @@ test("while a goal is held the discovery's targets decide whether the loop goes 
     rejected: [],
     coverage: { goal: "coverage", met: false, measures },
   });
-  const stopped = decide(loop([held]));
+  // A thread that did not discover, since it promoted a fix, is followed by one that can.
+  equal(decide(loop([held])).next, "thread");
+  equal(decide(loop([held, null])).next, "thread");
+  const stopped = decide(loop([held, null, null]));
   equal(stopped.next, "converged");
   match(stopped.reasons.join(), /did not discover.*plain-model is held until the goal coverage/);
 
@@ -163,6 +166,10 @@ test("while a goal is held the discovery's targets decide whether the loop goes 
     targets: { feasibleUntried: ["frmCreate#a"], tried: [], infeasible: [], covered: [] },
   } as unknown as NonNullable<ThreadSummary["coverage"]>;
   equal(decide(discovering).next, "thread");
+  summary.coverage = {
+    targets: { feasibleUntried: [], tried: ["frmCreate#a"], infeasible: [], covered: [] },
+  } as unknown as NonNullable<ThreadSummary["coverage"]>;
+  equal(decide(discovering).next, "converged");
 
   // Threads that were held are no failed steps of the goal.
   equal(decide(loop([held, held, held, goal()])).next, "thread");

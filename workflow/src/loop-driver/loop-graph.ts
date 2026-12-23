@@ -137,14 +137,23 @@ export const goalPatience = 3;
  * `goalPatience` threads in a row had no step merged. A thread that changed nothing and did not get to the goal counts
  * too, since the next one would end the same way; one that changed something else is passed over. The next thread plans anew and is told what was
  * rejected. A goal held until its cases cover enough leaves nothing for the next thread but the discovery's work, which
- * `saturation` judges; such a thread does not count toward the patience. Null when no thread of the loop worked on a goal.
+ * `saturation` judges, and fewer than `goalPatience` threads in a row that did not discover do not end it; such a thread does not count toward the
+ * patience for steps. Null when no thread of the loop worked on a goal.
  */
 export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } | null {
   const worked = document.iterations.flatMap((iteration) => (iteration.summary?.goal == null ? [] : [iteration.summary.goal]));
   const last = worked.at(-1);
   if (last === undefined) return null;
   if (last.status === "met") return { goOn: false, reason: `the goal ${last.name} is met` };
-  if (last.coverage?.met === false) return { goOn: false, reason: `the goal ${last.name} is ${last.reason ?? "held"}` };
+  if (last.coverage?.met === false) {
+    // A thread that promoted a fix does not discover: the next one shows what the fix left to do.
+    const newestFirst = [...document.iterations].reverse();
+    const since = newestFirst.findIndex((iteration) => iteration.summary?.discovered === true);
+    const undiscovered = since === -1 ? newestFirst.length : since;
+    const held = `the goal ${last.name} is ${last.reason ?? "held"}`;
+    if (undiscovered === 0) return { goOn: false, reason: held };
+    return { goOn: undiscovered < goalPatience, reason: `${held}; ${undiscovered} of ${goalPatience} threads in a row did not discover` };
+  }
   let fruitless = 0;
   for (const iteration of [...document.iterations].reverse()) {
     const goal = iteration.summary?.goal ?? null;

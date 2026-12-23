@@ -13,7 +13,7 @@ Run on Linux; CI runs the same tests on Windows for the pull request.
 
 The measurement runs against capture runs written by the tests: what matches, what differs, actions whose next capture differs, a stopped measurement, changed source, overlay and tool, and a character saved otherwise. Whole threads show that a held goal starts no job and that a met one takes its first step. The rule that a held thread discovers beside a remaining difference is tested on its own, not in a whole thread.
 
-An independent review reported 11 problems. The loop could end at the first difference that no repair fixed, and an action counted although the capture right after it differed; both are fixed and tested, as are the others that the design does not list as risks.
+An independent review reported 11 problems. The loop could end at the first difference that no repair fixed, and an action counted although the capture right after it differed; both are fixed and tested, as are the others that the design does not list as risks. A second review of those fixes found that a remaining difference could then admit new scenarios for ever, that proved messages behind a dialog raised the share of messages, that the loop ended after a fix it had not merged, and two specs that still forbade discovery beside a difference; these are fixed too, the first and third with tests.
 
 ## Live
 

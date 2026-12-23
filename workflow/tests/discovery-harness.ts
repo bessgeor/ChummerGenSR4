@@ -260,7 +260,8 @@ export type Harness = {
   readonly resolveOptions: (args: DiscoverArguments) => DiscoveryOptions;
   /** How often the capture tools were built. */
   readonly builds: { count: number };
-  run(args?: Partial<DiscoverArguments>): Promise<number>;
+  /** `change` sets options that only a workflow thread's discovery has. */
+  run(args?: Partial<DiscoverArguments>, change?: Partial<DiscoveryOptions>): Promise<number>;
   resume(threadId: string): Promise<number>;
 };
 
@@ -306,7 +307,7 @@ export async function discoveryHarness(
   const dependencies = { runner, resolveOptions, certificateProblems: () => [], log, now };
   return {
     root, out, agents, capture, lines, store, waits, scenarioRun, graph, runner, resolveOptions, builds,
-    run: (args = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, dependencies),
+    run: (args = {}, change = {}) => runDiscovery({ kind: "start", arguments: { from: baselineThread, targets: 3, onlyTargets: [], onlyCase: null, caseFile: null, settingsOverlay: null, threshold: null, canonicalCache: null, liveCanonical: true, unattended: false, ...args } }, { ...dependencies, resolveOptions: (all) => ({ ...resolveOptions(all), ...change }) }),
     resume: (threadId) => runDiscovery({ kind: "resume", threadId }, dependencies),
   };
 }

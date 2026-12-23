@@ -9,7 +9,7 @@
 - **Shares, not everything.** 95% of the controls, 90% of the actions, 80% of the messages, 85% of the methods, all saved characters. Some targets cannot be shown with the test characters there are, so 100% would hold the next goal for good. The numbers are in the goal file and are a person's to change.
 - **A measured run is kept.** Results are stored by source, tools, machine, app data, case and character in `out/workflow/coverage/`, so a thread runs only the cases added since. A case that failed or differed is not kept and runs again.
 - **Once met, it stays met.** Steps of the next goal change the source, and measuring all of it again after each would cost hours for nothing: a step has its own comparison. A changed goal file is measured anew.
-- **The discovery does the work.** It already turns what is not covered into targets and cases. A held goal leaves the decision to go on to the discovery's own rule, so the loop ends when discovery is exhausted and says what is missing. It also runs beside a difference that no repair fixed: discovered cases that differ are common, and one of them would otherwise end the loop.
+- **The discovery does the work.** It already turns what is not covered into targets and cases. A held goal leaves the decision to go on to the discovery's own rule, so the loop ends when discovery is exhausted and says what is missing. It also runs beside a difference that no repair fixed: discovered cases that differ are common, and one of them would otherwise end the loop. Scenarios that only show a difference are not admitted then, or a difference on a common window would admit new ones for ever.
 
 ## Alternatives
 

@@ -6,7 +6,7 @@ Defines how much of the app the cases must compare with the released one before 
 ## Requirements
 
 ### Requirement: A goal can wait for a coverage goal
-A goal file MAY name in `after` a coverage goal, another file of `workflow/goals/`, which SHALL hold the percentage of each measure to reach, the library whose methods are counted, the methods set aside with the reason, what the measures cannot see, and how many targets a thread's discovery takes meanwhile. A file that is missing or breaks its schema SHALL be a setup error before anything runs. While the coverage goal is not met, the `goal` stage SHALL measure it before any other phase and SHALL end with the goal unmet, before any model job, when a measure is below its percentage; the reason SHALL give every measure. When it is met the stage SHALL go on in the same thread, and later threads SHALL NOT measure it again until its file changes. Meanwhile `--case`, `--capture`, `--case-file`, `--threshold` and `--no-discovery` SHALL be refused with the goal, and a thread's discovery SHALL take the coverage goal's number of targets unless the profile sets one, and SHALL also run when differences are left that no repair fixed, unless a capture had execution failures or a fix was promoted.
+A goal file MAY name in `after` a coverage goal, another file of `workflow/goals/`, which SHALL hold the percentage of each measure to reach, the library whose methods are counted, the methods set aside with the reason, what the measures cannot see, and how many targets a thread's discovery takes meanwhile. A file that is missing or breaks its schema SHALL be a setup error before anything runs. While the coverage goal is not met, the `goal` stage SHALL measure it before any other phase and SHALL end with the goal unmet, before any model job, when a measure is below its percentage; the reason SHALL give every measure. When it is met the stage SHALL go on in the same thread, and later threads SHALL NOT measure it again until its file changes. Meanwhile `--case`, `--capture`, `--case-file`, `--threshold` and `--no-discovery` SHALL be refused with the goal, and a thread's discovery SHALL take the coverage goal's number of targets unless the profile sets one, and SHALL also run when differences are left that no repair fixed, unless a capture had execution failures or a fix was promoted. Beside such differences only a scenario that proved something SHALL be admitted.
 
 #### Scenario: Too little is compared
 - **WHEN** a thread with `--goal character-model` measures a coverage below the goal
@@ -14,7 +14,7 @@ A goal file MAY name in `after` a coverage goal, another file of `workflow/goals
 
 #### Scenario: A difference that stays
 - **WHEN** a thread's goal is held and a difference is left that its repairs did not fix
-- **THEN** the thread still discovers
+- **THEN** the thread still discovers, and a scenario that only differs is not admitted
 
 #### Scenario: Enough is compared
 - **WHEN** every measure reaches its percentage
