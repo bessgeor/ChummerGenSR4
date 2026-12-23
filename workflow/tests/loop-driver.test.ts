@@ -744,10 +744,10 @@ test("the fixes of a thread that exits with 2 are published before the loop ends
 });
 
 test("the tuning a loop ends with is published before it ends, and what the thread's publication ended stays recorded", async () => {
-  const tunings = { failure: null, tunings: [{ cycle: "tc-1", withheld: [], status: "merged" as const, pullRequest: "https://example.test/pull/8", reason: null }] };
-  const loop = fakeLoop([{ status: 0 }], [tuned("rejected")], { publications: [mergedFix, { failure: null, fixes: [], tunings }] });
+  const tuning = (cycle: string) => ({ failure: null, tunings: [{ cycle, withheld: [], status: "merged" as const, pullRequest: "https://example.test/pull/8", reason: null }] });
+  const loop = fakeLoop([{ status: 0 }], [tuned("rejected")], { publications: [{ ...mergedFix, tunings: tuning("tc-0") }, { failure: null, fixes: [], tunings: tuning("tc-1") }] });
   equal(await loop.run(["--pull-requests"]), 0, loop.lines.join("\n"));
-  deepStrictEqual([loop.published, loop.document().iterations[0]!.publication], [["after wf-1", "after wf-1"], { ...mergedFix, tunings }]);
+  deepStrictEqual([loop.published, loop.document().iterations[0]!.publication], [["after wf-1", "after wf-1"], { ...mergedFix, tunings: { failure: null, tunings: [...tuning("tc-0").tunings, ...tuning("tc-1").tunings] } }]);
 });
 
 test("a loop stopped while it publishes publishes again when it is resumed, without running its thread again", async () => {

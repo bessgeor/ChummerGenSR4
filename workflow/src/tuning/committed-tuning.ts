@@ -34,12 +34,12 @@ function read<T>(readText: ReadCommitted, path: string, schema: z.ZodType<T>): T
 export const committedLedger = (readText: ReadCommitted): Ledger => read(readText, committedTuningPaths.ledger, LedgerSchema) ?? { schemaVersion: 1, exposures: [] };
 export const committedActive = (readText: ReadCommitted, jobKind: EvaluatedJobKind): ActiveFile | null => read(readText, committedTuningPaths.active(jobKind), ActiveFileSchema);
 
-/** Why a certificate does not cover a configuration as it was measured, or null. `eval certify` may have issued it for a later run of it. */
+/** Why a certificate does not cover a configuration as it was measured, or null. `eval certify` may have issued it later, for another run, metric or rate. */
 function certificateProblem(jobKind: EvaluatedJobKind, tuning: Tuning, evidence: Evidence, certificate: Certificate | null): string | null {
   if (certificate === null) return "is missing";
   if (certificate.jobKind !== jobKind || certificate.promptVersion !== tunedPromptVersion(promptVersions[jobKind], tuning)) return "is of another prompt";
-  if (certificate.metric !== evidence.test.metric) return `is on ${certificate.metric}, not ${evidence.test.metric}`;
-  if (certificate.thresholds.minPass < evidence.minPass || certificate.interval.low < certificate.thresholds.minPass) return "does not meet its rate";
+  if (!(metricsOfJobKind[jobKind] as readonly string[]).includes(certificate.metric)) return `is on ${certificate.metric}, which ${jobKind} is not measured by`;
+  if (certificate.interval.low < certificate.thresholds.minPass) return "does not meet its rate";
   return certificate.run === evidence.test.candidate && certificate.dataset.hash !== evidence.datasetHash ? "is of another dataset" : null;
 }
 
@@ -89,23 +89,36 @@ export const tuningProblems = (readText: ReadCommitted): string[] => evaluatedJo
 /** A configuration's use by a job kind: the same configuration activated again is another. */
 export const useOf = (entry: Entry): string | null => (entry.tuning === null ? null : `${tuningId(entry.tuning)} of ${entry.activatedUtc}`);
 
+const rollbackOf = (entry: ActiveFile["rolledBack"][number]): string => `the rollback of ${useOf(entry) ?? "the code's prompt"} at ${entry.rolledBackUtc}`;
+
 /** What happened to a job kind's configurations: each that came into use, and each that was rolled back. */
-function eventsOf(file: ActiveFile | null): Set<string> {
+export function eventsOf(file: ActiveFile | null): Set<string> {
   if (file === null) return new Set();
   const used = [file.active, ...file.history, ...file.rolledBack].map(useOf).filter((use) => use !== null);
-  return new Set([...used, ...file.rolledBack.map((entry) => `the rollback of ${useOf(entry) ?? "the code's prompt"} at ${entry.rolledBackUtc}`)]);
+  return new Set([...used, ...file.rolledBack.map(rollbackOf)]);
 }
 
-/** The files to publish, null for one to remove, and what stays unpublished with its reasons. */
-export type TuningFiles = { readonly files: ReadonlyMap<string, string | null>; readonly withheld: readonly string[] };
+/** The events a file's present state rests on: a configuration that was rolled back no longer counts, its rollback does. */
+function basisOf(file: ActiveFile): string[] {
+  return [...[file.active, ...file.history].map(useOf).filter((use) => use !== null), ...file.rolledBack.map(rollbackOf)];
+}
+
+/** The files to publish, null for one to remove, the events of configurations they bring, and what stays unpublished with its reasons. */
+export type TuningFiles = { readonly files: ReadonlyMap<string, string | null>; readonly events: readonly string[]; readonly withheld: readonly string[] };
+
+export const withheldConfiguration = (jobKind: EvaluatedJobKind, reasons: readonly string[]): string => `the ${jobKind} configuration: ${[...new Set(reasons)].join("; ")}`;
+
+/** What limits the publication of a state: why a part of the documents must not be published, and the events no published state may rest on. */
+export type TuningLimits = { readonly refuse: (part: Exposure | ActiveFile | Certificate) => string | null; readonly refused: ReadonlyMap<string, string> };
 
 /**
- * What `base` lacks of the tuning files `state`: every exposure of the ledger, and a job kind's configuration with its
- * certificate when `state` knows all that happened to it at `base` and more, and the result holds together. `refuse` says
- * why a part of the documents must not be published, or null.
+ * What `base` lacks of the tuning files `state`: every exposure of the ledger, and the configurations of `jobKinds`, each
+ * with its certificate, when `state` knows all that happened to it at `base` and more, rests on nothing refused (it was
+ * measured against that), and the result holds together.
  */
-export function missingTuning(base: ReadCommitted, state: ReadCommitted, refuse: (part: Exposure | ActiveFile | Certificate) => string | null): TuningFiles {
+export function missingTuning(base: ReadCommitted, state: ReadCommitted, jobKinds: readonly EvaluatedJobKind[], { refuse, refused }: TuningLimits): TuningFiles {
   const files = new Map<string, string | null>();
+  const events: string[] = [];
   const withheld: string[] = [];
   const ledger = committedLedger(base);
   const added = committedLedger(state).exposures.filter((item) => {
@@ -115,7 +128,7 @@ export function missingTuning(base: ReadCommitted, state: ReadCommitted, refuse:
     return reason === null;
   });
   if (added.length > 0) files.set(committedTuningPaths.ledger, documentText(LedgerSchema.parse({ ...ledger, exposures: [...ledger.exposures, ...added] })));
-  for (const jobKind of evaluatedJobKinds) {
+  for (const jobKind of jobKinds) {
     const paths = [committedTuningPaths.active(jobKind), committedTuningPaths.certificate(jobKind)];
     const active = committedActive(state, jobKind);
     const [before, after] = [eventsOf(committedActive(base, jobKind)), eventsOf(active)];
@@ -126,11 +139,15 @@ export function missingTuning(base: ReadCommitted, state: ReadCommitted, refuse:
     const unknown = [...before].filter((event) => !after.has(event));
     const reasons = [
       ...(unknown.length === 0 ? [] : [`the loop's branch lacks ${unknown.join(", ")}`]),
+      ...basisOf(active).flatMap((event) => refused.get(event) ?? []),
       ...[active, certificate].flatMap((part) => (part === null ? [] : [refuse(part)])).filter((reason) => reason !== null),
       ...jobKindProblems(result, jobKind),
     ];
-    if (reasons.length > 0) withheld.push(`the ${jobKind} configuration: ${reasons.join("; ")}`);
-    else for (const [path, text] of pair) if (text !== base(path)) files.set(path, text);
+    if (reasons.length > 0) withheld.push(withheldConfiguration(jobKind, reasons));
+    else {
+      for (const [path, text] of pair) if (text !== base(path)) files.set(path, text);
+      events.push(...[...after].filter((event) => !before.has(event)));
+    }
   }
-  return { files, withheld };
+  return { files, events, withheld };
 }

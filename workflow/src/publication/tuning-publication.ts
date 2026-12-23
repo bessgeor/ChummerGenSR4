@@ -2,16 +2,16 @@ import { createHash } from "node:crypto";
 import type { BranchGit } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
-import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { evaluatedJobKinds, type EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
 import type { ActiveFile } from "../tuning/active-configuration.js";
-import { committedActive, committedLedger, committedTuningPaths, missingTuning, tuningPaths, useOf, type ReadCommitted, type TuningFiles } from "../tuning/committed-tuning.js";
+import { committedActive, committedLedger, committedTuningPaths, eventsOf, missingTuning, tuningPaths, useOf, withheldConfiguration, type ReadCommitted, type TuningFiles } from "../tuning/committed-tuning.js";
 import { mergedTuningTrailer } from "../tuning/tuning-workspace.js";
 import { isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
 import { pushedBranch, treeWith, withHead } from "./own-branch.js";
 import { textsOf } from "./private-text.js";
 import type { TuningsPublication } from "./publication-document.js";
 import type { PullRequest } from "./pull-request-host.js";
-import { describeState, describeTuning, markedTuning, tuningTitle, unpublishable, type PublishedPart, type TuningEvidence } from "./tuning-evidence.js";
+import { broughtEvents, describeState, describeTuning, markedTuning, tuningTitle, unpublishable, type PublishedPart, type TuningEvidence } from "./tuning-evidence.js";
 
 type PublishedTuning = TuningsPublication["tunings"][number];
 
@@ -24,14 +24,16 @@ export type TuningPublicationDependencies = MergeDependencies & {
   readonly log: (line: string) => void;
 };
 
-/** The tuning files as the loop's branch had them after a tuning, or has them now. */
+/** The tuning files as the loop's branch had them after a tuning, or a job kind's as it has them now. */
 type State = {
-  /** The tuning's cycle, or `state-…` for the branch as it is. */
+  /** The tuning's cycle, or `state-<job kind>-…` for the branch as it is. */
   readonly name: string;
   readonly isCycle: boolean;
   readonly files: ReadCommitted;
-  /** The uses of a configuration that started with it. */
-  readonly started: readonly string[];
+  /** The job kinds whose configurations it brings: those it changed. */
+  readonly jobKinds: readonly EvaluatedJobKind[];
+  /** What it did to them. */
+  readonly own: readonly string[];
 };
 
 function filesOf(git: BranchGit, tree: string): ReadCommitted {
@@ -39,10 +41,9 @@ function filesOf(git: BranchGit, tree: string): ReadCommitted {
 }
 
 const activeFiles = (files: ReadCommitted): ActiveFile[] => evaluatedJobKinds.map((jobKind) => committedActive(files, jobKind)).filter((file) => file !== null);
-const usesOf = (files: ReadCommitted): string[] => activeFiles(files).map((file) => useOf(file.active)).filter((use) => use !== null);
 const testRuns = (files: ReadCommitted): string[] => committedLedger(files).exposures.map((item) => item.testRun);
 
-/** The branch after each tuning `base` lacks and the branch still knows, oldest first, and as it is. */
+/** The branch after each tuning `base` lacks and the branch still knows, oldest first, and then each job kind as it is. */
 function statesOf(git: BranchGit, base: string, branch: string): State[] {
   const now = filesOf(git, `refs/heads/${branch}`);
   const known = new Set(testRuns(now));
@@ -58,40 +59,61 @@ function statesOf(git: BranchGit, base: string, branch: string): State[] {
     const earlier = testRuns(before);
     // Each tuning adds to the ledger; a branch that lost what it added had it reverted.
     if (!testRuns(files).some((run) => !earlier.includes(run) && known.has(run))) continue;
-    states.set(name, { name, isCycle: true, files, started: usesOf(files).filter((use) => !usesOf(before).includes(use)) });
+    const changed = evaluatedJobKinds.map((jobKind) => {
+      const known = eventsOf(committedActive(before, jobKind));
+      return { jobKind, events: [...eventsOf(committedActive(files, jobKind))].filter((event) => !known.has(event)) };
+    }).filter(({ events }) => events.length > 0);
+    states.set(name, { name, isCycle: true, files, jobKinds: changed.map(({ jobKind }) => jobKind), own: changed.flatMap(({ events }) => events) });
   }
-  const configurations = tuningPaths.filter((path) => path !== committedTuningPaths.ledger).map(now);
-  const name = `state-${createHash("sha256").update(JSON.stringify(configurations)).digest("hex").slice(0, 12)}`;
-  return [...states.values(), { name, isCycle: false, files: now, started: usesOf(now) }];
+  // What changed outside the tunings: each job kind's by itself, so that one refused keeps no other back.
+  const present = activeFiles(now).map(({ jobKind }): State => {
+    const hash = createHash("sha256").update(JSON.stringify([committedTuningPaths.active(jobKind), committedTuningPaths.certificate(jobKind)].map(now))).digest("hex").slice(0, 12);
+    return { name: `state-${jobKind}-${hash}`, isCycle: false, files: now, jobKinds: [jobKind], own: [] };
+  });
+  return [...states.values(), ...present];
 }
 
-/** Why a document of tuning must not be published, or null. `refused` are uses of a configuration that must not start on the default branch, with the reason. */
-function refusal(part: object, names: readonly string[], refused: ReadonlyMap<string, string>): string | null {
+/** Why the words of a document of tuning must not be published, or null. */
+function refusal(part: object, names: readonly string[]): string | null {
   const found = textsOf(part).map((text) => unpublishable(text, [])).find((reason) => reason !== null);
   if (found !== undefined) return found;
   const active = "active" in part ? (part as ActiveFile) : null;
   // Only what was written in words can name somebody; an ID or a model can hold any word.
   const guidance = active === null ? ("tuning" in part ? [part as { tuning: { guidance: readonly string[] } }] : []) : [active.active, ...active.history, ...active.rolledBack];
   const words = [...guidance.flatMap((item) => item.tuning?.guidance ?? []), ...(active?.rolledBack.map((entry) => entry.reason ?? "") ?? [])];
-  const named = words.map((text) => unpublishable(text, names)).find((reason) => reason !== null);
-  return named ?? (active === null ? null : refused.get(useOf(active.active) ?? "") ?? null);
+  return words.map((text) => unpublishable(text, names)).find((reason) => reason !== null) ?? null;
 }
 
 /** What the default branch lacks of a state; what changed only in the ledger is left to the next tuning when the state is no tuning's. */
-function missing({ git, names }: TuningPublicationDependencies, state: State, base: string, refused: ReadonlyMap<string, string>): TuningFiles & PublishedPart {
-  const { files, withheld } = missingTuning(filesOf(git, base), state.files, (part) => refusal(part, names, refused));
-  const configured = [...files.keys()].some((path) => path !== committedTuningPaths.ledger);
-  return { files: state.isCycle || configured ? files : new Map(), withheld, configured };
+function missing({ git, names }: TuningPublicationDependencies, state: State, base: string, refused: ReadonlyMap<string, string>, undone: ReadonlySet<string>): TuningFiles & PublishedPart {
+  const refuse = (part: object) => {
+    if ("active" in part && undone.has(useOf((part as ActiveFile).active) ?? "")) return "it was rolled back since";
+    return refusal(part, names);
+  };
+  const part = missingTuning(filesOf(git, base), state.files, state.jobKinds, { refuse, refused });
+  return { ...part, own: state.own, files: state.isCycle || part.events.length > 0 ? part.files : new Map() };
 }
 
-async function describe(dependencies: TuningPublicationDependencies, state: State, part: PublishedPart, files: TuningFiles["files"]): Promise<{ readonly title: string; readonly body: string }> {
-  if (!state.isCycle) return describeState(state.name, activeFiles(state.files).filter((file) => files.has(committedTuningPaths.active(file.jobKind))), part);
+/** What a person refused, by why: what a pull request brought that was closed, or that the default branch lacks after its merge. */
+function refusedEvents(git: BranchGit, base: string, baseBranch: string, pullRequests: readonly PullRequest[]): Map<string, string> {
+  const files = filesOf(git, base);
+  const known = new Set(evaluatedJobKinds.flatMap((jobKind) => [...eventsOf(committedActive(files, jobKind))]));
+  const refused = new Map<string, string>();
+  for (const { state, url, body, base: target } of pullRequests) {
+    if (markedTuning(body) === null || target !== baseBranch || state === "OPEN") continue;
+    for (const event of broughtEvents(body)) if (!known.has(event)) refused.set(event, `${url}, which brings ${event}, was ${state === "CLOSED" ? "closed" : "merged and undone"}`);
+  }
+  return refused;
+}
+
+async function describe(dependencies: TuningPublicationDependencies, state: State, part: PublishedPart): Promise<{ readonly title: string; readonly body: string }> {
+  if (!state.isCycle) return describeState(state.name, committedActive(state.files, state.jobKinds[0]!)!, part);
   const evidence = await dependencies.tuningEvidence(state.name);
   return { title: tuningTitle(evidence, part), body: describeTuning(state.name, evidence, part, dependencies.names) };
 }
 
 /** Publishes one state, or returns null when the default branch lacks nothing of it that may be published. */
-async function publishState(dependencies: TuningPublicationDependencies, state: State, refused: ReadonlyMap<string, string>, existing: PullRequest | null, baseBranch: string): Promise<{ readonly published: PublishedTuning; readonly waiting: boolean; readonly isRefused: boolean } | null> {
+async function publishState(dependencies: TuningPublicationDependencies, state: State, refused: ReadonlyMap<string, string>, undone: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string): Promise<{ readonly published: PublishedTuning; readonly waiting: boolean; readonly isRefused: boolean } | null> {
   const { git, host, log } = dependencies;
   let pullRequest = existing;
   let withheld: readonly string[] = [];
@@ -99,13 +121,13 @@ async function publishState(dependencies: TuningPublicationDependencies, state: 
   try {
     const base = host.fetch(baseBranch);
     if (base === null) throw new SetupError(`The remote repository has no branch ${baseBranch}.`);
-    const part = missing(dependencies, state, base, refused);
+    const part = missing(dependencies, state, base, refused, undone);
     withheld = part.withheld;
-    if (part.files.size === 0) return withheld.length === 0 || !state.isCycle || existing?.state === "MERGED" ? null : { ...result("not_merged", "nothing of it may be published"), isRefused: false };
+    if (part.files.size === 0) return withheld.length === 0 || existing?.state === "MERGED" ? null : { ...result("not_merged", "nothing of it may be published"), isRefused: false };
     if (existing !== null && existing.base !== baseBranch) throw new NotMerged(`its pull request is for the branch ${existing.base}`);
     if (existing?.state === "CLOSED") throw new NotMerged("it was closed without a merge");
     if (existing?.state === "MERGED") throw new NotMerged(`its pull request was merged before, and ${baseBranch} lacks it`);
-    const text = await describe(dependencies, state, part, part.files);
+    const text = await describe(dependencies, state, part);
     await dependencies.sleep(0);
     const branch = `loop-tuning/${state.name}`;
     const { commit, updated } = pushedBranch(dependencies, {
@@ -127,10 +149,10 @@ async function publishState(dependencies: TuningPublicationDependencies, state: 
 
 /**
  * Publishes what the loop's tunings changed and the remote's default branch lacks, oldest first, each as a pull request of
- * its own, merged once CI's `gate` passed on it before the next one is opened, and then what changed since, such as a
- * rollback. Only the ledger, the configurations in use and their certificates are read from the loop's branch. The ledger's
- * entries are published also when the configuration is not, and a tuning that is not merged keeps none after it back. What
- * fails is part of the result; only an interruption is an error.
+ * its own, merged once CI's `gate` passed on it before the next one is opened, and then what changed outside them, such as
+ * a rollback. Only the ledger, the configurations in use and their certificates are read from the loop's branch. The ledger's
+ * entries are published also when the configuration is not, and a tuning that is not merged keeps back only the
+ * configurations that rest on its own. What fails is part of the result; only an interruption is an error.
  */
 export async function publishTunings(dependencies: TuningPublicationDependencies): Promise<TuningsPublication> {
   const { git, host, log } = dependencies;
@@ -142,30 +164,38 @@ export async function publishTunings(dependencies: TuningPublicationDependencies
     const base = host.fetch(baseBranch);
     if (base === null) throw new SetupError(`The remote repository has no branch ${baseBranch}.`);
     const states = statesOf(git, base, branch);
-    const now = states.at(-1)!;
-    const undone = activeFiles(now.files).flatMap((file) => file.rolledBack.map(useOf)).filter((use) => use !== null);
-    const refused = new Map(undone.map((use) => [use, "it was rolled back since"]));
-    if (states.every((state) => missing(dependencies, state, base, refused).files.size === 0 && !state.isCycle)) return { failure: null, tunings };
+    if (states.length === 0) return { failure: null, tunings };
+    const undone = new Set(activeFiles(filesOf(git, `refs/heads/${branch}`)).flatMap((file) => file.rolledBack.map(useOf)).filter((use) => use !== null));
+    const pullRequests = host.list();
+    const refused = refusedEvents(git, base, baseBranch, pullRequests);
     const known = new Map<string, PullRequest>();
     // The newest first: a tuning keeps the one that was merged, else its newest.
-    for (const item of host.list()) {
+    for (const item of pullRequests) {
       const name = markedTuning(item.body);
       if (name !== null && (!known.has(name) || item.state === "MERGED")) known.set(name, item);
     }
+    const reported = new Set<string>();
     for (const state of states) {
       if (dependencies.stopRequested()) {
         log("Not every tuning is published yet: the loop was asked to stop.");
         break;
       }
-      const outcome = await publishState(dependencies, state, refused, known.get(state.name) ?? null, baseBranch);
+      const outcome = await publishState(dependencies, state, refused, undone, known.get(state.name) ?? null, baseBranch);
       if (outcome === null) continue;
       const { published } = outcome;
+      // A job kind as it is repeats what its last tuning could not bring.
+      const isKnown = !state.isCycle && !outcome.isRefused && published.status === "not_merged" && published.withheld.every((item) => reported.has(item));
+      if (isKnown) continue;
+      for (const item of published.withheld) reported.add(item);
       tunings.push(published);
       for (const item of published.withheld) log(`Tuning ${state.name}: not published: ${item}.`);
       log(`Tuning ${state.name}: ${published.status === "merged" ? "merged" : "NOT merged"}${published.pullRequest === null ? "" : `, ${published.pullRequest}`}${published.reason === null ? "" : `; ${published.reason}`}.`);
       if (outcome.waiting) return { failure: null, tunings, waiting: true };
-      // What was refused as one tuning is not brought in with another.
-      if (outcome.isRefused) for (const use of state.started) refused.set(use, `the pull request of ${state.name} was not merged`);
+      // What is not merged as one tuning is not brought in with another.
+      if (!outcome.isRefused) continue;
+      const reason = `the pull request of ${state.name} was not merged`;
+      for (const event of state.own) if (!refused.has(event)) refused.set(event, reason);
+      for (const jobKind of state.jobKinds) reported.add(withheldConfiguration(jobKind, [reason]));
     }
     return { failure: null, tunings };
   } catch (error) {

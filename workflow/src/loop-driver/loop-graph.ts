@@ -84,7 +84,12 @@ function withEarlier(earlier: Publication | undefined, later: Publication): Publ
     failure: later.cases === undefined ? earlier.cases.failure : later.cases.failure,
     discoveries: [...earlier.cases.discoveries.filter((item) => !discoveries.some(({ discovery }) => discovery === item.discovery)), ...discoveries],
   };
-  return { ...later, fixes: [...earlier.fixes.filter((item) => !later.fixes.some(({ fix }) => fix === item.fix)), ...later.fixes], ...(cases === undefined ? {} : { cases }) };
+  const again = later.tunings?.tunings ?? [];
+  const tunings = earlier.tunings === undefined ? later.tunings : {
+    failure: later.tunings === undefined ? earlier.tunings.failure : later.tunings.failure,
+    tunings: [...earlier.tunings.tunings.filter((item) => !again.some(({ cycle }) => cycle === item.cycle)), ...again],
+  };
+  return { ...later, fixes: [...earlier.fixes.filter((item) => !later.fixes.some(({ fix }) => fix === item.fix)), ...later.fixes], ...(tunings === undefined ? {} : { tunings }), ...(cases === undefined ? {} : { cases }) };
 }
 
 const stopReason = (step: string) => `a stop was requested before the ${step}`;
