@@ -288,6 +288,24 @@ test("an invalid request, or a writable job that already changed files, does not
   deepStrictEqual([failureOf(lost.result).kind, failureOf(lost.result).noFallback], ["infra", true]);
 });
 
+test("an empty credit balance or a set spend limit, which the API rejects as an invalid request, falls back to the subscription", async () => {
+  const text = "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.";
+  const body = { type: "error", error: { type: "invalid_request_error", message: text } };
+  const error = Anthropic.APIError.generate(400, body, undefined, new Headers());
+  const failed = failureOf((await runWith([error])).result);
+  deepStrictEqual([failed.kind, failed.noFallback], ["infra", undefined]);
+
+  // The spend limit an account's owner set has the same status, and is a usage limit.
+  const limit = { type: "error", error: { type: "invalid_request_error", message: "You have reached your specified API usage limits." } };
+  const limited = failureOf((await runWith([Anthropic.APIError.generate(400, limit, undefined, new Headers())])).result);
+  deepStrictEqual([limited.kind, limited.noFallback], ["quota_exhausted", undefined]);
+
+  // A writable job that already changed files stays the API's result, whatever stopped it.
+  const given = job({ workspace: { folder: mkdtempSync(join(tmpdir(), "workflow-claude-api-")), readOnly: [], writable: true } });
+  const lost = await runWith([message([call("Write", { file_path: "a.cs", content: "x" })]), error], given);
+  equal(failureOf(lost.result).noFallback, true);
+});
+
 test("the fallback gets what is left of the job's time limit, and none when too little is left", async () => {
   const limits: number[] = [];
   const api = (durationMs: number): AgentRunner => ({
