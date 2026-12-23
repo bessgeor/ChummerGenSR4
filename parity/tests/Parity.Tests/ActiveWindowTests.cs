@@ -49,6 +49,25 @@ public sealed class ActiveWindowTests
         Assert.Equal(IntPtr.Zero, new ActiveWindowResolver(graph).Resolve(Main));
     }
 
+    [Fact]
+    public void A_dialog_of_another_program_on_the_app_s_window_is_an_interruption()
+    {
+        FakeWindowGraph graph = new() { Enabled = { Dialog }, Owned = { [Main] = [Dialog] }, Processes = { [Dialog] = int.MaxValue } };
+
+        WindowActivationException error = Assert.Throws<WindowActivationException>(() => new ActiveWindowResolver(graph).Resolve(Main));
+
+        Assert.False(error.CausedByApp);
+        Assert.StartsWith("window-activation: another process disabled the app's window", error.Message);
+    }
+
+    [Fact]
+    public void A_dialog_that_closes_meanwhile_is_no_interruption()
+    {
+        FakeWindowGraph graph = new() { Enabled = { Dialog }, Owned = { [Main] = [Dialog] }, Processes = { [Dialog] = 0 } };
+
+        Assert.Equal(Dialog, new ActiveWindowResolver(graph).Resolve(Main));
+    }
+
     [Theory]
     [InlineData("tooltips_class32", true)]
     [InlineData("WindowsForms10.tooltips_class32.app.0.141b42a_r3_ad1", true)]
@@ -63,6 +82,11 @@ public sealed class ActiveWindowTests
         public HashSet<IntPtr> Enabled { get; } = [];
 
         public Dictionary<IntPtr, IntPtr[]> Owned { get; } = [];
+
+        /// <summary>The processes of windows that are not the app's.</summary>
+        public Dictionary<IntPtr, int> Processes { get; } = [];
+
+        public int ProcessOf(IntPtr window) => Processes.GetValueOrDefault(window, 1);
 
         public bool IsEnabled(IntPtr window) => Enabled.Contains(window);
 

@@ -65,6 +65,10 @@ internal sealed class WindowActivator
             $"{message} (foreground: {DescribeWindow(foreground)}{state}).", IsCausedByApp(app, hung, holder, ProcessName(holder)));
     }
 
+    /// <summary>The failure of the app with the ID <paramref name="app"/> to take input under a dialog of another process.</summary>
+    public static WindowActivationException Blocked(int app, IntPtr dialog, int holder) =>
+        new($"another process disabled the app's window with its dialog, {DescribeWindow(dialog)}.", IsCausedByApp(app, hung: false, holder, ProcessName(holder)));
+
     /// <summary>
     /// Whether the app itself lost the foreground: its window is gone or does not respond, or one of its own windows or
     /// the Windows crash dialog holds it. IDs are zero for no window.

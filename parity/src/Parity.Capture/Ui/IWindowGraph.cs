@@ -5,6 +5,9 @@ internal interface IWindowGraph
 {
     bool IsEnabled(IntPtr window);
 
+    /// <summary>The process that made the window, or zero for a window that is gone.</summary>
+    int ProcessOf(IntPtr window);
+
     /// <summary>The visible windows <paramref name="owner"/> owns directly, topmost first, without tooltips.</summary>
     IReadOnlyList<IntPtr> OwnedWindows(IntPtr owner);
 }
