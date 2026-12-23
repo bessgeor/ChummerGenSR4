@@ -1,3 +1,4 @@
+import type { CoverageOutcome } from "../coverage/coverage-report.js";
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { GoalStage } from "../evals/eval-record.js";
 import type { ReviewOutput } from "../repair/review.js";
@@ -10,6 +11,7 @@ import type { StyleReport } from "./style-report.js";
 
 /** The nodes of the goal stage that do its work, in the order a step passes them. */
 export const goalPhases = [
+  "cover",
   "assess",
   "audit",
   "test_baseline",
@@ -121,6 +123,11 @@ export type GoalState = {
   readonly status: GoalStatus;
   readonly reason: string | null;
   readonly next: GoalPhase;
+  /**
+   * What the cases compare with the original app, when the goal waits for that; null until it was
+   * measured and when nothing is due, absent in a thread stored before it existed.
+   */
+  readonly coverage?: CoverageOutcome | null;
   readonly waiting: QuotaWaitMark | null;
   /** Model time of the goal's jobs, in milliseconds. */
   readonly spentMs: number;

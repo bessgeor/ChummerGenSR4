@@ -37,7 +37,8 @@ export function goalRoute(
 }
 
 /**
- * The `goal` stage: `assess` measures the accepted source on its compiled code and starts a step
+ * The `goal` stage: `cover` measures what the cases compare with the original app when the goal
+ * waits for that, and ends the stage while it is too little. `assess` measures the accepted source on its compiled code and starts a step
  * while the goal is not reached, and `route_goal` sends the step to its next phase, one node each,
  * so a stopped thread repeats only the phase it was in:
  *
@@ -90,6 +91,7 @@ export function buildGoalStage(goal: GoalSteps) {
       "route_goal",
       pausable(() => ({})),
     )
+    .addNode("cover", phase("cover"))
     .addNode("assess", phase("assess"))
     .addNode("audit", phase("audit"))
     .addNode("test_baseline", phase("test_baseline"))
@@ -123,6 +125,7 @@ export function buildGoalStage(goal: GoalSteps) {
     .addEdge(START, "prepare_goal")
     .addEdge("prepare_goal", "route_goal")
     .addConditionalEdges("route_goal", goalRoute, [
+      "cover",
       "assess",
       "audit",
       "test_baseline",
@@ -138,6 +141,7 @@ export function buildGoalStage(goal: GoalSteps) {
       "wait_for_goal_quota",
       "finish_goal",
     ])
+    .addEdge("cover", "route_goal")
     .addEdge("assess", "route_goal")
     .addEdge("audit", "route_goal")
     .addEdge("test_baseline", "route_goal")

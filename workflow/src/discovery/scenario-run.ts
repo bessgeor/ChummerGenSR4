@@ -109,7 +109,7 @@ export class ScenarioRun {
     };
   }
 
-  /** Proves each executed scenario's coverage, admits what proved something or differs, and sets the `discovery` labels. */
+  /** Proves each executed scenario's coverage, admits what proved something or, unless `provenOnly` is set, differs, and sets the `discovery` labels. */
   async register(state: DiscoveryStateValue, store: BaseStore): Promise<Registered> {
     const { prepared } = state;
     if (prepared === null) throw new Error("Registration ran before discovery was prepared.");
@@ -140,7 +140,7 @@ export class ScenarioRun {
     const admittedUtc = this.dependencies.now().toISOString();
     const candidates = valid.flatMap((job): RegistryEntry[] => {
       const proof = proofs[job.case!];
-      if (proof === undefined || proof.execution !== "executed" || (!isProven(proof) && proof.visual?.outcome !== "finding")) return [];
+      if (proof === undefined || proof.execution !== "executed" || (!isProven(proof) && (state.options.provenOnly === true || proof.visual?.outcome !== "finding"))) return [];
       const plan = job.answer!.output.plan!;
       const fixture = fixtureOf(job);
       const actions = scenarioActions(plan);

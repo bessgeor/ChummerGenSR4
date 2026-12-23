@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "name": "character-model",
   "title": "Split the character model from XML and Windows Forms",
+  "after": "coverage",
   "objective": [
     "Core/ is a .NET Standard library.",
     "Chummer.Character and every class it depends on, directly or through others, contain no XML code: reading and writing characters, game data, options and translations happens outside the model, in code that knows the model and that the model does not know.",

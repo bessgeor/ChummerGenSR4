@@ -10,7 +10,7 @@ import type { Plan } from "../src/discovery/job-schemas.js";
 import { emptyRegistry, readRegistry, registryPaths, removeRegistry, writeRegistry } from "../src/discovery/registry.js";
 import { getRecord } from "../src/evals/eval-record.js";
 import { SetupError } from "../src/host/setup-error.js";
-import { baselineThread, discoveryHarness, discoveryRepository, fixtureCase, threadOf, type Reply } from "./discovery-harness.js";
+import { baselineThread, discoveryHarness, discoveryRepository, fixtureCase, formTree, threadOf, type Reply } from "./discovery-harness.js";
 
 const skills = "frmCreate/tabSkills";
 const selection = "frmCreate.tabCharacterTabs#selection";
@@ -140,6 +140,21 @@ test("a differing capture of a proven scenario is admitted as a finding and the 
   deepStrictEqual([document.scenarios[0]!.visual, document.scenarios[0]!.admission], [{ outcome: "finding", differing: ["skills"] }, "admitted"]);
   deepStrictEqual(readRegistry(registryPaths(finding.root))!.entries[0]!.visual, { outcome: "finding", differing: ["skills"] });
   deepStrictEqual((await getRecord(finding.store, "scenario", document.scenarios[0]!.record!)).labels.discovery?.differing, 1);
+});
+
+test("a scenario that only differs is admitted, but not when the baseline has differences left", async () => {
+  // Every capture shows the page the baseline had seen, so nothing is proved.
+  const same = () => formTree("Common");
+  const probe = await discoveryHarness(replies(), same);
+  await probe.run({ targets: 1 });
+  const caseName = documentOf(probe.out, probe.lines).scenarios[0]!.case!;
+  for (const [provenOnly, admission] of [[false, "admitted"], [true, "not-admitted"]] as const) {
+    const harness = await discoveryHarness(replies(), same, { capture: { differing: [`${caseName}/skills`] } });
+    strictEqual(await harness.run({ targets: 1 }, provenOnly ? { provenOnly } : {}), provenOnly ? 0 : 1, harness.lines.join("\n"));
+    const scenario = documentOf(harness.out, harness.lines).scenarios[0]!;
+    deepStrictEqual([scenario.outcome, scenario.visual?.outcome, scenario.admission], ["not-proven", "finding", admission]);
+    strictEqual(existsSync(registryPaths(harness.root).registry), !provenOnly);
+  }
 });
 
 test("a failed action is an execution failure: no proof, no admission, exit status 2", async () => {

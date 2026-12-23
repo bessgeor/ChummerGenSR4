@@ -107,6 +107,13 @@ export function readThreadDiscovery(threadId: string, concluded: Concluded): Thr
   return { threadId, exitStatus: concluded.exitStatus, admitted: document.registry.admitted, differing, documentPath: concluded.path, coverage };
 }
 
+export type ThreadDiscoveryInput = {
+  readonly threadId: string;
+  readonly options: RunOptions;
+  /** Whether the workflow thread's own cases differ, so that a scenario must prove something to be admitted. */
+  readonly differencesLeft?: boolean;
+};
+
 /** The discovery of the graph's `discovery` stage. */
 export interface ThreadDiscoverySteps {
   /**
@@ -114,7 +121,7 @@ export interface ThreadDiscoverySteps {
    * conclusion of a finished one without running it again. A failure is thrown, and an unfinished discovery thread stays resumable.
    * Given the folder of the loop that runs the workflow thread, the discovery thread pauses with that loop.
    */
-  discover(input: { readonly threadId: string; readonly options: RunOptions }, signal?: AbortSignal, loopFolder?: string | null): Promise<ThreadDiscovery>;
+  discover(input: ThreadDiscoveryInput, signal?: AbortSignal, loopFolder?: string | null): Promise<ThreadDiscovery>;
 }
 
 /** A workflow thread's discovery through the discovery runner. */
@@ -126,7 +133,7 @@ export class RunnerDiscovery implements ThreadDiscoverySteps {
     private readonly recordPause: (workflowThreadId: string, pause: Pause) => void,
   ) {}
 
-  async discover(input: { readonly threadId: string; readonly options: RunOptions }, signal?: AbortSignal, loopFolder: string | null = null): Promise<ThreadDiscovery> {
+  async discover(input: ThreadDiscoveryInput, signal?: AbortSignal, loopFolder: string | null = null): Promise<ThreadDiscovery> {
     const gate: PauseGate | null = loopFolder === null ? null : {
       folder: loopFolder, log: this.log, onPause: (pause) => this.recordPause(input.threadId, pause), reason: `the discovery of workflow thread ${input.threadId}`,
     };
@@ -135,7 +142,7 @@ export class RunnerDiscovery implements ThreadDiscoverySteps {
     let concluded: Concluded;
     switch (found.kind) {
       case "absent": {
-        const options = threadDiscoveryOptions(input.threadId, input.options);
+        const options: DiscoveryOptions = { ...threadDiscoveryOptions(input.threadId, input.options), ...(input.differencesLeft === true ? { provenOnly: true } : {}) };
         this.log(`Discovery thread ${id}: baseline ${options.from}, ${options.targets} targets at most.`);
         concluded = await this.runner.start(id, options, signal, gate);
         break;

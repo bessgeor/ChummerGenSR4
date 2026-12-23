@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "coverage",
+  "title": "Compare everything Chummer does with the original",
+  "objective": "Before the source is restructured, cases compare what the app shows and what the character model does with the original app.",
+  "library": "ChummerGenSR4.Core.dll",
+  "atLeast": {
+    "controls": 95,
+    "actions": 90,
+    "messages": 80,
+    "methods": 85,
+    "characters": 100
+  },
+  "targetsPerThread": 10,
+  "setAside": [
+    {
+      "methods": "^Print(ToStream)?$",
+      "reason": "Printing opens the sheet viewer or a file dialog, which no case can use."
+    }
+  ],
+  "blindSpots": [
+    "A method counts when a matching case ran it, whichever of its branches it took, when it ran, and whether or not a screen shows its result.",
+    "Most confirmation messages belong to actions that first open a dialog; they are not asked for.",
+    "Printing, exporting, the sheet viewer and the update dialog are never compared.",
+    "Actions that need a key, a double click, a drag, a label's click or the main menu cannot be made by a case.",
+    "Saved files are compared for the test characters as opened and renamed, not after every action."
+  ]
+}

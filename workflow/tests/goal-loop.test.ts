@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { GoalState } from "../src/goal/goal-state.js";
 import { goalStatus } from "../src/goal/goal-report.js";
-import { pursuesGoal } from "../src/graph/stages/stage-support.js";
+import { discovers, discoversWhileHeld, pursuesGoal } from "../src/graph/stages/stage-support.js";
 import type { WorkflowStateValue } from "../src/graph/workflow-state.js";
 import { decide, goalPatience } from "../src/loop-driver/loop-graph.js";
 import type { LoopProgress, ThreadSummary } from "../src/loop-driver/loop-document.js";
@@ -111,6 +111,68 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   equal(decide(loop([goal()], 1)).next, "limit");
   const met = decide(loop([accepted, goal({ status: "met", usesAfter: 0, rejected: [] })]));
   deepStrictEqual([met.next, met.reasons.at(-1)], ["converged", "the goal plain-model is met"]);
+});
+
+test("a thread whose goal is held discovers although a difference is left", () => {
+  const held = { coverage: { met: false } } as unknown as GoalState;
+  const options = { goal: goalOptions, discovery: { caseFile: "c", targets: 10 } } as never;
+  const triageSummary = {
+    path: "t",
+    discrepancies: 1,
+    clusters: 1,
+    newClusters: 1,
+    otherFindings: 0,
+  };
+  const inventorySummary = {} as never;
+  const left = { options, triageSummary, inventorySummary, goalWork: held };
+  equal(discovers(state(left)), false);
+  equal(discoversWhileHeld(state(left)), true);
+  equal(discoversWhileHeld(state(left, 2)), false);
+  equal(discoversWhileHeld(state({ ...left, accepted: { promoted: ["d-1"] } as never })), false);
+  const met = { coverage: { met: true } } as unknown as GoalState;
+  equal(discoversWhileHeld(state({ ...left, goalWork: met })), false);
+  equal(discoversWhileHeld(state({ ...left, options: { goal: goalOptions } as never })), false);
+});
+
+test("while a goal is held the discovery's targets decide whether the loop goes on", () => {
+  const measure = { covered: 1, total: 3, atLeast: 50 };
+  const measures = {
+    controls: measure,
+    actions: measure,
+    messages: measure,
+    methods: measure,
+    characters: measure,
+  };
+  const held = goal({
+    reason: "held until the goal coverage is met",
+    usesBefore: null,
+    usesAfter: null,
+    rejected: [],
+    coverage: { goal: "coverage", met: false, measures },
+  });
+  // A thread that did not discover, since it promoted a fix, is followed by one that can.
+  equal(decide(loop([held])).next, "thread");
+  equal(decide(loop([held, null])).next, "thread");
+  const stopped = decide(loop([held, null, null]));
+  equal(stopped.next, "converged");
+  match(stopped.reasons.join(), /did not discover.*plain-model is held until the goal coverage/);
+
+  const discovering = loop([held]);
+  const summary = discovering.iterations[0]!.summary! as {
+    -readonly [K in keyof ThreadSummary]: ThreadSummary[K];
+  };
+  summary.discovered = true;
+  summary.coverage = {
+    targets: { feasibleUntried: ["frmCreate#a"], tried: [], infeasible: [], covered: [] },
+  } as unknown as NonNullable<ThreadSummary["coverage"]>;
+  equal(decide(discovering).next, "thread");
+  summary.coverage = {
+    targets: { feasibleUntried: [], tried: ["frmCreate#a"], infeasible: [], covered: [] },
+  } as unknown as NonNullable<ThreadSummary["coverage"]>;
+  equal(decide(discovering).next, "converged");
+
+  // Threads that were held are no failed steps of the goal.
+  equal(decide(loop([held, held, held, goal()])).next, "thread");
 });
 
 test("a lost capture of a step fails the thread, an unmet goal does not", () => {

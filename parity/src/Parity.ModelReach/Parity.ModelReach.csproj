@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- No Windows type: it only rewrites a library, so its tests run everywhere. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Parity.ModelReach</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Parity.ModelReach.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Not referenced: the probe is a .NET Framework library that is copied beside the app. -->
+    <ProjectReference Include="..\Parity.ReachProbe\Parity.ReachProbe.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      UndefineProperties="TargetFramework"
+                      OutputItemType="Content"
+                      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

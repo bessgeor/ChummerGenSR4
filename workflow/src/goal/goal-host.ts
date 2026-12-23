@@ -1,10 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import type { InstrumentRequest } from "../coverage/coverage-service.js";
 import type { HostRunner } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
 import { stopAppsArguments, stopAppsUnder } from "../host/stray-apps.js";
 import type { WorkflowPaths } from "../paths.js";
 import type { AttemptBuild } from "../repair/attempt-host.js";
+import { fingerprintFiles } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
 import type { GoalFile } from "./goal-file.js";
@@ -47,6 +49,9 @@ export interface GoalHost {
    * Reads the compiled model; a string says why the build has none, such as a missing root type.
    */
   closure(request: ClosureRequest): Promise<ClosureReport | string>;
+  /** Builds the tool that makes a library note which of its methods run, and identifies it. */
+  prepareInstrument(signal?: AbortSignal): Promise<string>;
+  instrument(request: InstrumentRequest): Promise<void>;
   readonly build: AttemptBuild;
   readonly capture: LevelCapture;
   test(request: TestRequest): Promise<TestOutcome>;
@@ -138,16 +143,24 @@ export class ProcessGoalHost implements GoalHost {
     private readonly stopStrayApps: (folder: string) => void = stopAppsUnder,
   ) {}
 
-  private get tool(): string {
-    return join(this.paths.repositoryRoot, "parity", "src", "Parity.ModelClosure");
+  private tool(name: string): string {
+    return join(this.paths.repositoryRoot, "parity", "src", name);
   }
 
-  async prepare(signal?: AbortSignal): Promise<void> {
+  private program(name: string): string {
+    return join(this.tool(name), "bin", "Release", "net10.0", `${name}.dll`);
+  }
+
+  prepare(signal?: AbortSignal): Promise<void> {
+    return this.buildTool("Parity.ModelClosure", signal);
+  }
+
+  private async buildTool(name: string, signal: AbortSignal | undefined): Promise<void> {
     const status = await this.dotnet(
-      "build Parity.ModelClosure",
+      `build ${name}`,
       [
         "build",
-        join(this.tool, "Parity.ModelClosure.csproj"),
+        join(this.tool(name), `${name}.csproj`),
         "-c",
         "Release",
         "--nologo",
@@ -156,8 +169,23 @@ export class ProcessGoalHost implements GoalHost {
       ],
       signal,
     );
+    if (status !== 0) throw new SetupError(`The ${name} build failed (exit ${status}).`);
+  }
+
+  async prepareInstrument(signal?: AbortSignal): Promise<string> {
+    await this.buildTool("Parity.ModelReach", signal);
+    const program = this.program("Parity.ModelReach");
+    return fingerprintFiles(dirname(program), [basename(program), "Parity.ReachProbe.dll"]);
+  }
+
+  async instrument({ label, app, library, output, signal }: InstrumentRequest): Promise<void> {
+    const status = await this.dotnet(
+      label,
+      [this.program("Parity.ModelReach"), "--app", app, "--library", library, "--output", output],
+      signal,
+    );
     if (status !== 0)
-      throw new SetupError(`The Parity.ModelClosure build failed (exit ${status}).`);
+      throw new SetupError(`${label} exited with ${status} (see its output above).`);
   }
 
   async closure(request: ClosureRequest): Promise<ClosureReport | string> {
@@ -168,7 +196,7 @@ export class ProcessGoalHost implements GoalHost {
     const status = await this.dotnet(
       request.label,
       [
-        join(this.tool, "bin", "Release", "net10.0", "Parity.ModelClosure.dll"),
+        this.program("Parity.ModelClosure"),
         "--assembly",
         assembly,
         "--root",

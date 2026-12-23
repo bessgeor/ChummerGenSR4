@@ -24,6 +24,11 @@ export type DiscoveryOptions = {
   readonly onlyTargets?: readonly string[];
   /** The fixture case named with `--case`: the only one the contexts show, so every plan uses it; absent when none was named. */
   readonly onlyCase?: string;
+  /**
+   * Set when the baseline has differences left: a scenario is then admitted only for what it proved, since a difference of
+   * its own is probably one of those and would admit every scenario that shows it. Absent otherwise.
+   */
+  readonly provenOnly?: true;
   readonly unattended: boolean;
   readonly agents: AgentSettings;
   readonly certificates: string;
