@@ -37,7 +37,7 @@ internal sealed class TimedAppSession(IAppSession inner, TimedUiDriver driver) :
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => driver.Measure(Operation.UiTree, null, inner.DescribeTree);
 
-    public void LeaveControl() => driver.Measure(Operation.Capture, null, inner.LeaveControl);
+    public void LeaveControl() => driver.Measure(Operation.Capture, "focus only", inner.LeaveControl);
 
     public void Abort() => inner.Abort();
 
