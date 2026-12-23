@@ -167,6 +167,9 @@ class SelfRepair {
 
 const roles: readonly (readonly [string, JobKind])[] = [["Found the cause", "self-plan"], ["Wrote the change and its test", "self-dev"], ["Reviewed it", "self-review"]];
 
+/** How long an approved repair is tried to be published. */
+const waitingMilliseconds = 7 * 86_400_000;
+
 /** What the loop does next: go on with the code the checkout now holds, or stay stopped. */
 export type RepairResult = { readonly goOn: boolean; readonly reason: string };
 
@@ -207,10 +210,28 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
   try {
     const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
     if (writes!.provider === reviews!.provider && writes!.model === reviews!.model) return { goOn: false, reason: "the profile gives self-dev and self-review the same model" };
+    // An approved repair whose publishing was interrupted goes first. Whatever becomes of it, a newer program is still taken.
+    let unfinished: string | null = null;
     const waiting = readRepairs(selfFolder).filter((item) => item.outcome === "waiting").at(-1);
     if (waiting !== undefined) {
       repair = waiting;
-      await publish(JSON.parse(readFileSync(changePath(waiting.repairId), "utf8")) as SelfChange, waiting.commit!, host.defaultBranch());
+      const { repairId, commit } = waiting;
+      const change = textOf(changePath(repairId));
+      const isKept = commit !== null && dependencies.git(["for-each-ref", "--format=%(objectname)", `refs/${selfBranch(repairId)}`]).trim() === commit;
+      if (change === null || !isKept) end("gave_up", "its record or commit is gone");
+      else if (now().getTime() - Date.parse(waiting.startedUtc) > waitingMilliseconds) end("not_merged", `it could not be published within a week: ${waiting.reason ?? "unknown"}`);
+      else {
+        try {
+          await publish(JSON.parse(change) as SelfChange, commit, host.defaultBranch());
+        } catch (error) {
+          if (signal?.aborted === true || !(error instanceof NotMerged || isExpected(error))) throw error;
+          if (error instanceof NotMerged && !(error instanceof StillWaiting)) end("not_merged", error.message);
+          else {
+            record({ reason: error.message });
+            unfinished = `repair ${repairId} still waits to be merged (${error.message})`;
+          }
+        }
+      }
       repair = null;
     }
     const { branch, commit: base } = fetched();
@@ -220,6 +241,7 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
       update();
       return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
     }
+    if (unfinished !== null) return { goOn: false, reason: unfinished };
     const differs = dependencies.programDiffers(base);
     if (differs.length > 0) return { goOn: false, reason: `the program here is not the one on ${branch}: ${differs.slice(0, 5).join(", ")}` };
     const earlier = readRepairs(selfFolder);

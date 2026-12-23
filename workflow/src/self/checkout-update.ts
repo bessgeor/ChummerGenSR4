@@ -1,5 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { canonicalJson } from "../diagnosis/context.js";
+import { readAttempts } from "../discovery/attempts.js";
+import type { AttemptsDocument } from "../discovery/attempts-document.js";
 import { readRegistry, registryPaths } from "../discovery/registry.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { SetupError } from "../host/setup-error.js";
@@ -38,10 +41,22 @@ export function programDiffers(git: BranchGit, folder: string, commit: string): 
   return [...names(own(["diff", "--name-only", commit, "--", ...program])), ...names(own(["ls-files", "--others", "--exclude-standard", "--", ...program]))];
 }
 
-/** Puts back case files that a process killed during an update left aside. */
+/** The commits an update goes between, beside the files it set aside. */
+const headsFile = "heads.txt";
+
+const attemptsIn = (document: AttemptsDocument) => Object.entries(document.sources).flatMap(([source, targets]) => Object.entries(targets).flatMap(([target, attempts]) => attempts.map((attempt) => canonicalJson([source, target, attempt]))));
+
+/** Puts back case files that a process killed during an update left aside; a setup error when the branch moved since. */
 export function restoreSetAside(git: BranchGit, folder: string, backup: string): void {
   if (!existsSync(backup)) return;
   const own = ownGit(git, folder);
+  const heads = existsSync(join(backup, headsFile)) ? names(readFileSync(join(backup, headsFile), "utf8")) : [];
+  const head = own(["rev-parse", "HEAD"]).trim();
+  // The update left the branch where it was, at the commit, or at a merge of both: elsewhere somebody went on since.
+  const parents = names(own(["rev-parse", "HEAD^@"]));
+  if (!heads.includes(head) && !(parents.length === 2 && parents.every((parent) => heads.includes(parent)))) {
+    throw new SetupError(`${backup} holds case files of an interrupted update, and the branch moved since; compare them with parity/ and remove the folder.`);
+  }
   for (const path of cases) {
     const copy = join(backup, basename(path));
     if (existsSync(copy) && names(own(["diff", "--name-only", "--", path])).length === 0) copyFileSync(copy, join(folder, path));
@@ -66,8 +81,11 @@ export function updateCheckout(git: BranchGit, folder: string, commit: string, d
     const here = new Set(registry.entries.map((entry) => entry.case));
     const lacking = casesAt(git, commit, registry).registry.entries.filter((entry) => !here.has(entry.case));
     if (lacking.length > 0) throw new SetupError(`${defaultBranch} holds cases this folder lacks (${lacking.map((entry) => entry.case).join(", ")}); merge it by hand.`);
+    const known = new Set(attemptsIn(readAttempts(registryPaths(folder).attempts)));
+    if (attemptsIn(casesAt(git, commit, registry).attempts).some((attempt) => !known.has(attempt))) throw new SetupError(`${defaultBranch} holds attempts this folder lacks; merge it by hand.`);
     mkdirSync(backup, { recursive: true });
     for (const path of aside) copyFileSync(join(folder, path), join(backup, basename(path)));
+    writeFileSync(join(backup, headsFile), `${own(["rev-parse", "HEAD"]).trim()}\n${commit}\n`);
   }
   try {
     if (aside.length > 0) own(["checkout", "--", ...aside]);

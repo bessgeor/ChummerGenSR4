@@ -29,10 +29,10 @@ const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
 export const maximumLines = 400;
 
 /** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
-const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
+const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|string_decoder|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
 
 /** What an added line may not hold: ways to the checkout, the environment, other processes, the network, code made from text, or around the compiler. */
-const forbidden = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*[;,)]|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
+const forbidden = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*(?:[;,)]|$)|\/(?:host-runner|branch-git|pull-request-host)\.js\b|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
 
 export function isNewTest(file: Patch["files"][number]): boolean {
   return file.change === "added" && newTest.test(file.path);
@@ -53,10 +53,11 @@ export function outsideScope(patch: Patch): string[] {
 
 function brokenLine(line: string, names: readonly string[]): string | null {
   const text = line.trim();
-  const found = unpublishable(text, names);
+  // In code `file:` names a value, and a backslash belongs to a pattern or an escape, unless a drive, a share or a link follows.
+  const found = unpublishable(text.replace(/\bfile:(?!\/\/)/gi, "file ").replace(/\[[^\]\s]*\\\\[^\]\s]*\]/g, "[]").replace(/(["'`])\\\\\1/g, "''"), names);
   if (found !== null) return `an added line may not go into a public repository, ${found}: ${text}`;
   if (forbidden.test(text)) return `an added line uses what a repair may not: ${text}`;
-  const imported = [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(["'`])(.*?)\1/g)].map((match) => match[2]!);
+  const imported = [...text.matchAll(/(?:^(?:import|export|\})[^"'`]*?\bfrom\s*|^import\s*|\bimport\s*\(\s*)(["'`])(.*?)\1/g)].map((match) => match[2]!);
   if (/\bimport\s*\(\s*[^"'\s]/.test(text) || imported.some((name) => !allowedImport.test(name))) return `an added line imports what a repair may not: ${text}`;
   return null;
 }

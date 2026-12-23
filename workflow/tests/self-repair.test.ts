@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore } from "@langchain/langgraph";
@@ -139,6 +139,9 @@ test("a repair changes only repairable code, adds a test and holds nothing priva
     "Chummer/frmMain.cs", "workflow/src/diagnosis/x.json", "workflow/src/graph/run-workflow.ts", "workflow/src/discovery/plan-validator.ts", "workflow/src/Diagnosis/context.ts"]) {
     ok(guardRepair(patch([...good, [path, "modified"]]), []).length > 0, path);
   }
+  for (const line of ["function log(file: string) {", "const parts = path.split(/[\\\\/]/);", 'const plain = path.replaceAll("\\\\", "/");', "// Renames `from` to `to`", 'import { a } from "./a.js";', 'const args = ["--from", "a"];']) {
+    deepStrictEqual(guardRepair(patch(good, diff(line)), ["someone"]), [], line);
+  }
   ok(repairableFiles.includes(source));
   ok(guardRepair(patch([[source, "modified"]]), []).length > 0);
   ok(guardRepair(patch([[added, "added"]]), []).length > 0);
@@ -229,10 +232,15 @@ test("the case files a discovery changed are set aside and put back, also after 
   // Killed between setting aside and putting back.
   mkdirSync(aside, { recursive: true });
   writeFileSync(join(aside, "registry.json"), before);
+  writeFileSync(join(aside, "heads.txt"), `${loop.plain("rev-parse", "HEAD")}\n`);
   writeFileSync(join(aside, "discovered.json"), readFileSync(paths.caseFile, "utf8"));
   loop.plain("checkout", "--", "parity");
   restoreSetAside(loop.git, loop.folder, aside);
   deepStrictEqual([readRegistry(paths)!.entries.length, existsSync(aside)], [3, false]);
+  mkdirSync(aside, { recursive: true });
+  writeFileSync(join(aside, "heads.txt"), "elsewhere\n");
+  throws(() => restoreSetAside(loop.git, loop.folder, aside), /the branch moved since/);
+  rmSync(aside, { recursive: true });
   loop.onMain(files(["one", "two", "four"]));
   throws(update, /holds cases this folder lacks \(a@four\)/);
   equal(readFileSync(paths.registry, "utf8"), before);
@@ -263,6 +271,19 @@ test("an approved repair survives a failure of GitHub, and the names of the mach
   broken = false;
   equal((await loop.repair()).goOn, true);
   deepStrictEqual([loop.history(), loop.pulls.length, /desktop-1/i.test(loop.pulls[0]!.body), loop.fake.calls.length], [[["self-1", "merged"]], 1, false, 3]);
+});
+
+test("a waiting repair that cannot be finished blocks neither a newer program nor the next failure", async () => {
+  const lost = harness({ gate: () => "pending" });
+  await lost.repair();
+  rmSync(join(lost.selfFolder, "self-1", "change.json"));
+  await lost.repair({ ...failure, log: ["Setup error: something else"] });
+  deepStrictEqual(lost.history(), [["self-1", "gave_up"], ["self-2", "waiting"]]);
+  const waiting = harness({ gate: () => "pending" });
+  await waiting.repair();
+  match((await waiting.repair()).reason, /repair self-1 still waits/);
+  waiting.onMain({ [source]: "theirs\n" });
+  deepStrictEqual([(await waiting.repair()).goOn, readFileSync(join(waiting.folder, source), "utf8"), waiting.history()], [true, "theirs\n", [["self-1", "waiting"]]]);
 });
 
 test("an interruption while a repair runs is an error, not a verdict on the failure", async () => {

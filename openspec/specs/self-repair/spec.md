@@ -1,7 +1,7 @@
 # self-repair Specification
 
 ## Purpose
-TBD - created by archiving change repair-own-code. Update Purpose after archive.
+Let the loop go on after a failure of its own code without a person, while what judges its work, publishes it and grants access stays out of its reach.
 
 ## Requirements
 
