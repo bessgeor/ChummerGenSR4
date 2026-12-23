@@ -19,7 +19,7 @@ export const repairOutcomes = [
   "running",
   /** Its pull request was merged. */
   "merged",
-  /** A pull request is open whose CI had not ended. */
+  /** It is approved and checked, and its pull request is not open yet or its CI had not ended. */
   "waiting",
   "not_merged",
   /** The failure has another cause than the code, such as a spent credit. */
@@ -65,13 +65,14 @@ const general = (line: string) =>
     .replace(/\d+/g, "#")
     .trim();
 
-/** What names a failure when it comes again: its last lines that speak of an error, and the first place in the code. */
+/** What names a failure when it comes again: every line of its last thread that speaks of an error, and the last place in the code. */
 export function signatureOf(failure: LoopFailure): string {
   const lines = failure.log.filter((line) => !/^Loop \S+ (?:stopped; it stays running|failed after)/.test(line));
-  const errors = lines.filter((line) => /error|fail|status 2/i.test(line) && !/^\s+at /.test(line));
+  const thread = lines.findIndex((line, index) => /: thread \d+ is /.test(line) && !lines.slice(index + 1).some((later) => /: thread \d+ is /.test(later)));
+  const errors = lines.slice(Math.max(thread, 0)).filter((line) => /error|fail|status 2|invalid/i.test(line.replace(/\b(?:0|no) (?:errors?|fail(?:ed|ures?))\b/gi, "")) && !/^\s+at /.test(line));
   const inCode = (line: string | undefined) => line !== undefined && /^\s+at .*workflow[\\/]src[\\/]/.test(line);
   const place = lines.filter((line, index) => inCode(line) && !inCode(lines[index - 1])).at(-1);
-  const found = [String(failure.exitStatus), ...errors.slice(-3).map(general), general(/[\w-]+\.ts/.exec(place ?? "")?.[0] ?? "")];
+  const found = [String(failure.exitStatus), ...[...new Set(errors.map(general))].sort(), general(/[\w-]+\.ts/.exec(place ?? "")?.[0] ?? "")];
   return sha256Text(found.join("\n")).slice(0, 16);
 }
 
@@ -79,9 +80,12 @@ export function signatureOf(failure: LoopFailure): string {
 export const repairsPerDay = 3;
 export const repairsPerFailure = 2;
 
+/** How long a failure that was not repaired is not looked at again: people change the program and the machine meanwhile. */
+const refusalMilliseconds = 7 * 86_400_000;
+
 /** Why no repair of the failure is started, or null. */
 export function heldBack(repairs: readonly Repair[], signature: string, now: Date): string | null {
-  const same = repairs.filter((repair) => repair.signature === signature);
+  const same = repairs.filter((repair) => repair.signature === signature && now.getTime() - Date.parse(repair.startedUtc) < refusalMilliseconds);
   const last = same.at(-1);
   if (last !== undefined && last.outcome !== "merged") {
     return `the same failure was looked at before (${last.repairId}: ${last.outcome}${last.reason === null ? "" : `, ${last.reason}`})`;

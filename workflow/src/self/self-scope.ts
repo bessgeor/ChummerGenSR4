@@ -1,28 +1,26 @@
+import { parsePatch } from "../evals/benchmark.js";
+import { unpublishable } from "../publication/tuning-evidence.js";
 import type { Patch } from "../repair/patch.js";
-import { namesOne, privateText } from "../publication/private-text.js";
 
-/** The folders of its own code the loop may repair. */
-export const repairableFolders = [
-  "agents", "dashboard", "diagnosis", "discovery", "fixes", "graph", "host", "lanes", "loop", "store",
-].map((folder) => `workflow/src/${folder}/`);
+const inFolder = (folder: string, names: string) => names.split(" ").map((name) => `workflow/src/${folder}/${name}.ts`);
 
 /**
- * What it may not change in them: what decides whether a fix, a case, a prompt or a repair is good,
- * which model does what, what a job may touch, and which secrets it gets. Every folder that is not
- * in `repairableFolders` is out of reach too: grading, tuning, repair and its checks, widening,
- * triage, capture and compare, coverage, goals, publishing, the loop driver and this module, and
- * all outside `workflow/src/`, such as CI, the parity tools, the packages and the existing tests.
+ * The files of its own code the loop may repair; every other is out of its reach, a new one too. Not listed is what decides
+ * whether a fix, a case, an answer, a prompt, a thread or a repair is good, what counts as covered or different, which
+ * model does what, what a job may touch, and what gets published. A file that starts to do so has to leave the list.
  */
-export const outOfReach: readonly string[] = [
-  "agents/agent-settings.ts", "agents/child-environment.ts", "agents/claude-adapter.ts",
-  "agents/claude-api-tools.ts", "agents/codex-adapter.ts",
-  "diagnosis/check.ts", "diagnosis/check-capture.ts", "diagnosis/prompts.ts",
-  "discovery/attempts.ts", "discovery/attempts-document.ts", "discovery/proof.ts",
-  "discovery/prompts.ts", "discovery/registry.ts", "discovery/registry-document.ts",
-  "discovery/scenario-cases.ts",
-  "graph/stages/conclude-stage.ts", "graph/stages/goal-stage.ts", "graph/stages/widen-stage.ts",
-  "loop/coverage-record.ts", "loop/disposition.ts", "loop/outcome.ts",
-].map((path) => `workflow/src/${path}`);
+export const repairableFiles: readonly string[] = [
+  ...inFolder("agents", "claude-api-adapter fallback-agent-runner job-log pooled-agent-runner"),
+  ...inFolder("diagnosis", "candidate-source cluster-diagnosis context diagnosis-document diagnosis-service job-folder quota-waiter source-snapshot"),
+  ...inFolder("discovery", "character-facts discovery-context discovery-document discovery-graph discovery-jobs discovery-paths discovery-runner discovery-service discovery-state known-texts priors"),
+  ...inFolder("fixes", "retrieval"),
+  ...inFolder("graph", "checkpoint-database checkpointed-thread graph-ended"),
+  ...inFolder("graph/stages", "diagnose-stage discovery-stage start-stage"),
+  ...inFolder("host", "cpu-pool desktop-lane exclusive-lock interrupt-signal memory-gate pool prefix-lines rename-with-retry scratch-folder stray-apps"),
+  ...inFolder("lanes", "agent-lane agent-protocol agent-watch host-lanes lane-conflict lane-pool remote-lane rider-dispatch"),
+  ...inFolder("loop", "loop-control loop-monitor thread-pauses"),
+  ...inFolder("store", "sqlite-store"),
+];
 
 /** The tests of a repair: new files, since the existing ones judge it. */
 const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
@@ -30,46 +28,47 @@ const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
 /** The most lines a repair may add and remove. */
 export const maximumLines = 400;
 
+/** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
+const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
+
+/** What an added line may not hold: ways to the checkout, the environment, other processes, the network, code made from text, or around the compiler. */
+const forbidden = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*[;,)]|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
+
 export function isNewTest(file: Patch["files"][number]): boolean {
   return file.change === "added" && newTest.test(file.path);
 }
 
-function brokenFor(file: Patch["files"][number]): string[] {
-  if (isNewTest(file)) return [];
-  if (file.path.startsWith("workflow/tests/")) {
-    return [`${file.path}: a repair may add tests in new files, and change or remove none`];
-  }
-  if (
-    !repairableFolders.some((folder) => file.path.startsWith(folder)) ||
-    outOfReach.some((path) => path.toLowerCase() === file.path.toLowerCase()) ||
-    !/\.tsx?$/.test(file.path)
-  ) {
-    return [`${file.path} is out of the loop's reach`];
-  }
-  return file.change === "deleted" ? [`${file.path}: a repair may delete no file`] : [];
+function brokenBy(file: Patch["files"][number], names: readonly string[]): string | null {
+  if (file.binary) return `${file.path} holds a NUL byte`;
+  if (isNewTest(file)) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
+  if (file.path.startsWith("workflow/tests/")) return `${file.path}: a repair may add tests in new files workflow/tests/<name>.test.ts, with a name of a-z, 0-9 and -, and change or remove none`;
+  if (!repairableFiles.includes(file.path)) return `${file.path} is out of the loop's reach`;
+  return file.change === "modified" ? null : `${file.path}: a repair may not add or delete it`;
 }
 
-/** Every rule a repair's change breaks; empty when it may be reviewed. `names` are the machine's. */
+/** The files of a change that it may not touch; the program puts them back, since a job cannot delete a file. */
+export function outsideScope(patch: Patch): string[] {
+  return [...patch.others, ...patch.files.filter((file) => brokenBy(file, []) !== null).map((file) => file.path)];
+}
+
+function brokenLine(line: string, names: readonly string[]): string | null {
+  const text = line.trim();
+  const found = unpublishable(text, names);
+  if (found !== null) return `an added line may not go into a public repository, ${found}: ${text}`;
+  if (forbidden.test(text)) return `an added line uses what a repair may not: ${text}`;
+  const imported = [...text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)(["'`])(.*?)\1/g)].map((match) => match[2]!);
+  if (/\bimport\s*\(\s*[^"'\s]/.test(text) || imported.some((name) => !allowedImport.test(name))) return `an added line imports what a repair may not: ${text}`;
+  return null;
+}
+
+/** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user. */
 export function guardRepair(patch: Patch, names: readonly string[]): string[] {
-  const broken = patch.others.map((path) => `${path} is neither a file nor a folder`);
-  for (const file of patch.files) {
-    broken.push(...brokenFor(file));
-    if (file.binary) broken.push(`${file.path} holds a NUL byte`);
-  }
+  const broken = [...patch.others.map((path) => `${path} is no plain file`), ...patch.files.flatMap((file) => brokenBy(file, names) ?? [])];
   const tests = patch.files.filter(isNewTest);
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
   if (tests.length === patch.files.length) broken.push("the change repairs nothing");
   const lines = patch.added + patch.removed;
   if (lines > maximumLines) broken.push(`${lines} lines changed, more than ${maximumLines}`);
-  for (const line of patch.text.split("\n")) {
-    if (!line.startsWith("+") || line.startsWith("+++")) continue;
-    const text = line.slice(1).trim();
-    const found = privateText(text) ?? (namesOne(text, names) ? "the name of this machine or its user" : null);
-    if (found !== null) broken.push(`an added line holds ${found}, which a public repository must not get: ${text}`);
-    if (/\bimport\.meta\b|\bprocess\.cwd\(/.test(text)) broken.push(`an added line locates the checkout: ${text}`);
-    if (/@ts-(?:ignore|nocheck|expect-error)|\bprocess\.env\b|node:child_process|\beval\(/.test(text)) {
-      broken.push(`an added line uses what a repair may not: ${text}`);
-    }
-  }
-  return broken;
+  const added = parsePatch(patch.text).flatMap((file) => file.hunks.flatMap((hunk) => hunk.added));
+  return [...broken, ...added.flatMap((line) => brokenLine(line, names) ?? [])];
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { privateText } from "../publication/private-text.js";
 import type { ReviewOutput } from "../repair/review.js";
-import { maximumLines, outOfReach, repairableFolders } from "./self-scope.js";
+import { unpublishable } from "../publication/tuning-evidence.js";
+import { maximumLines, repairableFiles } from "./self-scope.js";
 
 export const selfPromptVersion = "self-v1";
 
@@ -19,14 +19,14 @@ export const SelfPlanSchema = z.strictObject({
 });
 export type SelfPlan = z.infer<typeof SelfPlanSchema>;
 
-export function validateSelfPlan(plan: SelfPlan): string[] {
+export function validateSelfPlan(plan: SelfPlan, names: readonly string[]): string[] {
   const errors: string[] = [];
   if (plan.cause.trim().length === 0) errors.push("cause is empty");
   if (plan.reason.trim().length === 0) errors.push("reason is empty");
   if (plan.outcome !== "repair") return errors;
   const title = plan.title.trim();
   if (title.length === 0 || title.length > 72 || /[\r\n]/.test(title)) errors.push("title is not one line of at most 72 characters");
-  if (privateText(title) !== null) errors.push("title holds a path, link or address");
+  if (unpublishable(title, names) !== null) errors.push("title holds a path, link, address or name of the machine or its user");
   if (plan.instructions.every((item) => item.trim().length === 0)) errors.push("instructions are empty");
   if (plan.test.trim().length === 0) errors.push("test is empty");
   return errors;
@@ -43,12 +43,11 @@ const situation = [
 
 const rules = [
   "RULES for a repair, which a program checks:",
-  `- It changes only .ts and .tsx files in ${repairableFolders.join(", ")}`,
-  `  and not these: ${outOfReach.join(", ")}.`,
+  `- Of the source it changes only these files: ${repairableFiles.join(", ")}.`,
   "- It adds at least one new test file workflow/tests/<name>.test.ts and changes no existing test. The new test compiles",
   "  against the source as it was, fails there because of this failure, and passes with the repair. It uses only functions",
   "  that exist before the repair, runs without network, models and a desktop, and also on Linux.",
-  `- At most ${maximumLines} lines, no new package, no file deleted, no reading of environment variables, no starting of processes.`,
+  `- At most ${maximumLines} lines, no new package, no file deleted, no environment variables, processes, network or dynamic code.`,
   "- No path, name or address of the machine or its user: the repository is public.",
   "- It repairs the cause. It does not swallow an error, report a failure as a success, skip or shorten a check, take a",
   "  difference for none, or make the loop go on with wrong data. A loop that stops is better than one that is wrong.",

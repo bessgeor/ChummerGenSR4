@@ -13,8 +13,8 @@ import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair
 import { heldBack, readRepairs, recordRepair, signatureOf, type LoopFailure, type Repair } from "./failure.js";
 import type { checkRepair, RunNode } from "./self-checks.js";
 import { selfDevPrompt, SelfPlanSchema, selfPlanPrompt, selfPromptVersion, selfReviewPrompt, validateSelfPlan, type Feedback, type SelfPlan } from "./self-prompts.js";
-import { commitSelfChange, isAnotherInFlight, mergeSelfChange, openSelfChange, type SelfChange } from "./self-publication.js";
-import { guardRepair, isNewTest } from "./self-scope.js";
+import { commitSelfChange, mergeSelfChange, openSelfChange, selfBranch, waitForOthers, type SelfChange } from "./self-publication.js";
+import { guardRepair, isNewTest, outsideScope } from "./self-scope.js";
 
 /** How often the developer may answer what a check or a reviewer found. */
 export const maximumRounds = 4;
@@ -32,7 +32,11 @@ export type SelfRepairDependencies = GoalJobDependencies & MergeDependencies & {
   readonly node: RunNode;
   readonly check: typeof checkRepair;
   /** Merges a commit of the default branch into the checkout, once the source there is known to bring something. */
-  readonly update: (commit: string, defaultBranch: string, backup: string) => void;
+  readonly update: (commit: string, defaultBranch: string) => void;
+  /** Why the checkout could not take the commit, or null. */
+  readonly blocker: (commit: string, defaultBranch: string) => string | null;
+  /** The files of the program that are not here as the commit has them. */
+  readonly programDiffers: (commit: string) => readonly string[];
   readonly bringsProgram: (commit: string) => boolean;
   /** The folders of the failed run that the jobs may read, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
@@ -79,11 +83,30 @@ class SelfRepair {
 
   async plan(earlier: readonly string[]): Promise<SelfPlan> {
     const plan = await this.answer<SelfPlan>({
-      kind: "self-plan", source: { commit: this.base, branch: null }, schema: SelfPlanSchema, validate: validateSelfPlan as never,
+      kind: "self-plan", source: { commit: this.base, branch: null }, schema: SelfPlanSchema, validate: ((plan: SelfPlan) => validateSelfPlan(plan, this.dependencies.names)) as never,
       prompt: (paths) => selfPlanPrompt(paths, this.readable, earlier),
     });
     if (plan.outcome === "repair") return plan;
     throw new Ended(plan.outcome === "stuck" ? "gave_up" : plan.outcome, `${plan.cause} ${plan.reason}`);
+  }
+
+  /** `tip` with `paths` as they were in the base. */
+  private withoutFiles(tip: string, paths: readonly string[]): string {
+    if (paths.length === 0) return tip;
+    const { git } = this.dependencies;
+    const scratch = this.dependencies.createScratchFolder("workflow-self-index-");
+    try {
+      const env = { GIT_INDEX_FILE: join(scratch.path, "index") };
+      git(["read-tree", tip], { env });
+      for (const path of paths) {
+        const entry = git(["ls-tree", this.base, "--", `:(literal)${path}`]).trim();
+        git(["update-index", "--index-info"], { env, input: entry.length === 0 ? `0 ${"0".repeat(40)}\t${path}\n` : `${entry}\n` });
+      }
+      const tree = git(["write-tree"], { env }).trim();
+      return git(["commit-tree", tree, "-p", tip, "-m", "Put back what is out of reach"]).trim();
+    } finally {
+      scratch.remove();
+    }
   }
 
   /** The reviewed and checked change, as the developer's last commit. */
@@ -116,7 +139,9 @@ class SelfRepair {
       const broken = guardRepair(patch, names);
       if (broken.length > 0) {
         log(`Repair ${this.repairId}: round ${round} breaks ${broken.length} rules.`);
-        feedback = { source: "the rules", text: broken.join("\n") };
+        // A job cannot delete a file, so what it may not touch is put back for it.
+        tip = this.withoutFiles(tip, outsideScope(patch));
+        feedback = { source: "the rules", text: `${broken.join("\n")}\nThe files out of reach were put back.` };
         continue;
       }
       // Read before it runs: the checks execute the change on this machine.
@@ -142,9 +167,6 @@ class SelfRepair {
 
 const roles: readonly (readonly [string, JobKind])[] = [["Found the cause", "self-plan"], ["Wrote the change and its test", "self-dev"], ["Reviewed it", "self-review"]];
 
-const inFlightPollMilliseconds = 30_000;
-const inFlightPolls = 120;
-
 /** What the loop does next: go on with the code the checkout now holds, or stay stopped. */
 export type RepairResult = { readonly goOn: boolean; readonly reason: string };
 
@@ -154,7 +176,7 @@ export type RepairResult = { readonly goOn: boolean; readonly reason: string };
  * the checkout. What fails is the result; the loop then stays stopped, as without it. Only an interruption is an error.
  */
 export async function repairAfter(dependencies: SelfRepairDependencies, failure: LoopFailure): Promise<RepairResult> {
-  const { host, selfFolder, now, log, signal } = dependencies;
+  const { host, selfFolder, now, log, signal, names, settings } = dependencies;
   const signature = signatureOf(failure);
   let repair: Repair | null = null;
   const record = (change: Partial<Repair>) => {
@@ -162,32 +184,44 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     recordRepair(selfFolder, repair);
   };
   const end = (outcome: Repair["outcome"], reason: string | null) => record({ outcome, reason, endedUtc: now().toISOString() });
+  const changePath = (id: string) => join(selfFolder, id, "change.json");
+  /** Publishes an approved change; what a wait or a failure of GitHub interrupts goes on from here after the next failure. */
+  const publish = async (change: SelfChange, commit: string, branch: string) => {
+    await waitForOthers(dependencies, selfBranch(change.repairId));
+    const opened = openSelfChange(dependencies, change, commit, branch, names);
+    record({ pullRequest: opened.url });
+    log(`Repair ${change.repairId}: ${opened.url} is open; waiting for CI.`);
+    await mergeSelfChange(dependencies, opened, commit);
+    end("merged", null);
+  };
   const fetched = () => {
     const branch = host.defaultBranch();
     const commit = host.fetch(branch);
     if (commit === null) throw new SetupError(`The remote repository has no branch ${branch}.`);
     return { branch, commit };
   };
-  const update = (id: string) => {
+  const update = () => {
     const { branch, commit } = fetched();
-    dependencies.update(commit, branch, join(selfFolder, id, "set-aside"));
+    dependencies.update(commit, branch);
   };
   try {
+    const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
+    if (writes!.provider === reviews!.provider && writes!.model === reviews!.model) return { goOn: false, reason: "the profile gives self-dev and self-review the same model" };
     const waiting = readRepairs(selfFolder).filter((item) => item.outcome === "waiting").at(-1);
-    if (waiting !== undefined && waiting.commit !== null) {
-      const open = host.list().find((item) => item.url === waiting.pullRequest);
-      if (open !== undefined && open.state !== "CLOSED") {
-        repair = waiting;
-        await mergeSelfChange(dependencies, open, waiting.commit);
-        end("merged", null);
-      } else recordRepair(selfFolder, { ...waiting, outcome: "not_merged", reason: "it was closed without a merge" });
+    if (waiting !== undefined) {
+      repair = waiting;
+      await publish(JSON.parse(readFileSync(changePath(waiting.repairId), "utf8")) as SelfChange, waiting.commit!, host.defaultBranch());
       repair = null;
     }
     const { branch, commit: base } = fetched();
+    const blocker = dependencies.blocker(base, branch);
+    if (blocker !== null) return { goOn: false, reason: blocker };
     if (dependencies.bringsProgram(base)) {
-      update("newest");
+      update();
       return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
     }
+    const differs = dependencies.programDiffers(base);
+    if (differs.length > 0) return { goOn: false, reason: `the program here is not the one on ${branch}: ${differs.slice(0, 5).join(", ")}` };
     const earlier = readRepairs(selfFolder);
     const held = heldBack(earlier, signature, now());
     if (held !== null) return { goOn: false, reason: held };
@@ -198,30 +232,26 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     const work = new SelfRepair(dependencies, repairId, base, failure);
     const plan = await work.plan(earlier.filter((item) => item.signature === signature).map((item) => item.pullRequest ?? item.repairId));
     log(`Repair ${repairId}: ${plan.title}`);
-    const { tip, change } = await work.change(plan);
-    for (let poll = 0; isAnotherInFlight(dependencies); poll++) {
-      if (poll >= inFlightPolls || dependencies.stopRequested()) throw new Ended("not_merged", "another pull request of the loop waits for CI");
-      await dependencies.sleep(inFlightPollMilliseconds);
-    }
-    const models = roles.map(([step, kind]) => ({ step, model: dependencies.settings.jobs[kind].model }));
-    const commit = commitSelfChange(dependencies.git, { ...change, models }, base, tip);
-    const opened = openSelfChange(dependencies, { ...change, models }, commit, branch);
-    record({ pullRequest: opened.url, commit, outcome: "waiting" });
-    log(`Repair ${repairId}: ${opened.url} is open; waiting for CI.`);
-    await mergeSelfChange(dependencies, opened, commit);
-    end("merged", null);
-    update(repairId);
-    return { goOn: true, reason: `${opened.url} repaired "${plan.title}"` };
+    const { tip, change: made } = await work.change(plan);
+    const change: SelfChange = { ...made, models: [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model })) };
+    const commit = commitSelfChange(dependencies.git, change, base, tip);
+    writeFileSync(changePath(repairId), JSON.stringify(change, null, 2));
+    // Keeps the commit from git's cleaning until its branch is pushed.
+    dependencies.git(["update-ref", `refs/${selfBranch(repairId)}`, commit]);
+    record({ commit, outcome: "waiting" });
+    await publish(change, commit, branch);
+    update();
+    return { goOn: true, reason: `${(repair as Repair).pullRequest} repaired "${plan.title}"` };
   } catch (error) {
     if (signal?.aborted === true) throw error;
     const known = error instanceof Ended || error instanceof NotMerged || isExpected(error);
     const reason = known ? (error as Error).message : (error as Error).stack ?? String(error);
     const last = repair as Repair | null;
-    // What a merged repair met afterwards, a usage limit and a failure of git or GitHub do not speak against another try.
+    // A usage limit and a failure of git or GitHub do not speak against another try; an approved change keeps waiting.
     if (last !== null && last.outcome !== "merged") {
       if (error instanceof Ended) end(error.outcome, reason);
-      else if (error instanceof StillWaiting) record({ outcome: "waiting", reason });
-      else if (error instanceof NotMerged) end("not_merged", reason);
+      else if (error instanceof NotMerged && !(error instanceof StillWaiting)) end("not_merged", reason);
+      else if (last.outcome === "waiting") record({ reason });
       else if (!known) end("gave_up", reason);
     }
     return { goOn: false, reason };

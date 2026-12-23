@@ -13,8 +13,9 @@ import { SetupError } from "../host/setup-error.js";
 import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
 import { checkRepair, processNode } from "../self/self-checks.js";
-import { bringsProgram, updateCheckout } from "../self/checkout-update.js";
+import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
 import { repairAfter, textOf } from "../self/self-repair.js";
+import { processBranchGit } from "../git/branch-git.js";
 import { Worktrees } from "../git/worktrees.js";
 import { newThreadId } from "../graph/run-workflow.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
@@ -60,6 +61,9 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   const paths = loopPaths(repositoryRoot);
   const now = () => new Date();
   const signal = interruptSignal(log);
+  const selfFolder = join(repositoryRoot, "out", "self");
+  const backup = join(selfFolder, "set-aside");
+  restoreSetAside(processBranchGit(repositoryRoot), repositoryRoot, backup);
   const readLoop = (loopId: string) => (existsSync(paths.document(loopId)) ? readLoopDocument(paths.document(loopId)) : null);
   return superviseLoop(args, {
     run: processLoop(fileURLToPath(import.meta.url), repositoryRoot, (text) => process.stdout.write(text)),
@@ -73,9 +77,10 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
         const folders = [paths.folder(failure.loopId), ...(thread === undefined ? [] : [context.paths.threadFolder(thread)])].filter((folder) => existsSync(folder));
         return await repairAfter({
           agents: context.agents, worktrees: new Worktrees(git, repositoryRoot), createScratchFolder: context.createScratchFolder, now, log, git, store: context.store,
-          settings: context.agentSettings(), repositoryRoot, selfFolder: join(repositoryRoot, "out", "self"), newRepairId: () => newThreadId(now(), "self"),
+          settings: context.agentSettings(), repositoryRoot, selfFolder, newRepairId: () => newThreadId(now(), "self"),
           names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, host: gitHubHost(git, processGh(repositoryRoot)),
-          update: (commit, branch, backup) => updateCheckout(git, repositoryRoot, commit, branch, backup), bringsProgram: (commit) => bringsProgram(git, commit),
+          update: (commit, branch) => updateCheckout(git, repositoryRoot, commit, branch, backup), blocker: (commit, branch) => updateBlocker(git, repositoryRoot, commit, branch),
+          programDiffers: (commit) => programDiffers(git, repositoryRoot, commit), bringsProgram: (commit) => bringsProgram(git, commit),
           runFiles: (loopId) => ({ folders, loopJson: textOf(paths.document(loopId)) }),
           sleep: (milliseconds) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, failure.loopId), signal,
         }, failure);
