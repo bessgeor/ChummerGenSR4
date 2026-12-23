@@ -37,5 +37,7 @@ internal sealed class TimedAppSession(IAppSession inner, TimedUiDriver driver) :
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => driver.Measure(Operation.UiTree, null, inner.DescribeTree);
 
+    public void Abort() => inner.Abort();
+
     public void Dispose() => driver.Measure(Operation.Close, null, inner.Dispose);
 }

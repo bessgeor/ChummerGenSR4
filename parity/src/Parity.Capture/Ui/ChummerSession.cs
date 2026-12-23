@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Parity.Capture.Interop;
@@ -25,6 +26,7 @@ internal sealed class ChummerSession(
     CaretPhase caret,
     KeyboardCues cues,
     CurrentTimePickers pickers,
+    CurrentTimeLists lists,
     StillPicture still,
     UiTreeReader trees,
     ActiveWindowResolver activeWindows,
@@ -161,7 +163,10 @@ internal sealed class ChummerSession(
         WaitUntilReady();
     }
 
-    /// <summary>Captures the active window; only the character form has a status bar to move the focus to.</summary>
+    /// <summary>
+    /// Captures the active window; only the character form has a status bar to move the focus to. The app can ask
+    /// something when a control loses the focus: that window is then the active one, and it is captured.
+    /// </summary>
     public Bitmap Capture()
     {
         Rectangle bounds = WaitForStableBounds();
@@ -170,14 +175,15 @@ internal sealed class ChummerSession(
         // The waits are long enough for another window to take the foreground, and with it the focus and the text cursor.
         for (int attempt = 1; ; attempt++)
         {
-            if (window == LiveWindow())
+            if (window == LiveWindow()
+                && !caller.Run("focus the status bar", () => capturer.FocusStatusBar(window), TryActiveWindow, DialogSafeCaller.Timeout))
             {
-                capturer.FocusStatusBar(window);
+                return Capture();
             }
 
             // After each activation, which presses a key and so can show them again.
             cues.Hide(window);
-            if (pickers.Fix(window, _firstStart, () => CaptureAtRest(window, bounds)) is { } picture)
+            if (pickers.Fix(window, _firstStart, () => lists.Fix(window, _firstStart, () => CaptureAtRest(window, bounds))) is { } picture)
             {
                 return picture;
             }
@@ -224,6 +230,19 @@ internal sealed class ChummerSession(
     }
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => trees.Read(ActiveWindow());
+
+    public void Abort()
+    {
+        Process process = _process;
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception && process.HasExited)
+        {
+            // It ended by itself in the meantime, which ends every call into it as well.
+        }
+    }
 
     public void Dispose()
     {

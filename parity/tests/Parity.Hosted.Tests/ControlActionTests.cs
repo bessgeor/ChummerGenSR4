@@ -16,6 +16,7 @@ public sealed class ControlActionTests
     [InlineData("TextBox")]
     [InlineData("MaskedTextBox")]
     [InlineData("RichTextBox")]
+    [InlineData("MultilineTextBox")]
     [InlineData("ComboBox")]
     public void SetValue_types_into_a_text_control(string type)
     {
@@ -24,6 +25,7 @@ public sealed class ControlActionTests
             "TextBox" => new TextBox(),
             "MaskedTextBox" => new MaskedTextBox(),
             "RichTextBox" => new RichTextBox { Multiline = false },
+            "MultilineTextBox" => new TextBox { Multiline = true, Height = 80 },
             _ => new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Items = { "Alpha", "Beta" } },
         };
         control.Name = "txtValue";

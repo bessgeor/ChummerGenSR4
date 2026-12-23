@@ -37,6 +37,9 @@ internal sealed class ScriptedUiDriver : IUiDriver
     /// <summary>Thrown by every tree request when set.</summary>
     public Exception? TreeFailure { get; set; }
 
+    /// <summary>A control on which an acting call returns only once the app is ended, as one does while a dialog is open.</summary>
+    public string? HangingControl { get; set; }
+
     public List<string> Calls { get; } = [];
 
     public bool Disposed { get; private set; }
@@ -54,6 +57,7 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
     private sealed class Session(ScriptedUiDriver owner, string executablePath, string characterPath) : IAppSession
     {
+        private readonly ManualResetEventSlim _aborted = new();
         private bool _nextIsCapture;
 
         public void Activate()
@@ -120,6 +124,11 @@ internal sealed class ScriptedUiDriver : IUiDriver
         private void Act(string call, string control)
         {
             owner.Calls.Add(call);
+            if (control == owner.HangingControl)
+            {
+                Assert.True(_aborted.Wait(TimeSpan.FromSeconds(30)));
+            }
+
             if (owner.MissingControls.Contains(control))
             {
                 throw new ActionFailedException(ActionFailureKind.NotFound, $"No enabled control '{control}' is on screen.");
@@ -155,6 +164,12 @@ internal sealed class ScriptedUiDriver : IUiDriver
                 Node(null, "frmMain", "ControlType.Window"),
                 Node(0, $"cmdButton{count}", "ControlType.Button"),
             ];
+        }
+
+        public void Abort()
+        {
+            owner.Calls.Add("abort");
+            _aborted.Set();
         }
 
         public void Dispose() => owner.Disposed = true;

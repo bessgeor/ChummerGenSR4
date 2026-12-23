@@ -35,6 +35,9 @@ internal interface IAppSession : IDisposable
 
     Bitmap Capture();
 
+    /// <summary>Ends the app at once, from any thread, so that a call into it that waits for it returns.</summary>
+    void Abort();
+
     /// <summary>The UI Automation tree of the active window as it is on screen, depth first with parent indexes.</summary>
     IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree();
 }

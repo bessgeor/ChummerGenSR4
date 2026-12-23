@@ -13,6 +13,8 @@ namespace Parity.Capture.Execution;
 /// </summary>
 internal sealed class SideExecutor(IUiDriver driver)
 {
+    public ActionLimit Limit { get; init; } = new(ActionLimit.Default);
+
     public SideRun Run(
         string side,
         string executablePath,
@@ -69,8 +71,12 @@ internal sealed class SideExecutor(IUiDriver driver)
 
                 try
                 {
-                    session.Activate();
-                    Perform(session, action, captures, capturePath, trees);
+                    TimeSpan asked = action is WaitAction wait ? TimeSpan.FromMilliseconds(wait.Milliseconds) : TimeSpan.Zero;
+                    Limit.Run(session, asked, () =>
+                    {
+                        session.Activate();
+                        Perform(session, action, captures, capturePath, trees);
+                    });
                     records.Add(Record(index, action, OutcomeKind.Performed, null));
                 }
                 catch (TabNotFoundException error) when (action is SelectTabAction { Optional: true } optionalTab)

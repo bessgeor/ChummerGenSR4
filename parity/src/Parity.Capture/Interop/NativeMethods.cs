@@ -85,6 +85,22 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, string text);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, StringBuilder text);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    public static extern int GetWindowLong(IntPtr handle, int index);
+
+    public const int GwlStyle = -16;
+    public const int EsReadOnly = 0x0800;
+    public const int WmGetText = 0x000D;
+    public const int WmGetTextLength = 0x000E;
+    public const int EmSetSel = 0x00B1;
+    public const int EmReplaceSel = 0x00C2;
+
     public const uint GwOwner = 4;
     public const int WmNull = 0x0000;
     public const uint SmtoNormal = 0x0000;
@@ -212,6 +228,13 @@ internal static class NativeMethods
     public const int WmQueryUiState = 0x0129;
     public const int DtmGetSystemTime = 0x1001;
     public const int DtmSetSystemTime = 0x1002;
+    public const int LvmGetItemCount = 0x1004;
+    public const int LvmGetHeader = 0x101F;
+    public const int LvmGetTopIndex = 0x1027;
+    public const int LvmGetCountPerPage = 0x1028;
+    public const int LvmGetItemText = 0x1073;
+    public const int LvmSetItemText = 0x1074;
+    public const int HdmGetItemCount = 0x1200;
     public const uint RdwInvalidate = 0x0001;
     public const uint RdwErase = 0x0004;
     public const uint RdwAllChildren = 0x0080;
@@ -239,11 +262,18 @@ internal static class NativeMethods
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool ReadProcessMemory(SafeProcessHandle process, IntPtr address, out SystemTime value, nint size, out nint read);
+    public static extern bool ReadProcessMemory(SafeProcessHandle process, IntPtr address, [Out] byte[] value, nint size, out nint read);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool WriteProcessMemory(SafeProcessHandle process, IntPtr address, ref SystemTime value, nint size, out nint written);
+    public static extern bool WriteProcessMemory(SafeProcessHandle process, IntPtr address, byte[] value, nint size, out nint written);
+
+    /// <summary>Whether <paramref name="process"/> is a 32-bit process on 64-bit Windows; needs <see cref="ProcessQueryLimited"/>.</summary>
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWow64Process(SafeProcessHandle process, [MarshalAs(UnmanagedType.Bool)] out bool is32Bit);
+
+    public const uint ProcessQueryLimited = 0x1000;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct SystemTime

@@ -1,7 +1,4 @@
-using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Text;
-using Microsoft.Win32.SafeHandles;
 using Parity.Capture.Interop;
 
 namespace Parity.Capture.Ui;
@@ -26,33 +23,23 @@ internal sealed class CurrentTimePickers(TimeProvider time)
     /// </summary>
     public T Fix<T>(IntPtr window, DateTime appStart, Func<T> capture)
     {
-        List<IntPtr> pickers = Find(window);
+        List<IntPtr> pickers = ChildWindows.VisibleOf(window, PickerClass);
         if (pickers.Count == 0)
         {
             return capture();
         }
 
-        _ = NativeMethods.GetWindowThreadProcessId(window, out int processId);
-        using SafeProcessHandle process = NativeMethods.OpenProcess(NativeMethods.ProcessVmAccess, false, processId);
-        IntPtr shared = process.IsInvalid
-            ? IntPtr.Zero
-            : NativeMethods.VirtualAllocEx(process, IntPtr.Zero, Marshal.SizeOf<NativeMethods.SystemTime>(), NativeMethods.MemCommitReserve, NativeMethods.PageReadWrite);
-        if (shared == IntPtr.Zero)
-        {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not reach the app's memory to read its date pickers.");
-        }
-
+        using AppMemory memory = new(window, Marshal.SizeOf<NativeMethods.SystemTime>());
         List<(IntPtr Picker, NativeMethods.SystemTime Original)> changed = [];
         try
         {
             foreach (IntPtr picker in pickers)
             {
-                if (Read(process, shared, picker) is { } original && IsCurrent(original, appStart))
+                if (Read(memory, picker) is { } original
+                    && IsCurrent(original, appStart)
+                    && TryWrite(memory, picker, NativeMethods.SystemTime.From(Shown)))
                 {
-                    if (TryWrite(process, shared, picker, NativeMethods.SystemTime.From(Shown)))
-                    {
-                        changed.Add((picker, original));
-                    }
+                    changed.Add((picker, original));
                 }
             }
 
@@ -64,37 +51,9 @@ internal sealed class CurrentTimePickers(TimeProvider time)
             // not what the app holds, so nothing depends on it but the next capture, which sets it again.
             foreach ((IntPtr picker, NativeMethods.SystemTime original) in changed)
             {
-                TryWrite(process, shared, picker, original);
+                TryWrite(memory, picker, original);
             }
-
-            NativeMethods.VirtualFreeEx(process, shared, 0, NativeMethods.MemRelease);
         }
-    }
-
-    private static List<IntPtr> Find(IntPtr window)
-    {
-        List<IntPtr> pickers = [];
-        NativeMethods.EnumChildWindows(
-            window,
-            (child, _) =>
-            {
-                // Windows Forms puts the name of the system class inside the name of its own.
-                if (NativeMethods.IsWindowVisible(child) && ClassName(child).Contains(PickerClass, StringComparison.OrdinalIgnoreCase))
-                {
-                    pickers.Add(child);
-                }
-
-                return true;
-            },
-            IntPtr.Zero);
-        return pickers;
-    }
-
-    private static string ClassName(IntPtr window)
-    {
-        StringBuilder className = new(256);
-        NativeMethods.GetClassName(window, className, className.Capacity);
-        return className.ToString();
     }
 
     private bool IsCurrent(NativeMethods.SystemTime value, DateTime appStart)
@@ -104,26 +63,16 @@ internal sealed class CurrentTimePickers(TimeProvider time)
     }
 
     /// <summary>The time of a picker; null for one that is set to none.</summary>
-    private static NativeMethods.SystemTime? Read(SafeProcessHandle process, IntPtr shared, IntPtr picker)
-    {
-        if (NativeMethods.SendMessage(picker, NativeMethods.DtmGetSystemTime, IntPtr.Zero, shared) != GdtValid)
-        {
-            return null;
-        }
-
-        if (!NativeMethods.ReadProcessMemory(process, shared, out NativeMethods.SystemTime value, Marshal.SizeOf<NativeMethods.SystemTime>(), out _))
-        {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not read the time of a date picker.");
-        }
-
-        return value;
-    }
+    private static NativeMethods.SystemTime? Read(AppMemory memory, IntPtr picker) =>
+        NativeMethods.SendMessage(picker, NativeMethods.DtmGetSystemTime, IntPtr.Zero, memory.Address) == GdtValid
+            ? memory.Read<NativeMethods.SystemTime>()
+            : null;
 
     /// <summary>Whether the picker took the time; one outside its range it does not.</summary>
-    private static bool TryWrite(SafeProcessHandle process, IntPtr shared, IntPtr picker, NativeMethods.SystemTime value)
+    private static bool TryWrite(AppMemory memory, IntPtr picker, NativeMethods.SystemTime value)
     {
-        if (!NativeMethods.WriteProcessMemory(process, shared, ref value, Marshal.SizeOf<NativeMethods.SystemTime>(), out _)
-            || NativeMethods.SendMessage(picker, NativeMethods.DtmSetSystemTime, new IntPtr(GdtValid), shared) == IntPtr.Zero)
+        if (!memory.TryWrite(value)
+            || NativeMethods.SendMessage(picker, NativeMethods.DtmSetSystemTime, new IntPtr(GdtValid), memory.Address) == IntPtr.Zero)
         {
             return false;
         }

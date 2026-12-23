@@ -20,12 +20,20 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             throw new ActionFailedException(ActionFailureKind.WrongType, $"'{control}' is a drop-down list without an edit box.");
         }
 
-        if (!edit.TryGetCurrentPattern(ValuePattern.Pattern, out object? pattern) || ((ValuePattern)pattern).Current.IsReadOnly)
+        if (edit.TryGetCurrentPattern(ValuePattern.Pattern, out object? pattern))
         {
-            throw new ActionFailedException(ActionFailureKind.WrongType, $"'{control}' has no editable value.");
+            ValuePattern value = (ValuePattern)pattern;
+            if (!value.Current.IsReadOnly)
+            {
+                return new UiaValueBox(element, edit, () => value.Current.Value, value.SetValue, keyboard, control);
+            }
+        }
+        else if (MultilineText.Of(edit) is { } text)
+        {
+            return new UiaValueBox(element, edit, text.Read, text.Replace, keyboard, control);
         }
 
-        return new UiaValueBox(element, edit, (ValuePattern)pattern, keyboard, control);
+        throw new ActionFailedException(ActionFailureKind.WrongType, $"'{control}' has no editable value.");
     }
 
     /// <summary>
