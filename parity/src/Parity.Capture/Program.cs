@@ -47,6 +47,7 @@ internal static class Program
         services.AddSingleton<KeyboardCues>();
         services.AddSingleton<StillPicture>();
         services.AddSingleton<CurrentTimePickers>();
+        services.AddSingleton<CurrentTimeLists>();
         services.AddSingleton<UiTreeReader>();
         services.AddSingleton<IWindowGraph, Win32WindowGraph>();
         services.AddSingleton<ActiveWindowResolver>();

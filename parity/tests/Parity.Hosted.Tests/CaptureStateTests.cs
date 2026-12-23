@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Parity.Capture.Interop;
 using Parity.Capture.Ui;
@@ -98,6 +99,86 @@ public sealed class CaptureStateTests
         Assert.True(Same(first, second));
     }
 
+    [Fact]
+    public void A_list_row_with_the_current_time_shows_the_fixed_time_during_the_capture_only()
+    {
+        DateTime start = DateTime.Now;
+        int changes = 0;
+        // The app's list sorts itself, which a changed text must not start.
+        using FormHost host = new(form =>
+        {
+            ListView list = new() { Name = "lstKarma", View = View.Details, Sorting = SortOrder.Descending, FullRowSelect = true, Location = new Point(10, 10), Size = new Size(400, 200) };
+            list.Columns.Add("Date", 150);
+            list.Columns.Add("Amount", 60);
+            list.Columns.Add("Reason", 150);
+            list.Items.Add(new ListViewItem([start.ToString("g"), "5", "Run"]));
+            list.Items.Add(new ListViewItem(["9/19/2010 5:50 PM", "12", "Ratio 3:4"]));
+            list.ItemSelectionChanged += (_, _) => changes++;
+            list.AfterLabelEdit += (_, _) => changes++;
+            form.Controls.Add(list);
+        });
+        CurrentTimeLists lists = new(TimeProvider.System);
+        List<string> before = Rows(host);
+
+        List<string> during = lists.Fix(host.Handle, start, () => Rows(host));
+
+        string current = start.ToString("g");
+        string shown = CurrentTimePickers.Shown.ToString("g");
+        Assert.Contains(before, row => row.StartsWith(current, StringComparison.Ordinal));
+        Assert.Equal(before.Select(row => row.Replace(current, shown, StringComparison.Ordinal)), during);
+        Assert.Equal(before, Rows(host));
+        Assert.Equal(before.Count, host.Read<ListView, int>("lstKarma", list => list.Items.Count));
+        Assert.Contains(current, host.Read<ListView, List<string>>("lstKarma", list => [.. list.Items.Cast<ListViewItem>().Select(item => item.Text)]));
+        Assert.Equal(0, changes);
+    }
+
+    [Fact]
+    public void Lists_filled_at_different_times_are_captured_alike()
+    {
+        using FormHost host = new(form =>
+        {
+            ListView list = new() { Name = "lstKarma", View = View.Details, Location = new Point(10, 10), Size = new Size(400, 200) };
+            list.Columns.Add("Date", 150);
+            list.Items.Add(DateTime.Now.ToString("g"));
+            form.Controls.Add(list);
+        });
+        CurrentTimeLists lists = new(TimeProvider.System);
+        DateTime start = DateTime.Now.AddHours(-30);
+
+        using Bitmap first = lists.Fix(host.Handle, start, () => Capture(host.Handle));
+        host.Read<ListView, string>("lstKarma", list => list.Items[0].Text = DateTime.Now.AddHours(-20).ToString("g"));
+        using Bitmap second = lists.Fix(host.Handle, start, () => Capture(host.Handle));
+        using Bitmap own = Capture(host.Handle);
+
+        Assert.True(Same(first, second));
+        Assert.False(Same(first, own));
+    }
+
+    /// <summary>What the native list shows, a row per line, which the items of the <see cref="ListView"/> do not follow.</summary>
+    private static List<string> Rows(FormHost host) => host.Read<ListView, List<string>>("lstKarma", list =>
+        [.. Enumerable.Range(0, list.Items.Count).Select(row => string.Join('|', Enumerable.Range(0, list.Columns.Count).Select(column => CellText(list.Handle, row, column))))]);
+
+    private static string CellText(IntPtr list, int row, int column)
+    {
+        const int Length = 260;
+        IntPtr text = Marshal.AllocHGlobal(Length * sizeof(char));
+        IntPtr item = Marshal.AllocHGlobal(88);
+        try
+        {
+            Marshal.Copy(new byte[88], 0, item, 88);
+            Marshal.WriteInt32(item, 8, column);
+            Marshal.WriteIntPtr(item, 24, text);
+            Marshal.WriteInt32(item, 32, Length);
+            int read = (int)NativeMethods.SendMessage(list, NativeMethods.LvmGetItemText, new IntPtr(row), item);
+            return Marshal.PtrToStringUni(text, read);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(item);
+            Marshal.FreeHGlobal(text);
+        }
+    }
+
     private static DateTimePicker Picker(string name, DateTime value, int top, Action changed)
     {
         DateTimePicker picker = new() { Name = name, Format = DateTimePickerFormat.Custom, CustomFormat = "dddd, MMMM d, yyyy h:mm tt", Value = value, Location = new Point(10, top), Width = 320 };
@@ -108,15 +189,15 @@ public sealed class CaptureStateTests
     /// <summary>The time the native picker shows, which its <see cref="DateTimePicker.Value"/> does not follow.</summary>
     private static DateTime Displayed(FormHost host, string name) => host.Read<DateTimePicker, DateTime>(name, picker =>
     {
-        IntPtr shared = System.Runtime.InteropServices.Marshal.AllocHGlobal(16);
+        IntPtr shared = Marshal.AllocHGlobal(16);
         try
         {
             NativeMethods.SendMessage(picker.Handle, NativeMethods.DtmGetSystemTime, IntPtr.Zero, shared);
-            return System.Runtime.InteropServices.Marshal.PtrToStructure<NativeMethods.SystemTime>(shared).ToDateTime();
+            return Marshal.PtrToStructure<NativeMethods.SystemTime>(shared).ToDateTime();
         }
         finally
         {
-            System.Runtime.InteropServices.Marshal.FreeHGlobal(shared);
+            Marshal.FreeHGlobal(shared);
         }
     });
 

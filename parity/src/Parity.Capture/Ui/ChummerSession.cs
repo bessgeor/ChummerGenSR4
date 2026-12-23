@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Parity.Capture.Interop;
@@ -25,6 +26,7 @@ internal sealed class ChummerSession(
     CaretPhase caret,
     KeyboardCues cues,
     CurrentTimePickers pickers,
+    CurrentTimeLists lists,
     StillPicture still,
     UiTreeReader trees,
     ActiveWindowResolver activeWindows,
@@ -46,10 +48,13 @@ internal sealed class ChummerSession(
     private readonly Dictionary<string, AccessibleTab> _tabCache = new(StringComparer.Ordinal);
     private IntPtr _tabWindow;
     private IntPtr _mainWindow;
+    private IntPtr _statusBar;
     private IntPtr _stableWindow;
     private Rectangle? _stableBounds;
     private Point _pointerSpot;
     private Process _process = process;
+    private readonly Lock _processGate = new();
+    private bool _aborted;
 
     /// <summary>When the app first started: a time it noted before a save and reload is as much of this run as a later one.</summary>
     private readonly DateTime _firstStart = process.StartTime;
@@ -152,8 +157,16 @@ internal sealed class ChummerSession(
             new SaveTarget(main, ActiveWindow(), characterPath, () => roundTrip.Wait(main), () => ControlFinder.Title(ActiveWindow())),
             new ProcessApp(_process));
         Process next = restart();
-        _process.Dispose();
-        _process = next;
+        lock (_processGate)
+        {
+            _process.Dispose();
+            _process = next;
+            if (_aborted)
+            {
+                End(next);
+            }
+        }
+
         _tabCache.Clear();
         _tabWindow = IntPtr.Zero;
         _stableWindow = IntPtr.Zero;
@@ -161,7 +174,10 @@ internal sealed class ChummerSession(
         WaitUntilReady();
     }
 
-    /// <summary>Captures the active window; only the character form has a status bar to move the focus to.</summary>
+    /// <summary>
+    /// Captures the active window; only the character form has a status bar to move the focus to. The app can ask
+    /// something when a control loses the focus: that window is then the active one, and it is captured.
+    /// </summary>
     public Bitmap Capture()
     {
         Rectangle bounds = WaitForStableBounds();
@@ -170,14 +186,14 @@ internal sealed class ChummerSession(
         // The waits are long enough for another window to take the foreground, and with it the focus and the text cursor.
         for (int attempt = 1; ; attempt++)
         {
-            if (window == LiveWindow())
+            if (!LeaveControl(window))
             {
-                capturer.FocusStatusBar(window);
+                return Capture();
             }
 
             // After each activation, which presses a key and so can show them again.
             cues.Hide(window);
-            if (pickers.Fix(window, _firstStart, () => CaptureAtRest(window, bounds)) is { } picture)
+            if (pickers.Fix(window, _firstStart, () => lists.Fix(window, _firstStart, () => CaptureAtRest(window, bounds))) is { } picture)
             {
                 return picture;
             }
@@ -189,6 +205,41 @@ internal sealed class ChummerSession(
 
             activator.Activate(window);
         }
+    }
+
+    public void LeaveControl()
+    {
+        IntPtr window = ActiveWindow();
+        activator.Activate(window);
+        LeaveControl(window);
+    }
+
+    /// <summary>Moves the focus of the character form to its status bar; false when the app opened a window because of that.</summary>
+    private bool LeaveControl(IntPtr window)
+    {
+        if (window != LiveWindow())
+        {
+            return true;
+        }
+
+        IntPtr statusBar = StatusBar(window);
+        return caller.Run("focus the status bar", () => capturer.Focus(statusBar), TryActiveWindow, DialogSafeCaller.Timeout);
+    }
+
+    /// <summary>
+    /// The status bar of the character form. Finding it reads the form's whole tree, which takes seconds on a full tab, so
+    /// it is found again only when it is gone.
+    /// </summary>
+    private IntPtr StatusBar(IntPtr window)
+    {
+        if (!NativeMethods.IsChild(window, _statusBar) || !NativeMethods.IsWindowVisible(_statusBar))
+        {
+            _statusBar = capturer.FindStatusBar(window);
+        }
+
+        return _statusBar != IntPtr.Zero
+            ? _statusBar
+            : throw new InvalidOperationException("Could not find the status bar window to normalize focus.");
     }
 
     /// <summary>
@@ -224,6 +275,27 @@ internal sealed class ChummerSession(
     }
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => trees.Read(ActiveWindow());
+
+    public void Abort()
+    {
+        lock (_processGate)
+        {
+            _aborted = true;
+            End(_process);
+        }
+    }
+
+    private static void End(Process process)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception or AggregateException && process.WaitForExit(5000))
+        {
+            // It ended by itself in the meantime, which ends every call into it as well.
+        }
+    }
 
     public void Dispose()
     {

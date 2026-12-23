@@ -66,6 +66,22 @@ public sealed class SideExecutorTests : IDisposable
     }
 
     [Fact]
+    public void An_action_that_does_not_end_has_the_app_ended_and_fails_as_a_timeout()
+    {
+        _driver.HangingControl = "cmdChangeSpec";
+        ParityCase parityCase = Case(new WaitAction(300), new ClickAction("cmdChangeSpec"), new CaptureAction("after"));
+
+        SideRun run = new SideExecutor(_driver) { Limit = new ActionLimit(TimeSpan.FromMilliseconds(200)) }.Run(
+            "canonical", "app.exe", parityCase, "character.chum", Timing, null, name => Path.Combine(_directory, $"{name}.png"));
+
+        Assert.Equal([OutcomeKind.Performed, OutcomeKind.Failed, OutcomeKind.NotRun], run.Actions.Select(action => action.Outcome));
+        Assert.Equal(ActionFailureKind.Timeout, run.Actions[1].Kind);
+        Assert.Single(_driver.Calls, "abort");
+        Assert.False(run.Interrupted);
+        Assert.True(_driver.Disposed);
+    }
+
+    [Fact]
     public void Absent_optional_tab_skips_its_wait_and_capture_but_not_the_next_tab()
     {
         _driver.Tabs.Add("Cyberware and Bioware");
@@ -170,6 +186,8 @@ public sealed class SideExecutorTests : IDisposable
             new HashSet<string>(["skills"], StringComparer.Ordinal));
 
         Assert.Equal([OutcomeKind.Filtered, OutcomeKind.Performed, OutcomeKind.Performed], run.Actions.Select(action => action.Outcome));
+        // Its focus move is made all the same: the app may ask something then that a later action answers.
+        Assert.Single(_driver.Calls, "leaveControl");
         Assert.Equal(["skills"], run.Captures.Keys);
         Assert.Contains("selectTab:Skills", _driver.Calls);
     }
