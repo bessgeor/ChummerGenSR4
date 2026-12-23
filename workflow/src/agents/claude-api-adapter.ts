@@ -84,6 +84,9 @@ function addUsage(total: AgentUsage | null, message: BetaMessage): AgentUsage {
   };
 }
 
+/** How the API words an empty credit balance, which it reports with the status of an invalid request (400). */
+const emptyBalance = /credit balance is too low/i;
+
 /** How an error of the SDK fails the job: a rate or usage limit waits like a subscription's limit, a bad key is infrastructure. */
 function failureOfError(label: string, error: unknown): AgentFailure {
   if (error instanceof Anthropic.RateLimitError) return failure("quota_exhausted", `${label}: the Claude API rate limit was hit: ${error.message}`);
@@ -95,6 +98,8 @@ function failureOfError(label: string, error: unknown): AgentFailure {
     const failed = failure(classifyFailure(error.message, status), `${label}: the Claude API failed (status ${status ?? "none"}): ${error.message}`);
     // A request the API rejects as invalid (an unknown model, a model the organization may not use, a bad image or schema)
     // fails the same way on every try: it is a configuration error to fix, not a reason to bill the subscription instead.
+    // An account without credit rejects every request, so there the subscription does run the job.
+    if (emptyBalance.test(error.message)) return failed;
     return status !== null && [400, 404, 413, 422].includes(status) ? { ...failed, noFallback: true } : failed;
   }
   return failure("infra", `${label}: the Claude API could not be reached: ${(error as Error).message}`);

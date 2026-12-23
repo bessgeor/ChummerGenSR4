@@ -14,7 +14,7 @@ export function fallbackLogFile(logFile: string): string {
 
 /**
  * Runs a job on the Claude API, and again on the Claude Code CLI under the subscription when the API failed with a
- * usage or rate limit or could not be used (no key, a refused key, an unreachable API). An answer the model gave
+ * usage or rate limit or could not be used (no key, a refused key, no credit left, an unreachable API). An answer the model gave
  * badly, a refusal, a timeout, a request the API rejects as invalid and a writable job
  * that already changed files stay the API's result. The fallback gets what is left of the job's time limit. The result
  * says how long both runs took and what both used, without a cost.
