@@ -2,7 +2,7 @@ import { pausable } from "../loop/loop-control.js";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { ThreadProgress } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
-import type { Publication } from "../publication/fix-publication.js";
+import type { Publication } from "../publication/publication-document.js";
 import type { Arguments } from "../options/arguments.js";
 import type { AutoTuningResult, AutoTuningStart } from "../tuning/tune-commands.js";
 import { defaultSaturation, type Decision, type Iteration, type LoopDocument, type LoopProgress, type ThreadSummary } from "./loop-document.js";
@@ -20,7 +20,7 @@ export interface LoopSteps {
   runThread(threadId: string, args: Arguments, reason: string): Promise<number>;
   /** Resumes the unfinished workflow thread `threadId` as `npm start -- --resume` would, and returns its exit status; `reason` says why it started. */
   resumeThread(threadId: string, reason: string): Promise<number>;
-  /** Publishes the fixes the loop merged as pull requests and merges those CI passed; what failed is part of the result. */
+  /** Publishes the fixes the loop merged and the cases its discoveries admitted as pull requests and merges those CI passed; what failed is part of the result. */
   publish(): Promise<Publication>;
   /** What the finished thread changed, from its `outcome.json` and the commits of its merges. */
   threadSummary(threadId: string): ThreadSummary;

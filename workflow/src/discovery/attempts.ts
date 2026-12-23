@@ -28,10 +28,14 @@ function sortedRecord<T>(record: Readonly<Record<string, T>>): Record<string, T>
   return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]!]));
 }
 
+/** The document with its sources and targets in key order, as the attempts file holds it. */
+export function sortedAttempts(document: AttemptsDocument): AttemptsDocument {
+  return { ...document, sources: sortedRecord(Object.fromEntries(Object.entries(document.sources).map(([source, targets]) => [source, sortedRecord(targets)]))) };
+}
+
 /** Writes the attempts file through a temporary file and a rename, its sources and targets in key order. */
 export function writeAttempts(path: string, document: AttemptsDocument): void {
-  const checked = AttemptsDocumentSchema.parse(document);
-  const sorted = { ...checked, sources: sortedRecord(Object.fromEntries(Object.entries(checked.sources).map(([source, targets]) => [source, sortedRecord(targets)]))) };
+  const sorted = sortedAttempts(AttemptsDocumentSchema.parse(document));
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(`${path}.tmp`, `${JSON.stringify(sorted, null, 2)}\n`);
   renameSync(`${path}.tmp`, path);

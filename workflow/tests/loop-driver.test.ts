@@ -16,7 +16,7 @@ import { endedAutoTuning, hostLoopSteps, openLoopCheckpointer, runLoop, startedA
 import { setPaused } from "../src/loop/loop-control.js";
 import { autoTuningPath, readAutoTuning } from "../src/tuning/auto-tuning.js";
 import { writeDocument } from "../src/steps/write-document.js";
-import type { Publication } from "../src/publication/fix-publication.js";
+import type { Publication } from "../src/publication/publication-document.js";
 import type { AutoTuningResult } from "../src/tuning/tune-commands.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { agents, dueTuning, proposal } from "./tuning-auto-fixtures.js";

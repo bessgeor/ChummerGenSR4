@@ -184,13 +184,20 @@ export async function getRecord(store: BaseStore, jobKind: EvalRecord["jobKind"]
   return readRecord(item.value);
 }
 
-/** The record of an ID in whichever job kind's namespace holds it. */
-export async function findRecord(store: BaseStore, recordId: string): Promise<EvalRecord> {
+/** The record of an ID, whatever its job kind; null when the store has none. */
+export async function storedRecord(store: BaseStore, recordId: string): Promise<EvalRecord | null> {
   for (const jobKind of jobKinds) {
     const item = await store.get(recordNamespace(jobKind), recordId);
     if (item !== null) return readRecord(item.value);
   }
-  throw new SetupError(`The eval record ${recordId} is in no job kind's namespace of the store.`);
+  return null;
+}
+
+/** The record of an ID, whatever its job kind; one the store does not have is a setup error. */
+export async function findRecord(store: BaseStore, recordId: string): Promise<EvalRecord> {
+  const record = await storedRecord(store, recordId);
+  if (record === null) throw new SetupError(`The eval record ${recordId} is in no job kind's namespace of the store.`);
+  return record;
 }
 
 /** Sets some labels of a stored record and leaves its other labels and fields as they are. */

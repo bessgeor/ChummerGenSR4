@@ -7,7 +7,7 @@ import { SetupError } from "../host/setup-error.js";
 import { CoverageRecordSchema } from "../loop/coverage-record.js";
 import { LoopThreadSchema } from "../loop/loop-control.js";
 import { threadOutcomes } from "../loop/outcome.js";
-import { PublicationSchema } from "../publication/fix-publication.js";
+import { PublicationSchema } from "../publication/publication-document.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 
@@ -127,7 +127,7 @@ const IterationSchema = z.strictObject({
   startedUtc: z.string(),
   endedUtc: z.string().nullable(),
   exitStatus: z.number().int().nullable(),
-  /** The pull requests of the fixes; absent without `--pull-requests` and until they were published. */
+  /** The pull requests of the fixes and of the discovered cases; absent without `--pull-requests` and until they were published. */
   publication: PublicationSchema.optional(),
   /** Null until the thread ended. */
   summary: ThreadSummarySchema.nullable(),
@@ -145,7 +145,7 @@ export const LoopDocumentSchema = z.strictObject({
   /**
    * The options every thread is started with, as given, the most threads the loop runs, and how many discoveries in a row
    * that admit nothing end it (absent in a loop started before it was recorded, which takes the default), and whether it
-   * publishes its fixes as pull requests (absent when not).
+   * publishes its fixes and discovered cases as pull requests (absent when not).
    */
   options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional(), pullRequests: z.boolean().optional() }),
   status: z.enum(loopStatuses),

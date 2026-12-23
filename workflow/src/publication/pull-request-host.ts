@@ -30,6 +30,8 @@ export interface PullRequestHost {
   /** The pull requests from branches of the repository itself: anybody can open one from a fork. */
   list(): readonly PullRequest[];
   open(request: { readonly branch: string; readonly base: string; readonly title: string; readonly body: string }): PullRequest;
+  /** Replaces a pull request's title and body. */
+  describe(number: number, text: { readonly title: string; readonly body: string }): void;
   view(number: number): PullRequest;
   /** The state of CI's `gate` on a commit. */
   gate(commit: string): GateState;
@@ -103,6 +105,7 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     list: () => z.array(PullRequestSchema).parse(JSON.parse(gh(["pr", "list", ...named(), "--state", "all", "--limit", "5000", "--json", fields])))
       .filter((item) => !item.isCrossRepository).map(toPullRequest),
     open: ({ branch, base, title, body }) => view(gh(["pr", "create", ...named(), "--head", branch, "--base", base, "--title", title, "--body-file", "-"], body).trim().split(/\s+/).at(-1)!),
+    describe: (number, { title, body }) => void gh(["pr", "edit", String(number), ...named(), "--title", title, "--body-file", "-"], body),
     view,
     gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
     merge: (number, headCommit) => void gh(["pr", "merge", String(number), ...named(), "--merge", "--match-head-commit", headCommit]),

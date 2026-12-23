@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from "node:fs";
+import { hostname, userInfo } from "node:os";
 import type { BaseCheckpointSaver } from "@langchain/langgraph-checkpoint";
 import type { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
@@ -8,9 +9,10 @@ import { graphEnded } from "../graph/graph-ended.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
-import { findRecord } from "../evals/eval-record.js";
+import { registryPaths } from "../discovery/registry.js";
+import { findRecord, storedRecord } from "../evals/eval-record.js";
 import { readFixEvidence } from "../publication/fix-evidence.js";
-import { publishFixes } from "../publication/fix-publication.js";
+import { publishChanges } from "../publication/publish-changes.js";
 import { gitHubHost, type Gh } from "../publication/pull-request-host.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { invokePausable, type LoopThread, type PauseGate } from "../loop/loop-control.js";
@@ -37,7 +39,7 @@ export type LoopHost = {
   readonly threadFolder: (threadId: string) => string;
   /** The evaluation context the automatic tuning runs in; its git is the repository's. */
   readonly evalContext: EvalContext;
-  /** The GitHub CLI, which publishes the fixes of a loop with `--pull-requests`. */
+  /** The GitHub CLI, which publishes the fixes and discovered cases of a loop with `--pull-requests`. */
   readonly gh: Gh;
   readonly now: () => Date;
   readonly log: (line: string) => void;
@@ -64,15 +66,17 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
   const { paths, workflow, evalContext, now, log } = host;
   // The loop's threads and tunings pause with it, and the loop records why each started.
   const gate = (reason: string): PauseGate => ({ folder: paths.folder(loopId), log, reason });
+  const names = [userInfo().username, hostname()];
   const treeOf = (commit: string) => evalContext.branchGit(["rev-parse", "--verify", `${commit}^{tree}`]).trim();
   return {
     newThreadId: () => newThreadId(now()),
     threadProgress: (threadId) => workflow.progress(threadId),
     runThread: (threadId, args, reason) => workflow.run({ kind: "start", arguments: args }, { threadId, loopControl: gate(reason) }),
     resumeThread: (threadId, reason) => workflow.run({ kind: "resume", threadId }, { loopControl: gate(reason) }),
-    publish: () => publishFixes({
+    publish: () => publishChanges({
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
+      registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf: async (recordId) => (await storedRecord(evalContext.store, recordId))?.agent.model ?? null,
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),

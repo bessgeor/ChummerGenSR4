@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { compiledFolders, isCompiledPath } from "../compiled-source.js";
 import type { BranchGit, GitCommandError } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
@@ -6,40 +5,17 @@ import { SetupError } from "../host/setup-error.js";
 import { inAreas } from "../goal/goal-file.js";
 import { describeFix, markedFix, type FixEvidence } from "./fix-evidence.js";
 import { valueWithoutPaths, withoutPaths } from "./without-paths.js";
-import { refused, type GateState, type PullRequest, type PullRequestHost } from "./pull-request-host.js";
+import { isAncestor, isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
+import type { FixesPublication } from "./publication-document.js";
+import { refused, type PullRequest } from "./pull-request-host.js";
 
-/** What became of the fixes the default branch lacked: `failure` says why none could be looked at. */
-export const PublicationSchema = z.strictObject({
-  failure: z.string().nullable(),
-  fixes: z.array(z.strictObject({
-    /** `<thread>/<cluster>`. */
-    fix: z.string().min(1),
-    status: z.enum(["merged", "not_merged"]),
-    pullRequest: z.string().nullable(),
-    /** Why it was not merged, or why no merge was needed. */
-    reason: z.string().nullable(),
-  })),
-});
-export type Publication = z.infer<typeof PublicationSchema>;
-type PublishedFix = Publication["fixes"][number];
+type PublishedFix = FixesPublication["fixes"][number];
 
-export type PublicationDependencies = {
+export type PublicationDependencies = MergeDependencies & {
   readonly git: BranchGit;
-  readonly host: PullRequestHost;
   readonly evidence: (threadId: string, clusterId: string) => Promise<FixEvidence>;
-  /** Waits; rejects when the loop is interrupted. */
-  readonly sleep: (milliseconds: number) => Promise<void>;
-  /** Whether somebody asked the loop to stop: it then waits no longer for CI. */
-  readonly stopRequested: () => boolean;
-  readonly now: () => Date;
   readonly log: (line: string) => void;
 };
-
-/** How often CI is asked, and how long the loop waits for it. */
-export const gatePollMilliseconds = 30_000;
-export const gateTimeoutMilliseconds = 60 * 60_000;
-/** How many times in a row GitHub may fail to answer while the loop waits. */
-const toleratedFailures = 5;
 
 /** A fix the loop merged into its branch: the merge commit, whose first parent is the branch before it. */
 type PendingFix = { readonly fix: string; readonly threadId: string; readonly clusterId: string; readonly merge: string };
@@ -159,16 +135,6 @@ function appliedTree(git: BranchGit, fix: PendingFix, base: string): string | nu
   }
 }
 
-function isAncestor(git: BranchGit, commit: string, of: string): boolean {
-  try {
-    git(["merge-base", "--is-ancestor", commit, of]);
-    return true;
-  } catch (error) {
-    if (refused(error)) return false;
-    throw error;
-  }
-}
-
 /** Whether `commit` is the fix and nothing else, on a commit of the default branch. */
 function holdsOnlyFix(git: BranchGit, fix: PendingFix, commit: string, base: string): boolean {
   const parents = git(["log", "-1", "--format=%P", commit]).trim().split(" ").filter((parent) => parent.length > 0);
@@ -183,47 +149,6 @@ function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string, 
     input: `${title}\n\nLoop-Fix: ${fix.fix}\n`,
     env: { GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date!, GIT_COMMITTER_NAME: name!, GIT_COMMITTER_EMAIL: email!, GIT_COMMITTER_DATE: date! },
   }).trim();
-}
-
-/** Whether git, GitHub or what they answered failed, which is recorded, rather than the program or an interruption. */
-function isExpected(error: unknown): error is Error {
-  return error instanceof SetupError || error instanceof z.ZodError || error instanceof SyntaxError;
-}
-
-/** Why a pull request is not merged. */
-class NotMerged extends Error {}
-
-/** Waits until CI's `gate` passed on the pull request's head, which stays the commit that was checked. */
-async function waitForGate(dependencies: PublicationDependencies, pullRequest: PullRequest): Promise<void> {
-  const { host, sleep, now } = dependencies;
-  const deadline = now().getTime() + gateTimeoutMilliseconds;
-  let failures = 0;
-  let failedBefore = false;
-  for (;;) {
-    let current: PullRequest;
-    let gate: GateState;
-    try {
-      current = host.view(pullRequest.number);
-      gate = host.gate(pullRequest.headCommit);
-      failures = 0;
-    } catch (error) {
-      if (!isExpected(error) || ++failures > toleratedFailures) throw error;
-      await sleep(gatePollMilliseconds);
-      continue;
-    }
-    if (current.state === "MERGED") return;
-    if (current.state === "CLOSED") throw new NotMerged("it was closed while the loop waited for CI");
-    if (current.headCommit !== pullRequest.headCommit) throw new NotMerged("its branch changed while the loop waited for CI");
-    if (current.base !== pullRequest.base) throw new NotMerged("it was pointed at another branch while the loop waited for CI");
-    if (current.mergeable === "CONFLICTING") throw new NotMerged("it conflicts with the default branch");
-    // A cancelled run's gate can be there before the first check of the run that replaces it.
-    if (gate === "failed" && failedBefore) throw new NotMerged("CI's gate failed");
-    failedBefore = gate === "failed";
-    if (gate === "passed" && current.mergeable === "MERGEABLE") return;
-    if (now().getTime() >= deadline) throw new NotMerged(`CI's gate did not pass within ${gateTimeoutMilliseconds / 60_000} minutes`);
-    if (dependencies.stopRequested()) throw new NotMerged("the loop was asked to stop while it waited for CI");
-    await sleep(gatePollMilliseconds);
-  }
 }
 
 /** Opens the fix's pull request, on its branch when an earlier try pushed it already. */
@@ -242,7 +167,7 @@ async function openPullRequest(dependencies: PublicationDependencies, fix: Pendi
   return host.open({ branch, base: base.branch, title, body });
 }
 
-async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, ownCommits: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string): Promise<PublishedFix> {
+async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, ownCommits: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string, onWaiting: () => void): Promise<PublishedFix> {
   const { git, host, log } = dependencies;
   let pullRequest = existing;
   const result = (status: PublishedFix["status"], reason: string | null): PublishedFix => ({ fix: fix.fix, status, pullRequest: pullRequest?.url ?? null, reason });
@@ -272,13 +197,11 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
       log(`Fix ${fix.fix}: ${pullRequest.url} is open; waiting for CI.`);
     }
     if (host.fetch(pullRequest.branch) !== pullRequest.headCommit || !holdsOnlyFix(git, fix, pullRequest.headCommit, base)) throw new NotMerged("its branch holds something else than the fix");
-    await waitForGate(dependencies, pullRequest);
-    await dependencies.sleep(0);
-    if (host.view(pullRequest.number).state !== "MERGED") host.merge(pullRequest.number, pullRequest.headCommit);
-    if (host.view(pullRequest.number).state !== "MERGED") throw new NotMerged("GitHub did not merge it");
+    await mergeOncePassed(dependencies, pullRequest);
     return result("merged", null);
   } catch (error) {
     if (!(error instanceof NotMerged || isExpected(error))) throw error;
+    if (error instanceof StillWaiting) onWaiting();
     return result("not_merged", error.message);
   }
 }
@@ -288,7 +211,7 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
  * request of its own, merged once CI's `gate` passed on it. A fix is published only when every earlier one is merged,
  * since it was verified on top of them. What fails is part of the result; only an interruption is an error.
  */
-export async function publishFixes(dependencies: PublicationDependencies): Promise<Publication> {
+export async function publishFixes(dependencies: PublicationDependencies): Promise<FixesPublication> {
   const { git, host, log } = dependencies;
   const fixes: PublishedFix[] = [];
   try {
@@ -307,15 +230,16 @@ export async function publishFixes(dependencies: PublicationDependencies): Promi
       if (fix !== null && (!known.has(fix) || item.state === "MERGED")) known.set(fix, item);
     }
     let waitsFor: string | null = null;
+    let waiting = false;
     for (const fix of pending) {
       const published: PublishedFix = waitsFor === null
-        ? await publishFix(dependencies, fix, ownCommits, known.get(fix.fix) ?? null, baseBranch)
+        ? await publishFix(dependencies, fix, ownCommits, known.get(fix.fix) ?? null, baseBranch, () => void (waiting = true))
         : { fix: fix.fix, status: "not_merged", pullRequest: known.get(fix.fix)?.url ?? null, reason: `it was verified on top of ${waitsFor}, which is not merged` };
       fixes.push(published);
       log(`Fix ${fix.fix}: ${published.status === "merged" ? "merged" : "NOT merged"}${published.pullRequest === null ? "" : `, ${published.pullRequest}`}${published.reason === null ? "" : `; ${published.reason}`}.`);
       if (published.status !== "merged") waitsFor ??= fix.fix;
     }
-    return { failure: null, fixes };
+    return { failure: null, fixes, ...(waiting ? { waiting } : {}) };
   } catch (error) {
     if (!isExpected(error)) throw error;
     log(`The fixes were NOT published: ${error.message}`);

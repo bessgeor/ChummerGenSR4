@@ -60,6 +60,11 @@ export function readRegistry(paths: RegistryPaths): Registry | null {
   return registry;
 }
 
+/** The text of a document as the discovery's files hold it. */
+export function documentText(document: unknown): string {
+  return `${JSON.stringify(document, null, 2)}\n`;
+}
+
 /** Writes the registry and its rendered case file together; a registry without entries has no case file to render. */
 export function writeRegistry(paths: RegistryPaths, registry: Registry): void {
   const checked = RegistrySchema.parse(registry);
@@ -68,7 +73,7 @@ export function writeRegistry(paths: RegistryPaths, registry: Registry): void {
   mkdirSync(dirname(paths.caseFile), { recursive: true });
   // Both files are complete before either name changes, so an interruption cannot leave a half-written file behind.
   const staged = [[paths.registry, checked], [paths.caseFile, renderCaseFile(checked)]] as const;
-  for (const [path, document] of staged) writeFileSync(`${path}.tmp`, `${JSON.stringify(document, null, 2)}\n`);
+  for (const [path, document] of staged) writeFileSync(`${path}.tmp`, documentText(document));
   for (const [path] of staged) renameSync(`${path}.tmp`, path);
 }
 
