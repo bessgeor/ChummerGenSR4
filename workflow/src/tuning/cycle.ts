@@ -141,6 +141,12 @@ function finish(dependencies: CycleDependencies, cycle: Cycle, outcome: Cycle["o
   return save(dependencies.evalsFolder, { ...cycle, outcome, reasons, finishedUtc: dependencies.run.now().toISOString() });
 }
 
+/** Ends a cycle that has not started a run as `no_improvement`. */
+export function endCycle(dependencies: CycleDependencies, cycleId: string, reason: string): Cycle {
+  const cycle = openCycle(dependencies, cycleId);
+  return cycle.outcome === "running" ? finish(dependencies, cycle, "no_improvement", [reason]) : cycle;
+}
+
 /**
  * A cycle's run with an `execution-failed` capture ends the cycle `failed`: an execution failure, apart from what a candidate
  * scores, which no comparison of the cycle may read past.

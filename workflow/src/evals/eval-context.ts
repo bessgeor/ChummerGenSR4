@@ -7,7 +7,7 @@ import type { Git } from "../diagnosis/source-snapshot.js";
 import type { BranchGit } from "../git/branch-git.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import type { WorkflowPaths } from "../paths.js";
-import type { AutoTuningSettings } from "../tuning/auto-tuning.js";
+import type { AutoTuningSettings, OtherAutoTunings } from "../tuning/auto-tuning.js";
 import type { CaptureArguments } from "./eval-capture-host.js";
 import { newEvalRunId, type EvalRunDependencies } from "./eval-run.js";
 import type { CaptureSettings, ScenarioCaptureHost } from "./eval-sample.js";
@@ -29,6 +29,8 @@ export type EvalContext = {
   readonly tuningFolder: () => string;
   /** The local profile's `autoTuning` with its defaults. */
   readonly autoTuning: () => AutoTuningSettings;
+  /** The same for the job kinds other than hypothesis; a context without it tunes none of them. */
+  readonly otherAutoTunings?: () => OtherAutoTunings;
   /** The tuning threads' checkpointer, opened when a tuning runs. */
   readonly tuningCheckpointer: () => BaseCheckpointSaver;
   readonly agents: AgentRunners;

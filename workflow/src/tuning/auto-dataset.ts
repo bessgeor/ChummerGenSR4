@@ -1,0 +1,71 @@
+import type { BaseStore } from "@langchain/langgraph-checkpoint";
+import { sizePromptVersion } from "../diagnosis/prompts.js";
+import { partitionOf } from "../evals/dataset.js";
+import { discoveryContextExists, discoveryFreezeFolders } from "../evals/discovery-dataset.js";
+import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
+import { readRecord, recordNamespace, type EvalRecord } from "../evals/eval-record.js";
+import { isGradable } from "../evals/hindsight.js";
+import { contextExists } from "../evals/record-context.js";
+import type { WorkflowPaths } from "../paths.js";
+import { defaultMaximumExposures, type Exposure } from "./holdout.js";
+
+/** The automatic dataset's seed and test share: fixed, so every version keeps each cluster and target in its partition. */
+export const autoDatasetSeed = "auto";
+export const autoDatasetTestPercent = 50;
+/** The most contexts a partition of an automatic dataset has: every one costs a model job in up to two runs. */
+export const autoDatasetItems = 12;
+
+/** The records of a job kind. One search reads them: pages by offset would repeat or miss a record that a running workflow stores in between. */
+async function recordsOf(store: BaseStore, jobKind: EvaluatedJobKind): Promise<EvalRecord[]> {
+  return (await store.search(recordNamespace(jobKind), { limit: Number.MAX_SAFE_INTEGER })).map((item) => readRecord(item.value));
+}
+
+const isDiscoveryAnswer = (record: EvalRecord): boolean => record.origin === "workflow" && record.result.status === "succeeded" && record.labels.discovery !== null;
+
+/**
+ * The workflow records an automatic dataset of the job kind can measure a prompt on. One about a size difference has a section
+ * no eval run measures. A discovery answer needs gold for `reached`: a scenario a proven plan, a ranking a target that was tried.
+ */
+export async function measurableRecords(store: BaseStore, jobKind: EvaluatedJobKind): Promise<EvalRecord[]> {
+  const records = await recordsOf(store, jobKind);
+  if (jobKind === "scenario") return records.filter((record) => isDiscoveryAnswer(record) && record.labels.discovery!.outcome === "proven");
+  if (jobKind === "rank") {
+    const tried = new Set((await recordsOf(store, "scenario")).filter((record) => isDiscoveryAnswer(record) && ["proven", "not-proven"].includes(record.labels.discovery!.outcome)).map((record) => record.threadId));
+    return records.filter((record) => isDiscoveryAnswer(record) && tried.has(record.threadId));
+  }
+  return records.filter((record) => isGradable(record) && !record.promptVersion.split("+").includes(sizePromptVersion));
+}
+
+/** Whether a record's context and snapshot still exist, so that a freeze can copy them. */
+export function canBeFrozen(paths: WorkflowPaths, record: EvalRecord): boolean {
+  if (record.jobKind === "rank" || record.jobKind === "scenario") return discoveryContextExists(discoveryFreezeFolders(paths).threadFolder(record.threadId), record);
+  return contextExists(paths.threadFolder, record);
+}
+
+/** What decides a record's partition: its ranking's context, else its cluster or target. */
+const partitionKeyOf = (record: EvalRecord): string => (record.jobKind === "rank" ? record.contextHash : record.subject.id);
+
+/**
+ * The contexts of the next automatic dataset: the newest ones, at most `autoDatasetItems` in a partition. A test item is left
+ * out when, with it, as many candidates as allowed have already seen the dataset's test items, which would refuse every
+ * candidate of the tuning.
+ */
+export function selectedContexts(records: readonly EvalRecord[], exposures: readonly Exposure[]): Set<string> {
+  const contexts = new Set<string>();
+  const taken = { development: 0, test: 0 };
+  const seen = new Set<Exposure>();
+  const newestFirst = [...records].sort((left, right) => (left.finishedUtc !== right.finishedUtc ? (left.finishedUtc > right.finishedUtc ? -1 : 1) : left.recordId < right.recordId ? -1 : 1));
+  for (const record of newestFirst) {
+    const key = partitionKeyOf(record);
+    const partition = partitionOf(autoDatasetSeed, key, autoDatasetTestPercent);
+    if (contexts.has(record.contextHash) || taken[partition] >= autoDatasetItems) continue;
+    if (partition === "test") {
+      const added = exposures.filter((exposure) => exposure.jobKind === record.jobKind && exposure.testItems.includes(key) && !seen.has(exposure));
+      if (seen.size + added.length >= defaultMaximumExposures) continue;
+      for (const exposure of added) seen.add(exposure);
+    }
+    taken[partition]++;
+    contexts.add(record.contextHash);
+  }
+  return contexts;
+}

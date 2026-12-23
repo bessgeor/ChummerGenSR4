@@ -299,7 +299,7 @@ test("a cycle run by hand that reaches its holdout after an automatic tuning too
     if (!started && call.prompt.includes("+tuned-")) {
       started = true;
       startAutoTuning({ store: fixture.context.store, evalsFolder, now: fixture.context.now, newTuningId: () => "tune-race" },
-        { kind: "due", records: ["record-1"], every: 1, forced: true, settings: resolveAutoTuning(undefined) });
+        { kind: "due", jobKind: "hypothesis", records: ["record-1"], every: 1, forced: true, settings: resolveAutoTuning(undefined) });
       recordAutoTuning(evalsFolder, "tune-race", { branch: "tuning/tc-race" });
     }
     return false;

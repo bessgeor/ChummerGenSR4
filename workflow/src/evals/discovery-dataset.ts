@@ -5,6 +5,9 @@ import { canonicalJson } from "../diagnosis/context.js";
 import {
   DiscoveryContextSchema, discoveryContextHash, requireContextVersion, ScenarioContextSchema, verifyContextFiles, type RankContext, type ScenarioContext,
 } from "../discovery/discovery-context.js";
+import { discoveryPaths } from "../discovery/discovery-paths.js";
+import { defaultScopeFile } from "../inventory/inventory-service.js";
+import type { WorkflowPaths } from "../paths.js";
 import { RankOutputSchema, ScenarioOutputSchema } from "../discovery/job-schemas.js";
 import { actedControlNames, scenarioActions, selectedTabNames } from "../discovery/plan-validator.js";
 import { actionsSha256 } from "../discovery/scenario-cases.js";
@@ -84,7 +87,19 @@ export type DiscoveryFreezeInput = {
   readonly scopeFile: string;
   readonly now: () => Date;
   readonly log: (line: string) => void;
+  /** The contexts that become items, all when absent; the other records still give their gold. */
+  readonly contexts?: ReadonlySet<string>;
+  /** Called with the folder of the version about to be frozen, once it is chosen and before the freeze starts. */
+  readonly onVersion?: (folder: string) => void;
 };
+
+/** Where a freeze finds the discovery threads, their baselines and the scope file. */
+export function discoveryFreezeFolders(paths: WorkflowPaths): Pick<DiscoveryFreezeInput, "threadFolder" | "baselineFolder" | "scopeFile"> {
+  return {
+    threadFolder: (threadId) => discoveryPaths(paths.repositoryRoot).thread(threadId).root,
+    baselineFolder: (threadId) => join(paths.threadFolder(threadId), "inventory"), scopeFile: join(paths.repositoryRoot, defaultScopeFile),
+  };
+}
 
 /** The files of a frozen coverage baseline. */
 const baselineFiles = { inventory: "source-inventory.json", manifest: "coverage-manifest.json", scope: "scope.json" } as const;
@@ -190,6 +205,11 @@ function threadContexts(threadFolder: string): Map<string, { readonly folder: st
   return contexts;
 }
 
+/** Whether a discovery record's context, in the current format, and its thread's snapshot still exist, so that it can be frozen. */
+export function discoveryContextExists(threadFolder: string, record: EvalRecord): boolean {
+  return existsSync(join(threadFolder, "source")) && threadContexts(threadFolder).get(record.contextHash)?.kind === record.jobKind;
+}
+
 /**
  * A scenario record's gold is its proven plan; a rank record's is what its thread's scenarios showed: the targets proven, and those
  * that executed without proof. A scenario that did not execute says nothing about its target.
@@ -260,7 +280,7 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
   if (!/^[a-z0-9][a-z0-9-]*$/.test(input.name)) throw new SetupError(`A dataset name is lower-case letters, digits and dashes, got '${input.name}'.`);
   type Draft = { key: string; contextHash: string; sourceIdentity: string; records: EvalRecord[]; contextFolder: string; sourceFolder: string };
   const drafts = new Map<string, Draft>();
-  const chosen = input.records.filter((record) => record.origin === "workflow" && record.jobKind === input.jobKind && record.result.status === "succeeded" && record.labels.discovery !== null);
+  const chosen = input.records.filter((record) => record.origin === "workflow" && record.jobKind === input.jobKind && record.result.status === "succeeded" && record.labels.discovery !== null && (input.contexts?.has(record.contextHash) ?? true));
   const contextsByThread = new Map<string, ReturnType<typeof threadContexts>>();
   for (const record of chosen) {
     const threadFolder = input.threadFolder(record.threadId);
@@ -289,6 +309,7 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
     throw new SetupError(`Dataset ${input.name} v${previous} was frozen for ${before.jobKind} with seed '${before.seed}' and ${before.testPercent}% test; `
       + `v${previous + 1} must keep them. Freeze under a new --name.`);
   }
+  input.onVersion?.(join(nameFolder, `v${previous + 1}`));
   const partial = join(nameFolder, `v${previous + 1}.partial`);
   rmSync(partial, { recursive: true, force: true });
   const copies = datasetFolders(partial);

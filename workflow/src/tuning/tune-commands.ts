@@ -5,14 +5,16 @@ import { captureFlags, captureOf, captureValueOptions } from "../evals/capture-o
 import { CommandOptions } from "../evals/command-options.js";
 import { runDependencies, type EvalContext } from "../evals/eval-context.js";
 import { newEvalRunId, summaryLines } from "../evals/eval-run.js";
-import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { evaluatedJobKinds, type EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
+import type { EvalRecord } from "../evals/eval-record.js";
 import { metrics } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import type { ComparisonSummary } from "./active-configuration.js";
 import { activate, entryName, rollback } from "./activation.js";
 import {
-  autoTuningDefaults, autoTuningPath, checkAutoTuning, finishAutoTuning, newTuningId, readAutoTuning, recordAutoTuning, withAutoTuningRun, type AutoTuningSettings, type AutoTuningTrigger,
+  autoTuningDefaults, otherAutoTuningDefaults, autoTuningPath, checkAutoTuning, finishAutoTuning, newTuningId, readAutoTuning, recordAutoTuning, withAutoTuningRun, type AutoTuningSettings, type AutoTuningTrigger,
 } from "./auto-tuning.js";
+import { canBeFrozen } from "./auto-dataset.js";
 import { candidatesFolder, parseTuningFile, storeCandidate } from "./candidates.js";
 import { cycleFolder, cycleOptions, ensureCycle, readCycle, type Cycle, type CycleDependencies } from "./cycle.js";
 import { defaultMaximumExposures, openHoldout, type HoldoutDependencies } from "./holdout.js";
@@ -37,8 +39,10 @@ export const tuneUsage = `  tune add --file <json>          store a tuning confi
                                   development baseline, proposals, holdout and activation in one resumable cycle;
                                   --capture makes its runs capture scenario plans, and --metric yield needs it
   tune cycle --resume <cycle>     continue a stopped cycle with its stored options
-  tune auto [--force]             count the new workflow hypothesis records against the profile's autoTuning.every (default ${autoTuningDefaults.every}); a tuning is
-                                  due with that many, or with --force: it freezes the next version of autoTuning.dataset (default ${autoTuningDefaults.dataset})
+  tune auto [--job <kind>] [--force]
+                                  count each job kind's new workflow records against the profile's autoTuning (default ${autoTuningDefaults.every} hypothesis or
+                                  challenge records, ${otherAutoTuningDefaults.rank.every} rankings, ${otherAutoTuningDefaults.scenario.every} proven scenarios); the kind with the most for its number is tuned
+                                  when it has that many, or --job's (default hypothesis) with --force: it freezes the next version of its dataset (auto-<kind>)
                                   and runs a cycle on it (out/evals/tuning/auto.json); a tuning in progress is continued first. When the tuning or
                                   certificates folder lies inside the repository, the cycle works in a worktree on tuning/<cycle> started at the branch
                                   HEAD names, and its changes to those folders are committed there and merged into that branch; folders outside the
@@ -247,24 +251,26 @@ export type AutoTuningResult =
 export type AutoTuningStart = { readonly tuningId: string; readonly cycleId: string };
 
 /**
- * Counts the new hypothesis records. Not due prints the count and changes nothing. A due tuning runs as a new tuning
+ * Counts each job kind's new records, or `only`'s. Not due prints the count and changes nothing. A due tuning runs as a new tuning
  * thread: it records the tuning as in progress with the records it counts, freezes the next version of the automatic
  * dataset and runs a cycle on it. A tuning in progress is continued first, without counting or freezing again.
  * `onStart` learns the tuning before its thread runs; with the gate of the loop that runs it, the tuning pauses with the loop. This is `tune auto`; a setup error is thrown.
  */
 export async function runAutoTuning(context: EvalContext, force: boolean, onStart: (start: AutoTuningStart) => void = () => {},
-  gate: PauseGate | null = null): Promise<AutoTuningResult> {
+  gate: PauseGate | null = null, only: EvaluatedJobKind | null = null): Promise<AutoTuningResult> {
   const settings = context.autoTuning();
   const evalsFolder = context.paths.evalsFolder;
   const notDue = (trigger: Extract<AutoTuningTrigger, { kind: "not_due" }>): AutoTuningResult => {
-    context.log(`Automatic tuning: ${trigger.count} of ${trigger.every} new hypothesis records; not due.`);
+    context.log(`Automatic tuning: ${trigger.count} of ${trigger.every} new ${trigger.jobKind} records; not due.`);
     return { kind: "not_due", count: trigger.count, every: trigger.every };
   };
-  const trigger = await checkAutoTuning({ store: context.store, evalsFolder, now: context.now, newTuningId }, settings, force);
+  const others = context.otherAutoTunings === undefined ? {} : { others: { settings: context.otherAutoTunings(), isUsable: (record: EvalRecord) => canBeFrozen(context.paths, record) } };
+  const check = () => checkAutoTuning({ store: context.store, evalsFolder, now: context.now, newTuningId, ...others }, settings, force, only);
+  const trigger = await check();
   if (trigger.kind === "not_due") return notDue(trigger);
   // One tune auto runs a tuning at a time; the trigger is read again under the lock, as another may have run meanwhile.
   return withAutoTuningRun(evalsFolder, async () => {
-    const locked = await checkAutoTuning({ store: context.store, evalsFolder, now: context.now, newTuningId }, settings, force);
+    const locked = await check();
     if (locked.kind === "not_due") return notDue(locked);
     // A new tuning whose folders lie inside the repository needs a branch to merge into and those folders committed: it
     // starts nothing without them. A tuning in progress checks them when it adds its worktree.
@@ -277,8 +283,9 @@ export async function runAutoTuning(context: EvalContext, force: boolean, onStar
 }
 
 const auto: TuneCommand = async (args, context) => {
-  const options = CommandOptions.parse("tune auto", args, [], ["force"]);
-  const result = await runAutoTuning(context, options.flag("force"));
+  const options = CommandOptions.parse("tune auto", args, ["job"], ["force"]);
+  const only = options.text("job") === null ? null : options.choice("job", evaluatedJobKinds, "hypothesis");
+  const result = await runAutoTuning(context, options.flag("force"), undefined, undefined, only);
   return result.kind === "not_due" ? 0 : result.status;
 };
 
@@ -288,16 +295,16 @@ async function tuneNow(context: EvalContext, trigger: Exclude<AutoTuningTrigger,
   const evalsFolder = context.paths.evalsFolder;
   let input: TuningStateValue;
   if (trigger.kind === "due") {
-    context.log(`Automatic tuning: ${trigger.records.length} of ${trigger.every} new hypothesis records${trigger.forced ? ", forced" : ""}; due.`);
+    context.log(`Automatic tuning: ${trigger.records.length} of ${trigger.every} new ${trigger.jobKind} records${trigger.forced ? ", forced" : ""}; due.`);
     const tuningId = newTuningId(context.now());
-    input = tuningInput(tuningId, { kind: "auto", records: trigger.records, forced: trigger.forced, settings }, null);
+    input = tuningInput(tuningId, { kind: "auto", jobKind: trigger.jobKind, records: trigger.records, forced: trigger.forced, settings: trigger.settings }, null);
     context.log(`Automatic tuning ${tuningId}: resume it after an interruption with: npm run eval -- tune auto`);
   } else {
     const { tuning } = trigger;
     context.log(`Automatic tuning ${tuning.tuningId}: in progress since ${tuning.startedUtc}; continued.`);
     // A tuning recorded before settings were kept takes the profile's now, and keeps them from here on.
     const kept = tuning.settings ?? recordAutoTuning(evalsFolder, tuning.tuningId, { settings }).settings!;
-    input = tuningInput(tuning.tuningId, { kind: "auto", records: tuning.records, forced: tuning.forced, settings: kept }, tuning.dataset);
+    input = tuningInput(tuning.tuningId, { kind: "auto", jobKind: tuning.jobKind ?? "hypothesis", records: tuning.records, forced: tuning.forced, settings: kept }, tuning.dataset);
   }
   onStart({ tuningId: input.tuningId, cycleId: autoCycleId(input.tuningId) });
   const { graph, steps } = tuningGraph(context, null);

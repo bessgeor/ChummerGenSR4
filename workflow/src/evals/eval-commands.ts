@@ -1,8 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { discoveryPaths } from "../discovery/discovery-paths.js";
-import { defaultScopeFile } from "../inventory/inventory-service.js";
 import { SetupError } from "../host/setup-error.js";
 import { addBenchmarkItem, checkBenchmarkItem, readBenchmark } from "./benchmark.js";
 import { CommandOptions } from "./command-options.js";
@@ -13,7 +11,7 @@ import { certify as issueCertificate } from "./certificate.js";
 import { comparisonLines, compareRuns, metrics } from "./comparison.js";
 import { metricsOfJobKind } from "./metrics.js";
 import { freezeDataset } from "./dataset.js";
-import { freezeDiscoveryDataset } from "./discovery-dataset.js";
+import { discoveryFreezeFolders, freezeDiscoveryDataset } from "./discovery-dataset.js";
 import { datasetJobKind, readRun, resumeEvalRun, runPartitions, startEvalRun, summaryLines, type StartRun } from "./eval-run.js";
 import { captureFlags, captureOf, captureValueOptions } from "./capture-option.js";
 import { gradeRecords } from "./grader.js";
@@ -155,8 +153,7 @@ async function freezeDiscovery(options: CommandOptions, jobKind: "rank" | "scena
   const { folder, dataset } = await freezeDiscoveryDataset({
     name: options.required("name"), jobKind, seed: options.text("seed") ?? "dataset", testPercent: options.number("test-percent", 50, 0, 100, true),
     reason: options.text("reason"), datasetsFolder: join(context.paths.evalsFolder, "datasets"),
-    threadFolder: (threadId) => discoveryPaths(context.paths.repositoryRoot).thread(threadId).root, records: await listRecords(context.store),
-    baselineFolder: (threadId) => join(context.paths.threadFolder(threadId), "inventory"), scopeFile: join(context.paths.repositoryRoot, defaultScopeFile),
+    ...discoveryFreezeFolders(context.paths), records: await listRecords(context.store),
     now: context.now, log: context.log,
   });
   const count = (partition: string) => dataset.items.filter((item) => item.partition === partition).length;

@@ -6,6 +6,17 @@ import { datasetNamePattern } from "../evals/dataset.js";
 import { SetupError } from "../host/setup-error.js";
 import { LanesSchema } from "../lanes/lane-settings.js";
 
+/** When `tune auto` tunes a job kind's prompt, and the dataset and cycle options it uses. */
+const autoTuningFields = {
+  /** How many new workflow records make a tuning due. */
+  every: z.number().int().positive().optional(),
+  /** The dataset whose next version a tuning freezes. */
+  dataset: z.string().regex(datasetNamePattern, "a dataset name is lower-case letters, digits and dashes").optional(),
+  minPass: z.number().min(0).max(1).optional(),
+  candidates: z.number().int().min(1).max(3).optional(),
+};
+const OtherAutoTuningSchema = z.union([z.literal(false), z.strictObject(autoTuningFields)]).optional();
+
 /** The optional local workflow profile: machine-specific defaults, never committed. */
 export const ProfileSchema = z.strictObject({
   canonicalCache: z.string().min(1).optional(),
@@ -23,15 +34,8 @@ export const ProfileSchema = z.strictObject({
   certificates: z.string().min(1).optional(),
   /** The folder of the active tuning configurations and the holdout ledger. */
   tuning: z.string().min(1).optional(),
-  /** When `tune auto` tunes the hypothesis prompt, and the dataset and cycle options it uses. */
-  autoTuning: z.strictObject({
-    /** How many new workflow hypothesis records make a tuning due. */
-    every: z.number().int().positive().optional(),
-    /** The dataset whose next version a tuning freezes. */
-    dataset: z.string().regex(datasetNamePattern, "a dataset name is lower-case letters, digits and dashes").optional(),
-    minPass: z.number().min(0).max(1).optional(),
-    candidates: z.number().int().min(1).max(3).optional(),
-  }).optional(),
+  /** The hypothesis prompt's automatic tuning, and the other job kinds'; `false` turns one of those off. */
+  autoTuning: z.strictObject({ ...autoTuningFields, challenge: OtherAutoTuningSchema, rank: OtherAutoTuningSchema, scenario: OtherAutoTuningSchema }).optional(),
   diagnosis: z.strictObject({
     /** How many independent hypotheses each cluster gets. */
     hypotheses: z.number().int().min(1).max(3).optional(),
