@@ -23,6 +23,7 @@ export const AgentsProfileSchema = z.strictObject({
     rank: ChoiceSchema.optional(), scenario: ChoiceSchema.optional(), tune: ChoiceSchema.optional(), review: ChoiceSchema.optional(),
     "goal-plan": ChoiceSchema.optional(), "goal-challenge": ChoiceSchema.optional(), "goal-dev": ChoiceSchema.optional(),
     "goal-review": ChoiceSchema.optional(), "goal-audit": ChoiceSchema.optional(),
+    "self-plan": ChoiceSchema.optional(), "self-dev": ChoiceSchema.optional(), "self-review": ChoiceSchema.optional(),
   }).optional(),
   modelPool: z.number().int().min(1).optional(),
   runBudgetMinutes: z.number().positive().optional(),
@@ -56,7 +57,7 @@ export const roleModels = { hypothesis: "claude-fable-5-2", repair: "claude-sonn
  * Hypotheses on Claude Fable, challenges on Codex, so the challenger is another provider unless the profile says
  * otherwise; repairs on Claude Sonnet, with more effort, and their reviews on Claude Opus; grades, the discovery jobs
  * and tuning proposals on Claude's default model. The jobs of a goal have the same roles: Fable plans, Sonnet writes, Opus
- * challenges, reviews and audits.
+ * challenges, reviews and audits; so have the jobs that repair the workflow's own code.
  */
 const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   hypothesis: { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
@@ -72,6 +73,9 @@ const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   "goal-dev": { provider: "claude", model: roleModels.repair, effort: "high", timeoutMinutes: 90 },
   "goal-review": { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 45 },
   "goal-audit": { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 45 },
+  "self-plan": { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
+  "self-dev": { provider: "claude", model: roleModels.repair, effort: "high", timeoutMinutes: 45 },
+  "self-review": { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 30 },
 };
 
 function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined, backend: ClaudeBackend): AgentChoice {

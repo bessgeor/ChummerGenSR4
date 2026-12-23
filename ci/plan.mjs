@@ -60,6 +60,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/lane-agent.test.ts": [],
   "workflow/tests/lock-holder.ts": [],
   "workflow/tests/repair-fixtures.ts": ["contracts/examples/"],
+  "workflow/tests/self-repair.test.ts": ["workflow/src/"],
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
   "workflow/tests/widening-fixtures.ts": ["contracts/examples/"],
 };

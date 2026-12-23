@@ -14,7 +14,8 @@ import { WorktreeGuard } from "../repair/workspace.js";
 import { sha256Text } from "../steps/fingerprint.js";
 import { goalPromptVersion, type GoalJobPaths } from "./goal-prompts.js";
 
-export type GoalJobKind = Extract<JobKind, `goal-${string}`>;
+/** The jobs that run in a worktree of their own: those of a goal and those that repair the workflow. */
+export type GoalJobKind = Extract<JobKind, `goal-${string}` | `self-${string}`>;
 
 export type GoalJobDependencies = {
   readonly agents: AgentRunners;
@@ -27,9 +28,11 @@ export type GoalJobDependencies = {
 export type GoalJobRequest<T> = {
   readonly kind: GoalJobKind;
   readonly threadId: string;
-  readonly options: RunOptions;
+  readonly options: Pick<RunOptions, "agents">;
   /** The step the job works on, or the audit's name; part of the record's ID. */
   readonly subject: string;
+  /** What the subject is and the version of the prompt: a goal's unless given. */
+  readonly work?: { readonly kind: "self-repair"; readonly promptVersion: string };
   readonly logFolder: string;
   /** The commit whose source the job sees, on a branch for a job that changes it. */
   readonly source: { readonly commit: string; readonly branch: string | null };
@@ -93,7 +96,7 @@ export async function runGoalJob<T>(
   const { recordId } = await nextRecordId(
     store,
     kind,
-    `${threadId}/${subject}/${kind.slice("goal-".length)}`,
+    `${threadId}/${subject}/${kind.replace(/^\w+-/, "")}`,
     0,
   );
   const label = `${kind.replace("-", " ")} ${subject}`;
@@ -136,10 +139,10 @@ export async function runGoalJob<T>(
       },
       {
         kind,
-        subject: { kind: "goal-step", id: subject },
+        subject: { kind: request.work?.kind ?? "goal-step", id: subject },
         label,
         recordId,
-        promptVersion: goalPromptVersion,
+        promptVersion: request.work?.promptVersion ?? goalPromptVersion,
         prompt,
         images: [],
         schema: request.schema,
