@@ -6,7 +6,6 @@ import { CommandOptions } from "../evals/command-options.js";
 import { runDependencies, type EvalContext } from "../evals/eval-context.js";
 import { newEvalRunId, summaryLines } from "../evals/eval-run.js";
 import { evaluatedJobKinds, type EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
-import type { EvalRecord } from "../evals/eval-record.js";
 import { metrics } from "../evals/metrics.js";
 import { SetupError } from "../host/setup-error.js";
 import type { ComparisonSummary } from "./active-configuration.js";
@@ -14,10 +13,10 @@ import { activate, entryName, rollback } from "./activation.js";
 import {
   autoTuningDefaults, otherAutoTuningDefaults, autoTuningPath, checkAutoTuning, finishAutoTuning, newTuningId, readAutoTuning, recordAutoTuning, withAutoTuningRun, type AutoTuningSettings, type AutoTuningTrigger,
 } from "./auto-tuning.js";
-import { canBeFrozen } from "./auto-dataset.js";
+import { frozenCheck } from "./auto-dataset.js";
 import { candidatesFolder, parseTuningFile, storeCandidate } from "./candidates.js";
 import { cycleFolder, cycleOptions, ensureCycle, readCycle, type Cycle, type CycleDependencies } from "./cycle.js";
-import { defaultMaximumExposures, openHoldout, type HoldoutDependencies } from "./holdout.js";
+import { defaultMaximumExposures, openHoldout, readLedger, type HoldoutDependencies } from "./holdout.js";
 import { proposeCandidate, type TuneDependencies } from "./propose.js";
 import { tuningInput, type TuningStateValue } from "./tuning-graph.js";
 import { compileTuningGraph, concludedTuning, runTuningThread, type TuningGraph } from "./tuning-runner.js";
@@ -264,8 +263,8 @@ export async function runAutoTuning(context: EvalContext, force: boolean, onStar
     context.log(`Automatic tuning: ${trigger.count} of ${trigger.every} new ${trigger.jobKind} records; not due.`);
     return { kind: "not_due", count: trigger.count, every: trigger.every };
   };
-  const others = context.otherAutoTunings === undefined ? {} : { others: { settings: context.otherAutoTunings(), isUsable: (record: EvalRecord) => canBeFrozen(context.paths, record) } };
-  const check = () => checkAutoTuning({ store: context.store, evalsFolder, now: context.now, newTuningId, ...others }, settings, force, only);
+  const others = context.otherAutoTunings === undefined ? {} : { others: context.otherAutoTunings() };
+  const check = () => checkAutoTuning({ store: context.store, evalsFolder, now: context.now, newTuningId, log: context.log, frozenCheck: () => frozenCheck(context.store, context.paths), exposures: () => readLedger(context.tuningFolder()).exposures, ...others }, settings, force, only);
   const trigger = await check();
   if (trigger.kind === "not_due") return notDue(trigger);
   // One tune auto runs a tuning at a time; the trigger is read again under the lock, as another may have run meanwhile.

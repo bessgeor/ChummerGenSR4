@@ -20,7 +20,7 @@ export type ActivationFolders = {
   readonly ledgerGuard?: () => void;
 };
 
-export type ActivationRequest = { readonly run: string; readonly baseline: string; readonly thresholds: Thresholds };
+export type ActivationRequest = { readonly run: string; readonly baseline: string; readonly thresholds: Thresholds; /** The least pairs, and then a mean that did not fall; none when absent. */ readonly minPairs?: number };
 
 export type ActivationOutcome =
   | { readonly refused: readonly string[]; readonly comparison: ComparisonSummary | null }
@@ -86,6 +86,10 @@ function activateLocked(folders: ActivationFolders, request: ActivationRequest, 
       reasons.push(`the candidate is worse than the active configuration on the test partition: mean difference ${comparison.meanDifference}, 95% interval `
         + `[${comparison.interval!.low.toFixed(3)}, ${comparison.interval!.high.toFixed(3)}] over ${comparison.pairs} pairs`);
     }
+  }
+  if (comparison !== null && request.minPairs !== undefined) {
+    if (comparison.pairs < request.minPairs) reasons.push(`only ${comparison.pairs} test items could be compared, and ${request.minPairs} are needed`);
+    else if ((comparison.meanDifference ?? 0) < 0) reasons.push(`the mean of ${request.thresholds.metric} fell by ${-comparison.meanDifference!} on the test items`);
   }
   const certified = certificateFor(join(runs, request.run), request.thresholds, now);
   if ("refused" in certified) reasons.push(...certified.refused.map((reason) => `certificate: ${reason}`));

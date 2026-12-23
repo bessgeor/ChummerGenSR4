@@ -12,7 +12,8 @@ import { SetupError } from "../host/setup-error.js";
 import type { Profile } from "../options/profile.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
-import { measurableRecords } from "./auto-dataset.js";
+import type { Exposure } from "./holdout.js";
+import { measurableRecords, selectedItems, type CanBeFrozen } from "./auto-dataset.js";
 
 /** When and how `tune auto` tunes a job kind: the profile's `autoTuning` with its defaults. */
 const AutoTuningSettingsSchema = z.strictObject({
@@ -22,6 +23,8 @@ const AutoTuningSettingsSchema = z.strictObject({
   candidates: z.number().int().min(1).max(3),
   /** What its cycles measure; the job kind's first metric when absent. */
   metric: z.enum(metrics).optional(),
+  /** The least pairs of test items a candidate is activated on, and then only when their mean did not fall; the cycle's rules alone when absent. */
+  minPairs: z.number().int().positive().optional(),
 });
 export type AutoTuningSettings = z.infer<typeof AutoTuningSettingsSchema>;
 
@@ -44,9 +47,9 @@ export type OtherAutoTunings = Partial<Readonly<Record<OtherJobKind, AutoTuningS
  * tuning waits for more of them.
  */
 export const otherAutoTuningDefaults: Readonly<Record<OtherJobKind, AutoTuningSettings>> = {
-  challenge: { every: 12, dataset: "auto-challenge", minPass: 0.5, candidates: 1 },
-  rank: { every: 24, dataset: "auto-rank", minPass: 0.3, candidates: 1, metric: "reached" },
-  scenario: { every: 60, dataset: "auto-scenario", minPass: 0.3, candidates: 1, metric: "reached" },
+  challenge: { every: 12, dataset: "auto-challenge", minPass: 0.5, candidates: 1, minPairs: 8 },
+  rank: { every: 24, dataset: "auto-rank", minPass: 0.3, candidates: 1, metric: "reached", minPairs: 8 },
+  scenario: { every: 60, dataset: "auto-scenario", minPass: 0.3, candidates: 1, metric: "reached", minPairs: 8 },
 };
 
 export function resolveOtherAutoTunings(profile: Profile["autoTuning"]): OtherAutoTunings {
@@ -108,11 +111,11 @@ export function newTuningId(now: Date): string {
   return `tune-${now.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "")}-${randomBytes(4).toString("hex")}`;
 }
 
+const countedId = (record: EvalRecord): string => (record.jobKind === "hypothesis" ? record.recordId : `${record.jobKind}:${record.recordId}`);
+
 /** The IDs of the measurable records of a job kind that no automatic tuning counted, in order. IDs repeat between job kinds, so the others' name theirs. */
-export async function newRecords(store: BaseStore, jobKind: EvaluatedJobKind, counted: ReadonlySet<string>, isUsable: (record: EvalRecord) => boolean = () => true): Promise<string[]> {
-  const idOf = (record: EvalRecord) => (jobKind === "hypothesis" ? record.recordId : `${jobKind}:${record.recordId}`);
-  const found = (await measurableRecords(store, jobKind)).filter((record) => !counted.has(idOf(record)) && isUsable(record));
-  return [...new Set(found.map(idOf))].sort();
+export async function newRecords(store: BaseStore, jobKind: EvaluatedJobKind, counted: ReadonlySet<string>): Promise<string[]> {
+  return [...new Set((await measurableRecords(store, jobKind)).map(countedId).filter((id) => !counted.has(id)))].sort();
 }
 
 export const newHypothesisRecords = (store: BaseStore, counted: ReadonlySet<string>): Promise<string[]> => newRecords(store, "hypothesis", counted);
@@ -122,11 +125,16 @@ export type AutoTuningDependencies = {
   readonly evalsFolder: string;
   readonly now: () => Date;
   readonly newTuningId: (now: Date) => string;
-  /** The other job kinds that are tuned, and whether a record of theirs can still be frozen. */
-  readonly others?: { readonly settings: OtherAutoTunings; readonly isUsable: (record: EvalRecord) => boolean };
+  /** The other job kinds that are tuned. */
+  readonly others?: OtherAutoTunings;
+  /** Tells whether a freeze can take a record; asked once enough records make a tuning due. Every record can be when absent. */
+  readonly frozenCheck?: () => Promise<CanBeFrozen>;
+  /** The candidates that have seen test items so far; none when absent. */
+  readonly exposures?: () => readonly Exposure[];
+  readonly log?: (line: string) => void;
 };
 
-/** What the trigger finds, without changing anything. */
+/** What the trigger finds. */
 export type AutoTuningTrigger =
   | { readonly kind: "not_due"; readonly jobKind: EvaluatedJobKind; readonly count: number; readonly every: number }
   | { readonly kind: "due"; readonly jobKind: EvaluatedJobKind; readonly records: readonly string[]; readonly every: number; readonly forced: boolean; readonly settings: AutoTuningSettings }
@@ -135,27 +143,52 @@ export type AutoTuningTrigger =
 /**
  * Counts the new records: a tuning in progress comes first, nothing is counted while one is; else the tuning of the job kind
  * with the most new records for its `every` is `due` when they reach it. `only` looks at one job kind; `force` starts it, or
- * the hypothesis prompt's, whatever the count.
+ * the hypothesis prompt's, whatever the count. Records that no freeze can take any more are marked as counted, once enough
+ * records make their tuning due: they would make each later one due for nothing.
  */
 export async function checkAutoTuning(dependencies: AutoTuningDependencies, settings: AutoTuningSettings, force: boolean, only: EvaluatedJobKind | null = null): Promise<AutoTuningTrigger> {
   const state = readAutoTuning(dependencies.evalsFolder);
   if (state.current !== null) return { kind: "in_progress", tuning: state.current };
   const counted = new Set(state.counted);
   const { others } = dependencies;
-  const all: Partial<Record<EvaluatedJobKind, AutoTuningSettings>> = { hypothesis: settings, ...others?.settings };
+  const all: Partial<Record<EvaluatedJobKind, AutoTuningSettings>> = { hypothesis: settings, ...others };
   const asked = only ?? (force ? "hypothesis" : null);
   if (asked !== null && all[asked] === undefined) throw new SetupError(`The profile's autoTuning turns the ${asked} prompt's off.`);
   const counts = [];
+  let canBeFrozen: CanBeFrozen | null = null;
   for (const jobKind of evaluatedJobKinds.filter((item) => all[item] !== undefined && (asked === null || item === asked))) {
     const { every } = all[jobKind]!;
     let records = await newRecords(dependencies.store, jobKind, counted);
-    // Looking into the thread folders takes time, so only when it can matter.
-    if (jobKind !== "hypothesis" && (records.length >= every || force)) records = await newRecords(dependencies.store, jobKind, counted, others!.isUsable);
+    if (dependencies.frozenCheck !== undefined && (records.length >= every || force)) {
+      canBeFrozen ??= await dependencies.frozenCheck();
+      const measurable = await measurableRecords(dependencies.store, jobKind);
+      const usable = new Set(measurable.filter((record) => !counted.has(countedId(record)) && canBeFrozen!(record)).map(countedId));
+      const lost = records.filter((id) => !usable.has(id));
+      if (lost.length > 0) {
+        dependencies.log?.(`Automatic tuning: ${lost.length} ${jobKind} records are not counted: their contexts are gone or changed, or their hypothesis is unknown.`);
+        markCounted(dependencies.evalsFolder, lost);
+      }
+      records = records.filter((id) => usable.has(id));
+      // An empty dataset cannot be frozen, and a tuning that began would meet that again at each continuation.
+      const { items } = selectedItems(measurable, dependencies.exposures?.() ?? [], canBeFrozen);
+      if (items.development + items.test === 0) {
+        if (force) throw new SetupError(`No ${jobKind} record can be used for a dataset; there is nothing to freeze.`);
+        if (records.length > 0) dependencies.log?.(`Automatic tuning: enough candidates have seen the items of every ${jobKind} record; waiting for new ones.`);
+        records = [];
+      }
+    }
     counts.push({ jobKind, records, every });
   }
   const most = counts.reduce((left, right) => (right.records.length / right.every > left.records.length / left.every ? right : left));
   if (most.records.length < most.every && !force) return { kind: "not_due", jobKind: most.jobKind, count: most.records.length, every: most.every };
   return { kind: "due", jobKind: most.jobKind, records: most.records, every: most.every, forced: force, settings: all[most.jobKind]! };
+}
+
+function markCounted(evalsFolder: string, ids: readonly string[]): void {
+  withAutoTuningLock(evalsFolder, () => {
+    const state = readAutoTuning(evalsFolder);
+    writeDocument(autoTuningPath(evalsFolder), AutoTuningStateSchema.parse({ ...state, counted: [...new Set([...state.counted, ...ids])] }));
+  });
 }
 
 /** Runs `action` holding the exclusive lock on the lock database of `auto.json`. */

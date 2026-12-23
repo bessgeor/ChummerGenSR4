@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Git } from "../diagnosis/source-snapshot.js";
 import { readBenchmark } from "../evals/benchmark.js";
 import type { BranchGit } from "../git/branch-git.js";
-import { DatasetSchema, freezeDataset, partitions } from "../evals/dataset.js";
+import { DatasetSchema, freezeDataset, partitions, type Partition } from "../evals/dataset.js";
 import { discoveryFreezeFolders, DiscoveryDatasetSchema, freezeDiscoveryDataset } from "../evals/discovery-dataset.js";
 import { loadRunnable } from "../evals/eval-run.js";
 import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
@@ -14,7 +14,7 @@ import { snapshotBaseCheck } from "../evals/snapshot-base.js";
 import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readDocument } from "../steps/read-document.js";
-import { autoDatasetSeed, autoDatasetTestPercent, canBeFrozen, measurableRecords, selectedContexts } from "./auto-dataset.js";
+import { autoDatasetSeed, autoDatasetTestPercent, frozenCheck, measurableRecords, selectedItems } from "./auto-dataset.js";
 import { currentTuning, readAutoTuning, recordAutoTuning, startAutoTuning, type AutoTuningEntry } from "./auto-tuning.js";
 import { cycleActivation, cycleBaseline, cycleFolder, cycleHoldout, cycleOptions, cycleProposal, cycleTestBaseline, endCycle, ensureCycle, readCycle, recoverCycle, type CycleDependencies } from "./cycle.js";
 import { defaultMaximumExposures, readLedger, withLedgerLock } from "./holdout.js";
@@ -109,9 +109,10 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
       }
       // The freeze chooses the version under its lock and announces it, so no other freeze can take it in between.
       const records = await listRecords(store);
+      const selected = selectedItems(await measurableRecords(store, jobKind), readLedger(inPlace.tuningFolder).exposures, await frozenCheck(store, paths));
       const common = {
         name: request.settings.dataset, seed: autoDatasetSeed, testPercent: autoDatasetTestPercent, reason, datasetsFolder, records, now, log,
-        contexts: selectedContexts((await measurableRecords(store, jobKind)).filter((record) => canBeFrozen(paths, record)), readLedger(inPlace.tuningFolder).exposures),
+        includes: selected.includes,
         onVersion: (version: string) => void recordAutoTuning(evalsFolder, state.tuningId, { dataset: version }),
       };
       const { folder, dataset } = jobKind === "rank" || jobKind === "scenario"
@@ -145,13 +146,15 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
       if (state.request.kind === "auto") {
         const { settings } = state.request;
         ensureCycle(cycles, cycleId, cycleOptions({
-          dataset: state.dataset!, metric: settings.metric ?? null, minPass: settings.minPass, candidates: settings.candidates, repeat: 1, maxExposures: defaultMaximumExposures, maxMeanCostUsd: null,
+          dataset: state.dataset!, metric: settings.metric ?? null, minPass: settings.minPass, candidates: settings.candidates, repeat: 1, maxExposures: defaultMaximumExposures, maxMeanCostUsd: null, ...(settings.minPairs === undefined ? {} : { minPairs: settings.minPairs }),
         }));
         if (inProgress(evalsFolder, state.tuningId).cycle === null) recordAutoTuning(evalsFolder, state.tuningId, { cycle: cycleId });
         // Nothing could be measured: the records count, and the next tuning looks again.
         const { items } = await loadRunnable(state.dataset!);
-        const empty = partitions.find((partition) => !items.some((item) => item.partition === partition));
-        if (empty !== undefined) return endCycle(cycles, cycleId, `the dataset has no item in the ${empty} partition`);
+        const needed = settings.minPairs ?? 1;
+        const count = (partition: Partition) => items.filter((item) => item.partition === partition).length;
+        const short = partitions.find((partition) => count(partition) < needed);
+        if (short !== undefined) return endCycle(cycles, cycleId, `the dataset has ${count(short)} items in the ${short} partition, and ${needed} are needed`);
       } else {
         ensureCycle(cycles, cycleId, state.request.options);
       }

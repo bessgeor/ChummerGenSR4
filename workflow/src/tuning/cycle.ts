@@ -35,6 +35,8 @@ export const CycleSchema = z.strictObject({
     repeat: z.number().int().positive(), maxExposures: z.number().int().min(1).max(3), maxMeanCostUsd: z.number().positive().nullable(),
     /** With `--capture`, how every run of the cycle captures changed scenario plans; null without it, and in a cycle stored before captures existed. */
     capture: CaptureSettingsSchema.nullable().default(null),
+    /** The least pairs of test items an activation needs, and then a mean that did not fall; absent without such a bound. */
+    minPairs: z.number().int().positive().optional(),
   }),
   jobKind: z.enum(["hypothesis", "challenge", "rank", "scenario"]),
   /** The configuration that was active when the cycle started, `none` for the code's prompt. */
@@ -319,7 +321,7 @@ export async function cycleTestBaseline(dependencies: CycleDependencies, cycleId
 export function cycleActivation(dependencies: CycleDependencies, cycleId: string): Cycle {
   let cycle = openCycle(dependencies, cycleId);
   if (cycle.outcome !== "running") return cycle;
-  const outcome = activate(folders(dependencies), { run: cycle.holdout!.run, baseline: cycle.testBaseline!, thresholds: thresholds(cycle.options) }, dependencies.run.now());
+  const outcome = activate(folders(dependencies), { run: cycle.holdout!.run, baseline: cycle.testBaseline!, thresholds: thresholds(cycle.options), ...(cycle.options.minPairs === undefined ? {} : { minPairs: cycle.options.minPairs }) }, dependencies.run.now());
   if ("refused" in outcome) {
     cycle = save(dependencies.evalsFolder, { ...cycle, activation: { refused: [...outcome.refused], comparison: outcome.comparison } });
     return finish(dependencies, cycle, "rejected", [...outcome.refused]);

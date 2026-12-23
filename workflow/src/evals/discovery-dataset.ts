@@ -87,8 +87,8 @@ export type DiscoveryFreezeInput = {
   readonly scopeFile: string;
   readonly now: () => Date;
   readonly log: (line: string) => void;
-  /** The contexts that become items, all when absent; the other records still give their gold. */
-  readonly contexts?: ReadonlySet<string>;
+  /** Whether a record becomes an item, or part of one; every record does when absent. The others still give their gold. */
+  readonly includes?: (record: EvalRecord) => boolean;
   /** Called with the folder of the version about to be frozen, once it is chosen and before the freeze starts. */
   readonly onVersion?: (folder: string) => void;
 };
@@ -205,9 +205,18 @@ function threadContexts(threadFolder: string): Map<string, { readonly folder: st
   return contexts;
 }
 
-/** Whether a discovery record's context, in the current format, and its thread's snapshot still exist, so that it can be frozen. */
-export function discoveryContextExists(threadFolder: string, record: EvalRecord): boolean {
-  return existsSync(join(threadFolder, "source")) && threadContexts(threadFolder).get(record.contextHash)?.kind === record.jobKind;
+/** Tells whether a discovery record's context, in the current format, and its thread's snapshot still exist, so that it can be frozen; each thread is read once. */
+export function frozenDiscoveryCheck(threadFolder: (threadId: string) => string): (record: EvalRecord) => boolean {
+  const threads = new Map<string, ReturnType<typeof threadContexts>>();
+  return (record) => {
+    const folder = threadFolder(record.threadId);
+    let contexts = threads.get(record.threadId);
+    if (contexts === undefined) {
+      contexts = existsSync(join(folder, "source")) ? threadContexts(folder) : new Map();
+      threads.set(record.threadId, contexts);
+    }
+    return contexts.get(record.contextHash)?.kind === record.jobKind;
+  };
 }
 
 /**
@@ -280,7 +289,7 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
   if (!/^[a-z0-9][a-z0-9-]*$/.test(input.name)) throw new SetupError(`A dataset name is lower-case letters, digits and dashes, got '${input.name}'.`);
   type Draft = { key: string; contextHash: string; sourceIdentity: string; records: EvalRecord[]; contextFolder: string; sourceFolder: string };
   const drafts = new Map<string, Draft>();
-  const chosen = input.records.filter((record) => record.origin === "workflow" && record.jobKind === input.jobKind && record.result.status === "succeeded" && record.labels.discovery !== null && (input.contexts?.has(record.contextHash) ?? true));
+  const chosen = input.records.filter((record) => record.origin === "workflow" && record.jobKind === input.jobKind && record.result.status === "succeeded" && record.labels.discovery !== null && (input.includes?.(record) ?? true));
   const contextsByThread = new Map<string, ReturnType<typeof threadContexts>>();
   for (const record of chosen) {
     const threadFolder = input.threadFolder(record.threadId);
