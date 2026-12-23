@@ -34,19 +34,30 @@ type PlanField = (typeof planFields)[number];
 
 /**
  * The window a plan acts in at one point: the classes it may be, since a binding's code may open one of several forms, and
- * whether the binding that opened it can show a message box once it closes.
+ * what the code that opened it can do once it closes: show a message box, or open another of its forms.
  */
-type Window = { readonly classes: readonly VocabularyClass[]; readonly openerPrompts: boolean };
+type Window = { readonly classes: readonly VocabularyClass[]; readonly openerPrompts: boolean; readonly openerOpens: readonly VocabularyClass[] };
 
-/** What validating a plan's actions has found so far. */
+/** One way the app may be at one point of a plan. */
 type PlanState = {
   /** The windows a plan has entered, the case's form first. */
-  stack: Window[];
+  readonly stack: readonly Window[];
   /** Whether the actions since the last acting action may leave a message box open for `answerMessageBox`. */
-  messageBox: boolean;
+  readonly messageBox: boolean;
 };
 
-type Rule = (action: PlanAction, where: string, state: PlanState, vocabulary: PlanVocabulary) => string[];
+/**
+ * What an action does to one state: the states it may lead to, or why it does not apply there. A `forbidden` action makes
+ * the plan invalid whatever other states it applies in.
+ */
+type Step = { readonly next: readonly PlanState[] } | { readonly reasons: readonly string[]; readonly forbidden?: true };
+
+type Rule = (action: PlanAction, where: string, state: PlanState, vocabulary: PlanVocabulary) => Step;
+
+/** A state the action leaves as it is, unless there are reasons against the action. */
+function same(state: PlanState, reasons: readonly string[] = []): Step {
+  return reasons.length > 0 ? { reasons } : { next: [state] };
+}
 
 /** One plan action: the fields it takes, its rule in the window the plan acts in, and the case-file action it becomes. */
 type PlanActionEntry = {
@@ -132,31 +143,41 @@ function takes(action: PlanAction, control: VocabularyControl, item: Pick<Vocabu
   return item.bindings.filter((binding) => binding.control === control.name && raisedEvents[type].includes(binding.event));
 }
 
-/** The rule of `setValue`, `click`, `selectItem` and `contextMenu`: a control of the window that takes the action, no unsafe binding raised, and the window it leaves. */
+/**
+ * The rule of `setValue`, `click`, `selectItem` and `contextMenu`: a control of the window that takes the action, no unsafe
+ * binding raised, and the windows it may leave. The inventory knows what a binding's code can do, not what it does in a
+ * case: a binding that opens a form may also not open it, and a click that closes a dialog may instead show a message box
+ * and leave the dialog open.
+ */
 const acting: Rule = (action, where, state, vocabulary) => {
   const reasons = action.type === "setValue" ? textReasons(where, "value", action.value) : action.type === "click" ? [] : textReasons(where, "item", action.item);
-  if (action.control === null || (action.type !== "click" && (action.type === "setValue" ? action.value : action.item) === null)) return reasons;
+  if (action.control === null || (action.type !== "click" && (action.type === "setValue" ? action.value : action.item) === null)) return same(state, reasons);
   const resolved = resolveControl(action, where, top(state), vocabulary);
-  if ("reasons" in resolved) return [...reasons, ...resolved.reasons];
+  if ("reasons" in resolved) return { reasons: [...reasons, ...resolved.reasons] };
   const unsafe = resolved.raised.filter((binding) => binding.unsafe !== null);
-  if (unsafe.length > 0) return [...reasons, ...unsafe.map((binding) => `${where}: it raises the unsafe binding ${binding.id} (${binding.unsafe})`)];
-  if (reasons.length > 0) return reasons;
-  state.stack[state.stack.length - 1] = { ...top(state), classes: resolved.classes };
+  if (unsafe.length > 0) {
+    return { reasons: [...reasons, ...unsafe.map((binding) => `${where}: it raises the unsafe binding ${binding.id} (${binding.unsafe})`)], forbidden: true };
+  }
+  if (reasons.length > 0) return { reasons };
   const prompts = resolved.raised.some((binding) => binding.prompts);
-  state.messageBox = prompts;
+  const below = state.stack.slice(0, -1);
+  const stays: PlanState = { stack: [...below, { ...top(state), classes: resolved.classes }], messageBox: prompts };
   const closes = action.type === "click"
     && (resolved.controls.some((control) => control.dialogResult !== null && control.dialogResult !== "None") || resolved.raised.some((binding) => binding.closes));
-  if (closes) {
-    if (state.stack.length === 1) return [`${where}: ${action.control} closes ${names(top(state))}, the case's form`];
-    // The code that opened the dialog goes on once it closes, and may show a message box then.
-    const closed = state.stack.pop()!;
-    state.messageBox ||= closed.openerPrompts;
-    return [];
-  }
   const known = new Map(vocabulary.classes.map((item) => [item.name, item]));
   const opened = [...new Set(resolved.raised.flatMap((binding) => binding.opens))].sort().flatMap((name) => known.get(name) ?? []);
-  if (opened.length > 0) state.stack.push({ classes: opened, openerPrompts: prompts });
-  return [];
+  if (closes) {
+    if (below.length === 0) return { reasons: [`${where}: ${action.control} closes ${names(top(stays))}, the case's form`], forbidden: true };
+    // The code that opened the dialog goes on once it closes, and may show a message box or open another form then, as the
+    // code of the click itself may.
+    const { openerPrompts, openerOpens } = top(state);
+    const closed: PlanState = { stack: below, messageBox: prompts || openerPrompts };
+    const following = [...new Set([...openerOpens, ...opened])];
+    const next = following.length === 0 ? [] : [{ ...closed, stack: [...below, { classes: following, openerPrompts: closed.messageBox, openerOpens: following }] }];
+    return { next: [closed, ...next, ...(prompts ? [stays] : [])] };
+  }
+  if (opened.length === 0) return { next: [stays] };
+  return { next: [{ stack: [...stays.stack, { classes: opened, openerPrompts: prompts, openerOpens: opened }], messageBox: prompts }, stays] };
 };
 
 /** Every plan action, with its fields, its rule and its case-file action. */
@@ -164,31 +185,29 @@ export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
   selectTab: {
     fields: ["name"],
     rule: (action, where, state) => {
-      if (action.name === null) return [];
+      if (action.name === null) return same(state);
       const window = top(state);
       const showing = window.classes.filter((item) => item.tabTexts.includes(action.name!));
-      if (showing.length === 0) return [`${where}: '${action.name}' is not a known tab text of ${names(window)}`];
-      state.stack[state.stack.length - 1] = { ...window, classes: showing };
-      state.messageBox = false;
-      return [];
+      if (showing.length === 0) return { reasons: [`${where}: '${action.name}' is not a known tab text of ${names(window)}`] };
+      return { next: [{ stack: [...state.stack.slice(0, -1), { ...window, classes: showing }], messageBox: false }] };
     },
     caseAction: (action) => ({ type: "selectTab", name: action.name! }),
   },
   waitFor: {
     fields: ["label"],
-    rule: (action, where, _state, vocabulary) => (action.label !== null && !vocabulary.labels.has(action.label) ? [`${where}: '${action.label}' is not a known label`] : []),
+    rule: (action, where, state, vocabulary) => same(state, action.label !== null && !vocabulary.labels.has(action.label) ? [`${where}: '${action.label}' is not a known label`] : []),
     caseAction: (action) => ({ type: "waitFor", label: action.label! }),
   },
   wait: {
     fields: ["milliseconds"],
-    rule: (action, where) => (action.milliseconds !== null
+    rule: (action, where, state) => same(state, action.milliseconds !== null
       && (!Number.isInteger(action.milliseconds) || action.milliseconds < 0 || action.milliseconds > maximumWaitMilliseconds)
       ? [`${where}: ${action.milliseconds} ms is not a whole number from 0 to ${maximumWaitMilliseconds}`] : []),
     caseAction: (action) => ({ type: "wait", milliseconds: action.milliseconds! }),
   },
   capture: {
     fields: ["name"],
-    rule: (action, where) => (action.name !== null && !captureName.test(action.name)
+    rule: (action, where, state) => same(state, action.name !== null && !captureName.test(action.name)
       ? [`${where}: the capture name '${action.name}' is not lower-case letters, digits and dashes`] : []),
     caseAction: (action) => ({ type: "capture", name: action.name! }),
   },
@@ -198,15 +217,14 @@ export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
   contextMenu: { fields: ["control", "item"], rule: acting, caseAction: (action) => ({ type: "contextMenu", control: action.control!, item: action.item! }) },
   answerMessageBox: {
     fields: ["button"],
-    rule: (_action, where, state) => (state.messageBox ? [] : [`${where}: no acting action before it since the last tab selection can show a message box`]),
+    rule: (_action, where, state) => same(state, state.messageBox ? [] : [`${where}: no acting action before it since the last tab selection can show a message box`]),
     caseAction: (action) => ({ type: "answerMessageBox", button: action.button! }),
   },
   saveReload: {
     fields: [],
     rule: (_action, where, state) => {
-      if (state.stack.length > 1) return [`${where}: it saves and reopens the character from its form, but the plan acts in ${names(top(state))}`];
-      state.messageBox = false;
-      return [];
+      if (state.stack.length > 1) return { reasons: [`${where}: it saves and reopens the character from its form, but the plan acts in ${names(top(state))}`] };
+      return { next: [{ ...state, messageBox: false }] };
     },
     caseAction: () => ({ type: "saveReload" }),
   },
@@ -238,10 +256,29 @@ function isPlanAction(type: PlanAction["type"]): type is PlanActionType {
   return (planActionTypes as readonly string[]).includes(type);
 }
 
-function actionReasons(action: PlanAction, index: number, state: PlanState, vocabulary: PlanVocabulary): string[] {
+/** A state's text, the same for two states a plan goes on alike in. */
+function stateKey(state: PlanState): string {
+  return JSON.stringify([state.messageBox, state.stack.map((window) => [window.openerPrompts, window.openerOpens.map((item) => item.name).sort(), window.classes.map((item) => item.name).sort()])]);
+}
+
+/**
+ * The states an action may lead to from any of the states the app may be in, or the reasons it applies in none of them:
+ * those of the first, in which every form a binding can open did open.
+ */
+function advance(action: PlanAction, where: string, states: readonly PlanState[], vocabulary: PlanVocabulary): { states: readonly PlanState[]; reasons: readonly string[] } {
+  const steps = states.map((state) => planActions[action.type as PlanActionType].rule(action, where, state, vocabulary));
+  const forbidden = steps.flatMap((step) => ("reasons" in step && step.forbidden === true ? step.reasons : []));
+  if (forbidden.length > 0) return { states, reasons: [...new Set(forbidden)] };
+  const next = steps.flatMap((step) => ("next" in step ? step.next : []));
+  if (next.length > 0) return { states: [...new Map(next.map((state) => [stateKey(state), state])).values()], reasons: [] };
+  return { states, reasons: steps.flatMap((step) => ("reasons" in step ? [step.reasons] : []))[0] ?? [] };
+}
+
+/** The states a plan action may lead to, and every reason against it. */
+function planStep(action: PlanAction, index: number, states: readonly PlanState[], vocabulary: PlanVocabulary): { states: readonly PlanState[]; reasons: readonly string[] } {
   const where = `action ${index + 1} (${action.type})`;
-  if (!isPlanAction(action.type)) return [`${where}: ${action.type} is not a plan action: ${planExclusions[action.type]}`];
-  if (!vocabulary.caseActions.has(action.type)) return [`${where}: the capture runner's case file schema has no ${action.type} action`];
+  if (!isPlanAction(action.type)) return { states, reasons: [`${where}: ${action.type} is not a plan action: ${planExclusions[action.type]}`] };
+  if (!vocabulary.caseActions.has(action.type)) return { states, reasons: [`${where}: the capture runner's case file schema has no ${action.type} action`] };
   const entry = planActions[action.type];
   const reasons: string[] = [];
   for (const field of planFields) {
@@ -250,13 +287,15 @@ function actionReasons(action: PlanAction, index: number, state: PlanState, voca
     if (!wanted && action[field] !== null) reasons.push(`${where}: it takes no ${field}`);
   }
   if (action.optional !== null) reasons.push(`${where}: optional is not allowed in a plan`);
-  return [...reasons, ...entry.rule(action, where, state, vocabulary)];
+  const advanced = advance(action, where, states, vocabulary);
+  return { states: advanced.states, reasons: [...reasons, ...advanced.reasons] };
 }
 
 /**
  * Every reason a plan breaks the action vocabulary; empty for a valid plan, which alone may use the desktop lane. Each action
- * is checked in the window the plan acts in at that point: the case's form, a form an acting action's binding opens, and
- * back in the form before it after a click that closes its dialog.
+ * is checked in the windows the plan may act in at that point: the case's form, a form an acting action's binding can open, or
+ * still the form before it when the binding did not open one, and back in that form after a click that closes its dialog.
+ * An action is valid when it applies in one of them; the capture runner fails a plan whose window the app does not show.
  */
 export function validatePlan(plan: Plan, vocabulary: PlanVocabulary): string[] {
   const reasons: string[] = [];
@@ -266,8 +305,12 @@ export function validatePlan(plan: Plan, vocabulary: PlanVocabulary): string[] {
   const form = fixture === undefined ? undefined : vocabulary.classes.find((item) => item.name === fixture.form);
   if (fixture !== undefined && form === undefined) reasons.push(`the case's form ${fixture.form} is not a class of the plan vocabulary`);
   if (form !== undefined) {
-    const state: PlanState = { stack: [{ classes: [form], openerPrompts: false }], messageBox: false };
-    plan.actions.forEach((action, index) => reasons.push(...actionReasons(action, index, state, vocabulary)));
+    let states: readonly PlanState[] = [{ stack: [{ classes: [form], openerPrompts: false, openerOpens: [] }], messageBox: false }];
+    for (const [index, action] of plan.actions.entries()) {
+      const step = planStep(action, index, states, vocabulary);
+      states = step.states;
+      reasons.push(...step.reasons);
+    }
   }
   const captures = plan.actions.filter((action) => action.type === "capture").map((action) => action.name ?? "");
   if (captures.length < 1 || captures.length > maximumCaptures) reasons.push(`${captures.length} captures, expected 1 to ${maximumCaptures}`);
