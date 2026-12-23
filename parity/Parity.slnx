@@ -5,10 +5,13 @@
     <Project Path="src/Parity.Compare/Parity.Compare.csproj" />
     <Project Path="src/Parity.Imaging/Parity.Imaging.csproj" />
     <Project Path="src/Parity.ModelClosure/Parity.ModelClosure.csproj" />
+    <Project Path="src/Parity.ModelReach/Parity.ModelReach.csproj" />
+    <Project Path="src/Parity.ReachProbe/Parity.ReachProbe.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj" />
     <Project Path="tests/Parity.ModelClosure.Tests/Parity.ModelClosure.Tests.csproj" />
+    <Project Path="tests/Parity.ModelReach.Tests/Parity.ModelReach.Tests.csproj" />
     <Project Path="tests/Parity.Tests/Parity.Tests.csproj" />
   </Folder>
 </Solution>
