@@ -50,21 +50,14 @@ test("only succeeded workflow hypothesis records count", async () => {
 
 const nothingToFreeze = (error: Error) => error instanceof SetupError && error.message.includes("there is nothing to freeze");
 
-test("a due tuning is recorded as in progress before its freeze; with nothing to freeze it is a setup error and the tuning stays in progress", async () => {
+test("records that cannot be frozen are counted without a tuning, so they never make one due again", async () => {
   const context = await withRecords(13);
-  await rejects(runEvalCommand(["tune", "auto"], context), nothingToFreeze);
-  equal(context.lines[0], "Automatic tuning: 13 of 12 new hypothesis records; due.");
+  equal(await runEvalCommand(["tune", "auto"], context), 0);
+  ok(context.lines[0]!.startsWith("Automatic tuning: 13 hypothesis records are not counted"), context.lines[0]);
+  equal(context.lines.at(-1), "Automatic tuning: 0 of 12 new hypothesis records; not due.");
   const state = readAutoTuning(context.paths.evalsFolder);
-  equal(state.counted.length, 13);
-  deepStrictEqual(state.tunings, []);
-  // The freeze records the version it chose; with nothing to freeze it chose none.
-  deepStrictEqual([state.current?.records, state.current?.forced, state.current?.dataset, state.current?.cycle, state.current?.outcome], [state.counted, false, null, null, null]);
+  deepStrictEqual([state.counted.length, state.current, state.tunings], [13, null, []]);
   equal(existsSync(join(context.paths.evalsFolder, "datasets", "auto-hypothesis")), false);
-
-  // The next call continues the tuning in progress and counts nothing.
-  await rejects(runEvalCommand(["tune", "auto"], context), nothingToFreeze);
-  ok(context.lines.includes(`Automatic tuning ${state.current?.tuningId}: in progress since ${state.current?.startedUtc}; continued.`), context.lines.join("\n"));
-  deepStrictEqual(readAutoTuning(context.paths.evalsFolder), state);
 });
 
 test("a due tuning is recorded as in progress with the records it counts, in a file renamed into place", async () => {
@@ -87,7 +80,7 @@ test("a due tuning is recorded as in progress with the records it counts, in a f
 test("--force makes a tuning due whatever the count; unknown options are refused", async () => {
   const context = await withRecords(4, 100);
   const settings = context.autoTuning();
-  deepStrictEqual(await checkAutoTuning(dependencies(context), settings, false), { kind: "not_due", count: 4, every: 100 });
+  deepStrictEqual(await checkAutoTuning(dependencies(context), settings, false), { kind: "not_due", jobKind: "hypothesis", count: 4, every: 100 });
   const forced = await checkAutoTuning(dependencies(context), settings, true);
   deepStrictEqual([forced.kind, forced.kind === "due" ? forced.records.length : null, forced.kind === "due" ? forced.forced : null], ["due", 4, true]);
 
@@ -95,9 +88,7 @@ test("--force makes a tuning due whatever the count; unknown options are refused
   equal(existsSync(autoTuningPath(context.paths.evalsFolder)), false);
 
   await rejects(runEvalCommand(["tune", "auto", "--force"], context), nothingToFreeze);
-  equal(context.lines[0], "Automatic tuning: 4 of 100 new hypothesis records, forced; due.");
-  const state = readAutoTuning(context.paths.evalsFolder);
-  deepStrictEqual([state.counted.length, state.current?.forced, state.current?.records], [4, true, state.counted]);
+  equal(readAutoTuning(context.paths.evalsFolder).current, null);
 });
 
 test("every hypothesis record is counted from one search, whatever the store's page size", async () => {
@@ -164,7 +155,7 @@ test("records added during a tuning are not counted by it, nothing is counted wh
   const state = readAutoTuning(context.paths.evalsFolder);
   const finished: AutoTuningState = { ...state, tunings: [{ ...tuning, outcome: "activated", finishedUtc: "2026-10-02T10:00:00.000Z" }], current: null };
   writeDocument(autoTuningPath(context.paths.evalsFolder), finished);
-  deepStrictEqual(await checkAutoTuning(dependencies(context), settings, false), { kind: "not_due", count: 5, every: 12 });
+  deepStrictEqual(await checkAutoTuning(dependencies(context), settings, false), { kind: "not_due", jobKind: "hypothesis", count: 5, every: 12 });
   const next = await checkAutoTuning(dependencies(context), settings, true);
   deepStrictEqual(next.kind === "due" ? next.records : null, added);
 });

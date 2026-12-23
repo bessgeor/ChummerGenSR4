@@ -208,7 +208,7 @@ test("a tuning whose freeze stopped after it put its version in place continues 
 /** As if tune auto had recorded the tuning and stopped before its checkpoint. */
 function recordedTuning(context: Awaited<ReturnType<typeof dueTuning>>["context"], records: readonly string[]) {
   return startAutoTuning({ store: context.store, evalsFolder: context.paths.evalsFolder, now: context.now, newTuningId: () => "tune-20261002T090000Z-0000abcd" },
-    { kind: "due", records, every: records.length, forced: false, settings: context.autoTuning() });
+    { kind: "due", jobKind: "hypothesis", records, every: records.length, forced: false, settings: context.autoTuning() });
 }
 
 /** A freeze of the automatic dataset's next version by another command, with `reason`. */

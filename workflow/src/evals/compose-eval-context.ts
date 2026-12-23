@@ -15,7 +15,7 @@ import { loadProfile } from "../options/profile.js";
 import { tuningFolder } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
-import { resolveAutoTuning } from "../tuning/auto-tuning.js";
+import { resolveAutoTuning, resolveOtherAutoTunings } from "../tuning/auto-tuning.js";
 import { tuningCheckpoints } from "../tuning/tuning-runner.js";
 import { captureSettingsOf, hostScenarioCapture } from "./eval-capture-host.js";
 import type { EvalContext } from "./eval-context.js";
@@ -34,7 +34,7 @@ export function composeEvalContext(repositoryRoot: string, log: (line: string) =
     agentSettings: () => resolveAgentSettings(loadProfile(process.env).agents, process.env),
     certificatesFolder: () => resolve(repositoryRoot, loadProfile(process.env).certificates ?? paths.certificates),
     tuningFolder: () => tuningFolder(loadProfile(process.env), repositoryRoot),
-    autoTuning: () => resolveAutoTuning(loadProfile(process.env).autoTuning),
+    autoTuning: () => resolveAutoTuning(loadProfile(process.env).autoTuning), otherAutoTunings: () => resolveOtherAutoTunings(loadProfile(process.env).autoTuning),
     tuningCheckpointer: () => {
       if (checkpointer === null) {
         const path = tuningCheckpoints(paths.evalsFolder);

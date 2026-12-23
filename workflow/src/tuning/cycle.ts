@@ -35,6 +35,8 @@ export const CycleSchema = z.strictObject({
     repeat: z.number().int().positive(), maxExposures: z.number().int().min(1).max(3), maxMeanCostUsd: z.number().positive().nullable(),
     /** With `--capture`, how every run of the cycle captures changed scenario plans; null without it, and in a cycle stored before captures existed. */
     capture: CaptureSettingsSchema.nullable().default(null),
+    /** The least pairs of test items an activation needs, and then a mean that did not fall; absent without such a bound. */
+    minPairs: z.number().int().positive().optional(),
   }),
   jobKind: z.enum(["hypothesis", "challenge", "rank", "scenario"]),
   /** The configuration that was active when the cycle started, `none` for the code's prompt. */
@@ -139,6 +141,12 @@ async function ensureRun(dependencies: CycleDependencies, runId: string, start: 
 function finish(dependencies: CycleDependencies, cycle: Cycle, outcome: Cycle["outcome"], reasons: string[]): Cycle {
   dependencies.run.log(`Tuning cycle ${cycle.cycleId}: ${outcome}${reasons.length === 0 ? "" : `: ${reasons.join("; ")}`}.`);
   return save(dependencies.evalsFolder, { ...cycle, outcome, reasons, finishedUtc: dependencies.run.now().toISOString() });
+}
+
+/** Ends a cycle that has not started a run as `no_improvement`. */
+export function endCycle(dependencies: CycleDependencies, cycleId: string, reason: string): Cycle {
+  const cycle = openCycle(dependencies, cycleId);
+  return cycle.outcome === "running" ? finish(dependencies, cycle, "no_improvement", [reason]) : cycle;
 }
 
 /**
@@ -313,7 +321,7 @@ export async function cycleTestBaseline(dependencies: CycleDependencies, cycleId
 export function cycleActivation(dependencies: CycleDependencies, cycleId: string): Cycle {
   let cycle = openCycle(dependencies, cycleId);
   if (cycle.outcome !== "running") return cycle;
-  const outcome = activate(folders(dependencies), { run: cycle.holdout!.run, baseline: cycle.testBaseline!, thresholds: thresholds(cycle.options) }, dependencies.run.now());
+  const outcome = activate(folders(dependencies), { run: cycle.holdout!.run, baseline: cycle.testBaseline!, thresholds: thresholds(cycle.options), ...(cycle.options.minPairs === undefined ? {} : { minPairs: cycle.options.minPairs }) }, dependencies.run.now());
   if ("refused" in outcome) {
     cycle = save(dependencies.evalsFolder, { ...cycle, activation: { refused: [...outcome.refused], comparison: outcome.comparison } });
     return finish(dependencies, cycle, "rejected", [...outcome.refused]);

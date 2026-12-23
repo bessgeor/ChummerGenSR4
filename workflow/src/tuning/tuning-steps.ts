@@ -1,24 +1,25 @@
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
+import { z } from "zod";
 import type { Git } from "../diagnosis/source-snapshot.js";
 import { readBenchmark } from "../evals/benchmark.js";
 import type { BranchGit } from "../git/branch-git.js";
-import { DatasetSchema, freezeDataset } from "../evals/dataset.js";
+import { DatasetSchema, freezeDataset, partitions, type Partition } from "../evals/dataset.js";
+import { discoveryFreezeFolders, DiscoveryDatasetSchema, freezeDiscoveryDataset } from "../evals/discovery-dataset.js";
+import { loadRunnable } from "../evals/eval-run.js";
+import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
 import { listRecords } from "../evals/eval-record.js";
 import { snapshotBaseCheck } from "../evals/snapshot-base.js";
 import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readDocument } from "../steps/read-document.js";
+import { autoDatasetSeed, autoDatasetTestPercent, frozenCheck, measurableRecords, selectedItems } from "./auto-dataset.js";
 import { currentTuning, readAutoTuning, recordAutoTuning, startAutoTuning, type AutoTuningEntry } from "./auto-tuning.js";
-import { cycleActivation, cycleBaseline, cycleFolder, cycleHoldout, cycleOptions, cycleProposal, cycleTestBaseline, ensureCycle, readCycle, recoverCycle, type CycleDependencies } from "./cycle.js";
-import { defaultMaximumExposures, withLedgerLock } from "./holdout.js";
+import { cycleActivation, cycleBaseline, cycleFolder, cycleHoldout, cycleOptions, cycleProposal, cycleTestBaseline, endCycle, ensureCycle, readCycle, recoverCycle, type CycleDependencies } from "./cycle.js";
+import { defaultMaximumExposures, readLedger, withLedgerLock } from "./holdout.js";
 import type { TuningRequest, TuningStateValue, TuningSteps } from "./tuning-graph.js";
 import { datasetLabel, tuningCommitTrailer, TuningRepository, type TuningWorkspace } from "./tuning-workspace.js";
-
-/** The automatic dataset's seed and test share: fixed, so every version keeps each cluster in its partition. */
-export const autoDatasetSeed = "auto";
-export const autoDatasetTestPercent = 50;
 
 export type TuningStepsDependencies = {
   readonly cycle: CycleDependencies;
@@ -35,14 +36,14 @@ export function autoCycleId(tuningId: string): string {
 }
 
 /** The reason an automatic tuning gives its dataset version: it names the tuning, so the version shows who froze it. */
-function autoDatasetReason(tuningId: string, records: number): string {
-  return `automatic tuning ${tuningId} after ${records} new hypothesis records`;
+function autoDatasetReason(tuningId: string, jobKind: EvaluatedJobKind, records: number): string {
+  return `automatic tuning ${tuningId} after ${records} new ${jobKind} records`;
 }
 
 /** Whether the dataset version in `folder` is the one the automatic tuning froze, by what the freeze gives it. */
-function frozenBy(folder: string, name: string, reason: string): boolean {
-  const dataset = readDocument(join(folder, "dataset.json"), DatasetSchema);
-  return dataset.name === name && dataset.jobKind === "hypothesis" && dataset.seed === autoDatasetSeed && dataset.testPercent === autoDatasetTestPercent
+function frozenBy(folder: string, name: string, jobKind: EvaluatedJobKind, reason: string): boolean {
+  const dataset = readDocument(join(folder, "dataset.json"), z.union([DatasetSchema, DiscoveryDatasetSchema]));
+  return dataset.name === name && dataset.jobKind === jobKind && dataset.seed === autoDatasetSeed && dataset.testPercent === autoDatasetTestPercent
     && dataset.reason === reason && basename(folder) === `v${dataset.version}`;
 }
 
@@ -91,7 +92,7 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
     count(state) {
       const request = autoRequest(state);
       startAutoTuning({ store, evalsFolder, now, newTuningId: () => state.tuningId },
-        { kind: "due", records: request.records, every: request.settings.every, forced: request.forced, settings: request.settings });
+        { kind: "due", jobKind: request.jobKind ?? "hypothesis", records: request.records, every: request.settings.every, forced: request.forced, settings: request.settings });
     },
     async freeze(state) {
       const request = autoRequest(state);
@@ -99,20 +100,24 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
       // of freezing the next one. A version at the recorded folder is this tuning's only when it says so: a freeze by another
       // command that took the version meanwhile is not run on, the tuning records the next version instead.
       const datasetsFolder = join(evalsFolder, "datasets");
-      const reason = autoDatasetReason(state.tuningId, request.records.length);
+      const jobKind = request.jobKind ?? "hypothesis";
+      const reason = autoDatasetReason(state.tuningId, jobKind, request.records.length);
       const target = inProgress(evalsFolder, state.tuningId).dataset;
       if (target !== null && existsSync(join(target, "dataset.json"))) {
-        if (frozenBy(target, request.settings.dataset, reason)) return target;
+        if (frozenBy(target, request.settings.dataset, jobKind, reason)) return target;
         log(`Automatic tuning ${state.tuningId}: ${target} was frozen by another command; freezing the next version of ${request.settings.dataset}.`);
       }
       // The freeze chooses the version under its lock and announces it, so no other freeze can take it in between.
-      const { folder, dataset } = await freezeDataset({
-        name: request.settings.dataset, jobKind: "hypothesis", seed: autoDatasetSeed, testPercent: autoDatasetTestPercent,
-        reason, datasetsFolder,
-        threadFolder: paths.threadFolder, records: await listRecords(store), benchmark: readBenchmark(paths.benchmark),
-        snapshotBase: snapshotBaseCheck(git, paths.threadFolder), now, log,
-        onVersion: (version) => recordAutoTuning(evalsFolder, state.tuningId, { dataset: version }),
-      });
+      const records = await listRecords(store);
+      const selected = selectedItems(await measurableRecords(store, jobKind), readLedger(inPlace.tuningFolder).exposures, await frozenCheck(store, paths));
+      const common = {
+        name: request.settings.dataset, seed: autoDatasetSeed, testPercent: autoDatasetTestPercent, reason, datasetsFolder, records, now, log,
+        includes: selected.includes,
+        onVersion: (version: string) => void recordAutoTuning(evalsFolder, state.tuningId, { dataset: version }),
+      };
+      const { folder, dataset } = jobKind === "rank" || jobKind === "scenario"
+        ? await freezeDiscoveryDataset({ ...common, jobKind, ...discoveryFreezeFolders(paths) })
+        : await freezeDataset({ ...common, jobKind, threadFolder: paths.threadFolder, benchmark: readBenchmark(paths.benchmark), snapshotBase: snapshotBaseCheck(git, paths.threadFolder) });
       const count = (partition: string) => dataset.items.filter((item) => item.partition === partition).length;
       log(`Automatic tuning ${state.tuningId}: dataset ${dataset.name} v${dataset.version}, ${dataset.items.length} items, ${count("test")} test and ${count("development")} development; ${folder}`);
       return folder;
@@ -141,9 +146,15 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
       if (state.request.kind === "auto") {
         const { settings } = state.request;
         ensureCycle(cycles, cycleId, cycleOptions({
-          dataset: state.dataset!, metric: null, minPass: settings.minPass, candidates: settings.candidates, repeat: 1, maxExposures: defaultMaximumExposures, maxMeanCostUsd: null,
+          dataset: state.dataset!, metric: settings.metric ?? null, minPass: settings.minPass, candidates: settings.candidates, repeat: 1, maxExposures: defaultMaximumExposures, maxMeanCostUsd: null, ...(settings.minPairs === undefined ? {} : { minPairs: settings.minPairs }),
         }));
         if (inProgress(evalsFolder, state.tuningId).cycle === null) recordAutoTuning(evalsFolder, state.tuningId, { cycle: cycleId });
+        // Nothing could be measured: the records count, and the next tuning looks again.
+        const { items } = await loadRunnable(state.dataset!);
+        const needed = settings.minPairs ?? 1;
+        const count = (partition: Partition) => items.filter((item) => item.partition === partition).length;
+        const short = partitions.find((partition) => count(partition) < needed);
+        if (short !== undefined) return endCycle(cycles, cycleId, `the dataset has ${count(short)} items in the ${short} partition, and ${needed} are needed`);
       } else {
         ensureCycle(cycles, cycleId, state.request.options);
       }

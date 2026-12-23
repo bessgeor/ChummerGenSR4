@@ -1,12 +1,13 @@
 import { pausable } from "../loop/loop-control.js";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
+import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
 import type { AutoTuningSettings } from "./auto-tuning.js";
 import { proposalsPending, type Cycle, type CycleOptions } from "./cycle.js";
 import type { TuningWorkspace } from "./tuning-workspace.js";
 
 /** What a tuning thread was started for: an automatic tuning with the records it counts, or a `tune cycle` on a dataset. */
 export type TuningRequest =
-  | { readonly kind: "auto"; readonly records: readonly string[]; readonly forced: boolean; readonly settings: AutoTuningSettings }
+  | { readonly kind: "auto"; /** Absent for the hypothesis prompt. */ readonly jobKind?: EvaluatedJobKind; readonly records: readonly string[]; readonly forced: boolean; readonly settings: AutoTuningSettings }
   | { readonly kind: "cycle"; readonly options: CycleOptions };
 
 export const TuningState = Annotation.Root({

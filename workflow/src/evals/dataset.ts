@@ -126,6 +126,8 @@ export type FreezeInput = {
   readonly snapshotBase: BaseCheck;
   readonly now: () => Date;
   readonly log: (line: string) => void;
+  /** Whether a record becomes an item, or part of one; every record does when absent. The others still give their gold. */
+  readonly includes?: (record: EvalRecord) => boolean;
   /** Called with the folder of the version about to be frozen, once it is chosen and before the freeze starts, under the freeze's lock. */
   readonly onVersion?: (folder: string) => void;
 };
@@ -155,7 +157,7 @@ export function latestDatasetVersion(datasetsFolder: string, name: string): numb
 export async function freezeDataset(input: FreezeInput): Promise<{ folder: string; dataset: Dataset }> {
   if (!datasetNamePattern.test(input.name)) throw new SetupError(`A dataset name is lower-case letters, digits and dashes, got '${input.name}'.`);
   const drafts = new Map<string, Draft>();
-  for (const record of input.records.filter((item) => isGradable(item) && item.jobKind === input.jobKind)) {
+  for (const record of input.records.filter((item) => isGradable(item) && item.jobKind === input.jobKind && (input.includes?.(item) ?? true))) {
     if (!contextExists(input.threadFolder, record)) {
       input.log(`Freeze: record ${record.recordId} is left out: its context or its thread's snapshot no longer exists.`);
       continue;
