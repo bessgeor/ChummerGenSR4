@@ -1,12 +1,11 @@
-import { join } from "node:path";
 import type { BranchGit } from "../git/branch-git.js";
-import { createScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
 import { readAttempts } from "../discovery/attempts.js";
 import { readRegistry, type RegistryPaths } from "../discovery/registry.js";
 import { describeCases, markedDiscovery } from "./case-evidence.js";
 import { caseFilePaths, casesAt, caseFileTexts, newCases, withCases, type Cases, type NewCases } from "./case-files.js";
-import { isAncestor, isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
+import { isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
+import { pushedBranch, treeWith, withHead } from "./own-branch.js";
 import type { CasesPublication } from "./publication-document.js";
 import type { PullRequest } from "./pull-request-host.js";
 
@@ -23,76 +22,22 @@ export type CasePublicationDependencies = MergeDependencies & {
   readonly log: (line: string) => void;
 };
 
-/** How often, and how many times, GitHub is asked for a pull request's new head after a push. */
-const headPollMilliseconds = 3_000;
-const headPolls = 20;
-
-/** The tree of `commit` with the cases' three files. */
-function treeWith(git: BranchGit, commit: string, cases: Cases): string {
-  const folder = createScratchFolder("loop-cases-");
-  try {
-    const env = { GIT_INDEX_FILE: join(folder.path, "index") };
-    git(["read-tree", commit], { env });
-    for (const [path, text] of caseFileTexts(cases)) {
-      const blob = git(["hash-object", "-w", "--stdin"], { input: text }).trim();
-      git(["update-index", "--add", "--cacheinfo", `100644,${blob},${path}`], { env });
-    }
-    return git(["write-tree"], { env }).trim();
-  } finally {
-    folder.remove();
-  }
-}
-
 const count = (cases: number) => `${cases} ${cases === 1 ? "case" : "cases"}`;
 
-/** Commits a discovery's cases on `parents`, the last of which is the default branch, and keeps the commit under the discovery's own reference. */
+/** Commits a discovery's cases on `parents`, the last of which is the default branch. */
 function commitCases(dependencies: CasePublicationDependencies, local: Cases, discovery: string, parents: readonly string[]): string {
   const { git, names } = dependencies;
   const onto = parents.at(-1)!;
   const base = casesAt(git, onto, local.registry);
   const added = newCases(git, onto, base, local, names).find((item) => item.discovery === discovery) ?? { discovery, entries: [], withheld: [] };
-  const commit = git(["commit-tree", treeWith(git, onto, withCases(base, local, added)), ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], {
+  return git(["commit-tree", treeWith(git, onto, caseFileTexts(withCases(base, local, added))), ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], {
     input: `Add ${count(added.entries.length)} the loop discovered\n\nLoop-Cases: ${discovery}\n`,
   }).trim();
-  git(["update-ref", ownReference(discovery), commit]);
-  return commit;
 }
 
-/** The last commit the loop made of a discovery's cases: what its branch may hold. The registry here can have changed since. */
-const ownReference = (discovery: string) => `refs/loop-cases/${discovery}`;
-
-function isOwn(git: BranchGit, discovery: string, pushed: string): boolean {
-  const reference = ownReference(discovery);
-  return git(["for-each-ref", "--format=%(objectname)", reference]).trim().length > 0 && isAncestor(git, pushed, reference);
-}
-
-/**
- * The commit of the discovery's branch, pushed when there is none, or on top of it when the default branch's case files
- * changed since, or anything there after CI refused it. A branch that holds what the loop did not commit is refused.
- */
-function pushedBranch(dependencies: CasePublicationDependencies, local: Cases, discovery: string, branch: string, base: string): { readonly commit: string; readonly updated: boolean } {
-  const { git, host } = dependencies;
-  const pushed = host.fetch(branch);
-  if (pushed !== null) {
-    if (!isOwn(git, discovery, pushed)) throw new NotMerged(`the branch ${branch} holds something else than the discovery's cases`);
-    const start = git(["merge-base", base, pushed]).trim();
-    const changed = git(["diff-tree", "-r", "--name-only", start, base, "--", ...Object.values(caseFilePaths)]).trim().length > 0;
-    if (!changed && (start === base || host.gate(pushed) !== "failed")) return { commit: pushed, updated: false };
-  }
-  const commit = commitCases(dependencies, local, discovery, pushed === null ? [base] : [pushed, base]);
-  host.push(commit, branch);
-  return { commit, updated: true };
-}
-
-/** Waits until GitHub shows the pushed commit as the pull request's head. */
-async function withHead(dependencies: CasePublicationDependencies, pullRequest: PullRequest, commit: string): Promise<PullRequest> {
-  let current = pullRequest;
-  for (let polls = 0; current.headCommit !== commit; polls++) {
-    if (polls >= headPolls) throw new StillWaiting("GitHub does not show its new commit yet");
-    await dependencies.sleep(headPollMilliseconds);
-    current = dependencies.host.view(pullRequest.number);
-  }
-  return current;
+/** Whether the default branch's case files changed since the branch was pushed. */
+function isOutdated(git: BranchGit, pushed: string, base: string): boolean {
+  return git(["diff-tree", "-r", "--name-only", git(["merge-base", base, pushed]).trim(), base, "--", ...Object.values(caseFilePaths)]).trim().length > 0;
 }
 
 async function publishDiscovery(dependencies: CasePublicationDependencies, local: Cases, found: NewCases, existing: PullRequest | null, baseBranch: string): Promise<{ readonly published: PublishedCases; readonly settled: boolean }> {
@@ -114,7 +59,10 @@ async function publishDiscovery(dependencies: CasePublicationDependencies, local
     const text = { title: `Loop cases: ${count(found.entries.length)} from ${discovery}`, body: await describeCases(found, replaced.map((entry) => entry.case), dependencies.modelOf) };
     await dependencies.sleep(0);
     const branch = `loop-cases/${discovery}`;
-    const { commit, updated } = pushedBranch(dependencies, local, discovery, branch, base);
+    const { commit, updated } = pushedBranch(dependencies, {
+      branch, what: "the discovery's cases", reference: `refs/loop-cases/${discovery}`,
+      commit: (parents) => commitCases(dependencies, local, discovery, parents), isOutdated: (pushed) => isOutdated(git, pushed, base),
+    }, base);
     if (pullRequest === null) pullRequest = host.open({ branch, base: baseBranch, ...text });
     else if (updated) host.describe(pullRequest.number, text);
     log(`Cases of ${discovery}: ${pullRequest.url} is open; waiting for CI.`);

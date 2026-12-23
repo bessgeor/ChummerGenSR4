@@ -161,7 +161,7 @@ test("the fixes come first, and while one waits for CI no cases are published", 
   repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
   repository.discovered([entry("one", "disc-1", 1)]);
   const publish = () => publishChanges({
-    git: repository.git, host: gitHubHost(repository.git, repository.gh), registry: repository.paths, names: [], sleep: repository.pass, stopRequested: () => false, now: repository.now, modelOf: async () => null, log: () => {},
+    git: repository.git, host: gitHubHost(repository.git, repository.gh), registry: repository.paths, names: [], sleep: repository.pass, stopRequested: () => false, now: repository.now, modelOf: async () => null, log: () => {}, tuningEvidence: async () => { throw new Error("no tuning was expected"); },
     evidence: async () => ({ claim: null, summary: "Sets it.", models: [], targets: [], cases: 1, compared: 1, cleared: 0, leftovers: [] }),
   });
   const waiting = PublicationSchema.parse(await publish());

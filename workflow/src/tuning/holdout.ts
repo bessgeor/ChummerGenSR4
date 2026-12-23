@@ -31,7 +31,7 @@ const ExposureSchema = z.strictObject({
 export type Exposure = z.infer<typeof ExposureSchema>;
 
 /** `holdout.json`: every exposure of a test partition to a candidate. */
-const LedgerSchema = z.strictObject({ schemaVersion: z.literal(1), exposures: z.array(ExposureSchema) });
+export const LedgerSchema = z.strictObject({ schemaVersion: z.literal(1), exposures: z.array(ExposureSchema) });
 export type Ledger = z.infer<typeof LedgerSchema>;
 
 export function readLedger(tuningFolder: string): Ledger {

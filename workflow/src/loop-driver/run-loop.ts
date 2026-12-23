@@ -13,6 +13,7 @@ import { registryPaths } from "../discovery/registry.js";
 import { findRecord, storedRecord } from "../evals/eval-record.js";
 import { readFixEvidence } from "../publication/fix-evidence.js";
 import { publishChanges } from "../publication/publish-changes.js";
+import { readTuningEvidence } from "../publication/tuning-evidence.js";
 import { gitHubHost, type Gh } from "../publication/pull-request-host.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { invokePausable, type LoopThread, type PauseGate } from "../loop/loop-control.js";
@@ -39,7 +40,7 @@ export type LoopHost = {
   readonly threadFolder: (threadId: string) => string;
   /** The evaluation context the automatic tuning runs in; its git is the repository's. */
   readonly evalContext: EvalContext;
-  /** The GitHub CLI, which publishes the fixes and discovered cases of a loop with `--pull-requests`. */
+  /** The GitHub CLI, which publishes the fixes, tunings and discovered cases of a loop with `--pull-requests`. */
   readonly gh: Gh;
   readonly now: () => Date;
   readonly log: (line: string) => void;
@@ -66,6 +67,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
   const { paths, workflow, evalContext, now, log } = host;
   // The loop's threads and tunings pause with it, and the loop records why each started.
   const gate = (reason: string): PauseGate => ({ folder: paths.folder(loopId), log, reason });
+  const modelOf = async (recordId: string) => (await storedRecord(evalContext.store, recordId))?.agent.model ?? null;
   const names = [userInfo().username, hostname()];
   const treeOf = (commit: string) => evalContext.branchGit(["rev-parse", "--verify", `${commit}^{tree}`]).trim();
   return {
@@ -76,7 +78,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     publish: () => publishChanges({
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
-      registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf: async (recordId) => (await storedRecord(evalContext.store, recordId))?.agent.model ?? null,
+      registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),
