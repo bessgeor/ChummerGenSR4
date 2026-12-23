@@ -34,9 +34,9 @@ type PlanField = (typeof planFields)[number];
 
 /**
  * The window a plan acts in at one point: the classes it may be, since a binding's code may open one of several forms, and
- * whether the binding that opened it can show a message box once it closes.
+ * what the code that opened it can do once it closes: show a message box, or open another of its forms.
  */
-type Window = { readonly classes: readonly VocabularyClass[]; readonly openerPrompts: boolean };
+type Window = { readonly classes: readonly VocabularyClass[]; readonly openerPrompts: boolean; readonly openerOpens: readonly VocabularyClass[] };
 
 /** One way the app may be at one point of a plan. */
 type PlanState = {
@@ -164,16 +164,20 @@ const acting: Rule = (action, where, state, vocabulary) => {
   const stays: PlanState = { stack: [...below, { ...top(state), classes: resolved.classes }], messageBox: prompts };
   const closes = action.type === "click"
     && (resolved.controls.some((control) => control.dialogResult !== null && control.dialogResult !== "None") || resolved.raised.some((binding) => binding.closes));
-  if (closes) {
-    if (below.length === 0) return { reasons: [`${where}: ${action.control} closes ${names(top(stays))}, the case's form`], forbidden: true };
-    // The code that opened the dialog goes on once it closes, and may show a message box then.
-    const closed: PlanState = { stack: below, messageBox: prompts || top(state).openerPrompts };
-    return { next: prompts ? [closed, stays] : [closed] };
-  }
   const known = new Map(vocabulary.classes.map((item) => [item.name, item]));
   const opened = [...new Set(resolved.raised.flatMap((binding) => binding.opens))].sort().flatMap((name) => known.get(name) ?? []);
+  if (closes) {
+    if (below.length === 0) return { reasons: [`${where}: ${action.control} closes ${names(top(stays))}, the case's form`], forbidden: true };
+    // The code that opened the dialog goes on once it closes, and may show a message box or open another form then, as the
+    // code of the click itself may.
+    const { openerPrompts, openerOpens } = top(state);
+    const closed: PlanState = { stack: below, messageBox: prompts || openerPrompts };
+    const following = [...new Set([...openerOpens, ...opened])];
+    const next = following.length === 0 ? [] : [{ ...closed, stack: [...below, { classes: following, openerPrompts: closed.messageBox, openerOpens: following }] }];
+    return { next: [closed, ...next, ...(prompts ? [stays] : [])] };
+  }
   if (opened.length === 0) return { next: [stays] };
-  return { next: [{ stack: [...stays.stack, { classes: opened, openerPrompts: prompts }], messageBox: prompts }, stays] };
+  return { next: [{ stack: [...stays.stack, { classes: opened, openerPrompts: prompts, openerOpens: opened }], messageBox: prompts }, stays] };
 };
 
 /** Every plan action, with its fields, its rule and its case-file action. */
@@ -254,7 +258,7 @@ function isPlanAction(type: PlanAction["type"]): type is PlanActionType {
 
 /** A state's text, the same for two states a plan goes on alike in. */
 function stateKey(state: PlanState): string {
-  return JSON.stringify([state.messageBox, state.stack.map((window) => [window.openerPrompts, window.classes.map((item) => item.name).sort()])]);
+  return JSON.stringify([state.messageBox, state.stack.map((window) => [window.openerPrompts, window.openerOpens.map((item) => item.name).sort(), window.classes.map((item) => item.name).sort()])]);
 }
 
 /**
@@ -301,7 +305,7 @@ export function validatePlan(plan: Plan, vocabulary: PlanVocabulary): string[] {
   const form = fixture === undefined ? undefined : vocabulary.classes.find((item) => item.name === fixture.form);
   if (fixture !== undefined && form === undefined) reasons.push(`the case's form ${fixture.form} is not a class of the plan vocabulary`);
   if (form !== undefined) {
-    let states: readonly PlanState[] = [{ stack: [{ classes: [form], openerPrompts: false }], messageBox: false }];
+    let states: readonly PlanState[] = [{ stack: [{ classes: [form], openerPrompts: false, openerOpens: [] }], messageBox: false }];
     for (const [index, action] of plan.actions.entries()) {
       const step = planStep(action, index, states, vocabulary);
       states = step.states;

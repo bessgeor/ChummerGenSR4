@@ -4,7 +4,7 @@ A scenario plan is checked in the window it acts in. The check took every form a
 
 ## What Changes
 
-- After an action that can open a form, a plan may go on in that form or in the one before it. After a click that closes a dialog but can also show a message box, it may go on in either as well.
+- After an action that can open a form, a plan may go on in that form or in the one before it. After a click that closes a dialog but can also show a message box, it may go on in either as well. It may also go on in the next form the code opens once a dialog closes.
 - An unsafe binding, and a click that closes the case's form, are still refused in any of these windows.
 
 ## Capabilities
