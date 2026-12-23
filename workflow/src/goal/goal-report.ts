@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CoverageOutcomeSchema, describeMeasures } from "../coverage/coverage-report.js";
 import { goalStages } from "../evals/eval-record.js";
 import type { GoalOutcome } from "../loop/outcome.js";
 import { StepModelsSchema } from "./goal-history.js";
@@ -70,6 +71,8 @@ export const GoalDocumentSchema = z.strictObject({
     }),
   ),
   modelMilliseconds: z.number(),
+  /** What the goal waited for; null when nothing was due, absent in a document written before. */
+  coverage: CoverageOutcomeSchema.nullable().optional(),
 });
 export type GoalDocument = z.infer<typeof GoalDocumentSchema>;
 
@@ -93,6 +96,7 @@ export function goalDocument(threadId: string, goal: GoalState): GoalDocument {
     audit: goal.audit === null ? null : [...goal.audit.findings],
     steps: goal.steps,
     modelMilliseconds: goal.spentMs,
+    coverage: goal.coverage ?? null,
   });
 }
 
@@ -100,7 +104,14 @@ export function goalDocument(threadId: string, goal: GoalState): GoalDocument {
 export function describeGoal(goal: GoalState | null | undefined): string[] {
   if (goal == null || goal.status === "working") return [];
   const { name } = goal.goal;
+  const { coverage } = goal;
   return [
+    ...(coverage == null
+      ? []
+      : [
+          `Goal ${coverage.goal}: ${coverage.met ? "MET" : "not met yet"}; ` +
+            describeMeasures(coverage.measures),
+        ]),
     ...goal.steps.map(
       (step) =>
         `Goal ${name} ${step.id}: ` +
@@ -143,6 +154,7 @@ export function goalOutcome(goal: GoalState | null, merges: StepMerges): GoalOut
   const usesBefore = goal.first?.uses ?? null;
   const outcome = {
     name: goal.goal.name,
+    ...(goal.coverage == null ? {} : { coverage: goal.coverage }),
     usesBefore,
     promoted: merged.map((step) => step.id),
     unmerged: Object.fromEntries(unmerged),

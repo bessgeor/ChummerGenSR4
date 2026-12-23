@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { CoverageOutcomeSchema } from "../coverage/coverage-report.js";
 import { newThreadId } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
 import { CoverageRecordSchema } from "../loop/coverage-record.js";
@@ -79,6 +80,8 @@ const GoalSummarySchema = z.strictObject({
   /** Accepted steps that did not merge, with the reason. */
   unmerged: z.record(z.string(), z.string()),
   rejected: z.array(z.string()),
+  /** What the cases compare with the original app, when the goal waited for that. */
+  coverage: CoverageOutcomeSchema.optional(),
 });
 
 /** What a thread changed that the next thread would see, read from its `outcome.json`. */

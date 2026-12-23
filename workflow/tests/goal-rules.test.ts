@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
+import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -313,6 +313,31 @@ async function testRuns(...runs: readonly (readonly string[] | "crash" | "exit" 
   equal(stopped.length, n, "no test program may outlive its run");
   return { outcome, runs: n };
 }
+
+test("the app is instrumented by the tool built for it, and a failure stops the thread", async () => {
+  const commands: (readonly string[])[] = [];
+  let status = 0;
+  const host = {
+    lanes: ["local"],
+    run: async (command: { readonly args: readonly string[] }) => {
+      commands.push(command.args);
+      return command.args[0] === "build" ? 0 : status;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const paths = { repositoryRoot: "repo" } as WorkflowPaths;
+  const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
+  const request = { label: "instrument", app: "app", library: "Core.dll", output: "m.json" };
+  await goalHost.instrument(request);
+  const tool = join("repo", "parity", "src", "Parity.ModelReach");
+  equal(commands[0]![1], join(tool, "Parity.ModelReach.csproj"));
+  deepStrictEqual(commands[1], [
+    join(tool, "bin", "Release", "net10.0", "Parity.ModelReach.dll"),
+    ...["--app", "app", "--library", "Core.dll", "--output", "m.json"],
+  ]);
+  status = 3;
+  await rejects(goalHost.instrument(request), /instrument exited with 3/);
+});
 
 test("tests pass only in a run that is clean from start to end", async () => {
   deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2 }, runs: 1 });

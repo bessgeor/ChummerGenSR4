@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "../cases/case-plan.js";
+import { heldReason, type CoverageService } from "../coverage/coverage-service.js";
 import { requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
@@ -45,6 +46,7 @@ export type GoalDependencies = GoalJobDependencies & {
   /** The repository's git for the snapshot of its working tree. */
   readonly sourceGit: Git;
   readonly quota: QuotaWaiter;
+  readonly coverage: Pick<CoverageService, "measure">;
   readonly widening: Pick<
     WideningService,
     "firstAccepted" | "acceptedBuild" | "widen" | "promote" | "rollBack" | "finish"
@@ -121,7 +123,8 @@ export class GoalService {
       goal: settings.file,
       status: "working",
       reason: null,
-      next: "assess",
+      next: settings.coverage == null ? "assess" : "cover",
+      coverage: null,
       waiting: null,
       spentMs: 0,
       assessment: null,
@@ -197,6 +200,8 @@ export class GoalService {
       throw new Error(`The goal's next phase is ${input.goal.next}, not ${phase}.`);
     mkdirSync(this.folder(input.threadId), { recursive: true });
     switch (phase) {
+      case "cover":
+        return { goal: await this.cover(input) };
       case "assess":
         return { goal: await this.assess(input, store) };
       case "audit":
@@ -228,6 +233,27 @@ export class GoalService {
       case "roll_back":
         return this.end.rollBack(input, store);
     }
+  }
+
+  /**
+   * Measures what the cases compare with the original app. The goal takes no step before that is
+   * enough: a step that breaks something no case compares would be accepted.
+   */
+  private async cover(input: GoalInput): Promise<GoalState> {
+    const { goal, options, threadId, fingerprints, signal } = input;
+    const coverage = await this.dependencies.coverage.measure({
+      threadId,
+      goal: options.goal!.coverage!,
+      options,
+      threadFolder: this.dependencies.threadFolder(threadId),
+      app: join(input.accepted.build!, "bin"),
+      source: fingerprints.candidateSource,
+      ...(signal === undefined ? {} : { signal }),
+    });
+    if (coverage.met) return { ...goal, coverage, next: "assess" };
+    const reason = heldReason(coverage);
+    this.dependencies.log(`Goal ${goal.goal.name}: ${reason}.`);
+    return { ...goal, coverage, status: "unmet", reason };
   }
 
   /**

@@ -113,6 +113,40 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   deepStrictEqual([met.next, met.reasons.at(-1)], ["converged", "the goal plain-model is met"]);
 });
 
+test("while a goal is held the discovery's targets decide whether the loop goes on", () => {
+  const measure = { covered: 1, total: 3, atLeast: 50 };
+  const measures = {
+    controls: measure,
+    actions: measure,
+    messages: measure,
+    methods: measure,
+    characters: measure,
+  };
+  const held = goal({
+    reason: "held until the goal coverage is met",
+    usesBefore: null,
+    usesAfter: null,
+    rejected: [],
+    coverage: { goal: "coverage", met: false, measures },
+  });
+  const stopped = decide(loop([held]));
+  equal(stopped.next, "converged");
+  match(stopped.reasons.join(), /did not discover.*plain-model is held until the goal coverage/);
+
+  const discovering = loop([held]);
+  const summary = discovering.iterations[0]!.summary! as {
+    -readonly [K in keyof ThreadSummary]: ThreadSummary[K];
+  };
+  summary.discovered = true;
+  summary.coverage = {
+    targets: { feasibleUntried: ["frmCreate#a"], tried: [], infeasible: [], covered: [] },
+  } as unknown as NonNullable<ThreadSummary["coverage"]>;
+  equal(decide(discovering).next, "thread");
+
+  // Threads that were held are no failed steps of the goal.
+  equal(decide(loop([held, held, held, goal()])).next, "thread");
+});
+
 test("a lost capture of a step fails the thread, an unmet goal does not", () => {
   const of = (executionFailure: boolean) =>
     ({ status: "unmet", steps: [{ executionFailure }] }) as unknown as GoalState;

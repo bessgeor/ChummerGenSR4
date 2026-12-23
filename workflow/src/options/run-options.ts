@@ -2,8 +2,10 @@ import { join, resolve } from "node:path";
 import { resolveAgentSettings, type AgentSettings } from "../agents/agent-settings.js";
 import { fixtureCaseFile } from "../cases/case-plan.js";
 import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
+import { workflowPaths } from "../paths.js";
 import type { Arguments, NodeName } from "./arguments.js";
-import { readGoal, type GoalFile } from "../goal/goal-file.js";
+import { coverageFolder, readCoverageGoal, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
+import { goalsFolder, readGoal, type GoalFile } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
 import { localDataFolder, type Environment, type Profile } from "./profile.js";
@@ -53,6 +55,8 @@ export type RunOptions = {
 
 export type GoalOptions = {
   readonly file: GoalFile;
+  /** The coverage goal that must be met before a step; null when the goal names none or an earlier thread met it. */
+  readonly coverage?: CoverageGoal | null;
   /** The most steps a thread takes, the rounds of a step's developer and the reviews that may ask for changes. */
   readonly steps: number;
   readonly rounds: number;
@@ -129,13 +133,22 @@ function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<
   return { canonicalCache: join(localDataFolder(env), "canonical-cache"), canonicalCacheSource: "default" };
 }
 
+/** The coverage goal that a goal waits for, or null when it names none or an earlier thread met it. */
+function dueCoverage(goal: GoalFile, repositoryRoot: string): CoverageGoal | null {
+  if (goal.after === undefined) return null;
+  const coverage = readCoverageGoal(goalsFolder(repositoryRoot), goal.after);
+  return wasMet(coverageFolder(workflowPaths(repositoryRoot).workflowFolder), coverage) ? null : coverage;
+}
+
 /** Fills in defaults from the profile and the environment and makes every path absolute. */
 export function resolveRunOptions(args: Arguments, profile: Profile, env: Environment, repositoryRoot: string): RunOptions {
   const absolute = (path: string | null): string | null => (path === null ? null : resolve(repositoryRoot, path));
   const cache = cacheFolder(args, profile, env);
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
+  const goal = args.goal === null ? null : readGoal(repositoryRoot, args.goal);
+  const coverage = goal === null ? null : dueCoverage(goal, repositoryRoot);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null
-    : { caseFile, targets: profile.discovery?.targets ?? defaultDiscoveryTargets };
+    : { caseFile, targets: profile.discovery?.targets ?? coverage?.targetsPerThread ?? defaultDiscoveryTargets };
   return {
     caseFile,
     cases: args.cases,
@@ -164,8 +177,9 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     widening: !args.noRepair && !args.noWidening,
     fixChanges: args.fixChanges,
     discovery,
-    goal: args.goal === null ? null : {
-      file: readGoal(repositoryRoot, args.goal),
+    goal: goal === null ? null : {
+      file: goal,
+      coverage,
       steps: profile.goal?.steps ?? defaultGoalOptions.steps,
       rounds: profile.goal?.rounds ?? defaultGoalOptions.rounds,
       reviewRounds: profile.goal?.reviewRounds ?? defaultGoalOptions.reviewRounds,

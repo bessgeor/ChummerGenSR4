@@ -1,4 +1,5 @@
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
+import type { CoverageOutcome } from "../coverage/coverage-report.js";
 import type { CoverageRecord } from "./coverage-record.js";
 import type { ClusterEnd } from "./disposition.js";
 
@@ -86,6 +87,8 @@ export type GoalOutcome = {
   readonly promoted: readonly string[];
   readonly unmerged: Readonly<Record<string, string>>;
   readonly rejected: readonly string[];
+  /** What the cases compare with the original app, when the goal waited for that. */
+  readonly coverage?: CoverageOutcome;
 };
 
 /** Verified when every cluster is fixed and the scope had no problem; else out of budget when a cluster stopped for the budget; else findings remain. */

@@ -146,6 +146,10 @@ export class FakeGoalHost implements GoalHost {
     return report;
   }
 
+  instrument(): Promise<void> {
+    return Promise.reject(new Error("the goal waits for no coverage"));
+  }
+
   readonly build: GoalHost["build"] = (request) => this.widening.build(request);
 
   readonly capture: LevelCapture = async (request) => {

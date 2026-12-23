@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../src/coverage/coverage-goal.js";
+import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory } from "../src/goal/goal-history.js";
 import type { GoalDocument } from "../src/goal/goal-report.js";
@@ -40,6 +42,8 @@ type Scenario = {
   readonly widening?: WideningScript;
   readonly options?: Partial<GoalOptions>;
   readonly harness?: Partial<HarnessOptions>;
+  /** The coverage goal the goal waits for, and whether the cases meet it. */
+  readonly coverage?: { readonly goal: CoverageGoal; readonly outcome: CoverageOutcome };
 };
 
 /**
@@ -59,7 +63,14 @@ function goalHarness(scenario: Scenario = {}) {
     repair: { deadlineMinutes: 60, host: (root) => new FakeRepairHost(root) },
     widening: { host: (root, names) => new FakeWideningHost(root, names, scenario.widening) },
     goal: {
-      options: { ...goalOptions, ...scenario.options },
+      options: {
+        ...goalOptions,
+        ...scenario.options,
+        ...(scenario.coverage === undefined ? {} : { coverage: scenario.coverage.goal }),
+      },
+      ...(scenario.coverage === undefined
+        ? {}
+        : { coverage: { measure: async () => scenario.coverage!.outcome } }),
       host: (widening, folder) => new FakeGoalHost(widening, folder, scenario.script),
     },
     ...scenario.harness,
@@ -485,6 +496,33 @@ test("a build that failed to save a character before the step too is not the ste
   equal(await run.start(), 2, run.lines.join("\n"));
   equal(run.kinds().filter((kind) => kind === "goal-dev").length, 1);
   equal(run.goal().steps[0]!.executionFailure, true);
+});
+
+test("a goal takes no step before the cases compare enough of the app", async () => {
+  const goal = CoverageGoalSchema.parse(
+    JSON.parse(readFileSync(new URL("../goals/coverage.json", import.meta.url), "utf8")),
+  );
+  const measure = { covered: 1, total: 3, atLeast: 50 };
+  const measures = {
+    controls: measure,
+    actions: measure,
+    messages: measure,
+    methods: measure,
+    characters: measure,
+  };
+  const held: CoverageOutcome = { goal: "coverage", met: false, measures };
+  const run = goalHarness({ coverage: { goal, outcome: held } });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual(run.kinds(), []);
+  equal(run.goal().status, "unmet");
+  match(run.goal().reason, /^held until the goal coverage is met: controls 1 of 3 \(33\.3%, needs/);
+  deepStrictEqual((run.document("outcome.json") as { goal: GoalOutcome }).goal.coverage, held);
+  match(run.lines.join("\n"), /Goal coverage: not met yet; controls 1 of 3/);
+
+  const met = goalHarness({ coverage: { goal, outcome: { ...held, met: true } } });
+  equal(await met.start(), 1, met.lines.join("\n"));
+  equal(met.goal().steps[0]!.outcome, "promoted");
+  equal(met.goal().coverage!.met, true);
 });
 
 test("a thread without a goal never enters the stage", async () => {

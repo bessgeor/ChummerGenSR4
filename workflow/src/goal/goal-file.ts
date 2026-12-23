@@ -17,6 +17,8 @@ export const GoalFileSchema = z.strictObject({
   schemaVersion: z.literal(1),
   name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   title: z.string().min(1),
+  /** The coverage goal, another file of the folder, that must be met before a step starts. */
+  after: z.string().min(1).optional(),
   /** The goal in sentences, each of which must hold. */
   objective: z.array(z.string().min(1)).min(1),
   model: z.strictObject({
