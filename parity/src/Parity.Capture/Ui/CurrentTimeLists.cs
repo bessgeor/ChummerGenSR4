@@ -75,10 +75,10 @@ internal sealed class CurrentTimeLists(TimeProvider time)
                select (row, column);
     }
 
-    /// <summary>Whether a text is a date and time in the range; a number or a name is none.</summary>
+    /// <summary>Whether a text is a date and time in the range; a number, a name or a time alone is none.</summary>
     private bool IsCurrent(string text, DateTime appStart) =>
         text.Contains(CultureInfo.CurrentCulture.DateTimeFormat.TimeSeparator, StringComparison.Ordinal)
-        && DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out DateTime value)
+        && DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.NoCurrentDateDefault, out DateTime value)
         && value >= appStart - Rounding
         && value <= time.GetLocalNow().DateTime + Rounding;
 

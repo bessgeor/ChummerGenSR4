@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Parity.Capture.Ui;
 
 namespace Parity.Capture.Execution;
@@ -8,7 +9,7 @@ namespace Parity.Capture.Execution;
 /// </summary>
 internal sealed class ActionLimit(TimeSpan limit)
 {
-    /// <summary>More than the timeouts of any one action together.</summary>
+    /// <summary>More than any action takes; only a save and reload whose every wait runs to its end comes near it.</summary>
     public static readonly TimeSpan Default = TimeSpan.FromMinutes(5);
 
     /// <summary>
@@ -18,12 +19,19 @@ internal sealed class ActionLimit(TimeSpan limit)
     public void Run(IAppSession session, TimeSpan extra, Action action)
     {
         TimeSpan allowed = limit + extra;
-        int state = Running;
+        Lock gate = new();
+        bool ended = false;
+        bool aborted = false;
         void End()
         {
-            if (Interlocked.CompareExchange(ref state, Aborted, Running) == Running)
+            // Held while the app is ended, so that nothing disposes of the session meanwhile.
+            lock (gate)
             {
-                session.Abort();
+                if (!ended)
+                {
+                    aborted = true;
+                    session.Abort();
+                }
             }
         }
 
@@ -34,20 +42,26 @@ internal sealed class ActionLimit(TimeSpan limit)
             {
                 action();
             }
-            catch (Exception error) when (Volatile.Read(ref state) == Aborted)
+            catch (Exception error)
             {
                 failure = error;
             }
+
+            lock (gate)
+            {
+                ended = true;
+            }
         }
 
-        if (Interlocked.CompareExchange(ref state, Ended, Running) == Aborted)
+        if (aborted)
         {
             throw new ActionFailedException(
                 ActionFailureKind.Timeout, $"The action did not end within {allowed.TotalSeconds:0} s, so the app was ended.", failure);
         }
-    }
 
-    private const int Running = 0;
-    private const int Ended = 1;
-    private const int Aborted = 2;
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Throw(failure);
+        }
+    }
 }

@@ -25,6 +25,12 @@ internal sealed class WindowCapturer(WindowGeometry geometry)
             throw new InvalidOperationException("Could not find the status bar window to normalize focus.");
         }
 
+        Focus(statusBarHandle);
+    }
+
+    /// <summary>Focuses a window of the app; returns only once the app has handled the loss of the focus.</summary>
+    public void Focus(IntPtr statusBarHandle)
+    {
         uint targetThreadId = NativeMethods.GetWindowThreadProcessId(statusBarHandle, out _);
         uint sourceThreadId = NativeMethods.GetCurrentThreadId();
         bool attached = sourceThreadId != targetThreadId && NativeMethods.AttachThreadInput(sourceThreadId, targetThreadId, true);

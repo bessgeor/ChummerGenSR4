@@ -13,6 +13,8 @@ namespace Parity.Capture.Execution;
 /// </summary>
 internal sealed class SideExecutor(IUiDriver driver)
 {
+    private const string NotSelected = "not selected by --capture";
+
     public ActionLimit Limit { get; init; } = new(ActionLimit.Default);
 
     public SideRun Run(
@@ -55,19 +57,20 @@ internal sealed class SideExecutor(IUiDriver driver)
                     continue;
                 }
 
-                if (action is CaptureAction filtered && captureFilter is not null && !captureFilter.Contains(filtered.CaptureName))
-                {
-                    records.Add(Record(index, action, OutcomeKind.Filtered, "not selected by --capture"));
-                    continue;
-                }
-
                 if (absentTab is not null && action is not SelectTabAction)
                 {
+                    if (IsFiltered(action, captureFilter))
+                    {
+                        records.Add(Record(index, action, OutcomeKind.Filtered, NotSelected));
+                        continue;
+                    }
+
                     records.Add(Record(index, action, OutcomeKind.SkippedOptional, $"optional tab '{absentTab}' is absent"));
                     continue;
                 }
 
                 absentTab = null;
+                bool filtered = IsFiltered(action, captureFilter);
 
                 try
                 {
@@ -75,9 +78,17 @@ internal sealed class SideExecutor(IUiDriver driver)
                     Limit.Run(session, asked, () =>
                     {
                         session.Activate();
-                        Perform(session, action, captures, capturePath, trees);
+                        if (filtered)
+                        {
+                            // The app may ask something then, which a later action answers.
+                            session.LeaveControl();
+                        }
+                        else
+                        {
+                            Perform(session, action, captures, capturePath, trees);
+                        }
                     });
-                    records.Add(Record(index, action, OutcomeKind.Performed, null));
+                    records.Add(filtered ? Record(index, action, OutcomeKind.Filtered, NotSelected) : Record(index, action, OutcomeKind.Performed, null));
                 }
                 catch (TabNotFoundException error) when (action is SelectTabAction { Optional: true } optionalTab)
                 {
@@ -153,6 +164,9 @@ internal sealed class SideExecutor(IUiDriver driver)
                 throw new InvalidOperationException($"Unsupported action {action.Describe()}.");
         }
     }
+
+    private static bool IsFiltered(ParityAction action, IReadOnlySet<string>? captureFilter) =>
+        action is CaptureAction capture && captureFilter is not null && !captureFilter.Contains(capture.CaptureName);
 
     private static ActionRecord Record(int index, ParityAction action, OutcomeKind outcome, string? reason, ActionFailureKind? kind = null) =>
         new(index, action.Describe(), action.Required, outcome, reason, kind);

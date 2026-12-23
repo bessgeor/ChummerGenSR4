@@ -186,6 +186,8 @@ public sealed class SideExecutorTests : IDisposable
             new HashSet<string>(["skills"], StringComparer.Ordinal));
 
         Assert.Equal([OutcomeKind.Filtered, OutcomeKind.Performed, OutcomeKind.Performed], run.Actions.Select(action => action.Outcome));
+        // Its focus move is made all the same: the app may ask something then that a later action answers.
+        Assert.Single(_driver.Calls, "leaveControl");
         Assert.Equal(["skills"], run.Captures.Keys);
         Assert.Contains("selectTab:Skills", _driver.Calls);
     }

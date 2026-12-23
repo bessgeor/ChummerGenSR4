@@ -166,6 +166,8 @@ internal sealed class ScriptedUiDriver : IUiDriver
             ];
         }
 
+        public void LeaveControl() => owner.Calls.Add("leaveControl");
+
         public void Abort()
         {
             owner.Calls.Add("abort");

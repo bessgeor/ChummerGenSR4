@@ -27,8 +27,9 @@ public sealed class FocusDialogTests
         host.Read<TextBox, bool>("cboSpec", box => box.Focus());
         WindowCapturer capturer = new(new WindowGeometry());
         DialogSafeCaller caller = host.Context.Caller;
+        IntPtr bar = capturer.FindStatusBar(host.Handle);
 
-        bool returned = caller.Run("focus", () => capturer.FocusStatusBar(host.Handle), host.CurrentWindow, DialogSafeCaller.Timeout);
+        bool returned = caller.Run("focus", () => capturer.Focus(bar), host.CurrentWindow, DialogSafeCaller.Timeout);
 
         Assert.False(returned);
         host.WaitForDialog();
@@ -36,6 +37,6 @@ public sealed class FocusDialogTests
         host.WaitUntilActive(host.Handle);
         caller.CheckKeptCalls(host.CurrentWindow);
         Assert.Equal(1, left);
-        Assert.True(caller.Run("focus", () => capturer.FocusStatusBar(host.Handle), host.CurrentWindow, DialogSafeCaller.Timeout));
+        Assert.True(caller.Run("focus", () => capturer.Focus(bar), host.CurrentWindow, DialogSafeCaller.Timeout));
     }
 }
