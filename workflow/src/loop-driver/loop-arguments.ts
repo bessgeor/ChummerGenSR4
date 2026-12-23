@@ -45,6 +45,9 @@ checkpointed in out/loop/checkpoints.sqlite.
                                cases that the default branch of origin lacks, open a pull request for each and merge it once CI's
                                gate passed, one after the other; uses the GitHub CLI's sign-in (default: nothing is
                                pushed)
+  --self-repair                with --pull-requests or --resume: when the loop stops with a failure, look for the cause; when it is
+                               in the part of the program the loop may change, repair it with a new test, have it
+                               reviewed, publish it as a pull request, merge it once CI passed and go on with it
   --resume <loop>              continue a loop that stopped with a setup error or Ctrl+C, with the options it was
                                started with: the thread or tuning it was running is resumed, then the loop goes on
   --stop <loop>                ask a loop to stop: it ends stopped before its next thread or tuning, after the step
