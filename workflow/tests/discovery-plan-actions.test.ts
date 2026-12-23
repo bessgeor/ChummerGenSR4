@@ -211,10 +211,13 @@ test("a plan that adds gear acts in the dialog the button opens and returns to t
     { type: "click", control: "cmdOK" }, { type: "selectTab", name: "Street Gear" }, { type: "capture", name: "gear" },
   ]);
   const actions = (...middle: PlanAction[]) => validatePlan({ ...plan, actions: [act("click", { control: "cmdAddGear" }), ...middle, act("capture", { name: "a" })] }, vocabulary);
-  deepStrictEqual(actions(act("selectTab", { name: "Street Gear" })), ["action 2 (selectTab): 'Street Gear' is not a known tab text of frmSelectGear"], "the dialog is open");
+  deepStrictEqual(actions(act("selectTab", { name: "Street Gear" })), [], "the button's code may not have opened the dialog");
+  deepStrictEqual(actions(act("selectTab", { name: "Nowhere" })), ["action 2 (selectTab): 'Nowhere' is not a known tab text of frmSelectGear"]);
+  deepStrictEqual(actions(act("selectItem", { control: "cboCategory", item: "Commlink" }), act("selectTab", { name: "Street Gear" })),
+    ["action 3 (selectTab): 'Street Gear' is not a known tab text of frmSelectGear"], "an action on the dialog's own control says it is open");
   deepStrictEqual(actions(act("click", { control: "cmdCancel" }), act("selectTab", { name: "Gear" })), [], "a designer DialogResult closes the dialog");
   deepStrictEqual(actions(act("click", { control: "cmdOK" }), act("selectItem", { control: "cboCategory", item: "Commlink" })), ["action 3 (selectItem): frmCreate has no control 'cboCategory'"]);
-  deepStrictEqual(actions(act("saveReload")), ["action 2 (saveReload): it saves and reopens the character from its form, but the plan acts in frmSelectGear"]);
+  deepStrictEqual(actions(act("selectItem", { control: "cboCategory", item: "Commlink" }), act("saveReload")), ["action 3 (saveReload): it saves and reopens the character from its form, but the plan acts in frmSelectGear"]);
   deepStrictEqual(validatePlan({ ...plan, actions: [act("click", { control: "cmdOK" }), act("capture", { name: "a" })] }, vocabulary), ["action 1 (click): frmCreate has no control 'cmdOK'"]);
 });
 
@@ -231,6 +234,32 @@ test("an OK button that can show a message box returns to the form too, whatever
     ],
   };
   deepStrictEqual(validatePlan(plan, prompting), []);
+});
+
+test("a plan goes on in the form when a binding that can open a dialog did not, and in a dialog a message box kept open", () => {
+  const careful: PlanVocabulary = {
+    ...vocabulary,
+    classes: classes.map((item) => (item.name === "frmCreate" ? {
+      ...item,
+      controls: [...item.controls, control("treGear", "TreeView"), control("cmdDeleteGear", "Button"), control("cmdExport", "Button")],
+      bindings: [
+        ...item.bindings, binding("frmCreate", "treGear", "AfterSelect", { opens: ["frmExpense", "frmSelectGear"] }),
+        binding("frmCreate", "cmdDeleteGear", "Click", { opens: ["frmExpense"], prompts: true }), binding("frmCreate", "cmdExport", "Click", { unsafe: "unsafe: SaveFileDialog" }),
+      ],
+    } : item.name === "frmSelectGear" ? { ...item, bindings: [binding("frmSelectGear", "cmdOK", "Click", { closes: true, prompts: true })] } : item)),
+  };
+  const build = (...actions: PlanAction[]) => validatePlan({ case: "build-Alpha", expect: [], actions: [...actions, act("capture", { name: "after" })] }, careful);
+  const select = act("selectItem", { control: "treGear", item: "Commlink" });
+  const remove = act("click", { control: "cmdDeleteGear" });
+  deepStrictEqual(build(select, remove, act("answerMessageBox", { button: "No" }), select, remove, act("answerMessageBox", { button: "Yes" }), act("selectTab", { name: "Gear" })), []);
+  // The dialog's OK may show a message box and leave the dialog open.
+  const add = act("click", { control: "cmdAddGear" });
+  const accept = act("click", { control: "cmdOK" });
+  const category = act("selectItem", { control: "cboCategory", item: "Commlink" });
+  deepStrictEqual(build(add, accept, act("answerMessageBox", { button: "OK" }), category, accept, act("selectTab", { name: "Gear" })), []);
+  // What no possible window has is still refused, and an unsafe binding in any of them always is.
+  deepStrictEqual(build(select, act("click", { control: "cmdNowhere" })), ["action 2 (click): frmExpense or frmSelectGear has no control 'cmdNowhere'"]);
+  deepStrictEqual(build(select, act("click", { control: "cmdExport" })), ["action 2 (click): it raises the unsafe binding frmCreate.cmdExport.Click (unsafe: SaveFileDialog)"]);
 });
 
 test("a karma plan answers the confirmation its button shows", () => {
