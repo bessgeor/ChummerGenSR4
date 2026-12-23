@@ -186,7 +186,7 @@ When the capture runner is given `--canonical-cache <dir>`, it SHALL compute for
 - **THEN** nothing is stored for that case
 
 ### Requirement: The pointer position does not decide captures
-Once the app's main window is maximized and its bounds are stable, the capture runner SHALL move the mouse pointer to the middle of the window's title bar, before the startup delay. Before each capture it SHALL check that the pointer is still there; if it is not, or if it cannot be moved or read, the capture action SHALL fail with a reason that starts with `pointer:`. A side that such a failure stopped, or a `window-activation:` failure while the app's window existed and responded and the foreground window was none or one of another process other than the Windows crash dialog, SHALL run again, up to three times, after the pointer has rested for 10 s or 2 minutes have passed: its captures and UI trees SHALL be deleted, the character copy restored from the fixture and the app started anew. The side's outcomes SHALL be those of its last run, and the summary SHALL list the failures of the interrupted runs in the side's `interruptions`. No other failure SHALL be repeated. The cache key's format version SHALL change whenever this placement changes.
+Once the app's main window is maximized and its bounds are stable, the capture runner SHALL move the mouse pointer to the middle of the window's title bar, before the startup delay. Before each capture it SHALL check that the pointer is still there; if it is not, or if it cannot be moved or read, the capture action SHALL fail with a reason that starts with `pointer:`. A side that such a failure stopped, or a `window-activation:` failure while the app's window existed and responded and the foreground window was none or one of another process other than the Windows crash dialog, or a failure because another process' dialog disabled the app's window, SHALL run again, up to three times, after the pointer has rested for 10 s or 2 minutes have passed: its captures and UI trees SHALL be deleted, the character copy restored from the fixture and the app started anew. The side's outcomes SHALL be those of its last run, and the summary SHALL list the failures of the interrupted runs in the side's `interruptions`. No other failure SHALL be repeated. The cache key's format version SHALL change whenever this placement changes.
 
 #### Scenario: Pointer left over a control
 - **WHEN** the pointer rests over a button or a text box of the app's window before a side starts
@@ -212,6 +212,10 @@ Once the app's main window is maximized and its bounds are stable, the capture r
 #### Scenario: The app crashed
 - **WHEN** the app's window is gone or does not respond when its activation fails
 - **THEN** the side is failed with a reason that says so and does not run again, whatever window is in the foreground
+
+#### Scenario: Another program's dialog on the app's window
+- **WHEN** another program shows a dialog that the app's window owns and that disables it, such as the Windows sign-in prompt
+- **THEN** the runner neither captures that dialog nor sends it input, the action fails with a `window-activation:` reason that names it, and the side runs again
 
 ### Requirement: UI timing is recorded by a decorator around the driver
 The capture runner SHALL measure every launch, activation, tab selection, label wait, wait, value edit, click, item selection, context menu, save and reload, capture and close through a decorator around its UI driver and sessions, recording the case, side, operation, target, duration and whether the call threw, and SHALL pass every exception through unchanged. At the end of a run that reaches its last case it SHALL write `timing.json`, conforming to `parity-capture-timing.schema.json`, with each live side's samples in order and their total, and per operation the count, failures, total, median, 80th percentile and maximum. A side served from the cache SHALL have no samples.

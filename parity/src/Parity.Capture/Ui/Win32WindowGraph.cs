@@ -8,6 +8,12 @@ internal sealed class Win32WindowGraph : IWindowGraph
 {
     public bool IsEnabled(IntPtr window) => NativeMethods.IsWindowEnabled(window);
 
+    public int ProcessOf(IntPtr window)
+    {
+        NativeMethods.GetWindowThreadProcessId(window, out int process);
+        return process;
+    }
+
     public IReadOnlyList<IntPtr> OwnedWindows(IntPtr owner)
     {
         List<IntPtr> owned = [];
