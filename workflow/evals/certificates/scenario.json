@@ -6,26 +6,26 @@
     "model": null,
     "effort": "medium"
   },
-  "promptVersion": "scenario-v6+tuned-471c78fd889a",
-  "run": "er-20261224T025917Z-ad340e58",
+  "promptVersion": "scenario-v6+tuned-bf946a3514d2",
+  "run": "er-20261224T071939Z-578dd467",
   "dataset": {
     "name": "auto-scenario",
-    "version": 1,
-    "hash": "579e1fb6fa09645f767514918434a27f5f4ed4f60630766455b94c86ce2c74db",
+    "version": 2,
+    "hash": "0a26c81a4f561c66f9020eafe8bf7c31460a5f107471379d1199c661cccfe9a2",
     "partition": "test"
   },
   "metric": "reached",
   "items": 12,
-  "passes": 11,
-  "rate": 0.9166666666666666,
+  "passes": 9,
+  "rate": 0.75,
   "interval": {
-    "low": 0.646120088858883,
-    "high": 0.9851349055950829
+    "low": 0.46769466506643426,
+    "high": 0.9110583316059453
   },
   "thresholds": {
     "minPass": 0.3,
     "maxMeanCostUsd": null
   },
-  "meanCostUsd": 0.5492834833333334,
-  "issuedUtc": "2026-12-24T03:05:23.189Z"
+  "meanCostUsd": 0.6500819666666666,
+  "issuedUtc": "2026-12-24T07:27:49.647Z"
 }

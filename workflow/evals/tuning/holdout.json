@@ -52,6 +52,59 @@
       },
       "testRun": "er-20261224T025917Z-ad340e58",
       "exposedUtc": "2026-12-24T02:59:22.272Z"
+    },
+    {
+      "testItems": [
+        "frmCareer#cmdImprovementsDisableAll_Click",
+        "frmCareer#cmdImprovementsEnableAll_Click",
+        "frmCareer#tsWeaponAddModification_Click",
+        "frmCreate#tsCreateNaturalWeapon_Click",
+        "frmCreate#tsCreateSpell_Click",
+        "frmCreate#tsSafehouse_Click",
+        "frmCreateSpell#cboDuration_SelectedIndexChanged",
+        "frmCreateSpell#cboRange_SelectedIndexChanged",
+        "frmSelectArmor#nudMarkup_ValueChanged",
+        "frmSelectArmorMod#cmdCancel_Click",
+        "frmSelectCyberware#cboGrade_SelectedIndexChanged",
+        "frmSelectGear#chkFreeItem_CheckedChanged"
+      ],
+      "datasetHash": "0a26c81a4f561c66f9020eafe8bf7c31460a5f107471379d1199c661cccfe9a2",
+      "dataset": {
+        "name": "auto-scenario",
+        "version": 2
+      },
+      "jobKind": "scenario",
+      "candidate": "tuned-bf946a3514d2",
+      "tuning": {
+        "schemaVersion": 1,
+        "jobKind": "scenario",
+        "basePromptVersion": "scenario-v6",
+        "guidance": [
+          "When vocabulary.json lists the menu item you need under both a list or tree and the page's Add button, invoke contextMenu on the Add button: select the needed row in the tree first, then open the menu from the button, so that opening the menu cannot change the selection.",
+          "In a selection dialog with a search box, always setValue it before the capture: the item's full name, or, if the list's own selection event is the target, a term that matches several items. Then, if the target or the dialog's labels need a selection, select an item that is not preselected, with the text the search code gives it (it may append the category).",
+          "When a target lists a long numbered series of like controls and only a few fit into the captures, choose the fixture and row that show the most of them, and act on the highest-numbered ones it shows, consecutive and in ascending order (the last three when four captures allow three clicks). Few fixtures show the high ones; do not spread the clicks over low and middle numbers.",
+          "Use each capture for a new proof: a capture after one action also serves as the one before the next, so four captures can prove up to three bindings. When a handler is bound on more pages than fit, choose a fixture that shows many of them and take its available pages in tab order from the first, without skipping one for a later page.",
+          "Read only the code that decides whether the target shows and whether its action is enabled, and the fixture traits it checks. Once a plan meets every rule, answer; do not compare further fixtures or look for alternatives.",
+          "Do not end a plan inside a dialog when a capture is left: after the capture that shows the result of the last target action, click the dialog's Cancel button (or OK if the target needs the result applied), wait for a label of the form's page and capture the form. This leaves the character unchanged and shows that the dialog closes."
+        ],
+        "context": "inline"
+      },
+      "development": {
+        "baseline": "er-20261224T071237Z-8224f717",
+        "candidate": "er-20261224T071609Z-1504cda2",
+        "metric": "reached",
+        "pairs": 12,
+        "unpaired": 0,
+        "meanDifference": 0.08333333333333333,
+        "interval": {
+          "low": -0.34145096947709475,
+          "high": 0.5081176361437614
+        },
+        "verdict": "no-difference",
+        "modelTimeMeanDifferenceMs": 5140.833333333333
+      },
+      "testRun": "er-20261224T071939Z-578dd467",
+      "exposedUtc": "2026-12-24T07:19:45.103Z"
     }
   ]
 }
