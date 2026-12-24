@@ -576,6 +576,82 @@
       "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmselectlifestyle-cmdok-click-c0fec49b",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-cmdok-click-c0fec49b",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-lifestyle-low"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-added"
+        }
+      ],
+      "actionsSha256": "f40f131ae2ab3fa585a644cc5966a2403196c617f6863b546392484245e930d3",
+      "target": "frmSelectLifestyle#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectLifestyle.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectLifestyle#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-cf02d3c2",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -7373,6 +7449,171 @@
       "admittedUtc": "2026-12-23T10:40:05.365Z"
     },
     {
+      "case": "build-spirit@frmselectcritterpower-cbocategory-selectedindexc-84f83cbf",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmselectcritterpower-cbocategory-selectedindexc-84f83cbf",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Duration:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Weakness"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "category-weakness"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Paranormal"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "category-paranormal"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "7c0d646a942437c8f28d5ec2465f1aa276fae93cf900309a2e500ae717284914",
+      "target": "frmSelectCritterPower#cboCategory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCritterPower.cboCategory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectCritterPower#cboCategory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "build-spirit@frmselectcritterpower-cmdok-click-d4563927",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmselectcritterpower-cmdok-click-d4563927",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Animal Control"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "select-critter-power"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-after"
+        }
+      ],
+      "actionsSha256": "cbfdf1b78e8b7942367bf2ea834d650b7e73cc292333273a1b73357e9e18afb8",
+      "target": "frmSelectCritterPower#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCritterPower.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectCritterPower#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
       "case": "build-spirit@skillgroupcontrol-nudskill-valuechanged-927e94da",
       "fixtureCase": "build-spirit",
       "mode": "build",
@@ -8226,6 +8467,155 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "build-technotest@frmselectmartialart-cmdok-click-049e1c7f",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectmartialart-cmdok-click-049e1c7f",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        }
+      ],
+      "actionsSha256": "e7c0748d10df243e371298e03b46c360972c1dabd2d80a0d8b2e67487cd362f4",
+      "target": "frmSelectMartialArt#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblMartialArtSource"
+        ],
+        "interactions": [
+          "frmSelectMartialArt.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectMartialArt#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "build-technotest@frmselectmartialart-lstmartialarts-selectedindex-b261c5a2",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectmartialart-lstmartialarts-selectedindex-b261c5a2",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-picker"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Karate"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after-cancel"
+        }
+      ],
+      "actionsSha256": "d5150eed253c5b68d885722528de8042890d1bb8b6d7617e99833dd083532fc6",
+      "target": "frmSelectMartialArt#lstMartialArts_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMartialArt.lstMartialArts.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectMartialArt#lstMartialArts_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-chkjoingroup-checkedchanged-d4433d9f",
@@ -21087,6 +21477,210 @@
       "admittedUtc": "2026-12-24T07:08:42.591Z"
     },
     {
+      "case": "career-Шпала - карьера@frmselectattribute-cmdok-click-a8822a94",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectattribute-cmdok-click-a8822a94",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose an Attribute"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "AGI"
+        },
+        {
+          "type": "capture",
+          "name": "select-attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "attribute-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "66c6e246b762acb5a368f0cd3bbae0c38ea6b188ff8a92bdcfe463c9ce848e4c",
+      "target": "frmSelectAttribute#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAttribute.cmdOK",
+          "frmSelectAttribute.cboAttribute",
+          "frmSelectAttribute.lblDescription",
+          "frmSelectAttribute.cmdCancel"
+        ],
+        "interactions": [
+          "frmSelectAttribute.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectAttribute#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectattribute-d8145312",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectattribute-d8145312",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement-attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose an Attribute"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "AGI"
+        },
+        {
+          "type": "capture",
+          "name": "select-attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "93a43c322556f75fca23ebe59cc95364a5337ff6ef54859ef390708c9d753d0e",
+      "target": "frmSelectAttribute/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAttribute.cmdOK",
+          "frmSelectAttribute.cboAttribute",
+          "frmSelectAttribute.lblDescription",
+          "frmSelectAttribute.cmdCancel"
+        ],
+        "interactions": [
+          "frmSelectAttribute.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectAttribute/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmselectcyberware-cbograde-selectedindexchanged-12ce7024",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -21502,6 +22096,215 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectskill-b4892544",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectskill-b4892544",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skill"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose a Skill"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkill",
+          "item": "Pistols"
+        },
+        {
+          "type": "capture",
+          "name": "select-skill"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "3e09bc88104367cdc0ade4aa047f110d58f199f80236640969c1e7c0a5c38076",
+      "target": "frmSelectSkill/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectSkill.cboSkill",
+          "frmSelectSkill.cmdOK",
+          "frmSelectSkill.lblDescription",
+          "frmSelectSkill.cmdCancel"
+        ],
+        "interactions": [
+          "frmSelectSkill.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectSkill/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectskillcategory-0eebcf32",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectskillcategory-0eebcf32",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skills in Category"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-type"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select a Skill Category"
+        },
+        {
+          "type": "capture",
+          "name": "skill-category-picker"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Physical Active"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "category-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after"
+        }
+      ],
+      "actionsSha256": "70cd0e3460f5e3162260bfb04e74af48e920204d09ff01faea654f84ef612dd6",
+      "target": "frmSelectSkillCategory/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectSkillCategory.lblDescription",
+          "frmSelectSkillCategory.cmdOK",
+          "frmSelectSkillCategory.cboCategory"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T080238Z-db4ddfa7",
+        "runId": "20261224T082545Z-e869a60f",
+        "records": [
+          "disc-wf-20261224T080238Z-db4ddfa7/rank/1",
+          "disc-wf-20261224T080238Z-db4ddfa7/frmSelectSkillCategory/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T08:32:58.483Z"
     },
     {
       "case": "career-Шпала - карьера@frmselectspell-881826df",
