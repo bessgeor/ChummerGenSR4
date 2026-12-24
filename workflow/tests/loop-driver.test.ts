@@ -12,7 +12,7 @@ import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { parseLoopArguments } from "../src/loop-driver/loop-arguments.js";
 import { loopPaths, readLoopDocument, readThreadSummary, stopRequested, writeLoopDocument, type LoopDocument, type ThreadSummary } from "../src/loop-driver/loop-document.js";
 import type { LoopSteps } from "../src/loop-driver/loop-graph.js";
-import { endedAutoTuning, hostLoopSteps, openLoopCheckpointer, runLoop, startedAutoTuning, stopLoop, type LoopDependencies } from "../src/loop-driver/run-loop.js";
+import { endedAutoTuning, handOverStatus, hostLoopSteps, openLoopCheckpointer, runLoop, startedAutoTuning, stopLoop, type LoopDependencies } from "../src/loop-driver/run-loop.js";
 import { setPaused } from "../src/loop/loop-control.js";
 import { autoTuningPath, readAutoTuning } from "../src/tuning/auto-tuning.js";
 import { writeDocument } from "../src/steps/write-document.js";
@@ -69,7 +69,7 @@ type ThreadRun = { threadId: string; kind: "start" | "resume"; args: Arguments |
  * a resume in a new process finds them. `compositions` counts the runs that composed what a loop runs on and those that
  * closed it.
  */
-function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; publications?: (Publication | "setup-error")[] } = {}) {
+function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; handOver?: LoopSteps["handOver"]; publications?: (Publication | "setup-error")[] } = {}) {
   const root = scratch("workflow-loop-");
   const paths = loopPaths(root);
   const lines: string[] = [];
@@ -175,6 +175,7 @@ function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript
       },
       readLoop: () => readLoopDocument(paths.document(id)),
       stopRequested: () => stopRequested(paths, id),
+      ...(hooks.handOver === undefined ? {} : { handOver: hooks.handOver }),
       now,
       log: (line) => lines.push(line),
     };
@@ -437,6 +438,17 @@ test("--stop names a loop that exists: an unknown loop or an invalid ID is a set
   equal(stopRequested(paths, loopId), true);
   ok(lines.includes(`Loop ${loopId}: stop requested (${paths.stopRequest(loopId)}); it ends stopped before its next thread or tuning. `
     + "A loop stopped by a setup error or Ctrl+C ends so when it is resumed, after the step it was running."), lines.join("\n"));
+});
+
+test("a loop hands over to its supervisor before a next thread, stays running, and starts that thread once it is resumed", async () => {
+  const asked: string[] = [];
+  const loop = fakeLoop([{ status: 0, summary: { merged: ["d-1"], sourceChanged: true } }, { status: 0 }], [notDue, notDue], {
+    handOver: (thread) => (asked.push(thread) === 1 ? "an ability is missing" : null),
+  });
+  equal(await loop.run([]), handOverStatus, loop.lines.join("\n"));
+  deepStrictEqual([loop.document().status, loop.document().iterations.length, loop.runs.length], ["running", 1, 1]);
+  equal(await loop.run(["--resume", loopId]), 0, loop.lines.join("\n"));
+  deepStrictEqual([asked, loop.document().status, loop.runs.map((run) => [run.threadId, run.kind])], [["wf-1", "wf-1"], "converged", [["wf-1", "start"], ["wf-2", "start"]]]);
 });
 
 test("a loop resumed after a setup error in its second thread resumes that thread, starts no other in its place, and goes on", async () => {

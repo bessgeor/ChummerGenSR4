@@ -33,6 +33,8 @@ export interface PullRequestHost {
   /** Replaces a pull request's title and body. */
   describe(number: number, text: { readonly title: string; readonly body: string }): void;
   view(number: number): PullRequest;
+  /** What members of the repository wrote under a pull request, oldest first; others' words are left out. */
+  remarks(number: number): readonly string[];
   /** The state of CI's `gate` on a commit. */
   gate(commit: string): GateState;
   /** Merges with a merge commit, and only while the pull request's head is `headCommit`. */
@@ -50,6 +52,7 @@ const PullRequestSchema = z.object({
 });
 const fields = "number,url,state,headRefName,headRefOid,baseRefName,body,mergeable,isCrossRepository";
 const RepositorySchema = z.object({ nameWithOwner: z.string().min(1), defaultBranchRef: z.object({ name: z.string().min(1) }) });
+const RemarksSchema = z.object({ comments: z.array(z.object({ authorAssociation: z.string(), body: z.string() })) });
 const CheckRunsSchema = z.object({
   check_runs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable(), app: z.object({ slug: z.string() }).nullable() })),
 });
@@ -113,6 +116,8 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     open: ({ branch, base, title, body }) => view(gh(["pr", "create", ...named(), "--head", branch, "--base", base, "--title", title, "--body-file", "-"], body).trim().split(/\s+/).at(-1)!),
     describe: (number, { title, body }) => void gh(["pr", "edit", String(number), ...named(), "--title", title, "--body-file", "-"], body),
     view,
+    remarks: (number) => RemarksSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", "comments"]))).comments
+      .filter((comment) => /^(?:OWNER|MEMBER|COLLABORATOR)$/.test(comment.authorAssociation)).map((comment) => comment.body.trim()),
     gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
     merge: (number, headCommit) => {
       const { branch } = view(number);

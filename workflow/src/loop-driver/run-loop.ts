@@ -26,7 +26,7 @@ import { writeGraphStructures } from "./graph-structure.js";
 import {
   checkLoopId, readLoopDocument, readThreadSummary, stopRequested, writeLoopDocument, writeStopRequest, type LoopDocument, type LoopPaths, type LoopProgress,
 } from "./loop-document.js";
-import { buildLoopGraph, loopInput, type LoopGraphSteps, type LoopStateValue, type LoopSteps } from "./loop-graph.js";
+import { buildLoopGraph, HandOver, loopInput, type LoopGraphSteps, type LoopStateValue, type LoopSteps } from "./loop-graph.js";
 
 /** The loop's checkpointer, `out/loop/checkpoints.sqlite`. */
 export function openLoopCheckpointer(paths: LoopPaths): SqliteSaver {
@@ -42,6 +42,7 @@ export type LoopHost = {
   readonly evalContext: EvalContext;
   /** The GitHub CLI, which publishes the fixes, tunings and discovered cases of a loop with `--pull-requests`. */
   readonly gh: Gh;
+  readonly handOver?: (thread: string) => string | null;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -94,6 +95,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     writeLoop: (document) => writeLoopDocument(paths.document(loopId), document),
     readLoop: () => readLoopDocument(paths.document(loopId)),
     stopRequested: () => stopRequested(paths, loopId),
+    ...(host.handOver === undefined ? {} : { handOver: host.handOver }),
     now,
     log,
   };
@@ -124,6 +126,9 @@ export type LoopDependencies = {
   /** How often `state.json` follows the control file between the graphs' events; by default every second. */
   readonly statePollMilliseconds?: number;
 };
+
+/** The exit status of a loop that handed over to its supervisor between two threads. */
+export const handOverStatus = 4;
 
 /** Exit status of a loop that ended: 0 converged, limit or stopped, 2 failed. */
 export function loopExitStatus(document: LoopProgress): number {
@@ -253,6 +258,10 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
     log(`Loop ${loopId} ${final.document.status} after ${final.document.iterations.length} threads: exit ${status}.`);
     return status;
   } catch (error) {
+    if (error instanceof HandOver && dependencies.signal?.aborted !== true) {
+      log(`Loop ${loopId}: goes on after its supervisor looked at the program; ${error.message}.`);
+      return handOverStatus;
+    }
     if (dependencies.signal?.aborted === true) log("Interrupted: the running step was stopped.");
     else log(`Setup error: ${error instanceof SetupError ? error.message : (error as Error).stack ?? String(error)}`);
     if (loopId !== null) log(`Loop ${loopId} stopped; it stays running. Resume it with: npm run loop -- --resume ${loopId}`);

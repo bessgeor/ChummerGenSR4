@@ -10,6 +10,9 @@ import { defaultSaturation, type Decision, type Iteration, type LoopDocument, ty
 /** The exit status of a workflow thread stopped by a setup error or an interruption. */
 const threadSetupErrorStatus = 3;
 
+/** Ends the loop's process between two threads, so that its supervisor can work on the program; the loop stays running. */
+export class HandOver extends Error {}
+
 /** The work behind the loop graph's nodes. */
 export interface LoopSteps {
   /** A new workflow thread ID. */
@@ -38,6 +41,8 @@ export interface LoopSteps {
   readLoop(): LoopDocument;
   /** Whether a stop was requested (`npm run loop -- --stop`). */
   stopRequested(): boolean;
+  /** Why the supervisor should work on the program before the next thread, given the thread that ended last; null without one or a reason. */
+  handOver?(thread: string): string | null;
   now(): Date;
   log(line: string): void;
 }
@@ -235,6 +240,9 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
         const decision: Decision = { next: "stopped", reasons: [...(previous?.reasons ?? []), reason] };
         return { document: recordIteration(steps, state.document, { decision }, "stopped") };
       }
+      const last = state.document.iterations.at(-1)?.thread;
+      const why = last === undefined ? null : steps.handOver?.(last) ?? null;
+      if (why !== null) throw new HandOver(why);
       const iteration: Iteration = {
         thread: steps.newThreadId(), startedUtc: steps.now().toISOString(), endedUtc: null, exitStatus: null, summary: null, tuning: null, decision: null,
       };

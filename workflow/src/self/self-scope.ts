@@ -22,8 +22,11 @@ export const repairableFiles: readonly string[] = [
   ...inFolder("store", "sqlite-store"),
 ];
 
-/** A repair, which the loop merges itself, or a proposal, which only somebody else may merge. */
-export type Reach = "repair" | "proposal";
+/**
+ * A repair, which the loop merges itself; a proposal, which only somebody else may merge; or a new ability, a proposal that
+ * also changes the contracts between the parity tools and the program and the tests that say what neither can do.
+ */
+export type Reach = "repair" | "proposal" | "ability";
 
 /** The folders of the code that judges the loop's work: a change there can only be a proposal. */
 export const judgingFolders = "cases coverage diagnosis discovery evals fixes goal graph inventory loop repair steps triage tuning widening".split(" ");
@@ -42,8 +45,23 @@ const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
 const newToolFake = /^parity\/tests\/Parity\.Tests\/Fakes\/[A-Za-z0-9]+\.cs$/;
 const newToolTest = /^parity\/tests\/Parity\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
 
-/** The most lines a repair, and a proposal, may add and remove. */
-export const maximumLines = { repair: 400, proposal: 900 } as const;
+/** An ability's further test of the parity tools on windows of its own. It runs in CI only, never on a person's desktop. */
+const newHostedTest = /^parity\/tests\/Parity\.Hosted\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
+
+const contract = /^contracts\/(?:schemas|examples)\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.json$/;
+/** Made from the schemas by the program; CI makes it again and compares. */
+const generated = /^contracts\/generated\/(?:csharp|typescript)\/[A-Za-z0-9.-]+\.(?:cs|ts)$/;
+export const isContract = (path: string) => contract.test(path) || generated.test(path);
+
+/** The tests an ability may adjust: not the known differences, nor those of this folder, of the supervisor and of publishing. */
+const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|self-|ability-|supervise-|publication-|committed-|[a-z-]+-publication)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
+
+export function isChangedTest(file: Patch["files"][number]): boolean {
+  return file.change === "modified" && adjustableTest.test(file.path) && /(?:\.test\.ts|Tests\.cs)$/.test(file.path);
+}
+
+/** The most lines a change may add and remove, without generated ones. */
+export const maximumLines = { repair: 400, proposal: 900, ability: 2500 } as const;
 
 /** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
 const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|string_decoder|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
@@ -61,8 +79,14 @@ export function isNewTest(file: Patch["files"][number]): boolean {
   return file.change === "added" && (newTest.test(file.path) || newToolTest.test(file.path));
 }
 
-function brokenBy(file: Patch["files"][number], names: readonly string[], reach: Reach): string | null {
+function brokenBy(file: Patch["files"][number], names: readonly string[], given: Reach): string | null {
   if (file.binary) return `${file.path} holds a NUL byte`;
+  if (given === "ability") {
+    const isHosted = file.change === "added" && newHostedTest.test(file.path);
+    const isKnown = file.change === "modified" && (contract.test(file.path) || adjustableTest.test(file.path));
+    if (isHosted || isKnown || (file.change !== "deleted" && generated.test(file.path))) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
+  }
+  const reach = given === "ability" ? "proposal" : given;
   if (isNewTest(file) && (reach === "proposal" || !isTool(file.path))) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
   if (file.path.startsWith("workflow/tests/")) return `${file.path}: a repair may add tests in new files workflow/tests/<name>.test.ts, with a name of a-z, 0-9 and -, and change or remove none`;
   if (reach === "proposal" && file.change === "added" && newToolFake.test(file.path)) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
@@ -81,14 +105,38 @@ function brokenLine(path: string, line: string, names: readonly string[]): strin
   // In code `file:` names a value, and a backslash belongs to a pattern or an escape, unless a drive, a share or a link follows.
   const found = unpublishable(text.replace(/\bfile:(?!\/\/)/gi, "file ").replace(/\[[^\]\s]*\\\\[^\]\s]*\]/g, "[]").replace(/(["'`])\\\\\1/g, "''"), names);
   if (found !== null) return `an added line may not go into a public repository, ${found}: ${text}`;
+  if (path.endsWith(".json")) return null;
   if (isTool(path)) {
-    const refused = forbiddenTool.test(text) || (path.startsWith("parity/tests/") && forbiddenToolTest.test(text));
+    const refused = forbiddenTool.test(text) || (path.startsWith("parity/tests/Parity.Tests/") && forbiddenToolTest.test(text));
     return refused ? `an added line uses what a proposal may not: ${text}` : null;
   }
   if (forbiddenScript.test(text)) return `an added line uses what a repair may not: ${text}`;
   const imported = [...text.matchAll(/(?:^(?:import|export|\})[^"'`]*?\bfrom\s*|^import\s*|\bimport\s*\(\s*)(["'`])(.*?)\1/g)].map((match) => match[2]!);
   if (/\bimport\s*\(\s*[^"'\s]/.test(text) || imported.some((name) => !allowedImport.test(name))) return `an added line imports what a repair may not: ${text}`;
   return null;
+}
+
+/** What makes a test a test, or skips it. */
+const testCase = /^(?:(?:void\s+|await\s+)?(?:test|it)\s*\(|\[(?:Fact|Theory|InlineData|MemberData)\b)/;
+const assertion = /\b(?:equal|deepEqual|deepStrictEqual|strictEqual|notEqual|notStrictEqual|ok|match|doesNotMatch|throws|rejects|doesNotThrow|doesNotReject)\s*\(|\bAssert\s*\./g;
+const skipping = /\b(?:test|it)\s*\.\s*(?:skip|only|todo)\b|\b(?:skip|only|todo)\s*:|\bSkip\s*=|\.\s*(?:skip|todo)\s*\(|#if\b/;
+
+/** How a changed test file would check less than it did: a case that is gone, fewer assertions, or a case that is skipped. */
+function weakened({ path, hunks }: ReturnType<typeof parsePatch>[number]): string[] {
+  const removed = hunks.flatMap((hunk) => hunk.removed.map((line) => line.trim()));
+  const added = hunks.flatMap((hunk) => hunk.added.map((line) => line.trim()));
+  const count = (lines: readonly string[]) => lines.reduce((sum, line) => sum + (line.match(assertion)?.length ?? 0), 0);
+  const left = [...added];
+  const gone = removed.filter((line) => testCase.test(line)).filter((line) => {
+    const at = left.indexOf(line);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+  return [
+    ...gone.map((line) => `${path}: an existing test case may not go or change its name or data: ${line}`),
+    ...(count(added) < count(removed) ? [`${path}: it has fewer assertions than before`] : []),
+    ...added.filter((line) => skipping.test(line)).map((line) => `${path}: a test may not be skipped: ${line}`),
+  ];
 }
 
 /** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user. */
@@ -98,8 +146,11 @@ export function guardRepair(patch: Patch, names: readonly string[], reach: Reach
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
   if (patch.files.some((file) => file.path.startsWith("parity/src/")) && !tests.some((file) => isTool(file.path))) broken.push("a change of the parity tools has no new test file parity/tests/Parity.Tests/<Name>Tests.cs");
   if (tests.length === patch.files.length) broken.push("the change repairs nothing");
-  const lines = patch.added + patch.removed;
+  const written = patch.files.filter((file) => !generated.test(file.path));
+  const lines = reach === "ability" ? written.reduce((sum, file) => sum + file.added + file.removed, 0) : patch.added + patch.removed;
   if (lines > maximumLines[reach]) broken.push(`${lines} lines changed, more than ${maximumLines[reach]}`);
-  const added = parsePatch(patch.text).flatMap((file) => file.hunks.flatMap((hunk) => hunk.added.map((line) => [file.path, line] as const)));
+  const texts = parsePatch(patch.text).filter((file) => !generated.test(file.path));
+  if (reach === "ability") broken.push(...texts.filter((file) => patch.files.some((item) => item.path === file.path && item.change === "modified" && adjustableTest.test(item.path))).flatMap(weakened));
+  const added = texts.flatMap((file) => file.hunks.flatMap((hunk) => hunk.added.map((line) => [file.path, line] as const)));
   return [...broken, ...added.flatMap(([path, line]) => brokenLine(path, line, names) ?? [])];
 }

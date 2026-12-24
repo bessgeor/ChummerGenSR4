@@ -1,0 +1,59 @@
+import type { BranchGit } from "../git/branch-git.js";
+import type { MergeDependencies } from "../publication/merge-once-passed.js";
+import type { PullRequest } from "../publication/pull-request-host.js";
+import type { ReviewOutput } from "../repair/review.js";
+import type { AbilityPlan } from "./ability-prompts.js";
+import { openChange, shown } from "./self-publication.js";
+
+/** The branch of an ability: a proposal's, which the loop's merging refuses. */
+export const abilityBranch = (abilityId: string) => `loop-proposal/${abilityId}`;
+
+export type AbilityEvidence = {
+  readonly abilityId: string;
+  readonly plan: AbilityPlan;
+  readonly summary: string;
+  readonly reviews: readonly ReviewOutput[];
+  readonly models: readonly { readonly step: string; readonly model: string | null }[];
+  readonly files: readonly string[];
+  readonly tests: readonly string[];
+  /** The captures of the trial in which the two apps differ. */
+  readonly differing: readonly string[];
+};
+
+const shownItems = 40;
+
+export function describeAbility(evidence: AbilityEvidence, names: readonly string[]): string {
+  const { abilityId, plan, reviews, files, tests, differing } = evidence;
+  const revised = reviews.length - 1;
+  const adjusted = files.filter((path) => /^(?:workflow|parity)\/tests\//.test(path) && !tests.includes(path));
+  const items = [...plan.items.slice(0, shownItems).map((item) => `- ${item}`), ...(plan.items.length > shownItems ? [`- and ${plan.items.length - shownItems} more`] : [])];
+  return [
+    `<!-- parity-loop-ability: ${abilityId} -->`,
+    "**PROPOSAL, not merged by the loop. The parity loop's coverage goal counts things no case of it could reach. It found the ability it lacks, wrote this change and goes on with its other work until somebody merges or closes this pull request. Nobody edited the change by hand.**",
+    "", "## What it could not do", "", shown(plan.gap, names),
+    "", "## Change", "", shown(evidence.summary, names),
+    "", `## What cases should reach with it (${plan.items.length})`, "", shown(items.join("\n"), names),
+    "", "## Who did what", "", "| Step | Model |", "|---|---|", ...evidence.models.map(({ step, model }) => `| ${step} | ${model ?? "default"} |`),
+    "", "## Verification", "",
+    `- The new tests (${tests.map((path) => `\`${path}\``).join(", ")}) pass with this change and not without it.`,
+    "- The changed capture tool used the ability on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it.",
+    differing.length === 0 ? "- Both apps looked the same in that trial." : `- In that trial the two apps differ in ${differing.map((name) => `\`${name}\``).join(", ")}: a real difference, or something the comparison has to settle.`,
+    `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,
+    "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop, and the known differences run with all of CI's other tests.",
+    "", "## Before merging", "",
+    "- It acts only on the app under test and leaves the desktop as it was.", "- An action that did nothing fails, and only what a matching comparison shows counts as covered.",
+    "- No check lets more pass than before. That is the repository owner's decision.",
+    adjusted.length === 0 ? "- It adjusts no existing test." : `- The adjusted tests say what they said, but for this ability: ${adjusted.map((path) => `\`${path}\``).join(", ")}.`,
+    "", "Closing it with a comment tells the loop why; its next try reads that.",
+    "", `Ability \`${abilityId}\`.`, "",
+  ].join("\n");
+}
+
+export function commitAbility(git: BranchGit, { abilityId, plan }: AbilityEvidence, base: string, tip: string): string {
+  const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${plan.title.trim()}\n\nThe loop's proposal for an ability it lacks.\n\nLoop-Ability: ${abilityId}\n` }).trim();
+}
+
+export function openAbility(dependencies: MergeDependencies, evidence: AbilityEvidence, commit: string, baseBranch: string, names: readonly string[]): PullRequest {
+  return openChange(dependencies, { branch: abilityBranch(evidence.abilityId), title: `Loop proposal: ${evidence.plan.title.trim()}`, body: describeAbility(evidence, names) }, commit, baseBranch);
+}
