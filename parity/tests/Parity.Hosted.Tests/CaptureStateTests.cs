@@ -12,6 +12,7 @@ public sealed class CaptureStateTests
     private const int ShowCues = (3 << 16) | 2;
 
     private static readonly WindowGeometry Geometry = new();
+    private static readonly TextCursor Cursor = new(Geometry);
 
     [Fact]
     public void A_message_box_is_captured_without_focus_rectangle_and_underlined_keys()
@@ -154,6 +155,102 @@ public sealed class CaptureStateTests
         Assert.False(Same(first, own));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_blink_of_the_text_cursor_does_not_decide_a_capture(bool scaled)
+    {
+        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue", Location = new Point(400, 300) }), scaled);
+        host.Activate();
+
+        List<Bitmap> blinking = BlinkPhases(host, () => Picture(host.Handle, null));
+        List<Bitmap> steady = BlinkPhases(host, () => Picture(host.Handle, Cursor));
+        try
+        {
+            Assert.Contains(blinking, picture => !Same(blinking[0], picture));
+            Assert.Contains(blinking, picture => Same(steady[0], picture));
+            Assert.All(steady, picture => Assert.True(Same(steady[0], picture)));
+        }
+        finally
+        {
+            blinking.Concat(steady).ToList().ForEach(picture => picture.Dispose());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_text_cursor_is_found_in_the_empty_text_box_with_the_focus(bool scaled)
+    {
+        using FormHost host = new(
+            form =>
+            {
+                form.Controls.Add(new TextBox { Name = "txtFirst", Location = new Point(10, 10) });
+                form.Controls.Add(new TextBox { Name = "txtSecond", Location = new Point(400, 300) });
+            },
+            scaled);
+        host.Activate();
+
+        foreach (string name in new[] { "txtFirst", "txtSecond" })
+        {
+            Rectangle box = host.Read<TextBox, Rectangle>(name, control =>
+            {
+                control.Focus();
+                Rectangle inside = control.RectangleToScreen(control.ClientRectangle);
+                Point corner = control.FindForm()!.Location;
+                inside.Offset(-corner.X, -corner.Y);
+                return inside;
+            });
+            Rectangle cursor = Cursor.Find(host.Handle);
+
+            Assert.True(cursor.Width > 0 && cursor.Height > 0);
+            Assert.True(box.Contains(cursor), $"{cursor} is not in {box}.");
+        }
+    }
+
+    [Fact]
+    public void A_text_cursor_that_is_scrolled_out_of_view_is_not_painted()
+    {
+        using FormHost host = new(form =>
+        {
+            Panel panel = new() { Size = new Size(200, 60) };
+            panel.Controls.Add(new TextBox { Name = "txtValue", Location = new Point(10, 80) });
+            form.Controls.Add(panel);
+        });
+        host.Activate();
+        host.Read<TextBox, bool>("txtValue", box => box.Focus());
+
+        Rectangle cursor = Cursor.Find(host.Handle);
+
+        Assert.True(cursor.Width <= 0 || cursor.Height <= 0);
+    }
+
+    [Fact]
+    public void Without_a_text_cursor_nothing_is_painted()
+    {
+        using FormHost host = new(form => form.Controls.Add(new Button { Name = "cmdOk" }));
+        host.Activate();
+
+        Assert.Equal(Rectangle.Empty, Cursor.Find(host.Handle));
+    }
+
+    /// <summary>A picture at each of several times after the text box got the focus, which is when its cursor starts to blink.</summary>
+    private static List<Bitmap> BlinkPhases(FormHost host, Func<Bitmap> picture)
+    {
+        List<Bitmap> pictures = [];
+        int blink = SystemInformation.CaretBlinkTime;
+        Assert.True(blink > 0, "This test needs a text cursor that blinks: see the keyboard settings of Windows.");
+        for (int eighth = 0; eighth < 16; eighth++)
+        {
+            host.Read(form => form.ActiveControl = null);
+            host.Read<TextBox, bool>("txtValue", box => box.Focus());
+            Thread.Sleep(blink * eighth / 8);
+            pictures.Add(picture());
+        }
+
+        return pictures;
+    }
+
     /// <summary>What the native list shows, a row per line, which the items of the <see cref="ListView"/> do not follow.</summary>
     private static List<string> Rows(FormHost host) => host.Read<ListView, List<string>>("lstKarma", list =>
         [.. Enumerable.Range(0, list.Items.Count).Select(row => string.Join('|', Enumerable.Range(0, list.Columns.Count).Select(column => CellText(list.Handle, row, column))))]);
@@ -201,11 +298,13 @@ public sealed class CaptureStateTests
         }
     });
 
+    private static Bitmap Picture(IntPtr window, TextCursor? cursor) =>
+        new WindowCapturer(Geometry).Capture(window, Geometry.GetWindowRectangle(window), cursor);
+
     private static Bitmap Capture(IntPtr window)
     {
-        Bitmap Picture() => new WindowCapturer(Geometry).Capture(window, Geometry.GetWindowRectangle(window));
-        new StillPicture(TimeProvider.System).Wait(Picture, Thread.Sleep);
-        return Picture();
+        new StillPicture(TimeProvider.System).Wait(() => Picture(window, null), Thread.Sleep);
+        return Picture(window, null);
     }
 
     private static bool Same(Bitmap left, Bitmap right)

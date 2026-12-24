@@ -43,7 +43,7 @@ internal static class Program
         services.AddSingleton<WindowCapturer>();
         services.AddSingleton<PointerParker>();
         services.AddSingleton<IPointerRest, PointerRest>();
-        services.AddSingleton<CaretPhase>();
+        services.AddSingleton<TextCursor>();
         services.AddSingleton<KeyboardCues>();
         services.AddSingleton<StillPicture>();
         services.AddSingleton<CurrentTimePickers>();

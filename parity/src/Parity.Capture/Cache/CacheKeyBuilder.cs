@@ -13,8 +13,8 @@ namespace Parity.Capture.Cache;
 /// </summary>
 internal sealed class CacheKeyBuilder(FileHasher hasher)
 {
-    /// <summary>2: the pointer is parked on the title bar for every capture. 3: a text cursor is visible in every capture. 4: no capture shows keyboard cues or the current time in a date picker, and none a half-painted window. 5: nor the current time in a list, and a dialog the app opens when a control loses the focus is captured.</summary>
-    public const int Format = 5;
+    /// <summary>2: the pointer is parked on the title bar for every capture. 3: a text cursor is visible in every capture. 4: no capture shows keyboard cues or the current time in a date picker, and none a half-painted window. 5: nor the current time in a list, and a dialog the app opens when a control loses the focus is captured. 6: a text cursor is painted in either half of its blink.</summary>
+    public const int Format = 6;
 
     public CacheKey Build(
         CacheSession session,

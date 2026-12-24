@@ -23,7 +23,7 @@ internal sealed class ChummerSession(
     LabelWaiter labels,
     WindowCapturer capturer,
     PointerParker pointer,
-    CaretPhase caret,
+    TextCursor cursor,
     KeyboardCues cues,
     CurrentTimePickers pickers,
     CurrentTimeLists lists,
@@ -183,7 +183,7 @@ internal sealed class ChummerSession(
         Rectangle bounds = WaitForStableBounds();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
-        // The waits are long enough for another window to take the foreground, and with it the focus and the text cursor.
+        // The waits are long enough for another window to take the foreground, and with it the focus.
         for (int attempt = 1; ; attempt++)
         {
             if (!LeaveControl(window))
@@ -243,19 +243,19 @@ internal sealed class ChummerSession(
     }
 
     /// <summary>
-    /// Waits until the window has painted and its text cursor has appeared, and captures it with the pointer where it was
-    /// parked; null when it was not the foreground window before and after that.
+    /// Waits until the window has painted, and captures it with the pointer where it was parked; null when it was not the
+    /// foreground window before and after that.
     /// </summary>
     private Bitmap? CaptureAtRest(IntPtr window, Rectangle bounds)
     {
-        still.Wait(() => capturer.Capture(window, bounds), Thread.Sleep);
-        if (!caret.WaitUntilVisibleInForeground(window))
+        still.Wait(() => capturer.Capture(window, bounds, cursor), Thread.Sleep);
+        if (NativeMethods.GetForegroundWindow() != window)
         {
             return null;
         }
 
         pointer.EnsureAt(_pointerSpot);
-        Bitmap picture = capturer.Capture(window, bounds);
+        Bitmap picture = capturer.Capture(window, bounds, cursor);
         try
         {
             pointer.EnsureAt(_pointerSpot);

@@ -208,7 +208,12 @@ internal static class NativeMethods
     public static extern bool IsHungAppWindow(IntPtr handle);
 
     [DllImport("user32.dll")]
-    public static extern uint GetCaretBlinkTime();
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetClientRect(IntPtr handle, out Rect rect);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ClientToScreen(IntPtr handle, ref PointStruct point);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
