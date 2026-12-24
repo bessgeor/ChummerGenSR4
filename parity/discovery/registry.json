@@ -8033,6 +8033,79 @@
       "admittedUtc": "2026-12-23T12:44:36.280Z"
     },
     {
+      "case": "build-rigger@frmselectadvancedlifestyle-cmdok-click-aab54428",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cmdok-click-aab54428",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyles-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtLifestyleName",
+          "value": "Test Hideout"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-named"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-added"
+        }
+      ],
+      "actionsSha256": "039b6aa198cc32e1f235c94c3680d6b29075e5c867c639b3f2a117a208683f87",
+      "target": "frmSelectAdvancedLifestyle#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectAdvancedLifestyle#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
       "case": "build-rigger@frmselectadvancedlifestyle-e9d17cbf",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -8362,6 +8435,320 @@
       "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
+      "case": "build-rigger@frmselectcontactconnection-cboareaofinfluence-se-07e79df2",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cboareaofinfluence-se-07e79df2",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Area of Influence:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAreaOfInfluence",
+          "item": "+2: Sprawl-wide"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "area-sprawl-wide"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "06557b2df902ad206db9e96940ba399d186f27a00746ed37b0358487b20232c6",
+      "target": "frmSelectContactConnection#cboAreaOfInfluence_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cboAreaOfInfluence.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectContactConnection#cboAreaOfInfluence_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectcontactconnection-cbomagicalresources-s-34671f8f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomagicalresources-s-34671f8f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Magical Resources:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+4: Most members have magical talents"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "magical-resources-most"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+6: Vast magical resources"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "magical-resources-vast"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "70763b763bd4cf0096f05b142c0b48c2dea2d78287a0e59f503fd23730f5a4a2",
+      "target": "frmSelectContactConnection#cboMagicalResources_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cboMagicalResources.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectContactConnection#cboMagicalResources_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectcontactconnection-cbomatrixresources-se-6232b0d6",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomatrixresources-se-6232b0d6",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Matrix Resources:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-options-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMatrixResources",
+          "item": "+2: Broad reaching resources"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "matrix-resources-broad"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMatrixResources",
+          "item": "+4: Pervasive Matrix integration"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "matrix-resources-pervasive"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-options-closed"
+        }
+      ],
+      "actionsSha256": "6213e13838918a80952d1ade350baf43c72f91d9d5d86cc26b1595f285b98186",
+      "target": "frmSelectContactConnection#cboMatrixResources_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cboMatrixResources.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectContactConnection#cboMatrixResources_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectcontactconnection-cbomembership-selecte-2b7021e0",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomembership-selecte-2b7021e0",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+2: 20-99 Members"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "membership-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "635512adec5c49bbcf6ed0fcd80be456b0f7197fcd3a5e2ada4245d57109192f",
+      "target": "frmSelectContactConnection#cboMembership_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cboMembership.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectContactConnection#cboMembership_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
       "case": "build-rigger@frmselectexoticskill-cmdok-click-09d04991",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -8596,6 +8983,444 @@
         ]
       },
       "admittedUtc": "2026-12-24T20:12:09.493Z"
+    },
+    {
+      "case": "build-rigger@frmselectnexus-nudpersona-valuechanged-35ae66de",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudpersona-valuechanged-35ae66de",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudPersona",
+          "value": "20"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-persona-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "99abbe38d4086dda1899a91f77426528740661ab359c962565bbec306b56d57b",
+      "target": "frmSelectNexus#nudPersona_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNexus.nudPersona.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectNexus#nudPersona_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectnexus-nudprocessor-valuechanged-1e438c67",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudprocessor-valuechanged-1e438c67",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Processor:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-opened"
+        },
+        {
+          "type": "setValue",
+          "control": "nudProcessor",
+          "value": "30"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-processor-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-cancelled"
+        }
+      ],
+      "actionsSha256": "7d5f0bfa615d917c452afa4ac03f38fa32eec16f67a4c4899da886c8d853a8ad",
+      "target": "frmSelectNexus#nudProcessor_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNexus.nudProcessor.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectNexus#nudProcessor_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectnexus-nudresponse-valuechanged-2ac3fb49",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudresponse-valuechanged-2ac3fb49",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-response-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "ddfbb039ccff0eeba6009f68588ed47f5c7de68b741af3a81c90cf00f1a7a0d4",
+      "target": "frmSelectNexus#nudResponse_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNexus.nudResponse.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectNexus#nudResponse_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectnexus-nudsignal-valuechanged-2f39c2e1",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudsignal-valuechanged-2f39c2e1",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Signal:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-open"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSignal",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-signal-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "9f89acfd5b1d65dc58cf37baf4acc3a96476bd0f4fa244aa36da723d1724bb16",
+      "target": "frmSelectNexus#nudSignal_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNexus.nudSignal.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectNexus#nudSignal_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
+    },
+    {
+      "case": "build-rigger@frmselectnexus-nudsystem-valuechanged-4b28d079",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudsystem-valuechanged-4b28d079",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-default"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSystem",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-system-4"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSystem",
+          "value": "7"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-system-7"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "bea61118a63ec8916cf090f86840c806106244a9fb50356420ef92eb017ec9ca",
+      "target": "frmSelectNexus#nudSystem_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNexus.nudSystem.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T222431Z-4cb36be9",
+        "runId": "20261224T234626Z-034846cb",
+        "records": [
+          "disc-wf-20261224T222431Z-4cb36be9/rank/1",
+          "disc-wf-20261224T222431Z-4cb36be9/frmSelectNexus#nudSystem_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T23:54:53.268Z"
     },
     {
       "case": "build-rigger@frmselectquality-cmdok-click-d107d55a",
