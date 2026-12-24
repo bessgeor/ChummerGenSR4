@@ -589,6 +589,262 @@
       ]
     },
     {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtage-textchanged-bec53dc9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before-age"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAge",
+          "value": "37"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-after-age"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txteyes-textchanged-18ef013c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtEyes",
+          "value": "Green"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-eyes-set"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txthair-textchanged-45ed5aa4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHair",
+          "value": "Black"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-hair-set"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtheight-textchanged-13cbca32",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHeight",
+          "value": "1.85"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-height-set"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtplayername-textchanged-13b7aafd",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtPlayerName",
+          "value": "Test Player"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "player-name-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtsex-textchanged-1bd8eeed",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSex",
+          "value": "Female"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-sex-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtskin-textchanged-2df61d00",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSkin",
+          "value": "Pale"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-skin-set"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtweight-textchanged-f1137dba",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtWeight",
+          "value": "82"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-weight-set"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
       "scenario": "frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
@@ -1065,6 +1321,116 @@
         {
           "type": "capture",
           "name": "vehicle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/spirit.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcritter-668b4590",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Duration:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Astral Form"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-with-points"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/spirit.chum",
+      "mode": "build",
+      "scenario": "frmselectcritterpower-2bd66a4f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Range:"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "select-critter-power"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-after-cancel"
         }
       ]
     },

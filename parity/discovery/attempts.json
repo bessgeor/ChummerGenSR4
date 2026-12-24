@@ -1259,11 +1259,67 @@
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
         }
       ],
+      "frmCreate#txtAge_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
       "frmCreate#txtAlias_TextChanged": [
         {
           "outcome": "no-new-proof",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#txtEyes_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtHair_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtHeight_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtPlayerName_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtSex_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtSkin_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtWeight_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
         }
       ],
       "frmCreate.tabCharacterTabs#selection": [
@@ -1278,6 +1334,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T001003Z-b7bb38c7",
           "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCreate/tabCritter": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
         }
       ],
       "frmCreate/tabOtherInfo": [
@@ -1299,6 +1362,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T013738Z-12666718",
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
+        }
+      ],
+      "frmSelectCritterPower/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T065741Z-10516798",
+          "attemptedUtc": "2026-12-23T10:40:05.365Z"
         }
       ]
     }
