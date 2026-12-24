@@ -1287,11 +1287,25 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "frmCreate#cmdAddBioware_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
+        }
+      ],
       "frmCreate#cmdAddContact_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-20261130T001003Z-b7bb38c7",
           "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCreate#cmdAddCyberware_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
       "frmCreate#cmdAddEnemy_Click": [
@@ -1329,11 +1343,32 @@
           "attemptedUtc": "2026-12-23T12:17:21.386Z"
         }
       ],
+      "frmCreate#cmdAddMartialArt_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
+        }
+      ],
       "frmCreate#cmdAddPet_Click": [
         {
           "outcome": "invalid-plan",
           "thread": "disc-20261130T010012Z-e6ba89eb",
           "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddPower_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
+        }
+      ],
+      "frmCreate#cmdAddSpell_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
       "frmCreate#cmdAddSpirit_Click": [
@@ -1371,11 +1406,25 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "frmCreate#cmdDeleteArmor_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
+        }
+      ],
       "frmCreate#cmdDeleteComplexForm_Click": [
         {
           "outcome": "invalid-plan",
           "thread": "disc-wf-20261223T110600Z-7e1f061e",
           "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
+      "frmCreate#cmdDeleteCyberware_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
       "frmCreate#cmdDeleteGear_Click": [
@@ -1385,11 +1434,25 @@
           "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
+      "frmCreate#cmdDeleteLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
+        }
+      ],
       "frmCreate#cmdDeleteMugshot_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmCreate#cmdDeleteSpell_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
       "frmCreate#nudAGI_ValueChanged": [
@@ -1684,6 +1747,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmNotes/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T131004Z-0ced7fda",
+          "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
       "frmSelectAdvancedLifestyle#cmdCancel_Click": [
