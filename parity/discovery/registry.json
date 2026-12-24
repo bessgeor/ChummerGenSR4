@@ -1126,6 +1126,61 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-cmddeletemugshot-click-acd03ffa",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletemugshot-click-acd03ffa",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-mugshot"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMugshot"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mugshot-deleted"
+        }
+      ],
+      "actionsSha256": "d3a08f93ba8020227364539088724e07890bf5fa150fdc90fa4eb0e1edd0791a",
+      "target": "frmCreate#cmdDeleteMugshot_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteMugshot.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmCreate#cmdDeleteMugshot_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-nudlog-valuechanged-fafedc96",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -2667,6 +2722,182 @@
       "admittedUtc": "2026-12-23T10:40:05.365Z"
     },
     {
+      "case": "build-hacker4boegspriet@frmnaturalweapon-55c80d75",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmnaturalweapon-55c80d75",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "f3c1b814986bf9ec437c1abeaba6d10fb7d69fa74159715662a68fc11c6653e2",
+      "target": "frmNaturalWeapon/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmNaturalWeapon.cboSkill",
+          "frmNaturalWeapon.lblName",
+          "frmNaturalWeapon.txtName",
+          "frmNaturalWeapon.lblActiveSkill",
+          "frmNaturalWeapon.lblDV",
+          "frmNaturalWeapon.cboDVBase",
+          "frmNaturalWeapon.nudDVMod",
+          "frmNaturalWeapon.lblDVPlus",
+          "frmNaturalWeapon.nudAP",
+          "frmNaturalWeapon.lblAP",
+          "frmNaturalWeapon.cmdCancel",
+          "frmNaturalWeapon.cmdOK",
+          "frmNaturalWeapon.nudReach",
+          "frmNaturalWeapon.lblReach",
+          "frmNaturalWeapon.cboDVType"
+        ],
+        "interactions": [
+          "frmNaturalWeapon.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmNaturalWeapon/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmnaturalweapon-cmdcancel-click-50036eeb",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmnaturalweapon-cmdcancel-click-50036eeb",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-cancelled"
+        }
+      ],
+      "actionsSha256": "c941673a93c62bbf4887c541c9925e0083fed2799f5ca477df1cbcd76a73c915",
+      "target": "frmNaturalWeapon#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmNaturalWeapon.cboSkill",
+          "frmNaturalWeapon.lblName",
+          "frmNaturalWeapon.txtName",
+          "frmNaturalWeapon.lblActiveSkill",
+          "frmNaturalWeapon.lblDV",
+          "frmNaturalWeapon.cboDVBase",
+          "frmNaturalWeapon.nudDVMod",
+          "frmNaturalWeapon.lblDVPlus",
+          "frmNaturalWeapon.nudAP",
+          "frmNaturalWeapon.lblAP",
+          "frmNaturalWeapon.cmdCancel",
+          "frmNaturalWeapon.cmdOK",
+          "frmNaturalWeapon.nudReach",
+          "frmNaturalWeapon.lblReach",
+          "frmNaturalWeapon.cboDVType"
+        ],
+        "interactions": [
+          "frmNaturalWeapon.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmNaturalWeapon#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
       "case": "build-hacker4boegspriet@frmselectgear-cbocategory-selectedindexchanged-2b562dd2",
       "fixtureCase": "build-hacker4boegspriet",
       "mode": "build",
@@ -2842,6 +3073,165 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmselectnexus-317eaa73",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmselectnexus-317eaa73",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-nexus"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "select-nexus"
+        }
+      ],
+      "actionsSha256": "d7f3c2b1645899db676bb9b99d428af87f2e3f153ed88bead2ef9f238551d6c5",
+      "target": "frmSelectNexus/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectNexus.lblProcessorLabel",
+          "frmSelectNexus.nudProcessor",
+          "frmSelectNexus.nudSystem",
+          "frmSelectNexus.lblSystemLabel",
+          "frmSelectNexus.lblPersonaLimitLabel",
+          "frmSelectNexus.nudResponse",
+          "frmSelectNexus.lblResponseLabel",
+          "frmSelectNexus.nudFirewall",
+          "frmSelectNexus.lblFirewallLabel",
+          "frmSelectNexus.lblSystemAvail",
+          "frmSelectNexus.lblSystemAvailLabel",
+          "frmSelectNexus.lblResponseAvail",
+          "frmSelectNexus.lblResponseAvailLabel",
+          "frmSelectNexus.lblFirewallAvail",
+          "frmSelectNexus.lblFirewallAvailLabel",
+          "frmSelectNexus.lblCost",
+          "frmSelectNexus.lblCostLabel",
+          "frmSelectNexus.cmdCancel",
+          "frmSelectNexus.cmdOK",
+          "frmSelectNexus.nudPersona",
+          "frmSelectNexus.nudSignal",
+          "frmSelectNexus.lblSignalLabel"
+        ],
+        "interactions": [
+          "frmCreate.cmsGearButton.Opening",
+          "frmCreate.tsGearAddNexus.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmSelectNexus/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmselectquality-5d0c2217",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmselectquality-5d0c2217",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Show only Metagenetic Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "select-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "e45729331cf871c4d97124a8ee869cf2ce508018e3443827edf7cc720f651d90",
+      "target": "frmSelectQuality/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectQuality.lstQualities",
+          "frmSelectQuality.lblCategory",
+          "frmSelectQuality.cboCategory",
+          "frmSelectQuality.lblSource",
+          "frmSelectQuality.lblSourceLabel",
+          "frmSelectQuality.cmdOKAdd",
+          "frmSelectQuality.cmdCancel",
+          "frmSelectQuality.cmdOK",
+          "frmSelectQuality.chkLimitList",
+          "frmSelectQuality.lblBP",
+          "frmSelectQuality.lblBPLabel",
+          "frmSelectQuality.chkFree",
+          "frmSelectQuality.chkMetagenetic",
+          "frmSelectQuality.txtSearch",
+          "frmSelectQuality.lblSearchLabel"
+        ],
+        "interactions": [
+          "frmSelectQuality.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmSelectQuality/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
     },
     {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
@@ -3821,6 +4211,311 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "build-rigger@frmcreatespell-f24e1fbf",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreatespell-f24e1fbf",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-combat"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-detection"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "5f4ebcc4ffca848a0f2bdfc3bf7fb4d79235c85814c66e31156487576896217f",
+      "target": "frmCreateSpell/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreateSpell.cmdCancel",
+          "frmCreateSpell.cmdOK",
+          "frmCreateSpell.lblCategory",
+          "frmCreateSpell.cboCategory",
+          "frmCreateSpell.lblType",
+          "frmCreateSpell.cboType",
+          "frmCreateSpell.lblRange",
+          "frmCreateSpell.cboRange",
+          "frmCreateSpell.chkRestricted",
+          "frmCreateSpell.chkVeryRestricted",
+          "frmCreateSpell.txtRestriction",
+          "frmCreateSpell.lblDuration",
+          "frmCreateSpell.cboDuration",
+          "frmCreateSpell.lblDVLabel",
+          "frmCreateSpell.lblDV",
+          "frmCreateSpell.lblSpellOptions",
+          "frmCreateSpell.panModifiers",
+          "frmCreateSpell.chkModifier9",
+          "frmCreateSpell.chkModifier8",
+          "frmCreateSpell.chkModifier7",
+          "frmCreateSpell.chkModifier6",
+          "frmCreateSpell.chkModifier5",
+          "frmCreateSpell.chkModifier4",
+          "frmCreateSpell.chkModifier3",
+          "frmCreateSpell.chkModifier2",
+          "frmCreateSpell.chkModifier1",
+          "frmCreateSpell.nudNumberOfEffects",
+          "frmCreateSpell.chkModifier14",
+          "frmCreateSpell.chkModifier13",
+          "frmCreateSpell.chkModifier12",
+          "frmCreateSpell.chkModifier11",
+          "frmCreateSpell.chkModifier10",
+          "frmCreateSpell.lblName",
+          "frmCreateSpell.txtName",
+          "frmCreateSpell.chkArea",
+          "frmCreateSpell.chkLimited"
+        ],
+        "interactions": [
+          "frmCreateSpell.cmdCancel.Click",
+          "frmCreateSpell.cboCategory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmCreateSpell/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-cmdcancel-click-91597864",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cmdcancel-click-91597864",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "4c18c701dca48d125c3b8dbf71c292b6785534de91797401365ea75560a730f1",
+      "target": "frmSelectAdvancedLifestyle#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAdvancedLifestyle.cboSecurity",
+          "frmSelectAdvancedLifestyle.lblSecurity",
+          "frmSelectAdvancedLifestyle.cboNeighborhood",
+          "frmSelectAdvancedLifestyle.lblNeighborhood",
+          "frmSelectAdvancedLifestyle.cboNecessities",
+          "frmSelectAdvancedLifestyle.lblNecessities",
+          "frmSelectAdvancedLifestyle.cboEntertainment",
+          "frmSelectAdvancedLifestyle.lblEntertainment",
+          "frmSelectAdvancedLifestyle.cboComforts",
+          "frmSelectAdvancedLifestyle.lblComforts",
+          "frmSelectAdvancedLifestyle.cmdOKAdd",
+          "frmSelectAdvancedLifestyle.cmdCancel",
+          "frmSelectAdvancedLifestyle.cmdOK",
+          "frmSelectAdvancedLifestyle.trePositiveQualities",
+          "frmSelectAdvancedLifestyle.treNegativeQualities",
+          "frmSelectAdvancedLifestyle.label1",
+          "frmSelectAdvancedLifestyle.label2",
+          "frmSelectAdvancedLifestyle.lblTotalLPLabel",
+          "frmSelectAdvancedLifestyle.lblTotalLP",
+          "frmSelectAdvancedLifestyle.lblCostLabel",
+          "frmSelectAdvancedLifestyle.lblCost",
+          "frmSelectAdvancedLifestyle.lblLifestyleNameLabel",
+          "frmSelectAdvancedLifestyle.txtLifestyleName",
+          "frmSelectAdvancedLifestyle.nudPercentage",
+          "frmSelectAdvancedLifestyle.lblPercentage",
+          "frmSelectAdvancedLifestyle.lblSourceLabel",
+          "frmSelectAdvancedLifestyle.nudRoommates",
+          "frmSelectAdvancedLifestyle.lblRoommates"
+        ],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmSelectAdvancedLifestyle#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-e9d17cbf",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-e9d17cbf",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Neighborhood:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "e5a4b121796bde4c1b608fdbf23c85178f0c1022e23fd524677cd7b0ea732fe0",
+      "target": "frmSelectAdvancedLifestyle/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAdvancedLifestyle.cboSecurity",
+          "frmSelectAdvancedLifestyle.lblSecurity",
+          "frmSelectAdvancedLifestyle.cboNeighborhood",
+          "frmSelectAdvancedLifestyle.lblNeighborhood",
+          "frmSelectAdvancedLifestyle.cboNecessities",
+          "frmSelectAdvancedLifestyle.lblNecessities",
+          "frmSelectAdvancedLifestyle.cboEntertainment",
+          "frmSelectAdvancedLifestyle.lblEntertainment",
+          "frmSelectAdvancedLifestyle.cboComforts",
+          "frmSelectAdvancedLifestyle.lblComforts",
+          "frmSelectAdvancedLifestyle.cmdOKAdd",
+          "frmSelectAdvancedLifestyle.cmdCancel",
+          "frmSelectAdvancedLifestyle.cmdOK",
+          "frmSelectAdvancedLifestyle.trePositiveQualities",
+          "frmSelectAdvancedLifestyle.treNegativeQualities",
+          "frmSelectAdvancedLifestyle.label1",
+          "frmSelectAdvancedLifestyle.label2",
+          "frmSelectAdvancedLifestyle.lblTotalLPLabel",
+          "frmSelectAdvancedLifestyle.lblTotalLP",
+          "frmSelectAdvancedLifestyle.lblCostLabel",
+          "frmSelectAdvancedLifestyle.lblCost",
+          "frmSelectAdvancedLifestyle.lblLifestyleNameLabel",
+          "frmSelectAdvancedLifestyle.txtLifestyleName",
+          "frmSelectAdvancedLifestyle.nudPercentage",
+          "frmSelectAdvancedLifestyle.lblPercentage",
+          "frmSelectAdvancedLifestyle.lblSourceLabel",
+          "frmSelectAdvancedLifestyle.nudRoommates",
+          "frmSelectAdvancedLifestyle.lblRoommates"
+        ],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmSelectAdvancedLifestyle/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
     },
     {
       "case": "build-spirit@frmcreate-tabcritter-668b4590",
@@ -12284,6 +12979,197 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcreatespell-cmdcancel-click-8ac19640",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcreatespell-cmdcancel-click-8ac19640",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "bf982408e02f37a8f2f6228753d380329e8fab3066fa440e39b5c1b5bc4241c6",
+      "target": "frmCreateSpell#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreateSpell.cmdCancel",
+          "frmCreateSpell.cmdOK",
+          "frmCreateSpell.lblCategory",
+          "frmCreateSpell.cboCategory",
+          "frmCreateSpell.lblType",
+          "frmCreateSpell.cboType",
+          "frmCreateSpell.lblRange",
+          "frmCreateSpell.cboRange",
+          "frmCreateSpell.chkRestricted",
+          "frmCreateSpell.chkVeryRestricted",
+          "frmCreateSpell.txtRestriction",
+          "frmCreateSpell.lblDuration",
+          "frmCreateSpell.cboDuration",
+          "frmCreateSpell.lblDVLabel",
+          "frmCreateSpell.lblDV",
+          "frmCreateSpell.lblSpellOptions",
+          "frmCreateSpell.panModifiers",
+          "frmCreateSpell.chkModifier5",
+          "frmCreateSpell.chkModifier4",
+          "frmCreateSpell.chkModifier3",
+          "frmCreateSpell.chkModifier2",
+          "frmCreateSpell.chkModifier1",
+          "frmCreateSpell.nudNumberOfEffects",
+          "frmCreateSpell.lblName",
+          "frmCreateSpell.txtName",
+          "frmCreateSpell.chkArea",
+          "frmCreateSpell.chkLimited"
+        ],
+        "interactions": [
+          "frmCreateSpell.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmCreateSpell#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectspell-881826df",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectspell-881826df",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Limited Spell"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Fireball"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Fireball"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-fireball"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ],
+      "actionsSha256": "89694f0a2f05995bcd16ffc90d9c3e4d1d5e6acb9325b4e6774cd0fb8863a4db",
+      "target": "frmSelectSpell/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectSpell.treSpells",
+          "frmSelectSpell.lblDescriptorsLabel",
+          "frmSelectSpell.lblDescriptors",
+          "frmSelectSpell.lblTypeLabel",
+          "frmSelectSpell.lblType",
+          "frmSelectSpell.lblRangeLabel",
+          "frmSelectSpell.lblRange",
+          "frmSelectSpell.lblDamageLabel",
+          "frmSelectSpell.lblDamage",
+          "frmSelectSpell.lblDurationLabel",
+          "frmSelectSpell.lblDuration",
+          "frmSelectSpell.lblDVLabel",
+          "frmSelectSpell.lblDV",
+          "frmSelectSpell.cmdOK",
+          "frmSelectSpell.cmdCancel",
+          "frmSelectSpell.txtSearch",
+          "frmSelectSpell.lblSearchLabel",
+          "frmSelectSpell.cmdOKAdd",
+          "frmSelectSpell.lblSource",
+          "frmSelectSpell.lblSourceLabel",
+          "frmSelectSpell.chkLimited"
+        ],
+        "interactions": [
+          "frmSelectSpell.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T121724Z-721f8eb2",
+        "runId": "20261223T123718Z-f1d91346",
+        "records": [
+          "disc-wf-20261223T121724Z-721f8eb2/rank/1",
+          "disc-wf-20261223T121724Z-721f8eb2/frmSelectSpell/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:44:36.280Z"
     }
   ]
 }

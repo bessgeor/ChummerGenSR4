@@ -1343,6 +1343,13 @@
           "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
+      "frmCreate#cmdDeleteMugshot_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
       "frmCreate#nudAGI_ValueChanged": [
         {
           "outcome": "no-new-proof",
@@ -1581,6 +1588,48 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmCreateSpell#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmCreateSpell/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmNaturalWeapon#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmNaturalWeapon/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
       "frmSelectArmor#cboCategory_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -1635,6 +1684,27 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T112743Z-01d165ec",
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectNexus/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectQuality/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectSpell/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T121724Z-721f8eb2",
+          "attemptedUtc": "2026-12-23T12:44:36.280Z"
         }
       ],
       "frmSelectText#cmdCancel_Click": [
