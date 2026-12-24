@@ -67,6 +67,7 @@ export type CheckRequest = {
 
 const typecheck = ["node_modules/typescript/bin/tsc", "-p", "workflow"];
 const toolTests = "parity/tests/Parity.Tests/Parity.Tests.csproj";
+const buildTools = ["build", toolTests, "-c", "Release", "-p:UseSharedCompilation=false"];
 const isTool = (test: string) => test.endsWith(".cs");
 
 /** Compiles the program, and the parity tools with their tests when a new test is one of theirs; null or what did not compile. */
@@ -74,7 +75,7 @@ async function compile(node: RunNode, folder: string, tests: readonly string[]):
   const types = await node(folder, typecheck);
   if (!types.passed) return types.output;
   if (!tests.some(isTool)) return null;
-  const built = await node(folder, ["build", toolTests, "-c", "Release", "-p:UseSharedCompilation=false"], "dotnet");
+  const built = await node(folder, buildTools, "dotnet");
   return built.passed ? null : built.output;
 }
 
@@ -96,12 +97,17 @@ async function inTree<T>(request: CheckRequest, name: string, commit: string, us
     linked = true;
     return await use(folder);
   } finally {
-    // The link goes first: removing the tree through it would empty the installed packages. A link that stays keeps the tree.
-    if (linked) {
-      if (process.platform === "win32") rmdirSync(packages);
-      else unlinkSync(packages);
+    // The link goes first: removing the tree through it would empty the installed packages. A link that stays keeps the
+    // tree, and so does a build that still holds a file of it: what the check found counts, and the folder is used once.
+    try {
+      if (linked) {
+        if (process.platform === "win32") rmdirSync(packages);
+        else unlinkSync(packages);
+      }
+      request.worktrees.remove(folder);
+    } catch {
+      // Left behind in the repair's own folder.
     }
-    request.worktrees.remove(folder);
   }
 }
 
@@ -113,7 +119,13 @@ export async function checkRepair(request: CheckRequest): Promise<string | null>
   const { node, tests } = request;
   const after = await inTree(request, "after", request.tip, async (folder) => {
     const problem = await compile(node, folder, tests);
-    if (problem !== null) return `The repaired source does not compile:\n${problem}`;
+    if (problem !== null) {
+      if (tests.some(isTool)) await inTree(request, "unchanged", request.base, async (unchanged) => {
+        const built = await node(unchanged, buildTools, "dotnet");
+        if (!built.passed) throw new SetupError(`the parity tools do not build here even without the change:\n${built.output.slice(-1000)}`);
+      });
+      return `The repaired source does not compile:\n${problem}`;
+    }
     for (const test of tests) {
       const ran = await runTest(node, folder, test);
       if (!ran.passed) return `The new tests fail with the repair:\n${ran.output}`;

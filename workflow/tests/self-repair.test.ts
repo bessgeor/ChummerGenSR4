@@ -145,6 +145,18 @@ test("a proposal somebody closed is not made again for the same failure, and one
   deepStrictEqual([(await late.repair()).goOn, late.history(), late.pulls.map((pull) => pull.state)], [false, [["self-1", "proposed"]], ["OPEN"]]);
 });
 
+test("a change that cannot be checked on this machine is recorded, and not paid for again", async () => {
+  const loop = harness({ plan: proposal, rounds: [{ [grader]: "better\r\n", "parity/src/Parity.Capture/A.cs": "a\r\n", "parity/tests/Parity.Tests/ATests.cs": "b\r\n", [added]: "test\n" }] });
+  const committed: string[] = [];
+  const check: typeof checkRepair = async ({ tip }) => {
+    committed.push(loop.git(["show", `${tip}:parity/src/Parity.Capture/A.cs`]));
+    throw new SetupError("dotnet could not be started");
+  };
+  match((await repairAfter({ ...loop.dependencies, check }, failure)).reason, /could not be checked on this machine: dotnet/);
+  match((await loop.repair()).reason, /looked at before/);
+  deepStrictEqual([loop.history(), loop.fake.calls.length, committed], [[["self-1", "gave_up"]], 3, ["a\n"]]);
+});
+
 test("a repair CI refuses stays an open pull request; one whose CI did not end is merged after the next failure", async () => {
   const refused = harness({ gate: () => "failed" });
   const result = await refused.repair();
@@ -195,10 +207,12 @@ test("a proposal reaches the code that judges and the parity tools, but no goal,
     ["workflow/goals/coverage.json", "modified"], ["workflow/tests/known-differences.test.ts", "modified"], ["parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs", "modified"],
     ["parity/tests/Parity.KnownDifferencesApp/CharacterForm.cs", "modified"], ["parity/tests/Parity.Tests/WindowActivatorTests.cs", "modified"], ["parity/tests/Parity.Tests/OcrTests.cs", "deleted"],
     [".github/workflows/ci.yml", "modified"], ["ci/gate.mjs", "modified"], ["workflow/src/self/self-scope.ts", "modified"], ["workflow/src/publication/pull-request-host.ts", "modified"], ["workflow/src/git/branch-git.ts", "modified"],
-    ["parity/src/Parity.Capture/Parity.Capture.csproj", "modified"], ["parity/Directory.Build.props", "modified"], ["parity/inventory/scope.json", "modified"], [tool, "deleted"], ["workflow/src/evals/scoring.ts", "deleted"],
+    ["parity/src/Parity.Capture/Parity.Capture.csproj", "modified"], ["parity/Directory.Build.props", "modified"], ["parity/inventory/scope.json", "modified"], ["workflow/src/repair/patch.ts", "modified"], ["workflow/src/evals/benchmark.ts", "modified"], ["parity/tests/Parity.Tests/Fakes/ScriptedUiDriver.cs", "modified"], [tool, "deleted"], ["workflow/src/evals/scoring.ts", "deleted"],
   ] as const) ok(guardRepair(patch([[grader, "modified"], [added, "added"], [toolTest, "added"], [path, change]]), [], "proposal").length > 0, path);
+  deepStrictEqual(guardRepair(patch([...good, ["parity/tests/Parity.Tests/Fakes/OtherGraph.cs", "added"]], inTool(tool, "using Process owner = Process.GetProcessById(processId);")), [], "proposal"), []);
   match(guardRepair(patch([[tool, "modified"], [added, "added"]]), [], "proposal")[0]!, /has no new test file parity\/tests/);
-  for (const [path, line] of [[tool, 'Process.Start("x");'], [tool, "using System.Net.Http;"], [tool, 'Environment.Exit(0);'], [toolTest, "form.ShowDialog();"], [toolTest, "[assembly: CollectionBehavior(DisableTestParallelization = true)]"], [toolTest, "[ModuleInitializer]"]] as const) {
+  for (const [path, line] of [[tool, 'Process.Start("x");'], [tool, "using System.Net.Http;"], [tool, 'Environment.Exit(0);'], [toolTest, "form.ShowDialog();"], [toolTest, "[assembly: CollectionBehavior(DisableTestParallelization = true)]"], [toolTest, "[ModuleInitializer]"],
+    [tool, "using P = System.Diagnostics.Process;"], [tool, "using static System.Environment;"], [tool, 'StartInfo = new() { FileName = "x" }'], [toolTest, "Form form = new() { Visible = true };"]] as const) {
     equal(guardRepair(patch(good, inTool(path, line)), [], "proposal").length, 1, line);
   }
 });

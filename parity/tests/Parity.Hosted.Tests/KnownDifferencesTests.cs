@@ -15,8 +15,9 @@ using CharacterMode = Parity.Cases.CharacterMode;
 namespace Parity.Hosted.Tests;
 
 /// <summary>
-/// The known differences: whatever changes in the capture runner or the comparer, both together still report each of these
-/// between two windows, and still report none between two starts of the same window. The parity loop may propose changes to
+/// The known differences: the capture runner's session, normalisations, comparison and threshold and the comparer together
+/// report each of these between two windows, and none between two starts of the same window. The runner's cache, repeats and
+/// report file are not part of it; their own tests are. The parity loop may propose changes to
 /// those tools but not to this file or the stand-in app, so a proposal that hides a real difference fails here. Only a person
 /// takes a difference out.
 /// </summary>
@@ -50,6 +51,11 @@ public sealed class KnownDifferencesTests : IDisposable
     [InlineData("own-time-in-list", Window)]
     [InlineData("node-text", Window)]
     [InlineData("collapsed", Window)]
+    [InlineData("status", Window)]
+    [InlineData("title", Window)]
+    [InlineData("menu", Window)]
+    [InlineData("choice", Window)]
+    [InlineData("tab", Window)]
     [InlineData("dialog-text", Dialog)]
     [InlineData("taller-dialog", Dialog)]
     public void A_known_difference_is_reported(string difference, string capture)
@@ -99,7 +105,7 @@ public sealed class KnownDifferencesTests : IDisposable
         string character = Path.Combine(_run.Root, $"{side}.chum");
         File.WriteAllText(character, difference);
         string app = Path.Combine(AppContext.BaseDirectory, "Parity.KnownDifferencesApp.exe");
-        SideRun run = _services.GetRequiredService<SideExecutor>().Run(
+        SideRun run = new SideExecutor(_services.GetRequiredService<ChummerUiDriver>()).Run(
             side, app, parityCase, character, Timing, null, name => Path.Combine(_run.Root, $"{side}-{name}.png"));
         Assert.Null(run.Failure);
         return run;

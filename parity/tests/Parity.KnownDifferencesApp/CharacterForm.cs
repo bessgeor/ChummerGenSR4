@@ -13,8 +13,8 @@ internal sealed class CharacterForm : Form
     {
         _difference = difference;
         Name = "frmCareer";
-        Text = "Known differences";
-        ClientSize = new Size(700, 460);
+        Text = Is("title") ? "Known difference" : "Known differences";
+        ClientSize = new Size(700, 520);
 
         Label karma = new() { Name = "lblKarma", Text = Is("value") ? "Karma: 26" : "Karma: 25", Location = new Point(20, 20), AutoSize = true };
         karma.ForeColor = Is("colour") ? Color.DarkRed : Color.Black;
@@ -26,7 +26,10 @@ internal sealed class CharacterForm : Form
         open.Click += (_, _) => ShowDialogWindow();
         DateTimePicker now = Picker("datNow", DateTime.Now, 120);
         DateTimePicker own = Picker("datOwn", new DateTime(2005, 6, 7, 8, Is("own-time") ? 10 : 9, 0), 150);
-        Controls.AddRange([karma, alias, option, add, remove, open, now, own, Expenses(), Gear(), new StatusStrip { Name = "stsStatus", Items = { "Ready" } }]);
+        ComboBox type = new() { Name = "cboType", DropDownStyle = ComboBoxStyle.DropDownList, Items = { "Human", "Elf" }, SelectedIndex = Is("choice") ? 1 : 0, Location = new Point(300, 50), Width = 110 };
+        TabControl tabs = new() { Name = "tabInfo", Location = new Point(20, 380), Size = new Size(400, 60), TabPages = { "Common", Is("tab") ? "Skill" : "Skills" } };
+        MenuStrip menu = new() { Name = "mnuMain", Dock = DockStyle.Bottom, Items = { "File", Is("menu") ? "Tool" : "Tools" } };
+        Controls.AddRange([type, tabs, menu, karma, alias, option, add, remove, open, now, own, Expenses(), Gear(), new StatusStrip { Name = "stsStatus", Items = { Is("status") ? "Karma 26" : "Karma 25" } }]);
     }
 
     private bool Is(string difference) => _difference == difference;

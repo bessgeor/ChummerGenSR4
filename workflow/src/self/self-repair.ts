@@ -122,7 +122,7 @@ class SelfRepair {
         prompt: (paths) => selfDevPrompt(paths, this.readable, plan, feedback),
         collect: (folder) => {
           // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
-          for (const path of worktrees.stagedNames(folder, from).filter((name) => /\.tsx?$/.test(name))) {
+          for (const path of worktrees.stagedNames(folder, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
             const text = textOf(join(folder, path));
             if (text?.includes("\r\n") === true) writeFileSync(join(folder, path), text.replaceAll("\r\n", "\n"));
           }
@@ -155,7 +155,11 @@ class SelfRepair {
         continue;
       }
       const tests = patch.files.filter(isNewTest).map((file) => file.path);
-      const problem = await check({ worktrees, repositoryRoot, folder: join(this.folder, `check-${round}`), base: this.base, tip, tests, node });
+      const problem = await check({ worktrees, repositoryRoot, folder: join(this.folder, `check-${round}`), base: this.base, tip, tests, node }).catch((error: unknown) => {
+        if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
+        // Recorded: the same machine would fail again after the same paid work.
+        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`);
+      });
       if (problem === null) {
         return { tip, change: { repairId: this.repairId, plan, summary, reviews, files: patch.files.map((file) => file.path), tests } };
       }
@@ -170,7 +174,7 @@ const roles: readonly (readonly [string, JobKind])[] = [["Found the cause", "sel
 /** How long an approved repair is tried to be published. */
 const waitingMilliseconds = 7 * 86_400_000;
 
-const waitsForReview = (pullRequest: string) => `the proposal ${pullRequest} waits for a review. It changes the code that judges the loop, so the loop may not merge it: merge or close it, then resume the loop`;
+const waitsForReview = (pullRequest: string) => `the proposal ${pullRequest} waits for a review. It changes the code that judges the loop, so the loop may not merge it: merge or close it, then go on with the loop`;
 
 /** What the loop does next: go on with the code the checkout now holds, or stay stopped. */
 export type RepairResult = { readonly goOn: boolean; readonly reason: string };
@@ -257,7 +261,7 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     const proposals = settleProposals();
     const { branch, commit: base } = fetched();
     const blocker = dependencies.blocker(base, branch);
-    if (blocker !== null) return { goOn: false, reason: blocker };
+    if (blocker !== null) return { goOn: false, reason: proposals.length === 0 ? blocker : `${blocker}; and ${waitsForReview(proposals.at(-1)!.pullRequest!)}` };
     if (dependencies.bringsProgram(base)) {
       update();
       return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };

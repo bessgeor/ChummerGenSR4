@@ -45,7 +45,7 @@ export function describeSelfChange(change: SelfChange, names: readonly string[])
     `- The new tests (${change.tests.map((path) => `\`${path}\``).join(", ")}) fail on the source as it was and pass with this change.`,
     `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,
     ...(isProposal ? [
-      "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop. The known differences (`KnownDifferencesTests.cs`, `known-differences.test.ts`) run with CI's other tests, and a proposal cannot change them.",
+      "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop. The known differences (`KnownDifferencesTests.cs`, `known-differences.test.ts`) run with all of CI's other tests, and a proposal cannot change them.",
       "", "## Before merging", "",
       "- The failure really happened, and this is its cause.", "- CI passed, with the known differences.",
       "- The effect is what the loop says. A more forgiving check is the repository owner's decision.",

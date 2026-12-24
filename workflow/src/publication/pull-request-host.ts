@@ -90,7 +90,7 @@ export function processGh(repositoryRoot: string): Gh {
  * The branches whose pull requests the loop may merge. Every merge goes through this list, so a proposal, whose branch is
  * `loop-proposal/<id>`, cannot be merged by any part of the loop.
  */
-const mergedByTheLoop = /^loop-(?:fix|tuning|cases|self)\/[^/]+$/;
+const mergedByTheLoop = /^loop-(?:fix|tuning|cases|self)\//;
 
 /** GitHub through the GitHub CLI's sign-in, and the remote `origin` through git's credentials. */
 export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
