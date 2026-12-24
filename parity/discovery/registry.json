@@ -2912,6 +2912,62 @@
       "admittedUtc": "2026-11-30T00:43:04.668Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-nudmag-valuechanged-3519f1ea",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-nudmag-valuechanged-3519f1ea",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Magic (MAG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMAG",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Magic (MAG)"
+        },
+        {
+          "type": "capture",
+          "name": "mag-lowered"
+        }
+      ],
+      "actionsSha256": "fa104d5770987348ce0462e9859ae9b99c1bd9d9c710c965cd9ba7c2dcb0c26b",
+      "target": "frmCreate#nudMAG_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudMAG.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmCreate#nudMAG_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-nudmysticadeptmagmagician-valuechanged-3b9ba6fd",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -3476,6 +3532,142 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselectcontactconnection-cmdcancel-click-825da004",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cmdcancel-click-825da004",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Group Name/Occupation:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "740e4e1c65917d6fc45d41fa896929ba81e4a69474d998fa4b5b1717b27cb9aa",
+      "target": "frmSelectContactConnection#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectContactConnection#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselectcontactconnection-cmdok-click-855eb681",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cmdok-click-855eb681",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Fixers"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+1: 2-19 Members"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contact-updated"
+        }
+      ],
+      "actionsSha256": "fbf377e45522d00e5bd54843c21a2df0177ca325769ef90f01d383c8fb0263bb",
+      "target": "frmSelectContactConnection#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectContactConnection#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
     },
     {
       "case": "build-facemage_Sam@frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
@@ -5152,6 +5344,82 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-rigger@frmcreate-chkgearequipped-checkedchanged-c266ee4f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-chkgearequipped-checkedchanged-c266ee4f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "waitFor",
+          "label": "Equipped"
+        },
+        {
+          "type": "capture",
+          "name": "gear-equipped"
+        },
+        {
+          "type": "click",
+          "control": "chkGearEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Equipped"
+        },
+        {
+          "type": "capture",
+          "name": "gear-unequipped"
+        }
+      ],
+      "actionsSha256": "3cd2311eb078f3d5c5478b4bedf4d62720cc6aace6683691535dcbdad680e943",
+      "target": "frmCreate#chkGearEquipped_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.chkGearEquipped.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmCreate#chkGearEquipped_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cmdaddexoticskill-click-d847caee",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -6706,6 +6974,340 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-cbocomforts-selectedi-26032f0a",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cbocomforts-selectedi-26032f0a",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboComforts",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "comforts-middle"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboComforts",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "comforts-high"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "986fef74b224ebcee8eaabfa3ad50c4826224b574504434402f47954044b07d8",
+      "target": "frmSelectAdvancedLifestyle#cboComforts_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cboComforts.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectAdvancedLifestyle#cboComforts_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-cboentertainment-sele-a574bf15",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cboentertainment-sele-a574bf15",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Entertainment:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboEntertainment",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "entertainment-high"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "8b329458733342e8b5f67bf14af023700a9fe44aca952d1021c5aa33138a8f4b",
+      "target": "frmSelectAdvancedLifestyle#cboEntertainment_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cboEntertainment.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectAdvancedLifestyle#cboEntertainment_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Necessities:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNecessities",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "necessities-high"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNecessities",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "necessities-low"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "0ac9c67ceb2d85c88fc401c29e342d52d1e052ef3cea0483c8552ae9885cfd80",
+      "target": "frmSelectAdvancedLifestyle#cboNecessities_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cboNecessities.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectAdvancedLifestyle#cboNecessities_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-cboneighborhood-selec-8df7a1da",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cboneighborhood-selec-8df7a1da",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNeighborhood",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "neighborhood-middle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "caced056abb5a06e63d18cc1c0965739f4a00785a1d3b2bce1006d81aff9abcb",
+      "target": "frmSelectAdvancedLifestyle#cboNeighborhood_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cboNeighborhood.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T083713Z-ade54ff8",
+        "runId": "20261224T085614Z-f81a1b6b",
+        "records": [
+          "disc-wf-20261224T083713Z-ade54ff8/rank/1",
+          "disc-wf-20261224T083713Z-ade54ff8/frmSelectAdvancedLifestyle#cboNeighborhood_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T09:04:00.837Z"
     },
     {
       "case": "build-rigger@frmselectadvancedlifestyle-cmdcancel-click-91597864",

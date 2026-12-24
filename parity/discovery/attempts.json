@@ -1658,6 +1658,13 @@
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
         }
       ],
+      "frmCreate#chkGearEquipped_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
       "frmCreate#cmdAddArmorBundle_Click": [
         {
           "outcome": "admitted",
@@ -1959,6 +1966,13 @@
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
         }
       ],
+      "frmCreate#nudMAG_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
       "frmCreate#nudMysticAdeptMAGMagician_ValueChanged": [
         {
           "outcome": "admitted",
@@ -1985,6 +1999,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T045854Z-8b4b28a1",
           "attemptedUtc": "2026-12-24T05:30:36.130Z"
+        }
+      ],
+      "frmCreate#nudSTR_ValueChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmCreate#nudWIL_ValueChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
         }
       ],
       "frmCreate#treArmor_AfterSelect": [
@@ -2323,6 +2351,34 @@
           "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
+      "frmSelectAdvancedLifestyle#cboComforts_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cboEntertainment_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cboNecessities_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cboNeighborhood_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
       "frmSelectAdvancedLifestyle#cmdCancel_Click": [
         {
           "outcome": "admitted",
@@ -2426,6 +2482,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T080238Z-db4ddfa7",
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
+        }
+      ],
+      "frmSelectContactConnection#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmSelectContactConnection#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T083713Z-ade54ff8",
+          "attemptedUtc": "2026-12-24T09:04:00.837Z"
         }
       ],
       "frmSelectContactConnection/-": [
