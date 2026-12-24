@@ -112,6 +112,13 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "SkillControl#cmdChangeSpec_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
       "SkillControl#cmdImproveSkill_Click": [
         {
           "outcome": "invalid-plan",
@@ -129,6 +136,13 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "SkillGroupControl#cmdImproveSkill_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
       "SkillGroupControl#nudSkill_ValueChanged": [
@@ -564,11 +578,25 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer#cmdArmorBDecrease_Click": [
+        {
+          "outcome": "abstained",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
       "frmCareer#cmdArmorEquipAll_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261223T124441Z-eed28ea4",
           "attemptedUtc": "2026-12-23T13:10:00.784Z"
+        }
+      ],
+      "frmCareer#cmdArmorIDecrease_Click": [
+        {
+          "outcome": "abstained",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
       "frmCareer#cmdArmorUnEquipAll_Click": [
@@ -634,6 +662,13 @@
           "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
+      "frmCareer#cmdDeleteMugshot_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
       "frmCareer#cmdDeleteQuality_Click": [
         {
           "outcome": "invalid-plan",
@@ -689,6 +724,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T124441Z-eed28ea4",
           "attemptedUtc": "2026-12-23T13:10:00.784Z"
+        }
+      ],
+      "frmCareer#cmdEditWeek_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
       "frmCareer#cmdImproveAGI_Click": [
@@ -904,6 +946,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T073207Z-0830642c",
           "attemptedUtc": "2026-11-30T07:35:38.773Z"
+        }
+      ],
+      "frmCareer#cmdImproveRES_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
       "frmCareer#cmdImproveSTR_Click": [
@@ -1784,6 +1833,13 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmSelectArmorMod/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
       "frmSelectCritterPower/-": [
         {
           "outcome": "admitted",
@@ -1859,6 +1915,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T114938Z-94a5e365",
           "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
+      "frmSelectVehicleMod/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
+      "frmSelectWeaponAccessory/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T134546Z-db704dee",
+          "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ]
     }

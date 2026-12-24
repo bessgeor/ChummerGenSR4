@@ -7202,6 +7202,115 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "career-Skull Carver - career@frmselectweaponaccessory-59bba4f9",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-59bba4f9",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Gas-Vent 2 System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-accessory"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "cbad247582e5a21682d231c807362bf4dff3929f7d8ded457de3deb1000a35b3",
+      "target": "frmSelectWeaponAccessory/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectWeaponAccessory.lblMountLabel",
+          "frmSelectWeaponAccessory.lblCost",
+          "frmSelectWeaponAccessory.lblCostLabel",
+          "frmSelectWeaponAccessory.lblAvail",
+          "frmSelectWeaponAccessory.lblAvailLabel",
+          "frmSelectWeaponAccessory.lblRCLabel",
+          "frmSelectWeaponAccessory.cmdCancel",
+          "frmSelectWeaponAccessory.cmdOK",
+          "frmSelectWeaponAccessory.lstAccessory",
+          "frmSelectWeaponAccessory.cmdOKAdd",
+          "frmSelectWeaponAccessory.lblSource",
+          "frmSelectWeaponAccessory.lblSourceLabel",
+          "frmSelectWeaponAccessory.chkFreeItem",
+          "frmSelectWeaponAccessory.nudMarkup",
+          "frmSelectWeaponAccessory.lblMarkupLabel",
+          "frmSelectWeaponAccessory.lblMarkupPercentLabel",
+          "frmSelectWeaponAccessory.lblTest",
+          "frmSelectWeaponAccessory.lblTestLabel"
+        ],
+        "interactions": [
+          "frmSelectWeaponAccessory.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmSelectWeaponAccessory/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-cboskillfilter-selectedindexchanged-2e630bda",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -7958,6 +8067,61 @@
       "admittedUtc": "2026-11-30T00:28:17.800Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-cmddeletemugshot-click-3fccf58a",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletemugshot-click-3fccf58a",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-mugshot"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMugshot"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mugshot-deleted"
+        }
+      ],
+      "actionsSha256": "40cce15a25ff3663066ababdd3e3f952532b6257787a7bda5b0be45212186718",
+      "target": "frmCareer#cmdDeleteMugshot_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteMugshot.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmCareer#cmdDeleteMugshot_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-cmddeletespell-click-199340f7",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -8339,6 +8503,213 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:09:36.909Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmselectarmormod-e00068c8",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmselectarmormod-e00068c8",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Half-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Chemical Protection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-selected"
+        }
+      ],
+      "actionsSha256": "216eb9770b99dc43691c1d56294e8f93c567f6a9ccf35d71b3d74a06641d21a1",
+      "target": "frmSelectArmorMod/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectArmorMod.lblRatingLabel",
+          "frmSelectArmorMod.lblCost",
+          "frmSelectArmorMod.lblCostLabel",
+          "frmSelectArmorMod.lblAvail",
+          "frmSelectArmorMod.lblAvailLabel",
+          "frmSelectArmorMod.lblB",
+          "frmSelectArmorMod.lblBLabel",
+          "frmSelectArmorMod.cmdCancel",
+          "frmSelectArmorMod.cmdOK",
+          "frmSelectArmorMod.lstMod",
+          "frmSelectArmorMod.lblI",
+          "frmSelectArmorMod.lblILabel",
+          "frmSelectArmorMod.nudRating",
+          "frmSelectArmorMod.cmdOKAdd",
+          "frmSelectArmorMod.lblSource",
+          "frmSelectArmorMod.lblSourceLabel",
+          "frmSelectArmorMod.chkFreeItem",
+          "frmSelectArmorMod.lblCapacity",
+          "frmSelectArmorMod.lblCapacityLabel",
+          "frmSelectArmorMod.nudMarkup",
+          "frmSelectArmorMod.lblMarkupLabel",
+          "frmSelectArmorMod.lblMarkupPercentLabel",
+          "frmSelectArmorMod.lblTest",
+          "frmSelectArmorMod.lblTestLabel"
+        ],
+        "interactions": [
+          "frmSelectArmorMod.lstMod.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmSelectArmorMod/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmselectvehiclemod-0846ecdb",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmselectvehiclemod-0846ecdb",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Eurocar Westwind 3K (Sports Car)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "GridLink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod-limit"
+        }
+      ],
+      "actionsSha256": "a62b441731b47de34e0a33d76105b3faa4e2feb3a517a4320a60a1af04e7a15b",
+      "target": "frmSelectVehicleMod/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectVehicleMod.lblCost",
+          "frmSelectVehicleMod.lblCostLabel",
+          "frmSelectVehicleMod.lblAvail",
+          "frmSelectVehicleMod.lblAvailLabel",
+          "frmSelectVehicleMod.nudRating",
+          "frmSelectVehicleMod.lblRatingLabel",
+          "frmSelectVehicleMod.cmdCancel",
+          "frmSelectVehicleMod.cmdOK",
+          "frmSelectVehicleMod.lstMod",
+          "frmSelectVehicleMod.lblSlots",
+          "frmSelectVehicleMod.lblSlotsLabel",
+          "frmSelectVehicleMod.lblCategory",
+          "frmSelectVehicleMod.lblCategoryLabel",
+          "frmSelectVehicleMod.lblLimit",
+          "frmSelectVehicleMod.cmdOKAdd",
+          "frmSelectVehicleMod.lblSource",
+          "frmSelectVehicleMod.lblSourceLabel",
+          "frmSelectVehicleMod.chkFreeItem",
+          "frmSelectVehicleMod.txtSearch",
+          "frmSelectVehicleMod.lblSearchLabel",
+          "frmSelectVehicleMod.nudMarkup",
+          "frmSelectVehicleMod.lblMarkupLabel",
+          "frmSelectVehicleMod.lblMarkupPercentLabel",
+          "frmSelectVehicleMod.lblTest",
+          "frmSelectVehicleMod.lblTestLabel"
+        ],
+        "interactions": [
+          "frmSelectVehicleMod.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmSelectVehicleMod/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
     },
     {
       "case": "career-facemage_Sam_career@spiritcontrol-chkbound-checkedchanged-d12c246c",
@@ -9974,6 +10345,116 @@
       "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-cmdimproveres-click-7bf8b503",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveres-click-7bf8b503",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-low-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveRES"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "100"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-enough-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveRES"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        }
+      ],
+      "actionsSha256": "5f9429e3d706f8e5a0fd7ef8e00d379f82df2e6942e0240721f48669e65e3921",
+      "target": "frmCareer#cmdImproveRES_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdImproveRES.Click",
+          "frmCareer.cmdImproveRES.Click#Message_ConfirmKarmaExpense",
+          "frmCareer.cmdImproveRES.Click#Message_NotEnoughKarma"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmCareer#cmdImproveRES_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-tabtechnomancer-19b5ddb6",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -10267,6 +10748,129 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "career-test_adept@skillgroupcontrol-cmdimproveskill-click-6ecfb31a",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "skillgroupcontrol-cmdimproveskill-click-6ecfb31a",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-no-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "group-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "50"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "group-confirm-karma-expense"
+        }
+      ],
+      "actionsSha256": "73f66487a21e16d9cf6c9a56bb804213c015f7bf4f8d28edd81ccfc912076f28",
+      "target": "SkillGroupControl#cmdImproveSkill_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillGroupControl.cmdImproveSkill.Click",
+          "SkillGroupControl.cmdImproveSkill.Click#Message_ConfirmKarmaExpense",
+          "SkillGroupControl.cmdImproveSkill.Click#Message_NotEnoughKarma"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/SkillGroupControl#cmdImproveSkill_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
     },
     {
       "case": "career-Шпала - карьера@contactcontrol-cmddelete-click-2fc2c219",
@@ -11742,6 +12346,78 @@
         ]
       },
       "admittedUtc": "2026-12-23T13:10:00.784Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdeditweek-click-114c4479",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdeditweek-click-114c4479",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Edit Week"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCalendar",
+          "item": "2073: Month 3, Week 1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "calendar-week-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdEditWeek"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "edit-week-notes"
+        }
+      ],
+      "actionsSha256": "42827b45bd86f906636f6636ea3e833e22129248f77187f74c037cb08993cd7e",
+      "target": "frmCareer#cmdEditWeek_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdEditWeek.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/frmCareer#cmdEditWeek_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db",
@@ -14383,6 +15059,74 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "career-Шпала - карьера@skillcontrol-cmdchangespec-click-d87f21fc",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "skillcontrol-cmdchangespec-click-d87f21fc",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-rated"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSpec"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "change-spec-clicked"
+        }
+      ],
+      "actionsSha256": "70b093d5055002f978e18be1561c612e9680bda9da2daa4d4b0136c69ec86d83",
+      "target": "SkillControl#cmdChangeSpec_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillControl.cmdChangeSpec.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T134546Z-db704dee",
+        "runId": "20261223T143332Z-cc217ef2",
+        "records": [
+          "disc-wf-20261223T134546Z-db704dee/rank/1",
+          "disc-wf-20261223T134546Z-db704dee/SkillControl#cmdChangeSpec_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T20:54:29.843Z"
     }
   ]
 }
