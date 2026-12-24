@@ -1,11 +1,15 @@
 ## MODIFIED Requirements
 
 ### Requirement: The blink of the text cursor does not decide captures
-While the text cursor of the captured window's thread is shown by the app, the capture runner SHALL paint its place in each picture black, in the pictures it compares to find an unfinished paint as well, so that a picture is the same in both halves of the cursor's blink. It SHALL NOT wait for a phase of the blink, since Windows does not tell in which half a cursor is. It SHALL paint only the part of the cursor inside its text box, and no cursor that the app hides. When the window is not the foreground window after the pictures, the runner SHALL activate it and take them again, and after three such attempts SHALL fail the capture action with a `window-activation:` reason. The cache key's format version SHALL change whenever this changes.
+While the text cursor of the captured window's thread is shown by the app, the capture runner SHALL paint its place in each picture black, in the pictures it compares to find an unfinished paint as well, so that a picture is the same in both halves of the cursor's blink. It SHALL NOT wait for a phase of the blink, since Windows does not tell in which half a cursor is. It SHALL find that place in the pixels of the window itself, which are not those of the screen for an app that Windows scales. It SHALL paint only the part of the cursor that is not scrolled out of view, and no cursor that the app hides. When the window is not the foreground window after the pictures, the runner SHALL activate it and take them again, and after three such attempts SHALL fail the capture action with a `window-activation:` reason. The cache key's format version SHALL change whenever this changes.
 
 #### Scenario: Focused text box
 - **WHEN** a capture shows a dialog whose text box has the focus, at any moment of the cursor's blink
 - **THEN** the capture shows the text cursor, on both sides
+
+#### Scenario: Scaled screen
+- **WHEN** the screen is at 200 % and Windows scales the app
+- **THEN** the cursor is painted where the picture shows it
 
 #### Scenario: Another text box has the focus
 - **WHEN** an empty text box has the focus on one side and another empty one on the other

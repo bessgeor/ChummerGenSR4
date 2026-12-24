@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
+using Parity.Capture.Interop;
 using Parity.Capture.Ui;
 
 namespace Parity.Hosted.Tests;
@@ -13,13 +14,17 @@ internal sealed class FormHost : IDisposable
 {
     private static readonly TimeSpan ActiveWindowTimeout = TimeSpan.FromSeconds(10);
 
+    private static readonly IntPtr DpiUnaware = new(-1);
+
     private readonly Thread _thread;
     private readonly ActiveWindowResolver _resolver = new(new Win32WindowGraph());
     private readonly MessageRoundTrip _roundTrip = new();
     private readonly DialogSafeCaller _caller = new();
     private readonly Form _form;
 
-    public FormHost(Action<Form> build)
+    /// <param name="build">Adds the controls to the form.</param>
+    /// <param name="scaled">Whether Windows scales the form on a screen above 100 %, as it does the app's windows.</param>
+    public FormHost(Action<Form> build, bool scaled = false)
     {
         using ManualResetEventSlim shown = new();
         Form? form = null;
@@ -28,6 +33,11 @@ internal sealed class FormHost : IDisposable
         {
             try
             {
+                if (scaled)
+                {
+                    NativeMethods.SetThreadDpiAwarenessContext(DpiUnaware);
+                }
+
                 form = new Form
                 {
                     Name = "frmHosted",

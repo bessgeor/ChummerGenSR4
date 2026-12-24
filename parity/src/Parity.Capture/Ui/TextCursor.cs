@@ -9,39 +9,62 @@ namespace Parity.Capture.Ui;
 /// only the app itself hide it. So the place of the cursor is painted over: a picture taken in either half looks the same,
 /// and still tells which text box has the focus and where in its text the cursor is.
 /// </summary>
-internal sealed class TextCursor
+internal sealed class TextCursor(WindowGeometry geometry)
 {
     private const uint CursorShown = 1;
 
-    /// <summary>Paints the cursor into <paramref name="picture"/>, a picture of <paramref name="bounds"/> of the window. One the app hides is not painted.</summary>
-    public void Paint(IntPtr window, Rectangle bounds, Bitmap picture)
+    /// <summary>Paints the cursor into a picture of the whole window as the window itself measures it.</summary>
+    public void Paint(IntPtr window, Bitmap rendered)
     {
-        Rectangle cursor = OnScreen(window);
+        Rectangle cursor = Find(window);
         if (cursor.Width > 0 && cursor.Height > 0)
         {
-            using Graphics graphics = Graphics.FromImage(picture);
-            graphics.FillRectangle(Brushes.Black, cursor with { X = cursor.X - bounds.X, Y = cursor.Y - bounds.Y });
+            using Graphics graphics = Graphics.FromImage(rendered);
+            graphics.FillRectangle(Brushes.Black, cursor);
         }
     }
 
-    /// <summary>The part of the cursor inside its window, since one that is scrolled out of view lies outside; empty when the window's thread shows none.</summary>
-    private static Rectangle OnScreen(IntPtr window)
+    /// <summary>
+    /// Where the cursor is in the window, from the window's own corner and in its own pixels, which are not the screen's
+    /// for an app that Windows scales. Without the part that is scrolled out of view; empty when the app shows no cursor.
+    /// </summary>
+    public Rectangle Find(IntPtr window) => geometry.InPixelsOf(window, () =>
     {
         NativeMethods.GuiThreadInfo info = new() { Size = Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
-        NativeMethods.PointStruct origin = default;
         if (!NativeMethods.GetGUIThreadInfo(NativeMethods.GetWindowThreadProcessId(window, out _), ref info)
-            || info.Caret == IntPtr.Zero
             || (info.Flags & CursorShown) == 0
-            || !NativeMethods.GetClientRect(info.Caret, out NativeMethods.Rect client)
-            || !NativeMethods.ClientToScreen(info.Caret, ref origin))
+            || (info.Caret != window && !NativeMethods.IsChild(window, info.Caret))
+            || OnScreen(info.Caret, info.CaretBounds) is not { } cursor)
         {
             return Rectangle.Empty;
         }
 
-        Rectangle cursor = Rectangle.Intersect(ToRectangle(info.CaretBounds), ToRectangle(client));
-        cursor.Offset(origin.X, origin.Y);
-        return cursor;
-    }
+        // A box can be scrolled out of the panel it is in, and its text out of the box.
+        for (IntPtr around = info.Caret; ; around = NativeMethods.GetParent(around))
+        {
+            if (!NativeMethods.GetClientRect(around, out NativeMethods.Rect client) || OnScreen(around, client) is not { } visible)
+            {
+                return Rectangle.Empty;
+            }
 
-    private static Rectangle ToRectangle(NativeMethods.Rect rect) => Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            cursor.Intersect(visible);
+            if (around == window)
+            {
+                break;
+            }
+        }
+
+        Rectangle whole = geometry.GetWindowRectangle(window);
+        cursor.Offset(-whole.X, -whole.Y);
+        return cursor;
+    });
+
+    /// <summary>A rectangle inside a window as one on the screen; null when the window is gone.</summary>
+    private static Rectangle? OnScreen(IntPtr window, NativeMethods.Rect inside)
+    {
+        NativeMethods.PointStruct origin = default;
+        return NativeMethods.ClientToScreen(window, ref origin)
+            ? Rectangle.FromLTRB(origin.X + inside.Left, origin.Y + inside.Top, origin.X + inside.Right, origin.Y + inside.Bottom)
+            : null;
+    }
 }

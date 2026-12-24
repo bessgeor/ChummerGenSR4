@@ -248,21 +248,14 @@ internal sealed class ChummerSession(
     /// </summary>
     private Bitmap? CaptureAtRest(IntPtr window, Rectangle bounds)
     {
-        Bitmap Picture()
-        {
-            Bitmap taken = capturer.Capture(window, bounds);
-            cursor.Paint(window, bounds, taken);
-            return taken;
-        }
-
-        still.Wait(Picture, Thread.Sleep);
+        still.Wait(() => capturer.Capture(window, bounds, cursor), Thread.Sleep);
         if (NativeMethods.GetForegroundWindow() != window)
         {
             return null;
         }
 
         pointer.EnsureAt(_pointerSpot);
-        Bitmap picture = Picture();
+        Bitmap picture = capturer.Capture(window, bounds, cursor);
         try
         {
             pointer.EnsureAt(_pointerSpot);

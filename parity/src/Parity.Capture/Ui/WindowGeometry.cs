@@ -41,7 +41,10 @@ internal sealed class WindowGeometry
     /// The window rectangle as the window itself measures it, which is the size <c>PrintWindow</c>
     /// renders: physical pixels for a DPI-aware window, logical pixels for a DPI-unaware one.
     /// </summary>
-    public Rectangle GetRenderedWindowRectangle(IntPtr handle)
+    public Rectangle GetRenderedWindowRectangle(IntPtr handle) => InPixelsOf(handle, () => GetWindowRectangle(handle));
+
+    /// <summary>Runs <paramref name="measure"/> with the coordinates the window itself measures in.</summary>
+    public T InPixelsOf<T>(IntPtr handle, Func<T> measure)
     {
         IntPtr context = NativeMethods.GetWindowDpiAwarenessContext(handle);
         IntPtr previous = context == IntPtr.Zero ? IntPtr.Zero : NativeMethods.SetThreadDpiAwarenessContext(context);
@@ -52,7 +55,7 @@ internal sealed class WindowGeometry
 
         try
         {
-            return GetWindowRectangle(handle);
+            return measure();
         }
         finally
         {

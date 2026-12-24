@@ -12,6 +12,7 @@ public sealed class CaptureStateTests
     private const int ShowCues = (3 << 16) | 2;
 
     private static readonly WindowGeometry Geometry = new();
+    private static readonly TextCursor Cursor = new(Geometry);
 
     [Fact]
     public void A_message_box_is_captured_without_focus_rectangle_and_underlined_keys()
@@ -154,16 +155,16 @@ public sealed class CaptureStateTests
         Assert.False(Same(first, own));
     }
 
-    [Fact]
-    public void The_blink_of_the_text_cursor_does_not_decide_a_capture()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_blink_of_the_text_cursor_does_not_decide_a_capture(bool scaled)
     {
-        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue" }));
+        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue", Location = new Point(400, 300) }), scaled);
         host.Activate();
-        WindowCapturer capturer = new(Geometry);
-        Bitmap Picture() => capturer.Capture(host.Handle, Geometry.GetWindowRectangle(host.Handle));
 
-        List<Bitmap> blinking = BlinkPhases(host, Picture);
-        List<Bitmap> steady = BlinkPhases(host, () => Steady(host.Handle, Picture));
+        List<Bitmap> blinking = BlinkPhases(host, () => Picture(host.Handle, null));
+        List<Bitmap> steady = BlinkPhases(host, () => Picture(host.Handle, Cursor));
         try
         {
             Assert.Contains(blinking, picture => !Same(blinking[0], picture));
@@ -176,34 +177,61 @@ public sealed class CaptureStateTests
         }
     }
 
-    [Fact]
-    public void A_capture_still_shows_which_empty_text_box_has_the_focus()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_text_cursor_is_found_in_the_empty_text_box_with_the_focus(bool scaled)
     {
-        using FormHost host = new(form =>
-        {
-            form.Controls.Add(new TextBox { Name = "txtFirst", Location = new Point(10, 10) });
-            form.Controls.Add(new TextBox { Name = "txtSecond", Location = new Point(10, 50) });
-        });
+        using FormHost host = new(
+            form =>
+            {
+                form.Controls.Add(new TextBox { Name = "txtFirst", Location = new Point(10, 10) });
+                form.Controls.Add(new TextBox { Name = "txtSecond", Location = new Point(400, 300) });
+            },
+            scaled);
         host.Activate();
 
-        host.Read<TextBox, bool>("txtFirst", box => box.Focus());
-        using Bitmap first = Steady(host.Handle, () => Capture(host.Handle));
-        host.Read<TextBox, bool>("txtSecond", box => box.Focus());
-        using Bitmap second = Steady(host.Handle, () => Capture(host.Handle));
+        foreach (string name in new[] { "txtFirst", "txtSecond" })
+        {
+            Rectangle box = host.Read<TextBox, Rectangle>(name, control =>
+            {
+                control.Focus();
+                Rectangle inside = control.RectangleToScreen(control.ClientRectangle);
+                Point corner = control.FindForm()!.Location;
+                inside.Offset(-corner.X, -corner.Y);
+                return inside;
+            });
+            Rectangle cursor = Cursor.Find(host.Handle);
 
-        Assert.False(Same(first, second));
+            Assert.True(cursor.Width > 0 && cursor.Height > 0);
+            Assert.True(box.Contains(cursor), $"{cursor} is not in {box}.");
+        }
     }
 
     [Fact]
-    public void A_window_without_a_text_cursor_is_captured_as_it_is()
+    public void A_text_cursor_that_is_scrolled_out_of_view_is_not_painted()
+    {
+        using FormHost host = new(form =>
+        {
+            Panel panel = new() { Size = new Size(200, 60) };
+            panel.Controls.Add(new TextBox { Name = "txtValue", Location = new Point(10, 80) });
+            form.Controls.Add(panel);
+        });
+        host.Activate();
+        host.Read<TextBox, bool>("txtValue", box => box.Focus());
+
+        Rectangle cursor = Cursor.Find(host.Handle);
+
+        Assert.True(cursor.Width <= 0 || cursor.Height <= 0);
+    }
+
+    [Fact]
+    public void Without_a_text_cursor_nothing_is_painted()
     {
         using FormHost host = new(form => form.Controls.Add(new Button { Name = "cmdOk" }));
         host.Activate();
 
-        using Bitmap plain = Capture(host.Handle);
-        using Bitmap steady = Steady(host.Handle, () => Capture(host.Handle));
-
-        Assert.True(Same(plain, steady));
+        Assert.Equal(Rectangle.Empty, Cursor.Find(host.Handle));
     }
 
     /// <summary>A picture at each of several times after the text box got the focus, which is when its cursor starts to blink.</summary>
@@ -270,18 +298,13 @@ public sealed class CaptureStateTests
         }
     });
 
-    private static Bitmap Steady(IntPtr window, Func<Bitmap> picture)
-    {
-        Bitmap taken = picture();
-        new TextCursor().Paint(window, Geometry.GetWindowRectangle(window), taken);
-        return taken;
-    }
+    private static Bitmap Picture(IntPtr window, TextCursor? cursor) =>
+        new WindowCapturer(Geometry).Capture(window, Geometry.GetWindowRectangle(window), cursor);
 
     private static Bitmap Capture(IntPtr window)
     {
-        Bitmap Picture() => new WindowCapturer(Geometry).Capture(window, Geometry.GetWindowRectangle(window));
-        new StillPicture(TimeProvider.System).Wait(Picture, Thread.Sleep);
-        return Picture();
+        new StillPicture(TimeProvider.System).Wait(() => Picture(window, null), Thread.Sleep);
+        return Picture(window, null);
     }
 
     private static bool Same(Bitmap left, Bitmap right)

@@ -51,9 +51,10 @@ internal sealed class WindowCapturer(WindowGeometry geometry)
     /// Renders an activated window and returns the part inside its visible <paramref name="bounds"/>,
     /// without the invisible resize borders or anything off screen. The frame is repainted as active
     /// first: whether it looks active otherwise depends on the activation history, not on the app.
-    /// A failed <c>PrintWindow</c> is an error; there is no screen-copy fallback.
+    /// A failed <c>PrintWindow</c> is an error; there is no screen-copy fallback. A <paramref name="cursor"/> is painted
+    /// into the picture where the window has it.
     /// </summary>
-    public Bitmap Capture(IntPtr handle, Rectangle bounds)
+    public Bitmap Capture(IntPtr handle, Rectangle bounds, TextCursor? cursor = null)
     {
         if (bounds.Width <= 0 || bounds.Height <= 0)
         {
@@ -85,6 +86,7 @@ internal sealed class WindowCapturer(WindowGeometry geometry)
             }
         }
 
+        cursor?.Paint(handle, window);
         return window.Clone(region, PixelFormat.Format32bppArgb);
     }
 }
