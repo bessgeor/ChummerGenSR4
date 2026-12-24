@@ -8,6 +8,157 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkactivecommlink-checkedchanged-5fc1680e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Hermes Ikon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Commlink"
+        },
+        {
+          "type": "capture",
+          "name": "commlink-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkActiveCommlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-inactive"
+        },
+        {
+          "type": "click",
+          "control": "chkActiveCommlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-active-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "frmcreate-chkcommlinks-checkedchanged-31e48688",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-all"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-only-commlinks"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-all-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-d5ab081b",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-contact"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Smugglers"
+        },
+        {
+          "type": "capture",
+          "name": "contact-group-name"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeContact"
+        },
+        {
+          "type": "capture",
+          "name": "contact-free"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "powercontrol-cf02d3c2",
       "actions": [
         {
@@ -84,6 +235,47 @@
         {
           "type": "capture",
           "name": "skills-knowledge-category-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cbocyberwaregrade-selectedindexchanged-2f0576bb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Tooth Breakable Compartment"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCyberwareGrade",
+          "item": "Alphaware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-grade-changed"
         }
       ]
     },
@@ -1292,6 +1484,30 @@
         {
           "type": "capture",
           "name": "common-log-raised"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudmysticadeptmagmagician-valuechanged-3b9ba6fd",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMysticAdeptMAGMagician",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "magic-split-changed"
         }
       ]
     },
@@ -3825,6 +4041,34 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmcreate-nudres-valuechanged-de5dcc40",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-res"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRES",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after-res"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmcreate-trecomplexforms-afterselect-98b7471e",
       "actions": [
         {
@@ -4227,6 +4471,66 @@
         {
           "type": "capture",
           "name": "calendar-after-change"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearincreaseqty-click-167cf2a8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "8 Ammo: Injection Darts (Exotic Ranged Weapons)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-ammo-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearIncreaseQty"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "increase-qty-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
         }
       ]
     },
@@ -7041,6 +7345,116 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcommon-90fdc560",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suprathyroid Gland"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Inspiration"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Charisma boost"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "CHA"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Technomancer"
+        },
+        {
+          "type": "capture",
+          "name": "common-augmented-quality"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabtechnomancer-19b5ddb6",
       "actions": [
         {
@@ -9525,6 +9939,51 @@
         {
           "type": "capture",
           "name": "improvement-root-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tremartialarts-afterselect-fca5875a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Maneuvers"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuvers-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Martial Arts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-selected"
         }
       ]
     },
