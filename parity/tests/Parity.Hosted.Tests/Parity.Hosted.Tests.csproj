@@ -21,6 +21,9 @@
     <!-- The capture runner's UI Automation access, which the control action tests drive real controls with. -->
     <ProjectReference Include="..\..\src\Parity.Capture\Parity.Capture.csproj" />
     <ProjectReference Include="..\..\src\Parity.Cases\Parity.Cases.csproj" />
+    <!-- The comparer and the stand-in app of the known differences. -->
+    <ProjectReference Include="..\..\src\Parity.Compare\Parity.Compare.csproj" />
+    <ProjectReference Include="..\Parity.KnownDifferencesApp\Parity.KnownDifferencesApp.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +40,7 @@
     <Compile Include="..\Parity.Tests\Fakes\TestItemCharacter.cs" Link="Fakes\TestItemCharacter.cs" />
     <Compile Include="..\Parity.Tests\Fakes\TestCyberware.cs" Link="Fakes\TestCyberware.cs" />
     <Compile Include="..\Parity.Tests\Fakes\TestWeapon.cs" Link="Fakes\TestWeapon.cs" />
+    <Compile Include="..\Parity.Tests\Fakes\CaptureRunFolder.cs" Link="Fakes\CaptureRunFolder.cs" />
     <Compile Include="..\Parity.Tests\RepositoryPaths.cs" Link="RepositoryPaths.cs" />
   </ItemGroup>
 

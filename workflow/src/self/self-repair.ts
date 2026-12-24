@@ -12,7 +12,7 @@ import { commitPatch } from "../repair/patch.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import { heldBack, readRepairs, recordRepair, signatureOf, type LoopFailure, type Repair } from "./failure.js";
 import type { checkRepair, RunNode } from "./self-checks.js";
-import { selfDevPrompt, SelfPlanSchema, selfPlanPrompt, selfPromptVersion, selfReviewPrompt, validateSelfPlan, type Feedback, type SelfPlan } from "./self-prompts.js";
+import { reachOf, selfDevPrompt, SelfPlanSchema, selfPlanPrompt, selfPromptVersion, selfReviewPrompt, validateSelfPlan, type Feedback, type SelfPlan } from "./self-prompts.js";
 import { commitSelfChange, mergeSelfChange, openSelfChange, selfBranch, waitForOthers, type SelfChange } from "./self-publication.js";
 import { guardRepair, isNewTest, outsideScope } from "./self-scope.js";
 
@@ -86,7 +86,7 @@ class SelfRepair {
       kind: "self-plan", source: { commit: this.base, branch: null }, schema: SelfPlanSchema, validate: ((plan: SelfPlan) => validateSelfPlan(plan, this.dependencies.names)) as never,
       prompt: (paths) => selfPlanPrompt(paths, this.readable, earlier),
     });
-    if (plan.outcome === "repair") return plan;
+    if (plan.outcome === "repair" || plan.outcome === "propose") return plan;
     throw new Ended(plan.outcome === "stuck" ? "gave_up" : plan.outcome, `${plan.cause} ${plan.reason}`);
   }
 
@@ -122,7 +122,7 @@ class SelfRepair {
         prompt: (paths) => selfDevPrompt(paths, this.readable, plan, feedback),
         collect: (folder) => {
           // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
-          for (const path of worktrees.stagedNames(folder, from).filter((name) => /\.tsx?$/.test(name))) {
+          for (const path of worktrees.stagedNames(folder, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
             const text = textOf(join(folder, path));
             if (text?.includes("\r\n") === true) writeFileSync(join(folder, path), text.replaceAll("\r\n", "\n"));
           }
@@ -136,11 +136,11 @@ class SelfRepair {
       const { outcome, reason, summary } = GoalChangeSchema.parse(written.output);
       if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the repair: ${reason}`);
       const patch = commitPatch(worktrees, this.base, tip, join(this.folder, `round-${round}`));
-      const broken = guardRepair(patch, names);
+      const broken = guardRepair(patch, names, reachOf(plan));
       if (broken.length > 0) {
         log(`Repair ${this.repairId}: round ${round} breaks ${broken.length} rules.`);
         // A job cannot delete a file, so what it may not touch is put back for it.
-        tip = this.withoutFiles(tip, outsideScope(patch));
+        tip = this.withoutFiles(tip, outsideScope(patch, reachOf(plan)));
         feedback = { source: "the rules", text: `${broken.join("\n")}\nThe files out of reach were put back.` };
         continue;
       }
@@ -155,7 +155,11 @@ class SelfRepair {
         continue;
       }
       const tests = patch.files.filter(isNewTest).map((file) => file.path);
-      const problem = await check({ worktrees, repositoryRoot, folder: join(this.folder, `check-${round}`), base: this.base, tip, tests, node });
+      const problem = await check({ worktrees, repositoryRoot, folder: join(this.folder, `check-${round}`), base: this.base, tip, tests, node }).catch((error: unknown) => {
+        if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
+        // Recorded: the same machine would fail again after the same paid work.
+        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`);
+      });
       if (problem === null) {
         return { tip, change: { repairId: this.repairId, plan, summary, reviews, files: patch.files.map((file) => file.path), tests } };
       }
@@ -170,13 +174,16 @@ const roles: readonly (readonly [string, JobKind])[] = [["Found the cause", "sel
 /** How long an approved repair is tried to be published. */
 const waitingMilliseconds = 7 * 86_400_000;
 
+const waitsForReview = (pullRequest: string) => `the proposal ${pullRequest} waits for a review. It changes the code that judges the loop, so the loop may not merge it: merge or close it, then go on with the loop`;
+
 /** What the loop does next: go on with the code the checkout now holds, or stay stopped. */
 export type RepairResult = { readonly goOn: boolean; readonly reason: string };
 
 /**
  * After a failure of the loop: takes a newer program from the default branch when there is one; else finds the cause,
  * repairs it within the loop's reach, publishes the repair as a pull request, merges it once CI passed and brings it into
- * the checkout. What fails is the result; the loop then stays stopped, as without it. Only an interruption is an error.
+ * the checkout. A cause in the code that judges the loop only gets a proposal: a pull request that the loop leaves open and
+ * stays stopped for. What fails is the result; the loop then stays stopped, as without it. Only an interruption is an error.
  */
 export async function repairAfter(dependencies: SelfRepairDependencies, failure: LoopFailure): Promise<RepairResult> {
   const { host, selfFolder, now, log, signal, names, settings } = dependencies;
@@ -190,12 +197,28 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
   const changePath = (id: string) => join(selfFolder, id, "change.json");
   /** Publishes an approved change; what a wait or a failure of GitHub interrupts goes on from here after the next failure. */
   const publish = async (change: SelfChange, commit: string, branch: string) => {
-    await waitForOthers(dependencies, selfBranch(change.repairId));
+    await waitForOthers(dependencies, selfBranch(change));
     const opened = openSelfChange(dependencies, change, commit, branch, names);
     record({ pullRequest: opened.url });
+    if (reachOf(change.plan) === "proposal") {
+      record({ outcome: "proposed", reason: null });
+      return;
+    }
     log(`Repair ${change.repairId}: ${opened.url} is open; waiting for CI.`);
     await mergeSelfChange(dependencies, opened, commit);
     end("merged", null);
+  };
+  /** Records what became of the proposals; returns those that still wait for a review. */
+  const settleProposals = (): readonly Repair[] => {
+    const proposed = readRepairs(selfFolder).filter((item) => item.outcome === "proposed");
+    if (proposed.length === 0) return [];
+    const pulls = host.list();
+    return proposed.filter((item) => {
+      const pull = pulls.find((other) => other.url === item.pullRequest);
+      if (pull?.state === "OPEN") return true;
+      recordRepair(selfFolder, { ...item, endedUtc: now().toISOString(), ...(pull?.state === "MERGED" ? { outcome: "merged" as const } : { outcome: "not_merged" as const, reason: "its proposal was closed without a merge" }) });
+      return false;
+    });
   };
   const fetched = () => {
     const branch = host.defaultBranch();
@@ -217,12 +240,13 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
       repair = waiting;
       const { repairId, commit } = waiting;
       const change = textOf(changePath(repairId));
-      const isKept = commit !== null && dependencies.git(["for-each-ref", "--format=%(objectname)", `refs/${selfBranch(repairId)}`]).trim() === commit;
-      if (change === null || !isKept) end("gave_up", "its record or commit is gone");
+      const approved = change === null ? null : JSON.parse(change) as SelfChange;
+      const isKept = approved !== null && commit !== null && dependencies.git(["for-each-ref", "--format=%(objectname)", `refs/${selfBranch(approved)}`]).trim() === commit;
+      if (approved === null || !isKept) end("gave_up", "its record or commit is gone");
       else if (now().getTime() - Date.parse(waiting.startedUtc) > waitingMilliseconds) end("not_merged", `it could not be published within a week: ${waiting.reason ?? "unknown"}`);
       else {
         try {
-          await publish(JSON.parse(change) as SelfChange, commit, host.defaultBranch());
+          await publish(approved, commit, host.defaultBranch());
         } catch (error) {
           if (signal?.aborted === true || !(error instanceof NotMerged || isExpected(error))) throw error;
           if (error instanceof NotMerged && !(error instanceof StillWaiting)) end("not_merged", error.message);
@@ -234,14 +258,18 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
       }
       repair = null;
     }
+    const proposals = settleProposals();
     const { branch, commit: base } = fetched();
     const blocker = dependencies.blocker(base, branch);
-    if (blocker !== null) return { goOn: false, reason: blocker };
+    if (blocker !== null) return { goOn: false, reason: proposals.length === 0 ? blocker : `${blocker}; and ${waitsForReview(proposals.at(-1)!.pullRequest!)}` };
     if (dependencies.bringsProgram(base)) {
       update();
       return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
     }
     if (unfinished !== null) return { goOn: false, reason: unfinished };
+    // One proposal at a time: nothing else is looked at while one is open.
+    const open = proposals.at(-1);
+    if (open !== undefined) return { goOn: false, reason: waitsForReview(open.pullRequest!) };
     const differs = dependencies.programDiffers(base);
     if (differs.length > 0) return { goOn: false, reason: `the program here is not the one on ${branch}: ${differs.slice(0, 5).join(", ")}` };
     const earlier = readRepairs(selfFolder);
@@ -259,9 +287,10 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     const commit = commitSelfChange(dependencies.git, change, base, tip);
     writeFileSync(changePath(repairId), JSON.stringify(change, null, 2));
     // Keeps the commit from git's cleaning until its branch is pushed.
-    dependencies.git(["update-ref", `refs/${selfBranch(repairId)}`, commit]);
+    dependencies.git(["update-ref", `refs/${selfBranch(change)}`, commit]);
     record({ commit, outcome: "waiting" });
     await publish(change, commit, branch);
+    if (reachOf(plan) === "proposal") return { goOn: false, reason: waitsForReview((repair as Repair).pullRequest!) };
     update();
     return { goOn: true, reason: `${(repair as Repair).pullRequest} repaired "${plan.title}"` };
   } catch (error) {
@@ -270,7 +299,7 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     const reason = known ? (error as Error).message : (error as Error).stack ?? String(error);
     const last = repair as Repair | null;
     // A usage limit and a failure of git or GitHub do not speak against another try; an approved change keeps waiting.
-    if (last !== null && last.outcome !== "merged") {
+    if (last !== null && last.outcome !== "merged" && last.outcome !== "proposed") {
       if (error instanceof Ended) end(error.outcome, reason);
       else if (error instanceof NotMerged && !(error instanceof StillWaiting)) end("not_merged", reason);
       else if (last.outcome === "waiting") record({ reason });

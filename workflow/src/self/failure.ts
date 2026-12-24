@@ -22,6 +22,8 @@ export const repairOutcomes = [
   /** It is approved and checked, and its pull request is not open yet or its CI had not ended. */
   "waiting",
   "not_merged",
+  /** Its pull request changes the code that judges the loop, is open, and waits for somebody else to merge or close it. */
+  "proposed",
   /** The failure has another cause than the code, such as a spent credit. */
   "not_code",
   /** The cause is in code the loop may not change. */

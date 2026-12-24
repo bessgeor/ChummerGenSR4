@@ -22,54 +22,84 @@ export const repairableFiles: readonly string[] = [
   ...inFolder("store", "sqlite-store"),
 ];
 
-/** The tests of a repair: new files, since the existing ones judge it. */
-const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
+/** A repair, which the loop merges itself, or a proposal, which only somebody else may merge. */
+export type Reach = "repair" | "proposal";
 
-/** The most lines a repair may add and remove. */
-export const maximumLines = 400;
+/** The folders of the code that judges the loop's work: a change there can only be a proposal. */
+export const judgingFolders = "cases coverage diagnosis discovery evals fixes goal graph inventory loop repair steps triage tuning widening".split(" ");
+
+/**
+ * What a proposal may change or add besides: the code that judges, and the sources of the parity tools. Not even a proposal
+ * reaches the goals, existing tests, the known differences among them, CI, packages, publishing or this folder.
+ */
+const proposable = new RegExp(`^(?:workflow/src/(?:${judgingFolders.join("|")})/(?:[a-z0-9-]+/)*[a-z0-9-]+\\.ts|parity/src/Parity\\.[A-Za-z]+/(?:[A-Za-z0-9]+/)*[A-Za-z0-9]+\\.cs)$`);
+
+/** What reads a change for the guard below: a change there could blind it, so it is out of every reach. */
+const readsChanges = ["workflow/src/repair/patch.ts", "workflow/src/evals/benchmark.ts"];
+
+/** The new tests of a change, in new files, since the existing ones judge it. */
+const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
+const newToolFake = /^parity\/tests\/Parity\.Tests\/Fakes\/[A-Za-z0-9]+\.cs$/;
+const newToolTest = /^parity\/tests\/Parity\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
+
+/** The most lines a repair, and a proposal, may add and remove. */
+export const maximumLines = { repair: 400, proposal: 900 } as const;
 
 /** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
 const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|string_decoder|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
 
 /** What an added line may not hold: ways to the checkout, the environment, other processes, the network, code made from text, or around the compiler. */
-const forbidden = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*(?:[;,)]|$)|\/(?:host-runner|branch-git|pull-request-host)\.js\b|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
+const forbiddenScript = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*(?:[;,)]|$)|\/(?:host-runner|branch-git|pull-request-host)\.js\b|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
+
+/** The same for C#. The new tests also show no window and send no input: they run while a person uses the machine. */
+const forbiddenTool = /\bProcess\s*\.\s*Start\b|\b(?:Process)?StartInfo\b|\bnew\s+Process\b|\busing\s+static\b|\busing\s+\w+\s*=(?!.*\()|\b(?:ShellExecute|CreateProcess|WinExec)\w*|\bSystem\.(?:Net|Reflection|Runtime\.Loader|Diagnostics\.Process)\b|\bMicrosoft\.Win32\b(?!\.SafeHandles)|\bHttpClient\b|\bEnvironment\s*\.\s*(?!NewLine|TickCount|ProcessId|CurrentManagedThreadId)\w+|\bAssembly\s*\.\s*Load|\bActivator\b|\bModuleInitializer\b|\[\s*assembly\s*:|#pragma\b|\bSuppressMessage\b/;
+const forbiddenToolTest = /\bVisible\s*=\s*true\b|\bShow(?:Dialog)?\s*\(|\bApplication\s*\.|\bMessageBox\b|\bSendKeys\b|\bSendInput\b|\bNativeMethods\b|\b(?:Dll|Library)Import\b|\bnew\s+(?:\w*Form|FormHost|KeyboardInput|PointerParker|WindowActivator)\b/;
+
+const isTool = (path: string) => path.endsWith(".cs");
 
 export function isNewTest(file: Patch["files"][number]): boolean {
-  return file.change === "added" && newTest.test(file.path);
+  return file.change === "added" && (newTest.test(file.path) || newToolTest.test(file.path));
 }
 
-function brokenBy(file: Patch["files"][number], names: readonly string[]): string | null {
+function brokenBy(file: Patch["files"][number], names: readonly string[], reach: Reach): string | null {
   if (file.binary) return `${file.path} holds a NUL byte`;
-  if (isNewTest(file)) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
+  if (isNewTest(file) && (reach === "proposal" || !isTool(file.path))) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
   if (file.path.startsWith("workflow/tests/")) return `${file.path}: a repair may add tests in new files workflow/tests/<name>.test.ts, with a name of a-z, 0-9 and -, and change or remove none`;
+  if (reach === "proposal" && file.change === "added" && newToolFake.test(file.path)) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
+  if (reach === "proposal" && proposable.test(file.path) && !readsChanges.includes(file.path)) return file.change === "deleted" ? `${file.path}: a proposal may not delete it` : unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
   if (!repairableFiles.includes(file.path)) return `${file.path} is out of the loop's reach`;
   return file.change === "modified" ? null : `${file.path}: a repair may not add or delete it`;
 }
 
 /** The files of a change that it may not touch; the program puts them back, since a job cannot delete a file. */
-export function outsideScope(patch: Patch): string[] {
-  return [...patch.others, ...patch.files.filter((file) => brokenBy(file, []) !== null).map((file) => file.path)];
+export function outsideScope(patch: Patch, reach: Reach): string[] {
+  return [...patch.others, ...patch.files.filter((file) => brokenBy(file, [], reach) !== null).map((file) => file.path)];
 }
 
-function brokenLine(line: string, names: readonly string[]): string | null {
+function brokenLine(path: string, line: string, names: readonly string[]): string | null {
   const text = line.trim();
   // In code `file:` names a value, and a backslash belongs to a pattern or an escape, unless a drive, a share or a link follows.
   const found = unpublishable(text.replace(/\bfile:(?!\/\/)/gi, "file ").replace(/\[[^\]\s]*\\\\[^\]\s]*\]/g, "[]").replace(/(["'`])\\\\\1/g, "''"), names);
   if (found !== null) return `an added line may not go into a public repository, ${found}: ${text}`;
-  if (forbidden.test(text)) return `an added line uses what a repair may not: ${text}`;
+  if (isTool(path)) {
+    const refused = forbiddenTool.test(text) || (path.startsWith("parity/tests/") && forbiddenToolTest.test(text));
+    return refused ? `an added line uses what a proposal may not: ${text}` : null;
+  }
+  if (forbiddenScript.test(text)) return `an added line uses what a repair may not: ${text}`;
   const imported = [...text.matchAll(/(?:^(?:import|export|\})[^"'`]*?\bfrom\s*|^import\s*|\bimport\s*\(\s*)(["'`])(.*?)\1/g)].map((match) => match[2]!);
   if (/\bimport\s*\(\s*[^"'\s]/.test(text) || imported.some((name) => !allowedImport.test(name))) return `an added line imports what a repair may not: ${text}`;
   return null;
 }
 
 /** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user. */
-export function guardRepair(patch: Patch, names: readonly string[]): string[] {
-  const broken = [...patch.others.map((path) => `${path} is no plain file`), ...patch.files.flatMap((file) => brokenBy(file, names) ?? [])];
+export function guardRepair(patch: Patch, names: readonly string[], reach: Reach = "repair"): string[] {
+  const broken = [...patch.others.map((path) => `${path} is no plain file`), ...patch.files.flatMap((file) => brokenBy(file, names, reach) ?? [])];
   const tests = patch.files.filter(isNewTest);
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
+  if (patch.files.some((file) => file.path.startsWith("parity/src/")) && !tests.some((file) => isTool(file.path))) broken.push("a change of the parity tools has no new test file parity/tests/Parity.Tests/<Name>Tests.cs");
   if (tests.length === patch.files.length) broken.push("the change repairs nothing");
   const lines = patch.added + patch.removed;
-  if (lines > maximumLines) broken.push(`${lines} lines changed, more than ${maximumLines}`);
-  const added = parsePatch(patch.text).flatMap((file) => file.hunks.flatMap((hunk) => hunk.added));
-  return [...broken, ...added.flatMap((line) => brokenLine(line, names) ?? [])];
+  if (lines > maximumLines[reach]) broken.push(`${lines} lines changed, more than ${maximumLines[reach]}`);
+  const added = parsePatch(patch.text).flatMap((file) => file.hunks.flatMap((hunk) => hunk.added.map((line) => [file.path, line] as const)));
+  return [...broken, ...added.flatMap(([path, line]) => brokenLine(path, line, names) ?? [])];
 }

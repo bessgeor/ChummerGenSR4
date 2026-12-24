@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { copyFileSync, mkdirSync, rmdirSync, symlinkSync, unlinkSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { claudeApiKeyVariable } from "../agents/claude-api-adapter.js";
 import { childEnvironment } from "../agents/child-environment.js";
 import type { Worktrees } from "../git/worktrees.js";
@@ -9,8 +9,8 @@ import { SetupError } from "../host/setup-error.js";
 
 export type Ran = { readonly passed: boolean; readonly output: string };
 
-/** Runs Node in a folder. A run that takes too long has not passed. */
-export type RunNode = (folder: string, args: readonly string[]) => Promise<Ran>;
+/** Runs Node, or the .NET tools for a change of the parity tools, in a folder. A run that takes too long has not passed. */
+export type RunNode = (folder: string, args: readonly string[], program?: "node" | "dotnet") => Promise<Ran>;
 
 const timeoutMilliseconds = 10 * 60_000;
 const keptCharacters = 12_000;
@@ -18,10 +18,11 @@ const keptCharacters = 12_000;
 const secrets = [claudeApiKeyVariable, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"];
 
 export function processNode(signal?: AbortSignal): RunNode {
-  return (folder, args) =>
+  return (folder, args, program = "node") =>
     new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [...args], {
-        cwd: folder, env: childEnvironment(process.env, secrets), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+      const child = spawn(program === "node" ? process.execPath : program, [...args], {
+        // A build server that outlives the build would keep files of the source tree open.
+        cwd: folder, env: childEnvironment(process.env, secrets, { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       });
       let output = "";
       const add = (text: string) => {
@@ -42,7 +43,7 @@ export function processNode(signal?: AbortSignal): RunNode {
       };
       child.on("error", (error) => {
         ended();
-        reject(new SetupError(`Node could not be started: ${error.message}`));
+        reject(new SetupError(`${program} could not be started: ${error.message}`));
       });
       child.on("close", (status) => {
         ended();
@@ -65,7 +66,24 @@ export type CheckRequest = {
 };
 
 const typecheck = ["node_modules/typescript/bin/tsc", "-p", "workflow"];
-const runTests = (tests: readonly string[]) => ["--import", "tsx", "--test", ...tests];
+const toolTests = "parity/tests/Parity.Tests/Parity.Tests.csproj";
+const buildTools = ["build", toolTests, "-c", "Release", "-p:UseSharedCompilation=false"];
+const isTool = (test: string) => test.endsWith(".cs");
+
+/** Compiles the program, and the parity tools with their tests when a new test is one of theirs; null or what did not compile. */
+async function compile(node: RunNode, folder: string, tests: readonly string[]): Promise<string | null> {
+  const types = await node(folder, typecheck);
+  if (!types.passed) return types.output;
+  if (!tests.some(isTool)) return null;
+  const built = await node(folder, buildTools, "dotnet");
+  return built.passed ? null : built.output;
+}
+
+/** Runs one new test file. A filter that finds no test passes, also without the change, where that is a problem. */
+function runTest(node: RunNode, folder: string, test: string): Promise<Ran> {
+  if (!isTool(test)) return node(folder, ["--import", "tsx", "--test", test]);
+  return node(folder, ["test", toolTests, "-c", "Release", "--no-build", "--filter", `FullyQualifiedName~Parity.Tests.${basename(test, ".cs")}.`], "dotnet");
+}
 
 /** A source tree with the installed packages, removed afterwards. */
 async function inTree<T>(request: CheckRequest, name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -79,12 +97,17 @@ async function inTree<T>(request: CheckRequest, name: string, commit: string, us
     linked = true;
     return await use(folder);
   } finally {
-    // The link goes first: removing the tree through it would empty the installed packages. A link that stays keeps the tree.
-    if (linked) {
-      if (process.platform === "win32") rmdirSync(packages);
-      else unlinkSync(packages);
+    // The link goes first: removing the tree through it would empty the installed packages. A link that stays keeps the
+    // tree, and so does a build that still holds a file of it: what the check found counts, and the folder is used once.
+    try {
+      if (linked) {
+        if (process.platform === "win32") rmdirSync(packages);
+        else unlinkSync(packages);
+      }
+      request.worktrees.remove(folder);
+    } catch {
+      // Left behind in the repair's own folder.
     }
-    request.worktrees.remove(folder);
   }
 }
 
@@ -95,20 +118,27 @@ async function inTree<T>(request: CheckRequest, name: string, commit: string, us
 export async function checkRepair(request: CheckRequest): Promise<string | null> {
   const { node, tests } = request;
   const after = await inTree(request, "after", request.tip, async (folder) => {
-    const types = await node(folder, typecheck);
-    if (!types.passed) return `The repaired source does not compile:\n${types.output}`;
-    const ran = await node(folder, runTests(tests));
-    if (!ran.passed) return `The new tests fail with the repair:\n${ran.output}`;
-    const source = join(folder);
+    const problem = await compile(node, folder, tests);
+    if (problem !== null) {
+      if (tests.some(isTool)) await inTree(request, "unchanged", request.base, async (unchanged) => {
+        const built = await node(unchanged, buildTools, "dotnet");
+        if (!built.passed) throw new SetupError(`the parity tools do not build here even without the change:\n${built.output.slice(-1000)}`);
+      });
+      return `The repaired source does not compile:\n${problem}`;
+    }
+    for (const test of tests) {
+      const ran = await runTest(node, folder, test);
+      if (!ran.passed) return `The new tests fail with the repair:\n${ran.output}`;
+    }
     return await inTree(request, "before", request.base, async (before) => {
       for (const path of tests) {
         mkdirSync(dirname(join(before, path)), { recursive: true });
-        copyFileSync(join(source, path), join(before, path));
+        copyFileSync(join(folder, path), join(before, path));
       }
-      const old = await node(before, typecheck);
-      if (!old.passed) return `The new tests do not compile against the source as it was, so they cannot show the failure there:\n${old.output}`;
+      const old = await compile(node, before, tests);
+      if (old !== null) return `The new tests do not compile against the source as it was, so they cannot show the failure there:\n${old}`;
       for (const path of tests) {
-        if ((await node(before, runTests([path]))).passed) return `${path} passes without the repair, so it does not show the failure.`;
+        if ((await runTest(node, before, path)).passed) return `${path} passes without the repair, so it does not show the failure.`;
       }
       return null;
     });

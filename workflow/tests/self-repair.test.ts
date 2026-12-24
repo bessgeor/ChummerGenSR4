@@ -25,7 +25,9 @@ const failure: LoopFailure = {
   loopId: "loop-1", exitStatus: 3,
   log: ["Loop loop-1: thread 1 is wf-1.", "Setup error: TypeError: x is undefined at 12", "    at read (E:\\work\\workflow\\src\\diagnosis\\context.ts:10:4)", "Loop loop-1 stopped; it stays running. Resume it with: npm run loop -- --resume loop-1"],
 };
-const plan = { outcome: "repair", cause: "The reader forgets a field.", reason: "The log names it.", title: "Read the field", instructions: ["Read it."], test: "Reads a context with the field." };
+const plan = { outcome: "repair", cause: "The reader forgets a field.", reason: "The log names it.", title: "Read the field", instructions: ["Read it."], test: "Reads a context with the field.", effect: null };
+const grader = "workflow/src/evals/grader.ts";
+const proposal = { ...plan, outcome: "propose", effect: "neutral" };
 const source = "workflow/src/diagnosis/context.ts";
 const added = "workflow/tests/context-field.test.ts";
 const approve = { verdict: "approve", findings: [], summary: "Sound." };
@@ -113,6 +115,48 @@ test("a failure that is not the code's, or that the loop may not repair, leaves 
   }
 });
 
+test("a cause in the code that judges the loop becomes a proposal the loop leaves open, stops for and never merges", async () => {
+  const loop = harness({ plan: proposal, rounds: [{ [grader]: "better\n", [added]: "test\n" }] });
+  const result = await loop.repair();
+  const [pull] = loop.pulls;
+  deepStrictEqual([result.goOn, result.reason.includes(`the proposal ${pull!.url} waits for a review`), loop.history(), loop.onDefault(grader)], [false, true, [["self-1", "proposed"]], "old"], result.reason);
+  deepStrictEqual([pull!.branch, pull!.title, pull!.state, loop.calls.includes("pr merge")], ["loop-proposal/self-1", "Loop proposal: Read the field", "OPEN", false]);
+  ok(/PROPOSAL, not merged by the loop/.test(pull!.body) && /\*\*neutral: /.test(pull!.body) && !/merges it once CI passes/.test(pull!.body), pull!.body);
+  throws(() => loop.dependencies.host.merge(pull!.number, loop.plain("rev-parse", "loop-proposal/self-1")), /does not merge pull requests from the branch loop-proposal\/self-1/);
+  // While it is open nothing else is looked at.
+  const again = await loop.repair({ ...failure, log: ["Setup error: something else"] });
+  deepStrictEqual([again.goOn, /waits for a review/.test(again.reason), loop.pulls.length, loop.fake.calls.length], [false, true, 1, 3]);
+  // Somebody merges it: the loop takes the merged code and goes on.
+  loop.onMain({ [grader]: "better\n" });
+  loop.pulls[0] = { ...pull!, state: "MERGED" };
+  deepStrictEqual([(await loop.repair()).goOn, loop.history(), readFileSync(join(loop.folder, grader), "utf8")], [true, [["self-1", "merged"]], "better\n"]);
+});
+
+test("a proposal somebody closed is not made again for the same failure, and one GitHub interrupted is opened later", async () => {
+  const rounds = [{ [grader]: "better\n", [added]: "test\n" }];
+  const closed = harness({ plan: proposal, rounds });
+  await closed.repair();
+  closed.pulls[0] = { ...closed.pulls[0]!, state: "CLOSED" };
+  match((await closed.repair()).reason, /looked at before \(self-1: not_merged, its proposal was closed without a merge\)/);
+  const late = harness({ plan: proposal, rounds });
+  const { host } = late.dependencies;
+  await repairAfter({ ...late.dependencies, host: { ...host, open: () => { throw new SetupError("gh pr create failed"); } } }, failure);
+  deepStrictEqual(late.history(), [["self-1", "waiting"]]);
+  deepStrictEqual([(await late.repair()).goOn, late.history(), late.pulls.map((pull) => pull.state)], [false, [["self-1", "proposed"]], ["OPEN"]]);
+});
+
+test("a change that cannot be checked on this machine is recorded, and not paid for again", async () => {
+  const loop = harness({ plan: proposal, rounds: [{ [grader]: "better\r\n", "parity/src/Parity.Capture/A.cs": "a\r\n", "parity/tests/Parity.Tests/ATests.cs": "b\r\n", [added]: "test\n" }] });
+  const committed: string[] = [];
+  const check: typeof checkRepair = async ({ tip }) => {
+    committed.push(loop.git(["show", `${tip}:parity/src/Parity.Capture/A.cs`]));
+    throw new SetupError("dotnet could not be started");
+  };
+  match((await repairAfter({ ...loop.dependencies, check }, failure)).reason, /could not be checked on this machine: dotnet/);
+  match((await loop.repair()).reason, /looked at before/);
+  deepStrictEqual([loop.history(), loop.fake.calls.length, committed], [[["self-1", "gave_up"]], 3, ["a\n"]]);
+});
+
 test("a repair CI refuses stays an open pull request; one whose CI did not end is merged after the next failure", async () => {
   const refused = harness({ gate: () => "failed" });
   const result = await refused.repair();
@@ -152,6 +196,27 @@ test("a repair changes only repairable code, adds a test and holds nothing priva
   }
 });
 
+test("a proposal reaches the code that judges and the parity tools, but no goal, existing test, known difference, CI or merging", () => {
+  const tool = "parity/src/Parity.Capture/Ui/WindowActivator.cs";
+  const toolTest = "parity/tests/Parity.Tests/OtherWindowTests.cs";
+  const good = [[grader, "modified"], [tool, "modified"], ["parity/src/Parity.Capture/Ui/NewPart.cs", "added"], [added, "added"], [toolTest, "added"]] as const;
+  const inTool = (path: string, line: string) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,1 +1,1 @@\n+${line}\n`;
+  deepStrictEqual(guardRepair(patch(good, inTool(tool, "    /// <summary>Waits.</summary>")), ["someone"], "proposal"), []);
+  ok(guardRepair(patch(good), []).length > 0, "a repair may not hold it");
+  for (const [path, change] of [
+    ["workflow/goals/coverage.json", "modified"], ["workflow/tests/known-differences.test.ts", "modified"], ["parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs", "modified"],
+    ["parity/tests/Parity.KnownDifferencesApp/CharacterForm.cs", "modified"], ["parity/tests/Parity.Tests/WindowActivatorTests.cs", "modified"], ["parity/tests/Parity.Tests/OcrTests.cs", "deleted"],
+    [".github/workflows/ci.yml", "modified"], ["ci/gate.mjs", "modified"], ["workflow/src/self/self-scope.ts", "modified"], ["workflow/src/publication/pull-request-host.ts", "modified"], ["workflow/src/git/branch-git.ts", "modified"],
+    ["parity/src/Parity.Capture/Parity.Capture.csproj", "modified"], ["parity/Directory.Build.props", "modified"], ["parity/inventory/scope.json", "modified"], ["workflow/src/repair/patch.ts", "modified"], ["workflow/src/evals/benchmark.ts", "modified"], ["parity/tests/Parity.Tests/Fakes/ScriptedUiDriver.cs", "modified"], [tool, "deleted"], ["workflow/src/evals/scoring.ts", "deleted"],
+  ] as const) ok(guardRepair(patch([[grader, "modified"], [added, "added"], [toolTest, "added"], [path, change]]), [], "proposal").length > 0, path);
+  deepStrictEqual(guardRepair(patch([...good, ["parity/tests/Parity.Tests/Fakes/OtherGraph.cs", "added"]], inTool(tool, "using Process owner = Process.GetProcessById(processId);")), [], "proposal"), []);
+  match(guardRepair(patch([[tool, "modified"], [added, "added"]]), [], "proposal")[0]!, /has no new test file parity\/tests/);
+  for (const [path, line] of [[tool, 'Process.Start("x");'], [tool, "using System.Net.Http;"], [tool, 'Environment.Exit(0);'], [toolTest, "form.ShowDialog();"], [toolTest, "[assembly: CollectionBehavior(DisableTestParallelization = true)]"], [toolTest, "[ModuleInitializer]"],
+    [tool, "using P = System.Diagnostics.Process;"], [tool, "using static System.Environment;"], [tool, 'StartInfo = new() { FileName = "x" }'], [toolTest, "Form form = new() { Visible = true };"]] as const) {
+    equal(guardRepair(patch(good, inTool(path, line)), [], "proposal").length, 1, line);
+  }
+});
+
 test("the same failure has the same name whatever its times and numbers, and is repaired at most twice", () => {
   const signature = signatureOf(failure);
   equal(signatureOf({ ...failure, loopId: "loop-2", log: failure.log.map((line) => line.replace("12", "99").replace("E:\\work", "D:\\other")) }), signature);
@@ -187,6 +252,24 @@ test("the checks need a new test that compiles and fails on the source as it was
   match((await run(() => true))!, /passes without the repair/);
   match((await run((isOld) => !isOld))!, /do not compile against the source as it was/);
   match((await run(() => false))!, /does not compile/);
+});
+
+test("a new test of the parity tools is built and run by .NET, alone, on both sources", async () => {
+  const loop = harness();
+  const [tool, toolTest] = ["parity/src/Parity.Capture/Ui/A.cs", "parity/tests/Parity.Tests/ATests.cs"];
+  loop.plain("switch", "-q", "main");
+  const base = loop.commit({ [tool]: "old\n" }, "Tool");
+  const tip = loop.commit({ [tool]: "new\n", [toolTest]: "test\n" }, "Proposal");
+  mkdirSync(join(loop.folder, "node_modules"));
+  const runs: string[] = [];
+  const node: RunNode = async (folder, args, program = "node") => {
+    const isOld = readFileSync(join(folder, tool), "utf8") === "old\n";
+    runs.push(`${isOld ? "old" : "new"} ${program} ${program === "dotnet" ? args[0] : "tsc"}`);
+    if (args[0] === "test") ok(args.includes("--no-build") && args.at(-1) === "FullyQualifiedName~Parity.Tests.ATests.");
+    return { passed: !(isOld && args[0] === "test"), output: "output" };
+  };
+  equal(await checkRepair({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "check"), base, tip, tests: [toolTest], node }), null);
+  deepStrictEqual(runs, ["new", "old"].flatMap((side) => [`${side} node tsc`, `${side} dotnet build`, `${side} dotnet test`]));
 });
 
 test("an update of the checkout keeps uncommitted edits, and refuses to touch them or the packages", () => {
