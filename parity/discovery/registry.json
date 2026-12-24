@@ -4,6 +4,250 @@
   "settleMilliseconds": 300,
   "entries": [
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-chkactivecommlink-checkedchanged-5fc1680e",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-chkactivecommlink-checkedchanged-5fc1680e",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Hermes Ikon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Commlink"
+        },
+        {
+          "type": "capture",
+          "name": "commlink-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkActiveCommlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-inactive"
+        },
+        {
+          "type": "click",
+          "control": "chkActiveCommlink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-active-again"
+        }
+      ],
+      "actionsSha256": "be52db02ef4e0df2342e2214d452e7b17e543e9a01bc8651cfc2b8bc336dc78a",
+      "target": "frmCreate#chkActiveCommlink_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.chkActiveCommlink"
+        ],
+        "interactions": [
+          "frmCreate.chkActiveCommlink.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCreate#chkActiveCommlink_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-chkcommlinks-checkedchanged-31e48688",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-chkcommlinks-checkedchanged-31e48688",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-all"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-only-commlinks"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-all-again"
+        }
+      ],
+      "actionsSha256": "6506aff549dc0d10a80dd0f30cc9c6cb8a5f30f60a41992e977f9cfa1ef5ce9c",
+      "target": "frmCreate#chkCommlinks_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.chkCommlinks.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCreate#chkCommlinks_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmselectcontactconnection-d5ab081b",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-d5ab081b",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-contact"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Smugglers"
+        },
+        {
+          "type": "capture",
+          "name": "contact-group-name"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeContact"
+        },
+        {
+          "type": "capture",
+          "name": "contact-free"
+        }
+      ],
+      "actionsSha256": "4e8bacc1cff148bc79d9c7c3ca4ae376b45b3740db255f0ce1c38a2bef60c8b9",
+      "target": "frmSelectContactConnection/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectContactConnection.cboMembership",
+          "frmSelectContactConnection.lblMembershipLabel",
+          "frmSelectContactConnection.cboAreaOfInfluence",
+          "frmSelectContactConnection.lblAreaOfInfluenceLabel",
+          "frmSelectContactConnection.cboMagicalResources",
+          "frmSelectContactConnection.lblMagicalResourcesLabel",
+          "frmSelectContactConnection.cboMatrixResources",
+          "frmSelectContactConnection.lblMatrixResourcesLabel",
+          "frmSelectContactConnection.lblTotalConnectionModifierLabel",
+          "frmSelectContactConnection.lblTotalConnectionModifier",
+          "frmSelectContactConnection.cmdCancel",
+          "frmSelectContactConnection.cmdOK",
+          "frmSelectContactConnection.lblGroupNameLabel",
+          "frmSelectContactConnection.txtGroupName",
+          "frmSelectContactConnection.cmdChangeColour",
+          "frmSelectContactConnection.chkFreeContact"
+        ],
+        "interactions": [
+          "ContactControl.cmdGroup.Click",
+          "frmSelectContactConnection.txtGroupName.TextChanged",
+          "frmSelectContactConnection.chkFreeContact.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmSelectContactConnection/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-cf02d3c2",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -146,6 +390,71 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:03:57.316Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-cbocyberwaregrade-selectedindexchanged-2f0576bb",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cbocyberwaregrade-selectedindexchanged-2f0576bb",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Tooth Breakable Compartment"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCyberwareGrade",
+          "item": "Alphaware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-grade-changed"
+        }
+      ],
+      "actionsSha256": "301e528850a5d70bb92df926a77be8618b973fa462f301fa606bd4156f523a9e",
+      "target": "frmCreate#cboCyberwareGrade_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cboCyberwareGrade.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCreate#cboCyberwareGrade_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmcreate-cmdaddbioware-click-4b5e6062",
@@ -2124,6 +2433,54 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:43:04.668Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-nudmysticadeptmagmagician-valuechanged-3b9ba6fd",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-nudmysticadeptmagmagician-valuechanged-3b9ba6fd",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMysticAdeptMAGMagician",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "magic-split-changed"
+        }
+      ],
+      "actionsSha256": "49abfb3c9e334e1251e9f76536613e12a5a6e480563f5d636982348578a35570",
+      "target": "frmCreate#nudMysticAdeptMAGMagician_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudMysticAdeptMAGMagician.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCreate#nudMysticAdeptMAGMagician_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-nudnuyen-valuechanged-d75800f8",
@@ -6740,6 +7097,58 @@
       "admittedUtc": "2026-12-24T04:19:21.487Z"
     },
     {
+      "case": "build-technotest@frmcreate-nudres-valuechanged-de5dcc40",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-nudres-valuechanged-de5dcc40",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-res"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRES",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after-res"
+        }
+      ],
+      "actionsSha256": "651c70ae36b416ad29ab8d76f33d956944a6189e6b046bd7600ced20d76fcb78",
+      "target": "frmCreate#nudRES_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudRES.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCreate#nudRES_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
+    },
+    {
       "case": "build-technotest@frmcreate-trecomplexforms-afterselect-98b7471e",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -7476,6 +7885,92 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmdgearincreaseqty-click-167cf2a8",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearincreaseqty-click-167cf2a8",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "8 Ammo: Injection Darts (Exotic Ranged Weapons)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-ammo-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearIncreaseQty"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "increase-qty-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "19effad939f33bede62a1978c96393ffb289efc9fb0ba7ec05f82ada40f3026f",
+      "target": "frmCareer#cmdGearIncreaseQty_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectGear.lblMaximumCapacity"
+        ],
+        "interactions": [
+          "frmCareer.cmdGearIncreaseQty.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCareer#cmdGearIncreaseQty_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-cmdgearreduceqty-click-ce5eeb62",
@@ -12451,6 +12946,146 @@
       "admittedUtc": "2026-12-23T20:54:29.843Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-tabcommon-90fdc560",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-90fdc560",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suprathyroid Gland"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Inspiration"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Charisma boost"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "CHA"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Technomancer"
+        },
+        {
+          "type": "capture",
+          "name": "common-augmented-quality"
+        }
+      ],
+      "actionsSha256": "3382c7541dfe25aed9a6d733fcbe42336fc3c9e237138f08380dd64c3bcf7719",
+      "target": "frmCareer/tabCommon",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblWILAug",
+          "frmCareer.lblINTAug",
+          "frmCareer.lblCHAAug",
+          "frmCareer.lblSTRAug",
+          "frmCareer.lblBODAug",
+          "frmCareer.lblQualitySource",
+          "frmCareer.lblQualityBP"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCareer/tabCommon/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-tabtechnomancer-19b5ddb6",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -16655,6 +17290,75 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tremartialarts-afterselect-fca5875a",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tremartialarts-afterselect-fca5875a",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Maneuvers"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuvers-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Martial Arts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-selected"
+        }
+      ],
+      "actionsSha256": "ce21780bc7c3fc0c83d953c5f67b0d3af0a29ca5f22d385a693710de507260f6",
+      "target": "frmCareer#treMartialArts_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treMartialArts.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T045854Z-8b4b28a1",
+        "runId": "20261224T052313Z-86bce0bd",
+        "records": [
+          "disc-wf-20261224T045854Z-8b4b28a1/rank/1",
+          "disc-wf-20261224T045854Z-8b4b28a1/frmCareer#treMartialArts_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
