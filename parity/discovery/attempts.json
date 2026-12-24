@@ -131,6 +131,13 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "SkillGroupControl#nudSkill_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
       "SpiritControl#chkBound_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -1112,6 +1119,34 @@
           "attemptedUtc": "2026-11-30T00:09:36.909Z"
         }
       ],
+      "frmCareer#txtPlayerName_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
+      "frmCareer#txtSex_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
+      "frmCareer#txtSkin_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
+      "frmCareer#txtWeight_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
       "frmCareer.tabCharacterTabs#selection": [
         {
           "outcome": "admitted",
@@ -1196,6 +1231,13 @@
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
         }
       ],
+      "frmCreate#cmdAddArmorBundle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
       "frmCreate#cmdAddArmor_Click": [
         {
           "outcome": "failed-plan",
@@ -1238,6 +1280,13 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "frmCreate#cmdAddLocation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
       "frmCreate#cmdAddPet_Click": [
         {
           "outcome": "invalid-plan",
@@ -1264,6 +1313,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdAddWeaponLocation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
         }
       ],
       "frmCreate#cmdAddWeapon_Click": [
@@ -1579,6 +1635,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T112743Z-01d165ec",
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectText#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
+        }
+      ],
+      "frmSelectText#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T114938Z-94a5e365",
+          "attemptedUtc": "2026-12-23T12:17:21.386Z"
         }
       ]
     }
