@@ -362,6 +362,172 @@
       "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-cmdarmorequipall-click-b72af401",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cmdarmorequipall-click-b72af401",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Selected Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Equip All"
+        },
+        {
+          "type": "capture",
+          "name": "armor-root-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorUnEquipAll"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-all-unequipped"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorEquipAll"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-all-equipped"
+        }
+      ],
+      "actionsSha256": "441e9a4eebc2ddce7617d200aba36610e1ce1a226910828fdca927a66fc03beb",
+      "target": "frmCreate#cmdArmorEquipAll_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdArmorUnEquipAll.Click",
+          "frmCreate.cmdArmorEquipAll.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCreate#cmdArmorEquipAll_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-cmdarmorunequipall-click-ef3490c7",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cmdarmorunequipall-click-ef3490c7",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Forearm Guards"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Selected Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Un-Equip All"
+        },
+        {
+          "type": "capture",
+          "name": "armor-root-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorUnEquipAll"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "armor-unequipped-all"
+        }
+      ],
+      "actionsSha256": "b9dcd0366769da4f339095de1b2f3712ae7cbcd169a62b24aae4f3de9aeb1ac4",
+      "target": "frmCreate#cmdArmorUnEquipAll_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdArmorUnEquipAll.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCreate#cmdArmorUnEquipAll_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmcreate-trecyberware-afterselect-c9685e23",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -953,6 +1119,73 @@
       "admittedUtc": "2026-12-23T11:49:34.972Z"
     },
     {
+      "case": "build-Skull Carver - precareer@skillcontrol-cmddelete-click-27a299f9",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "skillcontrol-cmddelete-click-27a299f9",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "knowledge-skills-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-skill-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "knowledge-skill-deleted"
+        }
+      ],
+      "actionsSha256": "9b2e9d3e54545b17ca22da0e69c6f26a63959257afa0bb11584c7709ec5a4605",
+      "target": "SkillControl#cmdDelete_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillControl.cmdDelete.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/SkillControl#cmdDelete_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cbotradition-selectedindexchanged-3545d7de",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -1317,6 +1550,82 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:14:17.221Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-cmdcreatestackedfocus-click-b5126cc2",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmdcreatestackedfocus-click-b5126cc2",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-stack"
+        },
+        {
+          "type": "click",
+          "control": "cmdCreateStackedFocus"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-stack-foci"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-stack"
+        }
+      ],
+      "actionsSha256": "f009a52d018d039e223c53809033b8eb1af4f691404c4921c50ab6f18706b39e",
+      "target": "frmCreate#cmdCreateStackedFocus_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdCreateStackedFocus.Click",
+          "frmCreate.cmdCreateStackedFocus.Click#Message_CannotStackFoci"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCreate#cmdCreateStackedFocus_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-cmddeletearmor-click-5cf0282b",
@@ -6900,6 +7209,70 @@
       "admittedUtc": "2026-11-30T07:31:57.041Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-cmdincreaselifestylemonths-click-e4ec271c",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdincreaselifestylemonths-click-e4ec271c",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallup bolthole - Carbonado mine squat"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdIncreaseLifestyleMonths"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-months-increased"
+        }
+      ],
+      "actionsSha256": "8d2c78aa6962691d253394eef940ca7b97ae81f0ea754955d3c7f65dde0addd6",
+      "target": "frmCareer#cmdIncreaseLifestyleMonths_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdIncreaseLifestyleMonths.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#cmdIncreaseLifestyleMonths_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-cmdkarmagained-click-b6bc563a",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -8345,6 +8718,82 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:28:17.800Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-cmdcreatestackedfocus-click-6e3b98f5",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdcreatestackedfocus-click-6e3b98f5",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-stack"
+        },
+        {
+          "type": "click",
+          "control": "cmdCreateStackedFocus"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-stack-foci"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-stack"
+        }
+      ],
+      "actionsSha256": "cf34b488bbb6fb10f1db8cada2432abe1b1a6f8cb023c16ba070fc3bd58f733d",
+      "target": "frmCareer#cmdCreateStackedFocus_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdCreateStackedFocus.Click",
+          "frmCareer.cmdCreateStackedFocus.Click#Message_CannotStackFoci"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#cmdCreateStackedFocus_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-cmddeletemugshot-click-3fccf58a",
@@ -11465,6 +11914,82 @@
       "admittedUtc": "2026-11-30T00:59:52.794Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-chkimprovementactive-checkedchanged-f7e18779",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-chkimprovementactive-checkedchanged-f7e18779",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "improvement-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkImprovementActive"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "improvement-inactive"
+        },
+        {
+          "type": "click",
+          "control": "chkImprovementActive"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "improvement-active-again"
+        }
+      ],
+      "actionsSha256": "1a15b238a34a18525c2e25bb6175db15e880e350052d35b2b20a15ae49a7de25",
+      "target": "frmCareer#chkImprovementActive_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkImprovementActive.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#chkImprovementActive_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-chkinitiationgroup-checkedchanged-7126b664",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -12734,6 +13259,126 @@
       "admittedUtc": "2026-11-30T05:53:43.348Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-cmddeleteimprovement-click-934612f1",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeleteimprovement-click-934612f1",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovementGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Temporary Effects"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "improvement-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteImprovement"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-improvement-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Temporary Effects"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "group-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteImprovement"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-group-prompt"
+        }
+      ],
+      "actionsSha256": "2f3b337fa503391d336efb3584420fb0f79e536da43b9e212c2ee8b88daeb183",
+      "target": "frmCareer#cmdDeleteImprovement_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteImprovement.Click",
+          "frmCareer.cmdDeleteImprovement.Click#Message_DeleteImprovement",
+          "frmCareer.cmdDeleteImprovement.Click#Message_DeleteImprovementGroup"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#cmdDeleteImprovement_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmdedgespent-click-d24f23cd",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -12789,6 +13434,82 @@
         ]
       },
       "admittedUtc": "2026-12-23T13:10:00.784Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdeditimprovement-click-ecce5a70",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdeditimprovement-click-ecce5a70",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "improvement-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdEditImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-improvement-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-edit"
+        }
+      ],
+      "actionsSha256": "404f0308ddb1bf5e5ce50e44fdb65a914e17257beb8623ac6e7a90b6048f4ca6",
+      "target": "frmCareer#cmdEditImprovement_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdEditImprovement.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#cmdEditImprovement_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdeditweek-click-114c4479",
@@ -14087,6 +14808,58 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:09:22.523Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Mystic Adept MAG Assignment"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-split"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMysticAdeptMAGMagician",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-after-split"
+        }
+      ],
+      "actionsSha256": "09d91c8a2559bce7915121aac04058a9bdb49cbb98f221afe796dffc74672ea0",
+      "target": "frmCareer#nudMysticAdeptMAGMagician_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.nudMysticAdeptMAGMagician.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T030534Z-f8a316e5",
+        "runId": "20261224T032839Z-66981cb5",
+        "records": [
+          "disc-wf-20261224T030534Z-f8a316e5/rank/1",
+          "disc-wf-20261224T030534Z-f8a316e5/frmCareer#nudMysticAdeptMAGMagician_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tabcharacterinfo-c46e4b15",
