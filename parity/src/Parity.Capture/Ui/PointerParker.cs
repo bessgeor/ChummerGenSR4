@@ -13,7 +13,7 @@ internal sealed class PointerParker
 
     /// <summary>The middle of the title bar of a window whose visible bounds are <paramref name="windowBounds"/>.</summary>
     public static Point SpotFor(Rectangle windowBounds, int captionHeight) =>
-        new(windowBounds.Left + windowBounds.Width / 2, windowBounds.Top + captionHeight / 2);
+        new(windowBounds.Left + windowBounds.Width / 2, windowBounds.Top + Math.Max(1, captionHeight / 2));
 
     public Point Park(Rectangle windowBounds)
     {
