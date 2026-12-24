@@ -1,4 +1,4 @@
-# Hide the text cursor in captures
+# Paint the text cursor in captures
 
 ## Why
 
@@ -6,7 +6,7 @@ Twice in one day a dialog with a focused, empty text box differed by the 13 pixe
 
 ## What Changes
 
-- The runner hides the cursor of the captured window while it takes the pictures, and shows it again afterwards.
+- The runner paints the place of the cursor black in each picture, so a picture is the same in both halves of the blink. Hiding the cursor does not work: Windows lets only the app itself do that.
 - The wait for the cursor goes, which also saves about 0.7 s for each capture with a focused text box.
 - The cache key's format becomes 6, so the canonical side of every case is captured once more.
 
@@ -16,7 +16,7 @@ Twice in one day a dialog with a focused, empty text box differed by the 13 pixe
 
 ### Modified Capabilities
 
-- `visual-parity-capture`: no capture shows a text cursor.
+- `visual-parity-capture`: every capture shows the text cursor of a focused text box.
 
 ## Impact
 

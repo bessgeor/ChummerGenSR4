@@ -193,7 +193,7 @@ internal sealed class ChummerSession(
 
             // After each activation, which presses a key and so can show them again.
             cues.Hide(window);
-            if (pickers.Fix(window, _firstStart, () => lists.Fix(window, _firstStart, () => cursor.Hidden(window, () => CaptureAtRest(window, bounds)))) is { } picture)
+            if (pickers.Fix(window, _firstStart, () => lists.Fix(window, _firstStart, () => CaptureAtRest(window, bounds))) is { } picture)
             {
                 return picture;
             }
@@ -248,14 +248,21 @@ internal sealed class ChummerSession(
     /// </summary>
     private Bitmap? CaptureAtRest(IntPtr window, Rectangle bounds)
     {
-        still.Wait(() => capturer.Capture(window, bounds), Thread.Sleep);
+        Bitmap Picture()
+        {
+            Bitmap taken = capturer.Capture(window, bounds);
+            cursor.Paint(window, bounds, taken);
+            return taken;
+        }
+
+        still.Wait(Picture, Thread.Sleep);
         if (NativeMethods.GetForegroundWindow() != window)
         {
             return null;
         }
 
         pointer.EnsureAt(_pointerSpot);
-        Bitmap picture = capturer.Capture(window, bounds);
+        Bitmap picture = Picture();
         try
         {
             pointer.EnsureAt(_pointerSpot);

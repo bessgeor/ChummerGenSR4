@@ -163,31 +163,35 @@ public sealed class CaptureStateTests
         Bitmap Picture() => capturer.Capture(host.Handle, Geometry.GetWindowRectangle(host.Handle));
 
         List<Bitmap> blinking = BlinkPhases(host, Picture);
-        List<Bitmap> hidden = BlinkPhases(host, () => new TextCursor().Hidden(host.Handle, Picture));
+        List<Bitmap> steady = BlinkPhases(host, () => Steady(host.Handle, Picture));
         try
         {
             Assert.Contains(blinking, picture => !Same(blinking[0], picture));
-            Assert.All(hidden, picture => Assert.True(Same(hidden[0], picture)));
+            Assert.Contains(blinking, picture => Same(steady[0], picture));
+            Assert.All(steady, picture => Assert.True(Same(steady[0], picture)));
         }
         finally
         {
-            blinking.Concat(hidden).ToList().ForEach(picture => picture.Dispose());
+            blinking.Concat(steady).ToList().ForEach(picture => picture.Dispose());
         }
     }
 
     [Fact]
-    public void The_text_cursor_is_hidden_during_the_capture_only()
+    public void A_capture_still_shows_which_empty_text_box_has_the_focus()
     {
-        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue" }));
+        using FormHost host = new(form =>
+        {
+            form.Controls.Add(new TextBox { Name = "txtFirst", Location = new Point(10, 10) });
+            form.Controls.Add(new TextBox { Name = "txtSecond", Location = new Point(10, 50) });
+        });
         host.Activate();
-        host.Read<TextBox, bool>("txtValue", box => box.Focus());
-        TextCursor cursor = new();
-        Assert.True(ShowsCursor(host));
 
-        Assert.False(cursor.Hidden(host.Handle, () => ShowsCursor(host)));
-        Assert.True(ShowsCursor(host));
-        Assert.Throws<InvalidOperationException>(() => cursor.Hidden<int>(host.Handle, () => throw new InvalidOperationException()));
-        Assert.True(ShowsCursor(host));
+        host.Read<TextBox, bool>("txtFirst", box => box.Focus());
+        using Bitmap first = Steady(host.Handle, () => Capture(host.Handle));
+        host.Read<TextBox, bool>("txtSecond", box => box.Focus());
+        using Bitmap second = Steady(host.Handle, () => Capture(host.Handle));
+
+        Assert.False(Same(first, second));
     }
 
     [Fact]
@@ -196,7 +200,10 @@ public sealed class CaptureStateTests
         using FormHost host = new(form => form.Controls.Add(new Button { Name = "cmdOk" }));
         host.Activate();
 
-        Assert.Equal(7, new TextCursor().Hidden(host.Handle, () => 7));
+        using Bitmap plain = Capture(host.Handle);
+        using Bitmap steady = Steady(host.Handle, () => Capture(host.Handle));
+
+        Assert.True(Same(plain, steady));
     }
 
     /// <summary>A picture at each of several times after the text box got the focus, which is when its cursor starts to blink.</summary>
@@ -204,6 +211,7 @@ public sealed class CaptureStateTests
     {
         List<Bitmap> pictures = [];
         int blink = SystemInformation.CaretBlinkTime;
+        Assert.True(blink > 0, "This test needs a text cursor that blinks: see the keyboard settings of Windows.");
         for (int eighth = 0; eighth < 16; eighth++)
         {
             host.Read(form => form.ActiveControl = null);
@@ -213,14 +221,6 @@ public sealed class CaptureStateTests
         }
 
         return pictures;
-    }
-
-    /// <summary>Whether the app shows its text cursor, in either half of the blink.</summary>
-    private static bool ShowsCursor(FormHost host)
-    {
-        NativeMethods.GuiThreadInfo info = new() { Size = Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
-        Assert.True(NativeMethods.GetGUIThreadInfo(NativeMethods.GetWindowThreadProcessId(host.Handle, out _), ref info));
-        return (info.Flags & 1) != 0;
     }
 
     /// <summary>What the native list shows, a row per line, which the items of the <see cref="ListView"/> do not follow.</summary>
@@ -269,6 +269,13 @@ public sealed class CaptureStateTests
             Marshal.FreeHGlobal(shared);
         }
     });
+
+    private static Bitmap Steady(IntPtr window, Func<Bitmap> picture)
+    {
+        Bitmap taken = picture();
+        new TextCursor().Paint(window, Geometry.GetWindowRectangle(window), taken);
+        return taken;
+    }
 
     private static Bitmap Capture(IntPtr window)
     {
