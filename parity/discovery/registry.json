@@ -322,6 +322,364 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmselectarmor-cbocategory-selectedindexchanged-2ef9c29a",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectarmor-cbocategory-selectedindexchanged-2ef9c29a",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Clothing"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-clothing"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "21115ce5c6101d9a8fea3823e13e2b58b007e729c13beb4c989adf748870a381",
+      "target": "frmSelectArmor#cboCategory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.cboCategory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectArmor#cboCategory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectarmor-lstarmor-selectedindexchanged-48270340",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectarmor-lstarmor-selectedindexchanged-48270340",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstArmor",
+          "item": "Chameleon Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-chosen"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "a9dfe78cc2620f8478353ab9eca7878aadc6fa073ffa84c85e60b426f1a4be2b",
+      "target": "frmSelectArmor#lstArmor_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.lstArmor.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectArmor#lstArmor_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectcyberware-cbocategory-selectedindexchan-af5bd607",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectcyberware-cbocategory-selectedindexchan-af5bd607",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Bodyware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-bodyware"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "4683dbd802820784501c0608f965506c4dfd8dbc9a5144a968c5abf8143d761b",
+      "target": "frmSelectCyberware#cboCategory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCyberware.cboCategory",
+          "frmSelectCyberware.lblCategory",
+          "frmSelectCyberware.label1",
+          "frmSelectCyberware.cboGrade",
+          "frmSelectCyberware.lstCyberware",
+          "frmSelectCyberware.lblEssenceLabel",
+          "frmSelectCyberware.lblEssence",
+          "frmSelectCyberware.lblCapacity",
+          "frmSelectCyberware.lblCapacityLabel",
+          "frmSelectCyberware.lblAvail",
+          "frmSelectCyberware.lblAvailLabel",
+          "frmSelectCyberware.lblCost",
+          "frmSelectCyberware.lblCostLabel",
+          "frmSelectCyberware.lblRatingLabel",
+          "frmSelectCyberware.nudRating",
+          "frmSelectCyberware.cmdOK",
+          "frmSelectCyberware.cmdCancel",
+          "frmSelectCyberware.cmdOKAdd",
+          "frmSelectCyberware.lblSource",
+          "frmSelectCyberware.lblSourceLabel",
+          "frmSelectCyberware.txtSearch",
+          "frmSelectCyberware.lblSearchLabel",
+          "frmSelectCyberware.lblTest",
+          "frmSelectCyberware.lblTestLabel"
+        ],
+        "interactions": [
+          "frmSelectCyberware.cboCategory.SelectedIndexChanged",
+          "frmSelectCyberware.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectCyberware#cboCategory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectcyberware-cmdcancel-click-7072bb83",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectcyberware-cmdcancel-click-7072bb83",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "3dc3fdeae29586f4e41fdea1270dde50539c340f1c9bf73a047ff0784609087b",
+      "target": "frmSelectCyberware#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCyberware.cboCategory",
+          "frmSelectCyberware.lblCategory",
+          "frmSelectCyberware.label1",
+          "frmSelectCyberware.cboGrade",
+          "frmSelectCyberware.lstCyberware",
+          "frmSelectCyberware.lblEssenceLabel",
+          "frmSelectCyberware.lblEssence",
+          "frmSelectCyberware.lblCapacity",
+          "frmSelectCyberware.lblCapacityLabel",
+          "frmSelectCyberware.lblAvail",
+          "frmSelectCyberware.lblAvailLabel",
+          "frmSelectCyberware.lblCost",
+          "frmSelectCyberware.lblCostLabel",
+          "frmSelectCyberware.lblRatingLabel",
+          "frmSelectCyberware.nudRating",
+          "frmSelectCyberware.cmdOK",
+          "frmSelectCyberware.cmdCancel",
+          "frmSelectCyberware.cmdOKAdd",
+          "frmSelectCyberware.lblSource",
+          "frmSelectCyberware.lblSourceLabel",
+          "frmSelectCyberware.txtSearch",
+          "frmSelectCyberware.lblSearchLabel",
+          "frmSelectCyberware.lblTest",
+          "frmSelectCyberware.lblTestLabel"
+        ],
+        "interactions": [
+          "frmSelectCyberware.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectCyberware#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cbotradition-selectedindexchanged-3545d7de",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -967,6 +1325,82 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "build-facemage_Sam@frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "% to Pay:"
+        },
+        {
+          "type": "capture",
+          "name": "select-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-lifestyle-middle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "869f2842720b6a7b5f54394f7c09d191606b532365e1a60a4aac075bb8e727a4",
+      "target": "frmSelectLifestyle#lstLifestyles_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectLifestyle.lstLifestyles.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectLifestyle#lstLifestyles_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
       "case": "build-facemage_Sam@skillcontrol-ef9d2872",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -1326,6 +1760,76 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-tabstreetgear-tablifestyle-51e8209a",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tablifestyle-51e8209a",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Tarislar Base"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        }
+      ],
+      "actionsSha256": "71ebc6d7d574a6e83287d1a8c15b9711759a69864dc952d0512d93bc5152d07d",
+      "target": "frmCreate/tabStreetGear/tabLifestyle",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblLifestyleTotalCost",
+          "frmCreate.lblLifestyleCost",
+          "frmCreate.lblLifestyleSource",
+          "frmCreate.lblLifestyleStartingNuyen",
+          "frmCreate.lblLifestyleComforts",
+          "frmCreate.lblLifestyleSecurity",
+          "frmCreate.lblLifestyleNeighborhood",
+          "frmCreate.lblLifestyleNecessities",
+          "frmCreate.lblLifestyleEntertainment"
+        ],
+        "interactions": [
+          "frmCreate.treLifestyles.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmCreate/tabStreetGear/tabLifestyle/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
     },
     {
       "case": "build-hacker4boegspriet@frmcreate-txtage-textchanged-bec53dc9",
@@ -1774,6 +2278,183 @@
         ]
       },
       "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmselectgear-cbocategory-selectedindexchanged-2b562dd2",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmselectgear-cbocategory-selectedindexchanged-2b562dd2",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Biotech"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-biotech"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "51d7c434efca093f260a2186120b0fadf20aeb5fdb971e79bdd6f612fc943f72",
+      "target": "frmSelectGear#cboCategory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.cboCategory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectGear#cboCategory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmselectgear-lstgear-selectedindexchanged-0944f8f7",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmselectgear-lstgear-selectedindexchanged-0944f8f7",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Slap Patches"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-slap-patches"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Trauma Patch"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-trauma-patch"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "53b1c98d2249ca7109602355d5da5fb2a0d6f8ace165b2564261262dd6403fe0",
+      "target": "frmSelectGear#lstGear_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.lstGear.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmSelectGear#lstGear_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
     },
     {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
@@ -2849,6 +3530,75 @@
         ]
       },
       "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-spirit@frmcreate-trecritterpowers-afterselect-ce2278f3",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmcreate-trecritterpowers-afterselect-ce2278f3",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Banishing Resistance"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Spirit Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-changed"
+        }
+      ],
+      "actionsSha256": "77a5a153e5b1ae1a276678860f4ac311a8f1809bce57235106de215520800c9f",
+      "target": "frmCreate#treCritterPowers_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treCritterPowers.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmCreate#treCritterPowers_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
     },
     {
       "case": "build-spirit@frmselectcritterpower-2bd66a4f",
@@ -10766,6 +11516,98 @@
         ]
       },
       "admittedUtc": "2026-11-30T08:24:10.604Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcreateimprovement-cboimprovemettype-selectedi-8d9063ac",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcreateimprovement-cboimprovemettype-selectedi-8d9063ac",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement-attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "3ab89e36142e4fe3a4bbc4608b2252b13954f17ad861110f0a732da54816d106",
+      "target": "frmCreateImprovement#cboImprovemetType_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreateImprovement.nudMin",
+          "frmCreateImprovement.lblMin",
+          "frmCreateImprovement.nudMax",
+          "frmCreateImprovement.lblMax",
+          "frmCreateImprovement.lblSelect",
+          "frmCreateImprovement.txtSelect",
+          "frmCreateImprovement.cmdChangeSelection"
+        ],
+        "interactions": [
+          "frmCreateImprovement.cboImprovemetType.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T112743Z-01d165ec",
+        "runId": "20261223T114151Z-7779ea4a",
+        "records": [
+          "disc-wf-20261223T112743Z-01d165ec/rank/1",
+          "disc-wf-20261223T112743Z-01d165ec/frmCreateImprovement#cboImprovemetType_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:49:34.972Z"
     }
   ]
 }
