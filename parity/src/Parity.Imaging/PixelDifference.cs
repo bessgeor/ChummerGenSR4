@@ -26,6 +26,9 @@ public sealed class PixelDifference
     /// <summary>The share of differing pixels.</summary>
     public double Ratio => Count / (double)((long)Width * Height);
 
+    /// <summary>A share as the reports record it: exact enough that one pixel of any window stays above zero.</summary>
+    public static double Recorded(double ratio) => Math.Round(ratio, 9);
+
     public bool this[int x, int y] => _mask[(y * Width) + x];
 
     public static PixelDifference Of(ArgbImage left, ArgbImage right)

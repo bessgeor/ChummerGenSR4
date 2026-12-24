@@ -16,9 +16,9 @@ import { differingShare, readPng } from "../src/widening/png-pixels.js";
 import { scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import { solidPng, writeCoverage } from "./widening-fixtures.js";
 
-/** The plain capture. One pixel of it is just more than the threshold the loop uses. */
+/** The plain capture, and the threshold the capture runner uses: no pixel may differ. */
 const [width, height] = [200, 100];
-const threshold = 0.00004;
+const threshold = 0;
 
 /** Each candidate against the plain capture: its size and the pixels in another colour. */
 const known: Readonly<Record<string, { readonly width: number; readonly height: number; readonly pixels: readonly number[] }>> = {

@@ -1,5 +1,6 @@
 using Parity.Cases;
 using Parity.Contracts.CaptureResults;
+using Parity.Imaging;
 using CharacterMode = Parity.Cases.CharacterMode;
 
 namespace Parity.Capture.Execution;
@@ -33,7 +34,7 @@ internal sealed class VisualResultBuilder(PixelComparer comparer)
             if (hasCanonical && hasCandidate)
             {
                 ImageComparison comparison = comparer.Compare(canonicalPath!, candidatePath!);
-                row.Difference = Math.Round(comparison.Difference, 6);
+                row.Difference = PixelDifference.Recorded(comparison.Difference);
                 row.Passed = comparison.Difference <= threshold;
                 row.Reason = row.Passed ? ResultReason.WithinThreshold : ResultReason.VisualDifference;
                 row.CanonicalCapture = relativePath(canonicalPath!);

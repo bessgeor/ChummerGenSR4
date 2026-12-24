@@ -3,7 +3,11 @@ namespace Parity.Capture.Run;
 /// <summary>Command-line options; relative paths resolve against the repository root.</summary>
 internal sealed record CaptureOptions
 {
-    public const double DefaultThreshold = 0.00004;
+    /// <summary>
+    /// No pixel may differ. A share of the window hides more the larger the window is: with 0.00004, one changed character
+    /// of a full screen passed. What differs without a change of the app is made equal before the capture instead.
+    /// </summary>
+    public const double DefaultThreshold = 0;
 
     public string RepositoryRoot { get; init; } = Directory.GetCurrentDirectory();
 

@@ -273,7 +273,7 @@ internal sealed class CaptureRun(
         foreach (ResultRow row in runs.SelectMany(run => run.Results).OrderBy(row => row.Passed).ThenByDescending(row => row.Difference))
         {
             Console.WriteLine($"  {(row.Passed ? "PASS" : "FAIL"),-4} {row.Case}/{row.Capture}: " +
-                              $"{row.Difference.ToString("0.######", CultureInfo.InvariantCulture)} ({Reason(row)})");
+                              $"{row.Difference.ToString("0.#########", CultureInfo.InvariantCulture)} ({Reason(row)})");
         }
 
         Console.WriteLine($"Status: {status} (exit {ExitCode(status)})");

@@ -83,7 +83,7 @@ internal sealed class RowAnalyzer(DiscrepancyLocator locator, ImageHasher hasher
         }
 
         PixelDifference difference = PixelDifference.Of(canonical, candidate);
-        double recomputed = Math.Round(difference.Ratio, 6);
+        double recomputed = PixelDifference.Recorded(difference.Ratio);
         if (difference.Count == 0 || recomputed != row.Difference)
         {
             return RowAnalysis.Failed(row, string.Create(

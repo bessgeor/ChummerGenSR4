@@ -1,6 +1,6 @@
 {
   "runId": "20261001T120000Z-1a2b3c4d",
-  "threshold": 0.00004,
+  "threshold": 0,
   "results": [
     {
       "case": "build-example",

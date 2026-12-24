@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Parity.KnownDifferencesApp;
 
 /// <summary>
-/// The window, with the kinds of controls the app uses and a time that is new at each start. Each difference is clearly more
-/// than the runner's threshold lets pass, which is about 30 pixels on a screen of 1024 x 768: one letter can be less.
+/// The window, with the kinds of controls the app uses and a time that is new at each start. Most differences are one
+/// character or one pixel of a control: no more is needed to count.
 /// </summary>
 internal sealed class CharacterForm : Form
 {
@@ -16,12 +16,12 @@ internal sealed class CharacterForm : Form
     {
         _difference = difference;
         Name = "frmCareer";
-        Text = Is("title") ? "Another character" : "Known differences";
+        Text = Is("title") ? "Known difference" : "Known differences";
         ClientSize = new Size(700, 520);
 
-        Label karma = new() { Name = "lblKarma", Text = Is("value") ? "Karma: 140" : "Karma: 25", Location = new Point(20, 20), AutoSize = true };
+        Label karma = new() { Name = "lblKarma", Text = Is("value") ? "Karma: 26" : "Karma: 25", Location = new Point(20, 20), AutoSize = true };
         karma.ForeColor = Is("colour") ? Color.DarkRed : Color.Black;
-        TextBox alias = new() { Name = "txtAlias", Text = "Ghost", Location = new Point(Is("moved") ? 121 : 120, 50), Width = 160 };
+        TextBox alias = new() { Name = "txtAlias", Text = Is("comma") ? "Ghost, 1" : "Ghost. 1", Location = new Point(Is("moved") ? 121 : 120, 50), Width = 160 };
         CheckBox option = new() { Name = "chkOption", Text = "Bonded", Checked = Is("checked"), Location = new Point(20, 80), AutoSize = true };
         Button add = new() { Name = "cmdAdd", Text = "Add", Enabled = !Is("disabled"), Location = new Point(120, 80), Size = new Size(90, Is("taller") ? 24 : 23) };
         Button remove = new() { Name = "cmdRemove", Text = "Remove", Visible = !Is("missing-control"), Location = new Point(220, 80), Size = new Size(90, 23) };
@@ -30,9 +30,9 @@ internal sealed class CharacterForm : Form
         DateTimePicker now = Picker("datNow", DateTime.Now, 120);
         DateTimePicker own = Picker("datOwn", new DateTime(2005, 6, 7, 8, Is("own-time") ? 10 : 9, 0), 150);
         ComboBox type = new() { Name = "cboType", DropDownStyle = ComboBoxStyle.DropDownList, Items = { "Human", "Elf" }, SelectedIndex = Is("choice") ? 1 : 0, Location = new Point(300, 50), Width = 110 };
-        TabControl tabs = new() { Name = "tabInfo", Location = new Point(20, 380), Size = new Size(400, 60), TabPages = { "Common", Is("tab") ? "Magician" : "Skills" } };
-        MenuStrip menu = new() { Name = "mnuMain", Dock = DockStyle.Bottom, Items = { "File", Is("menu") ? "Special" : "Tools" } };
-        Controls.AddRange([type, tabs, menu, karma, alias, option, add, remove, open, now, own, Expenses(), Gear(), new StatusStrip { Name = "stsStatus", Items = { Is("status") ? "Karma 140" : "Karma 25" } }]);
+        TabControl tabs = new() { Name = "tabInfo", Location = new Point(20, 380), Size = new Size(400, 60), TabPages = { "Common", Is("tab") ? "Skill" : "Skills" } };
+        MenuStrip menu = new() { Name = "mnuMain", Dock = DockStyle.Bottom, Items = { "File", Is("menu") ? "Tool" : "Tools" } };
+        Controls.AddRange([type, tabs, menu, karma, alias, option, add, remove, open, now, own, Expenses(), Gear(), new StatusStrip { Name = "stsStatus", Items = { Is("status") ? "Karma 26" : "Karma 25" } }]);
     }
 
     private bool Is(string difference) => _difference == difference;

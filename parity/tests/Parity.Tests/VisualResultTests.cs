@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using Parity.Capture.Execution;
+using Parity.Capture.Run;
 using Parity.Cases;
 using Parity.Contracts.CaptureResults;
 
@@ -60,6 +61,19 @@ public sealed class VisualResultTests : IDisposable
                 Assert.Equal(ResultReason.VisualDifference, changed.Reason);
                 Assert.Equal("rel/d2.png", changed.CandidateCapture);
             });
+    }
+
+    [Fact]
+    public void One_pixel_of_a_large_window_fails_and_is_recorded()
+    {
+        ParityCase parityCase = Case("same");
+        SideRun canonical = Side("canonical", ("same", Image("c", 3840, 2160)));
+        SideRun candidate = Side("candidate", ("same", Image("d", 3840, 2160, changedPixels: 1)));
+
+        CaptureResult row = Assert.Single(Build(parityCase, canonical, candidate, CaptureOptions.DefaultThreshold));
+
+        Assert.False(row.Passed);
+        Assert.Equal(0.000000121, row.Difference);
     }
 
     [Fact]

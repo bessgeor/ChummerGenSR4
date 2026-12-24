@@ -23,7 +23,7 @@ public sealed class CaptureRunTests
         Assert.Equal(Path.Combine("parity", "cases", "characters.json"), options.CaseFile);
         Assert.Equal(Path.Combine("bin", "ChummerGenSR4.exe"), options.CanonicalExecutable);
         Assert.Equal(Path.Combine("out", "candidate", "bin", "ChummerGenSR4.exe"), options.CandidateExecutable);
-        Assert.Equal(0.00004, options.Threshold);
+        Assert.Equal(0, options.Threshold);
         Assert.Null(options.SettingsOverlay);
     }
 
