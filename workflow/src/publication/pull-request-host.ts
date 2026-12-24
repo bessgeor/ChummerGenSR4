@@ -86,6 +86,12 @@ export function processGh(repositoryRoot: string): Gh {
   };
 }
 
+/**
+ * The branches whose pull requests the loop may merge. Every merge goes through this list, so a proposal, whose branch is
+ * `loop-proposal/<id>`, cannot be merged by any part of the loop.
+ */
+const mergedByTheLoop = /^loop-(?:fix|tuning|cases|self)\/[^/]+$/;
+
 /** GitHub through the GitHub CLI's sign-in, and the remote `origin` through git's credentials. */
 export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
   let known: z.infer<typeof RepositorySchema> | null = null;
@@ -108,7 +114,11 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     describe: (number, { title, body }) => void gh(["pr", "edit", String(number), ...named(), "--title", title, "--body-file", "-"], body),
     view,
     gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
-    merge: (number, headCommit) => void gh(["pr", "merge", String(number), ...named(), "--merge", "--match-head-commit", headCommit]),
+    merge: (number, headCommit) => {
+      const { branch } = view(number);
+      if (!mergedByTheLoop.test(branch)) throw new SetupError(`The loop does not merge pull requests from the branch ${branch}.`);
+      gh(["pr", "merge", String(number), ...named(), "--merge", "--match-head-commit", headCommit]);
+    },
   };
 }
 

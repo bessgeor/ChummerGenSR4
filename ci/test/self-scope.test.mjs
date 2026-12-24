@@ -12,3 +12,7 @@ test("every file the loop may repair exists, and none lies in a folder that judg
   const judging = /^(?:coverage|evals|git|goal|inventory|loop-driver|options|publication|repair|review|self|steps|triage|tuning|widening)\//;
   assert.deepEqual(files.filter((file) => judging.test(file)), []);
 });
+
+test("the known differences a proposal is tested against exist, and lie where no proposal can change them", () => {
+  for (const path of ["parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs", "workflow/tests/known-differences.test.ts"]) assert.ok(existsSync(new URL(path, root)), path);
+});

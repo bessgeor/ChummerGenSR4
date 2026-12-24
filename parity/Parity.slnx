@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj" />
+    <Project Path="tests/Parity.KnownDifferencesApp/Parity.KnownDifferencesApp.csproj" />
     <Project Path="tests/Parity.ModelClosure.Tests/Parity.ModelClosure.Tests.csproj" />
     <Project Path="tests/Parity.ModelReach.Tests/Parity.ModelReach.Tests.csproj" />
     <Project Path="tests/Parity.Tests/Parity.Tests.csproj" />
