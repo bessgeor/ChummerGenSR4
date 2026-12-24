@@ -589,6 +589,38 @@
       ]
     },
     {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "spiritcontrol-txtcrittername-textchanged-11aafc4b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirit-before-name"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCritterName",
+          "value": "Old Stone"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-after-name"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/hacker4boegspriet.chum",
       "mode": "build",
       "scenario": "frmcreate-txtage-textchanged-bec53dc9",
@@ -1506,6 +1538,38 @@
       ]
     },
     {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-trecomplexforms-afterselect-98b7471e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
       "scenario": "frmcareer-chkjoingroup-checkedchanged-d4433d9f",
@@ -1611,6 +1675,62 @@
         {
           "type": "capture",
           "name": "improvements-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddweaponlocation-click-abe854d6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeaponLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "location-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Hidden Cache"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
         }
       ]
     },
@@ -1881,6 +2001,102 @@
         {
           "type": "capture",
           "name": "karma-tab-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-nudnotoriety-valuechanged-0088d903",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudNotoriety",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "notoriety-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-nudpublicaware-valuechanged-63e10fe8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudPublicAware",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "public-awareness-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-nudstreetcred-valuechanged-5250bac4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "street-cred-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudStreetCred",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "street-cred-after"
         }
       ]
     },
@@ -3371,6 +3587,58 @@
         {
           "type": "capture",
           "name": "technomancer-sprite-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletecomplexform-click-031dad68",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteComplexForm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-complex-form-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-kept"
         }
       ]
     },
