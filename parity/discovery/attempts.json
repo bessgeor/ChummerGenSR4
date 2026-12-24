@@ -1357,6 +1357,13 @@
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
         }
       ],
+      "frmCreate#treCritterPowers_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
       "frmCreate#treCyberware_AfterSelect": [
         {
           "outcome": "admitted",
@@ -1497,6 +1504,13 @@
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
         }
       ],
+      "frmCreate/tabStreetGear/tabLifestyle": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
       "frmCreate/tabStreetGear/tabPets": [
         {
           "outcome": "admitted",
@@ -1504,11 +1518,67 @@
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
         }
       ],
+      "frmCreateImprovement#cboImprovemetType_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectArmor#cboCategory_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectArmor#lstArmor_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
       "frmSelectCritterPower/-": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261223T065741Z-10516798",
           "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmSelectCyberware#cboCategory_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectCyberware#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectGear#cboCategory_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectGear#lstGear_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectLifestyle#lstLifestyles_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T112743Z-01d165ec",
+          "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ]
     }
