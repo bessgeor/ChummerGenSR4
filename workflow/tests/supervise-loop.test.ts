@@ -90,8 +90,8 @@ test("between two threads the supervisor works on the program, and the loop goes
 
 test("a loop with nothing else to do waits for the review of a proposal, and starts anew with the merged program", async () => {
   const converged = withThread("converged", { maxRuns: 5 });
-  const night = { goOn: false, reason: "gh failed", isUnknown: true };
-  const done = await supervise([ended("loop-1", 0), { ...fine, loopId: null }], [converged], { results: [waiting, night, waiting, { goOn: true, reason: "merged" }] });
+  const night = { ...waiting, reason: "gh failed", isUnknown: true };
+  const done = await supervise([ended("loop-1", 0), { ...fine, loopId: null }], [converged], { results: [{ ...waiting, isUnknown: true }, night, waiting, { goOn: true, reason: "merged" }] });
   deepStrictEqual([done.status, done.sleeps, done.developed.length, done.started[1]], [0, 3, 4, ["--case", "a", "--max-runs", "4", "--saturation", "2", "--pull-requests", "--hands-over", "none"]]);
   const nothing = await supervise([ended("loop-1", 0)], [converged], { results: [{ goOn: false, reason: "all reached" }] });
   deepStrictEqual([nothing.status, nothing.started.length, nothing.sleeps], [0, 1, 0]);
@@ -100,6 +100,8 @@ test("a loop with nothing else to do waits for the review of a proposal, and sta
 test("an open proposal lets the loop go on once after its failure, and is waited for when it fails again", async () => {
   const { started, failures, sleeps } = await supervise([ended("loop-1", 3), ended("loop-1", 3), fine], [withThread("running")], { results: [waiting, waiting, { goOn: true, reason: "merged" }] });
   deepStrictEqual([started.length, failures.length, sleeps], [3, 3, 1]);
+  const other = await supervise([ended("loop-1", 3), { ...ended("loop-1", 3), log: ["Setup error: another"] }, fine], [withThread("running")], { results: [waiting] });
+  deepStrictEqual([other.started.length, other.sleeps], [3, 0]);
 });
 
 test("the loop's process passes its output on, and its loop is known however much it printed since", async () => {

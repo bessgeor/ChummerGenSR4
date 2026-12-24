@@ -8,7 +8,7 @@ import { writeDocument } from "../steps/write-document.js";
 /** What this reads of a thread's `coverage.json`: the items the goal counts that no case can reach, with why. */
 const ReportSchema = z.looseObject({
   met: z.boolean(),
-  outOfReach: z.record(z.string(), z.array(z.looseObject({ reason: z.string(), items: z.array(z.string()) }))).optional(),
+  outOfReach: z.record(z.string(), z.array(z.looseObject({ reason: z.string(), items: z.array(z.string()) }))).nullish(),
 });
 
 /** What the cases of a thread could not reach, whatever they do. */
@@ -43,7 +43,7 @@ export const abilityOutcomes = [
   /** Something only a person knows is missing. */
   "needs_person",
   "gave_up",
-  /** The machine, the checkout or a usage limit kept it from being tried; this says nothing about the ability. */
+  /** The machine, the checkout, a usage limit or an interruption ended it; this says nothing about the ability. */
   "blocked",
 ] as const;
 
@@ -82,7 +82,8 @@ export const abilitiesPerDay = 3;
 export const triesPerGap = 3;
 
 const day = 86_400_000;
-const isTry = (item: Ability) => item.outcome !== "blocked" && item.outcome !== "running";
+/** What was planned has cost a try, whatever kept it from its end; before that nothing was learned. */
+const isTry = (item: Ability) => item.title !== "" || (item.outcome !== "blocked" && item.outcome !== "running");
 
 /**
  * Why no ability is worked on for the gap now, or null. One try follows a thread, so that the loop does its other work in
@@ -93,7 +94,7 @@ export function notDue(history: readonly Ability[], gap: Gap, now: Date, isIdle:
   const open = history.find((item) => item.outcome === "proposed" || item.outcome === "waiting");
   if (open !== undefined) return `the ability ${open.abilityId} is ${open.outcome}`;
   const ofThread = history.filter((item) => item.thread === gap.thread);
-  if (isIdle ? ofThread.some((item) => !isTry(item) || item.outcome === "merged") : ofThread.length > 0) return `thread ${gap.thread}'s coverage was looked at`;
+  if (isIdle ? ofThread.some((item) => item.outcome === "blocked" || item.outcome === "merged") : ofThread.length > 0) return `thread ${gap.thread}'s coverage was looked at`;
   const same = since(7 * day).filter((item) => item.signature === gap.signature && isTry(item));
   const enough = same.find((item) => item.outcome === "enough");
   if (enough !== undefined) return `the cases can reach what is left: ${enough.reason ?? enough.abilityId}`;

@@ -9,6 +9,8 @@ import { Worktrees } from "../src/git/worktrees.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { gitHubHost } from "../src/publication/pull-request-host.js";
+import { trialPauses } from "../src/loop-driver/host-trial.js";
+import { setPaused } from "../src/loop/loop-control.js";
 import { notDue, readAbilities, readGap, type Ability } from "../src/self/ability-history.js";
 import { readTrial } from "../src/self/ability-prompts.js";
 import { judgeTrial } from "../src/self/ability-trial.js";
@@ -16,6 +18,7 @@ import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "..
 import { abilityWork, developAbility, type AbilityDependencies } from "../src/self/develop-ability.js";
 import type { checkRepair } from "../src/self/self-checks.js";
 import { guardRepair } from "../src/self/self-scope.js";
+import { weakenedTests } from "../src/self/weakened-tests.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -50,6 +53,8 @@ type Script = {
   /** How many pixels change in each trial; null for one whose action failed. */
   readonly trials?: readonly (number | null)[];
   readonly report?: unknown;
+  /** What the trial comes to with the unchanged tool. */
+  readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
 function harness(script: Script = {}) {
@@ -95,9 +100,10 @@ function harness(script: Script = {}) {
       return null;
     },
     runTrial: async (request) => {
-      ok(existsSync(join(request.tree, tool)));
+      if (!existsSync(join(request.tree, tool))) return script.withoutTool ?? { problem: "exited with 3: unknown action twist" };
       cases.push(readFileSync(request.caseFile, "utf8"));
       const pixels = (script.trials ?? [2])[Math.min(tried++, (script.trials?.length ?? 1) - 1)]!;
+      if (pixels === -1) return { problem: "exited with 3: the case file is wrong" };
       return trialRun(join(root, `run-${tried}`), pixels ?? 0, pixels !== null);
     },
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
@@ -119,7 +125,7 @@ test("an ability the coverage lacks is found, written, tried on both apps and pr
   const [pull] = loop.pulls;
   deepStrictEqual([result.goOn, result.waitsFor, loop.history(), loop.pulls.length], [false, pull?.url, [["ability-1", "proposed"]], 1], result.reason);
   deepStrictEqual([pull!.branch, pull!.title, pull!.state, loop.calls.includes("pr merge")], ["loop-proposal/ability-1", "Loop proposal: Twist knobs", "OPEN", false]);
-  ok(pull!.body.includes("- frmMain.knobA") && pull!.body.includes("the two apps differ in `after`"), pull!.body);
+  ok(pull!.body.includes("- frmMain.knobA") && pull!.body.includes("knobA\",") === false && /## Trial[\s\S]*twist/.test(pull!.body) && pull!.body.includes("the two apps differ in `after`"), pull!.body);
   equal(loop.plain("show", `${loop.plain("ls-remote", "origin", "refs/heads/loop-proposal/ability-1").split("\t")[0]}:${generated}`), 'from { "twist": 1 }');
   deepStrictEqual(JSON.parse(loop.cases[0]!).characters.map((item: { actions: { type: string }[] }) => item.actions.map((action) => action.type)), [["capture", "twist", "capture"]]);
   deepStrictEqual(loop.checks.map((item) => [item.isAbility, item.tests.length]), [[true, 2]]);
@@ -143,6 +149,10 @@ test("the loop goes on while the proposal is open, and takes the program once so
   loop.onMain(change);
   loop.pulls[0] = { ...loop.pulls[0]!, state: "MERGED" };
   match(loop.why("wf-2")!, /merged or closed/);
+  // A failure between the merge and the update forgets nothing.
+  const { host } = loop.dependencies;
+  const failed = await developAbility({ ...loop.dependencies, host: { ...host, fetch: () => { throw new SetupError("git fetch failed"); } } }, { loopId: "loop-1", thread: "wf-2", isIdle: true });
+  deepStrictEqual([failed.goOn, failed.isUnknown, loop.history()], [false, true, [["ability-1", "proposed"]]]);
   const result = await loop.develop({ thread: "wf-2" });
   deepStrictEqual([result.goOn, loop.history(), readFileSync(join(loop.folder, tool), "utf8")], [true, [["ability-1", "merged"]], change[tool]], result.reason);
 });
@@ -151,6 +161,9 @@ test("a proposal closed with a remark leads to another try that knows it", async
   const loop = harness();
   await loop.develop();
   loop.pulls[0] = { ...loop.pulls[0]!, state: "CLOSED", comments: [{ authorAssociation: "NONE", body: "stranger" }, { authorAssociation: "OWNER", body: "It twists the wrong way." }] };
+  const { host } = loop.dependencies;
+  const down = await developAbility({ ...loop.dependencies, host: { ...host, list: () => { throw new SetupError("gh failed"); } } }, { loopId: "loop-1", thread: "wf-1", isIdle: true });
+  deepStrictEqual([down.waitsFor, down.isUnknown], [loop.pulls[0]!.url, true]);
   await loop.develop({ isIdle: true });
   deepStrictEqual(loop.history(), [["ability-1", "not_merged"], ["ability-2", "proposed"]]);
   const { prompt } = loop.fake.calls.filter((call) => call.kind === "self-plan").at(-1)!;
@@ -158,11 +171,11 @@ test("a proposal closed with a remark leads to another try that knows it", async
 });
 
 test("an ability that fails or shows nothing in the real app goes back to the developer", async () => {
-  const loop = harness({ rounds: [change, { [tool]: "class Twist { }\n" }, { [tool]: "class Twist {  }\n" }], trials: [null, null, 0, 0, 1] });
+  const loop = harness({ rounds: [change, { [tool]: "class Twist { }\n" }, { [tool]: "class Twist {  }\n" }], trials: [null, -1, 0, 0, 1] });
   await loop.develop();
   const feedback = loop.fake.calls.filter((call) => call.kind === "self-dev").map((call) => /WHAT DID NOT PASS: its use in the real app .*\n(.*)/.exec(call.prompt)?.[1] ?? null);
   deepStrictEqual([feedback[0], loop.history()], [null, [["ability-1", "proposed"]]]);
-  match(feedback[1]!, /failed in the real app: twist: no knob/);
+  match(feedback[1]!, /exited with 3: the case file is wrong/);
   match(feedback[2]!, /looks the same/);
 });
 
@@ -170,7 +183,7 @@ test("a change that weakens an existing test or reaches what is out of reach is 
   const loop = harness({ rounds: [{ ...change, [oldTest]: "[Fact]\n", "workflow/goals/coverage.json": "{}\n", [generated]: "mine\n" }, { [oldTest]: "[Fact]\nAssert.True(b);\n" }] });
   await loop.develop();
   const second = loop.fake.calls.filter((call) => call.kind === "self-dev")[1]!.prompt;
-  ok(second.includes("it has fewer assertions than before") && second.includes("workflow/goals/coverage.json is out of the loop's reach"), second.slice(-900));
+  ok(second.includes("fewer assertions than before") && second.includes("workflow/goals/coverage.json is out of the loop's reach"), second.slice(-900));
   deepStrictEqual([loop.history(), loop.checks[0]!.existing, loop.fake.calls.filter((call) => call.kind === "self-review").length], [[["ability-1", "proposed"]], [oldTest], 1]);
 });
 
@@ -211,7 +224,7 @@ test("tries are limited by thread, gap and day", () => {
   const today = { startedUtc: "2026-12-24T09:00:00Z", signature: "other" };
   for (const [history, isIdle, expected] of [
     [[], false, null], [[ability("gave_up"), ability("merged")], false, null], [Array(3).fill(ability("gave_up")), false, /3 tries within a week/], [Array(3).fill(ability("gave_up", today)), false, /within a day/],
-    [Array(9).fill(ability("blocked", today)), false, null], [[ability("gave_up", { thread: "wf-9" })], false, /was looked at/], [[ability("gave_up", { thread: "wf-9" })], true, null],
+    [Array(9).fill(ability("blocked", today)), false, null], [Array(3).fill(ability("blocked", { ...today, title: "Twist" })), false, /within a day/], [[ability("gave_up", { thread: "wf-9" })], false, /was looked at/], [[ability("gave_up", { thread: "wf-9" })], true, null],
     [[ability("blocked", { thread: "wf-9" })], true, /was looked at/], [[ability("proposed")], true, /is proposed/],
   ] as const) {
     const reason = notDue(history, gap, now, isIdle);
@@ -225,6 +238,7 @@ test("a trial needs a known case and an action between its two captures, and a v
   const captures = [{ type: "capture", name: "before" }, { type: "capture", name: "after" }];
   for (const [text, expected] of [
     ["{", /not JSON/], [trial, /no case .build-a./], [JSON.stringify({ case: "build-a", actions: [...captures, { type: "twist" }] }), /nothing is done/],
+    [JSON.stringify({ case: "build-a", actions: [captures[0], { type: "twist", optional: true }, captures[1]] }), /never optional/],
     [JSON.stringify({ case: "build-a", actions: [captures[0], { type: "twist" }, { type: "twist" }] }), /captures are not/],
   ] as const) match(readTrial(text, expected.source.includes("no case") ? [] : ["build-a"]) as string, expected);
   const folder = scratch("workflow-trial-");
@@ -235,20 +249,73 @@ test("a trial needs a known case and an action between its two captures, and a v
 test("an ability reaches the contracts and the tests that deny it, but no goal, known difference, publishing test or CI, and takes no test case away", () => {
   const file = (path: string, change: "added" | "modified" | "deleted" = "modified") => ({ path, change, before: null, after: null, added: 1, removed: 0, binary: false });
   const patch = (files: readonly ReturnType<typeof file>[], text = "") => ({ files, others: [], text, added: files.length, removed: 0 });
+  const folder = scratch("workflow-layout-");
+  const lay = (path: string, before: string, after: string) => {
+    for (const [side, text] of [["before", before], ["after", after]] as const) {
+      mkdirSync(dirname(join(folder, side, path)), { recursive: true });
+      writeFileSync(join(folder, side, path), text);
+    }
+  };
+  const guard = (files: Parameters<typeof patch>[0], reach: "ability" | "proposal" = "ability") => guardRepair(patch(files), [], reach, folder);
   const good = [file(tool, "added"), file("workflow/tests/twist.test.ts", "added"), file("parity/tests/Parity.Tests/TwistTests.cs", "added")];
   for (const path of [schema, generated, "contracts/generated/csharp/ParityCases.g.cs", "contracts/examples/parity-cases.example.json", oldTest, "parity/tests/Parity.Tests/Fakes/ScriptedUiDriver.cs", "workflow/tests/case-plan.test.ts"]) {
-    deepStrictEqual(guardRepair(patch([...good, file(path)]), [], "ability"), [], path);
-    ok(guardRepair(patch([...good, file(path)]), [], "proposal").length > 0, path);
+    lay(path, "", "");
+    deepStrictEqual(guard([...good, file(path)]), [], path);
+    ok(guard([...good, file(path)], "proposal").length > 0, path);
   }
-  deepStrictEqual(guardRepair(patch([...good, file("parity/tests/Parity.Hosted.Tests/TwistTests.cs", "added")]), [], "ability"), []);
+  deepStrictEqual(guard([...good, file("parity/tests/Parity.Hosted.Tests/TwistTests.cs", "added")]), []);
   for (const given of [
     file("workflow/goals/coverage.json"), file(".github/workflows/ci.yml"), file("workflow/tests/known-differences.test.ts"), file("workflow/tests/ability-growth.test.ts"), file("workflow/tests/self-repair.test.ts"),
-    file("workflow/tests/tuning-publication.test.ts"), file("parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs"), file(oldTest, "deleted"), file(schema, "deleted"), file("contracts/scripts/generate.mjs"),
+    file("workflow/tests/tuning-publication.test.ts"), file("workflow/tests/fix-evidence.test.ts"), file("parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs"), file(oldTest, "deleted"), file(schema, "deleted"), file("contracts/scripts/generate.mjs"),
     file("contracts/tests/round-trip.test.ts"), file("workflow/src/self/self-scope.ts"), file("package.json"), file("parity/inventory/scope.json"),
-  ]) ok(guardRepair(patch([...good, given]), [], "ability").length > 0, given.path);
-  const edit = (...lines: string[]) => guardRepair(patch([...good, file(oldTest)], `diff --git a/${oldTest} b/${oldTest}\n--- a/${oldTest}\n+++ b/${oldTest}\n@@ -1,${lines.filter((line) => line.startsWith("-")).length} +1,${lines.filter((line) => line.startsWith("+")).length} @@\n${lines.join("\n")}\n`), [], "ability");
-  deepStrictEqual(edit("-Assert.Equal(3, count);", "+Assert.Equal(4, count);"), []);
-  match(edit("-Assert.Equal(3, count);", "+int a = 3;").join(), /fewer assertions/);
-  match(edit("-[Fact]", "+// [Fact]").join(), /may not go/);
-  match(edit('+[Fact(Skip = "later")]').join(), /may not be skipped/);
+  ]) ok(guard([...good, given]).length > 0, given.path);
+});
+
+test("a test that is renamed, commented out, skipped, left early or asserts less is a weaker one, and an adjusted value is not", () => {
+  const tools = `/// <summary>Assert.True(a);</summary>
+public sealed class ActionTests
+{
+    [Fact]
+    public void Refuses_a_twist()
+    {
+        Assert.Throws<CaseFileException>(() => Read("{ \\"type\\": \\"twist\\" } // no"));
+        Assert.Equal(3, count);
+    }
+
+    [Theory]
+    [InlineData("a", new[] { 1 })]
+    [InlineData("b", null)]
+    public async Task Reads(string name, int[]? values) => Assert.NotNull(await Read(name));
+}
+`;
+  const weaker = (path: string, text: string, ...changes: readonly (readonly [string, string])[]) => weakenedTests(path, text, changes.reduce((sum, [from, to]) => {
+    ok(sum.includes(from), from);
+    return sum.replace(from, () => to);
+  }, text)).join("\n");
+  equal(weaker("A.cs", tools), "");
+  equal(weaker("A.cs", tools, ["Assert.Equal(3, count)", "Assert.Equal(4, count)"], ["[Theory]", "[Fact]\n    public void New() => Assert.Null(x);\n\n    [Theory]"]), "");
+  for (const [from, to, expected] of [
+    ["Refuses_a_twist", "Takes_a_twist", /Refuses_a_twist/], ["    [Fact]", "    // [Fact]", /may not go/], ["    [Fact]", "    /* [Fact]", /may not go/], ["Assert.Equal(3, count);", "Assert.True(true);", /fewer/],
+    ["Assert.Equal(3, count);", "// Assert.Equal(3, count);", /fewer/], ["Assert.Equal(3, count);", "return; Assert.Equal(3, count);", /return early/], ["[InlineData(\"b\", null)]", "", /Reads has fewer/],
+    ["[Fact]", "[Fact(Skip = \"later\")]", /skipped/], ["    [Fact]", "#if LATER\n    [Fact]", /skipped/],
+  ] as const) match(weaker("A.cs", tools, [from, to]), expected, to);
+  const script = "test(\"reads\", async () => {\n  equal(read(), 1);\n  for (const path of paths) match(path, /\"\\/\\//);\n});\n";
+  equal(weaker("a.ts", script, ["read(), 1", "read(), 2"]), "");
+  for (const [from, to, expected] of [
+    ["test(", "/* test(", /may not go/], ["\"reads\"", "\"writes\"", /may not go/], ["  equal(read(), 1);", "  // equal(read(), 1);", /fewer/], ["  equal(read(), 1);", "  return;\n  equal(read(), 1);", /return early/],
+    ["equal(read(), 1)", "equal(1, 1)", /fewer/], ["test(", "test.skip(", /may not go|skipped/], ["\"reads\",", "\"reads\", { skip: true },", /skipped/],
+  ] as const) match(weaker("a.ts", script, [from, to]), expected, to);
+});
+
+test("the trial does not pass for an ability when the unchanged tool passes it too, and gets no lane of a paused loop", async () => {
+  const folder = scratch("workflow-unchanged-");
+  const loop = harness({ withoutTool: trialRun(folder, 3) });
+  await loop.develop();
+  match(loop.fake.calls.filter((call) => call.kind === "self-dev")[1]!.prompt, /also passes with the unchanged capture tool/);
+  deepStrictEqual(loop.history(), [["ability-1", "gave_up"]]);
+  const lanes = [{ name: "desktop", kind: "local" as const }];
+  const paused = () => [...trialPauses(folder, lanes, () => undefined).paused()];
+  deepStrictEqual(paused(), []);
+  setPaused(folder, null, true, new Date());
+  deepStrictEqual(paused(), ["desktop"]);
 });

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
-import type { LoopFailure } from "../self/failure.js";
+import { signatureOf, type LoopFailure } from "../self/failure.js";
 import type { AbilityRequest } from "../self/develop-ability.js";
 import type { RepairResult } from "../self/self-repair.js";
 import type { LoopDocument } from "./loop-document.js";
@@ -81,11 +81,13 @@ function nextArguments(document: LoopDocument, isIdle: boolean): string[] | null
 const reviewPollMilliseconds = 10 * 60_000;
 /** For how many of these GitHub may fail to answer. */
 const toleratedMisses = 72;
+/** After how many different failures the loop goes on while the same proposal is open. */
+const toleratedFailures = 3;
 
 /**
  * Runs the loop. After a failure it lets it repair its own code; between two threads, and when it has nothing else to do, it lets it
  * work on an ability it lacks. It then goes on with the program the checkout holds, in a new process that loads it. An open
- * proposal does not stop it: after a failure it goes on once in spite of it, and it waits for the review when it fails again
+ * proposal does not stop it: after a failure it goes on once for each kind of failure in spite of it, and it waits for the review when the failure comes back
  * or has nothing else to do. A loop that ended otherwise, that a person stopped, that never started or that publishes nothing
  * ends as it does without a supervisor, with its exit status.
  */
@@ -94,8 +96,8 @@ export async function superviseLoop(args: readonly string[], dependencies: Super
   const isInterrupted = () => dependencies.signal?.aborted === true;
   let next = args;
   let lookedAt = "none";
-  /** The proposals the loop went on in spite of after a failure. */
-  const wentOn = new Set<string>();
+  /** The failures after which the loop went on in spite of an open proposal, for each proposal. */
+  const wentOn = new Map<string, Set<string>>();
   for (;;) {
     const { exitStatus, log: lines, loopId } = await dependencies.run([...next, handsOverOption, lookedAt]);
     const status = exitStatus ?? setupErrorStatus;
@@ -116,21 +118,27 @@ export async function superviseLoop(args: readonly string[], dependencies: Super
     // Between two threads the loop itself ends for a stop request, once it is resumed.
     if (!isBetween && dependencies.stopRequested(loopId)) return end("it was asked to stop");
     const thread = document.iterations.at(-1)?.thread ?? null;
+    const failure: LoopFailure = { loopId, exitStatus: status, log: lines };
     const look = () => (isIdle || isBetween
       ? thread === null ? Promise.resolve({ goOn: false, reason: "it ran no thread" }) : dependencies.develop({ loopId, thread, isIdle })
-      : dependencies.repair({ loopId, exitStatus: status, log: lines }));
+      : dependencies.repair(failure)).catch((error: unknown): RepairResult => {
+      if (isInterrupted()) throw error;
+      return { goOn: false, reason: (error as Error).message };
+    });
     let result: RepairResult = await look();
     if (isBetween) {
       log(`Loop ${loopId}: ${result.reason}.`);
       lookedAt = result.goOn ? "none" : thread ?? "none";
     } else {
       const { waitsFor } = result;
-      if (!isIdle && !result.goOn && waitsFor !== undefined && !wentOn.has(waitsFor)) {
-        wentOn.add(waitsFor);
+      const before = wentOn.get(waitsFor ?? "") ?? new Set();
+      const signature = signatureOf(failure);
+      if (!isIdle && !result.goOn && waitsFor !== undefined && !before.has(signature) && before.size < toleratedFailures) {
+        wentOn.set(waitsFor, before.add(signature));
         result = { goOn: true, reason: `${result.reason}. The loop goes on meanwhile` };
       }
       if (!result.goOn && result.waitsFor !== undefined) log(`Loop ${loopId}: ${result.reason}. It waits, and goes on by itself after that.`);
-      for (let missed = 0; !result.goOn && (result.waitsFor !== undefined || (missed > 0 && missed <= toleratedMisses));) {
+      for (let missed = 0; !result.goOn && result.waitsFor !== undefined && missed <= toleratedMisses;) {
         await dependencies.sleep(reviewPollMilliseconds);
         if (isInterrupted()) return end("it was interrupted");
         if (dependencies.stopRequested(loopId)) return end("it was asked to stop");

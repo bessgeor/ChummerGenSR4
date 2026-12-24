@@ -41,14 +41,14 @@ export type SelfTask<C extends GoalChange> = {
   readonly validate: (output: C) => readonly string[];
   readonly rounds: number;
   readonly dev: (paths: SelfPaths, feedback: Feedback | null) => string;
-  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[]) => string;
+  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
   readonly complete?: (tip: string, patch: Patch, round: number) => Promise<{ readonly tip: string } | { readonly problem: string }>;
   /** What the checked change does not show in use, or null. */
   readonly prove?: (tip: string, output: C, round: number) => Promise<string | null>;
 };
 
-export type MadeChange = { readonly tip: string; readonly summary: string; readonly reviews: readonly ReviewOutput[]; readonly files: readonly string[]; readonly tests: readonly string[] };
+export type MadeChange<C> = { readonly output: C; readonly tip: string; readonly summary: string; readonly reviews: readonly ReviewOutput[]; readonly files: readonly string[]; readonly tests: readonly string[] };
 
 export type SelfWorkInput = {
   readonly id: string;
@@ -104,7 +104,7 @@ export class SelfWork {
   }
 
   /** The reviewed and checked change, as the developer's last commit. */
-  async change<C extends GoalChange>(task: SelfTask<C>): Promise<MadeChange> {
+  async change<C extends GoalChange>(task: SelfTask<C>): Promise<MadeChange<C>> {
     const { worktrees, names, log, node, repositoryRoot, check } = this.dependencies;
     const { id, base, folder } = this.input;
     const reviews: ReviewOutput[] = [];
@@ -131,7 +131,7 @@ export class SelfWork {
       const { outcome, reason, summary } = written.output;
       if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the change: ${reason}`);
       let patch = commitPatch(worktrees, base, tip, join(folder, `round-${round}`));
-      const broken = guardRepair(patch, names, task.reach);
+      const broken = guardRepair(patch, names, task.reach, join(folder, `round-${round}`));
       if (broken.length > 0) {
         log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
         // A job cannot delete a file, so what it may not touch is put back for it.
@@ -151,7 +151,7 @@ export class SelfWork {
       // Read before it runs: the checks execute the change on this machine.
       const review = await this.answer<ReviewOutput>({
         kind: "self-review", source: { commit: tip, branch: null }, context: { "change.diff": patch.text }, schema: ReviewOutputSchema, validate: validateReview,
-        prompt: (paths) => task.review(paths, `${patch.text}\nThe author's reason: ${reason}`, reviews),
+        prompt: (paths) => task.review(paths, `${patch.text}\nThe author's reason: ${reason}`, reviews, written.output),
       });
       reviews.push(review);
       if (review.verdict === "revise") {
@@ -170,7 +170,7 @@ export class SelfWork {
         continue;
       }
       const unproven = await task.prove?.(tip, written.output, round) ?? null;
-      if (unproven === null) return { tip, summary, reviews, files: patch.files.map((file) => file.path), tests };
+      if (unproven === null) return { tip, output: written.output, summary, reviews, files: patch.files.map((file) => file.path), tests };
       feedback = { source: "its use in the real app", text: unproven };
     }
     throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`);

@@ -21,7 +21,7 @@ import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.
 const maximumRounds = 6;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
-export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string }>;
+export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string }>;
 
 export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & CheckoutDependencies & {
   /** `out/self/`. */
@@ -63,7 +63,7 @@ class AbilityWork {
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
 
-  constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, base: string, private readonly loopId: string, private readonly gap: Gap) {
+  constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, private readonly base: string, private readonly loopId: string, private readonly gap: Gap) {
     this.folder = join(dependencies.selfFolder, id);
     const { folders, loopJson } = dependencies.runFiles(loopId);
     this.readable = folders;
@@ -85,13 +85,13 @@ class AbilityWork {
 
   async build(plan: AbilityPlan) {
     const names = this.cases.map((item) => item.name);
-    const made = await this.work.change<AbilityChange>({
+    const { output, ...made } = await this.work.change<AbilityChange>({
       reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds,
-      dev: (paths, feedback) => abilityDevPrompt(paths, this.readable, plan, names, feedback), review: (paths, diff, earlier) => abilityReviewPrompt(paths, this.readable, plan, diff, earlier),
+      dev: (paths, feedback) => abilityDevPrompt(paths, this.readable, plan, names, feedback), review: (paths, diff, earlier, change) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });
-    return { ...made, differing: this.differing };
+    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing };
   }
 
   private tree<T>(name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -109,26 +109,33 @@ class AbilityWork {
     });
   }
 
-  /** Builds the changed capture tool and runs the trial on both apps; a run that failed is repeated once, since a desktop is easily disturbed. */
-  private prove(tip: string, trial: Trial, round: number): Promise<string | null> {
+  /** Builds a commit's capture tool and runs the trial with it on both apps, up to `attempts` times until it passes. */
+  private tryWith(name: string, commit: string, trial: Trial, attempts: number) {
     const { node, runTrial, log } = this.dependencies;
-    return this.tree(`trial-${round}`, tip, async (tree) => {
+    return this.tree(name, commit, async (tree) => {
       const built = await node(tree, captureTool, "dotnet");
-      if (!built.passed) return `The capture tool does not build:\n${built.output}`;
-      const caseFile = join(this.folder, `trial-${round}.json`);
+      if (!built.passed) return { problem: `The capture tool does not build:\n${built.output}` };
+      const caseFile = join(this.folder, `${name}.json`);
       const caseName = writeTrialCases(caseFile, trial, this.cases);
-      log(`Ability ${this.id}: trying it on the real apps.`);
-      let problem = "";
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        const result = judgeTrial(await runTrial({ loopId: this.loopId, tree, caseFile, caseName }));
-        if (result.problem === null) {
-          this.differing = result.differing;
-          return null;
-        }
-        ({ problem } = result);
+      log(`Ability ${this.id}: ${name} on the real apps.`);
+      for (let attempt = 1; ; attempt++) {
+        const run = await runTrial({ loopId: this.loopId, tree, caseFile, caseName });
+        const result = "problem" in run ? run : judgeTrial(run);
+        if (result.problem === null || attempt >= attempts) return result;
       }
-      return problem;
     });
+  }
+
+  /**
+   * Whether the trial passes with the change, and not without it. A run that failed is repeated once, since a desktop is
+   * easily disturbed.
+   */
+  private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
+    const result = await this.tryWith(`trial-${round}`, tip, trial, 2);
+    if (result.problem !== null) return result.problem;
+    this.differing = result.differing;
+    const without = await this.tryWith(`trial-${round}-unchanged`, this.base, trial, 1);
+    return without.problem === null ? "The trial also passes with the unchanged capture tool, so it does not show the ability." : null;
   }
 }
 
@@ -140,7 +147,6 @@ class AbilityWork {
  */
 export async function developAbility(dependencies: AbilityDependencies, request: AbilityRequest): Promise<RepairResult> {
   const { host, selfFolder, now, log, signal, names, settings, git } = dependencies;
-  const gap = readGap(dependencies.threadFolder(request.thread), request.thread);
   let ability: Ability | null = null;
   const record = (change: Partial<Ability>) => {
     ability = { ...ability!, ...change };
@@ -163,12 +169,31 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     return waits(url);
   };
   try {
-    const wasProposed = (items: readonly { readonly outcome: string }[]) => items.filter((item) => item.outcome === "proposed").length;
-    const before = wasProposed(readRepairs(selfFolder)) + wasProposed(readAbilities(selfFolder));
+    for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
+    const gap = readGap(dependencies.threadFolder(request.thread), request.thread);
+    const fetched = () => {
+      const branch = host.defaultBranch();
+      const base = host.fetch(branch);
+      if (base === null) throw new SetupError(`The remote repository has no branch ${branch}.`);
+      return { branch, base, blocker: dependencies.blocker(base, branch) };
+    };
+    const takeIn = (branch: string, base: string): RepairResult => {
+      dependencies.update(base, branch);
+      return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
+    };
+    // A merge is recorded once the program is taken in, so that a failure in between is made up for at the next look.
+    const merges: (() => void)[] = [];
+    const settle = <T extends { readonly outcome: string }>(write: (item: T) => void) => (item: T) => (item.outcome === "merged" ? void merges.push(() => write(item)) : write(item));
     const open = [
-      ...settleProposals(host, readRepairs(selfFolder), now, (item) => recordRepair(selfFolder, item)), ...settleProposals(host, readAbilities(selfFolder), now, (item) => recordAbility(selfFolder, item)),
+      ...settleProposals(host, readRepairs(selfFolder), now, settle((item) => recordRepair(selfFolder, item))), ...settleProposals(host, readAbilities(selfFolder), now, settle((item) => recordAbility(selfFolder, item))),
     ];
-    const isSettled = open.length < before;
+    if (merges.length > 0) {
+      const { branch, base, blocker } = fetched();
+      if (blocker !== null) return { goOn: false, reason: `a merged proposal cannot be taken in: ${blocker}` };
+      const result = dependencies.bringsProgram(base) ? takeIn(branch, base) : { goOn: true, reason: "the merged proposal is in the program already" };
+      for (const write of merges) write();
+      return result;
+    }
     const approved = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
     if (approved !== undefined) {
       ability = approved;
@@ -180,23 +205,11 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       ability = null;
     }
     const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle));
-    if (!isSettled) {
-      if (open.length > 0) return waits(open.at(-1)!.pullRequest!);
-      const reason = due();
-      if (reason !== null) return { goOn: false, reason };
-    }
-    const branch = host.defaultBranch();
-    const base = host.fetch(branch);
-    if (base === null) throw new SetupError(`The remote repository has no branch ${branch}.`);
-    const isNewer = dependencies.bringsProgram(base);
-    const blocker = dependencies.blocker(base, branch);
-    if (blocker === null && isNewer) {
-      dependencies.update(base, branch);
-      return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
-    }
-    if (blocker === null && isSettled && open.length === 0 && readAbilities(selfFolder).at(-1)?.outcome === "merged") return { goOn: true, reason: "the merged proposal is in the program already" };
     if (open.length > 0) return waits(open.at(-1)!.pullRequest!);
-    if (gap === null) return { goOn: false, reason: due()! };
+    const reason = due();
+    if (gap === null || reason !== null) return { goOn: false, reason: reason! };
+    const { branch, base, blocker } = fetched();
+    if (blocker === null && dependencies.bringsProgram(base)) return takeIn(branch, base);
     const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
     for (;;) {
       const reason = due();
@@ -240,6 +253,12 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       if (error instanceof NotMerged && !(error instanceof StillWaiting)) end("not_merged", reason);
       else record({ reason });
     } else if (last?.outcome === "running") end(known ? "blocked" : "gave_up", reason);
-    return { goOn: false, reason, ...(isExpected(error) ? { isUnknown: true } : {}) };
+    // What GitHub does not answer says nothing about a proposal, and an approved ability is still to be opened.
+    const isUnanswered = isExpected(error) || error instanceof StillWaiting;
+    const open = isUnanswered ? [
+      ...readRepairs(selfFolder).filter((item) => item.outcome === "proposed").map((item) => item.pullRequest ?? item.repairId),
+      ...readAbilities(selfFolder).filter((item) => item.outcome === "proposed" || item.outcome === "waiting").map((item) => item.pullRequest ?? item.abilityId),
+    ].at(-1) : undefined;
+    return { goOn: false, reason, ...(open === undefined ? {} : { waitsFor: open, isUnknown: true }) };
   }
 }

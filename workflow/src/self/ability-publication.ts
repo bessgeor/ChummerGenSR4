@@ -16,6 +16,8 @@ export type AbilityEvidence = {
   readonly models: readonly { readonly step: string; readonly model: string | null }[];
   readonly files: readonly string[];
   readonly tests: readonly string[];
+  /** The trial that ran on both real apps, as JSON. */
+  readonly trial: string;
   /** The captures of the trial in which the two apps differ. */
   readonly differing: readonly string[];
 };
@@ -36,11 +38,13 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "", "## Who did what", "", "| Step | Model |", "|---|---|", ...evidence.models.map(({ step, model }) => `| ${step} | ${model ?? "default"} |`),
     "", "## Verification", "",
     `- The new tests (${tests.map((path) => `\`${path}\``).join(", ")}) pass with this change and not without it.`,
-    "- The changed capture tool used the ability on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it.",
+    "- The changed capture tool ran the trial below on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it. With the unchanged tool the trial does not pass.",
     differing.length === 0 ? "- Both apps looked the same in that trial." : `- In that trial the two apps differ in ${differing.map((name) => `\`${name}\``).join(", ")}: a real difference, or something the comparison has to settle.`,
     `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,
     "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop, and the known differences run with all of CI's other tests.",
+    "", "## Trial", "", shown(evidence.trial, names),
     "", "## Before merging", "",
+    "- The trial shows the ability, and not only what another action of it does.",
     "- It acts only on the app under test and leaves the desktop as it was.", "- An action that did nothing fails, and only what a matching comparison shows counts as covered.",
     "- No check lets more pass than before. That is the repository owner's decision.",
     adjusted.length === 0 ? "- It adjusts no existing test." : `- The adjusted tests say what they said, but for this ability: ${adjusted.map((path) => `\`${path}\``).join(", ")}.`,

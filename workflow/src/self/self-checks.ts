@@ -15,7 +15,7 @@ export type RunNode = (folder: string, args: readonly string[], program?: "node"
 const timeoutMilliseconds = 10 * 60_000;
 const keptCharacters = 12_000;
 /** What code the loop wrote itself does not get. */
-const secrets = [claudeApiKeyVariable, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"];
+export const secrets = [claudeApiKeyVariable, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"];
 
 export function processNode(signal?: AbortSignal): RunNode {
   return (folder, args, program = "node") =>

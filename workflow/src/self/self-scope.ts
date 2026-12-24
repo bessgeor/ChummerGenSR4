@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { parsePatch } from "../evals/benchmark.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import type { Patch } from "../repair/patch.js";
+import { weakenedTests } from "./weakened-tests.js";
 
 const inFolder = (folder: string, names: string) => names.split(" ").map((name) => `workflow/src/${folder}/${name}.ts`);
 
@@ -54,7 +57,7 @@ const generated = /^contracts\/generated\/(?:csharp|typescript)\/[A-Za-z0-9.-]+\
 export const isContract = (path: string) => contract.test(path) || generated.test(path);
 
 /** The tests an ability may adjust: not the known differences, nor those of this folder, of the supervisor and of publishing. */
-const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|self-|ability-|supervise-|publication-|committed-|[a-z-]+-publication)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
+const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
 
 export function isChangedTest(file: Patch["files"][number]): boolean {
   return file.change === "modified" && adjustableTest.test(file.path) && /(?:\.test\.ts|Tests\.cs)$/.test(file.path);
@@ -116,31 +119,10 @@ function brokenLine(path: string, line: string, names: readonly string[]): strin
   return null;
 }
 
-/** What makes a test a test, or skips it. */
-const testCase = /^(?:(?:void\s+|await\s+)?(?:test|it)\s*\(|\[(?:Fact|Theory|InlineData|MemberData)\b)/;
-const assertion = /\b(?:equal|deepEqual|deepStrictEqual|strictEqual|notEqual|notStrictEqual|ok|match|doesNotMatch|throws|rejects|doesNotThrow|doesNotReject)\s*\(|\bAssert\s*\./g;
-const skipping = /\b(?:test|it)\s*\.\s*(?:skip|only|todo)\b|\b(?:skip|only|todo)\s*:|\bSkip\s*=|\.\s*(?:skip|todo)\s*\(|#if\b/;
+const sideOf = (layout: string, side: "before" | "after", path: string) => readFileSync(join(layout, side, path), "utf8");
 
-/** How a changed test file would check less than it did: a case that is gone, fewer assertions, or a case that is skipped. */
-function weakened({ path, hunks }: ReturnType<typeof parsePatch>[number]): string[] {
-  const removed = hunks.flatMap((hunk) => hunk.removed.map((line) => line.trim()));
-  const added = hunks.flatMap((hunk) => hunk.added.map((line) => line.trim()));
-  const count = (lines: readonly string[]) => lines.reduce((sum, line) => sum + (line.match(assertion)?.length ?? 0), 0);
-  const left = [...added];
-  const gone = removed.filter((line) => testCase.test(line)).filter((line) => {
-    const at = left.indexOf(line);
-    if (at >= 0) left.splice(at, 1);
-    return at < 0;
-  });
-  return [
-    ...gone.map((line) => `${path}: an existing test case may not go or change its name or data: ${line}`),
-    ...(count(added) < count(removed) ? [`${path}: it has fewer assertions than before`] : []),
-    ...added.filter((line) => skipping.test(line)).map((line) => `${path}: a test may not be skipped: ${line}`),
-  ];
-}
-
-/** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user. */
-export function guardRepair(patch: Patch, names: readonly string[], reach: Reach = "repair"): string[] {
+/** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user, `layout` is the folder `commitPatch` wrote its files to. */
+export function guardRepair(patch: Patch, names: readonly string[], reach: Reach = "repair", layout: string | null = null): string[] {
   const broken = [...patch.others.map((path) => `${path} is no plain file`), ...patch.files.flatMap((file) => brokenBy(file, names, reach) ?? [])];
   const tests = patch.files.filter(isNewTest);
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
@@ -150,7 +132,11 @@ export function guardRepair(patch: Patch, names: readonly string[], reach: Reach
   const lines = reach === "ability" ? written.reduce((sum, file) => sum + file.added + file.removed, 0) : patch.added + patch.removed;
   if (lines > maximumLines[reach]) broken.push(`${lines} lines changed, more than ${maximumLines[reach]}`);
   const texts = parsePatch(patch.text).filter((file) => !generated.test(file.path));
-  if (reach === "ability") broken.push(...texts.filter((file) => patch.files.some((item) => item.path === file.path && item.change === "modified" && adjustableTest.test(item.path))).flatMap(weakened));
+  if (reach === "ability") {
+    for (const { path } of patch.files.filter((file) => file.change === "modified" && adjustableTest.test(file.path))) {
+      broken.push(...(layout === null ? [`${path}: its cases could not be compared`] : weakenedTests(path, sideOf(layout, "before", path), sideOf(layout, "after", path))));
+    }
+  }
   const added = texts.flatMap((file) => file.hunks.flatMap((hunk) => hunk.added.map((line) => [file.path, line] as const)));
   return [...broken, ...added.flatMap(([path, line]) => brokenLine(path, line, names) ?? [])];
 }

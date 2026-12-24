@@ -44,7 +44,7 @@ export type RepairResult = {
   readonly reason: string;
   /** The open pull request somebody else has to merge or close, when that is what the loop waits for. */
   readonly waitsFor?: string;
-  /** Something outside the program failed, such as GitHub or the network, so this says nothing about a proposal. */
+  /** What it waits for could not be looked at, such as while the network is down. */
   readonly isUnknown?: boolean;
 };
 
@@ -149,7 +149,7 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     });
     if (plan.outcome !== "repair" && plan.outcome !== "propose") throw new Ended(plan.outcome === "stuck" ? "gave_up" : plan.outcome, `${plan.cause} ${plan.reason}`);
     log(`Repair ${repairId}: ${plan.title}`);
-    const { tip, ...made } = await work.change<GoalChange>({
+    const { tip, output: _, ...made } = await work.change<GoalChange>({
       reach: reachOf(plan), schema: GoalChangeSchema, validate: validateChange, rounds: maximumRounds,
       dev: (paths, feedback) => selfDevPrompt(paths, readable, plan, feedback), review: (paths, diff, reviewed) => selfReviewPrompt(paths, readable, plan, diff, reviewed),
     });
@@ -175,6 +175,8 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
       else if (last.outcome === "waiting") record({ reason });
       else if (!known) end("gave_up", reason);
     }
-    return { goOn: false, reason, ...(isExpected(error) ? { isUnknown: true } : {}) };
+    // What GitHub does not answer says nothing about a proposal: it still waits.
+    const open = isExpected(error) ? readRepairs(selfFolder).filter((item) => item.outcome === "proposed").at(-1) : undefined;
+    return { goOn: false, reason, ...(open === undefined ? {} : { waitsFor: open.pullRequest ?? open.repairId, isUnknown: true }) };
   }
 }

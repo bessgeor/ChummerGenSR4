@@ -19,7 +19,7 @@ async function problems(base: string, tip: string, reach: Reach): Promise<readon
   const scratch = createScratchFolder("check-proposal-");
   try {
     const patch = commitPatch(worktrees, base, tip, join(scratch.path, "patch"));
-    const broken = guardRepair(patch, [], reach);
+    const broken = guardRepair(patch, [], reach, join(scratch.path, "patch"));
     if (broken.length > 0) return broken;
     const tests = patch.files.filter(isNewTest).map((file) => file.path);
     const existing = patch.files.filter(isChangedTest).map((file) => file.path);
