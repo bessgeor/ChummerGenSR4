@@ -119,6 +119,13 @@
           "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
+      "SkillControl#cmdDelete_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
+        }
+      ],
       "SkillControl#cmdImproveSkill_Click": [
         {
           "outcome": "invalid-plan",
@@ -262,6 +269,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T025936Z-2dbece7c",
           "attemptedUtc": "2026-11-30T03:11:13.422Z"
+        }
+      ],
+      "frmCareer#chkImprovementActive_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
         }
       ],
       "frmCareer#chkInitiationGroup_CheckedChanged": [
@@ -634,6 +648,13 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer#cmdCreateStackedFocus_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
+        }
+      ],
       "frmCareer#cmdDecreaseLifestyleMonths_Click": [
         {
           "outcome": "invalid-plan",
@@ -667,6 +688,13 @@
           "outcome": "invalid-plan",
           "thread": "disc-wf-20261223T104008Z-a88cc130",
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
+        }
+      ],
+      "frmCareer#cmdDeleteImprovement_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
         }
       ],
       "frmCareer#cmdDeleteLifestyle_Click": [
@@ -738,6 +766,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T124441Z-eed28ea4",
           "attemptedUtc": "2026-12-23T13:10:00.784Z"
+        }
+      ],
+      "frmCareer#cmdEditImprovement_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
         }
       ],
       "frmCareer#cmdEditWeek_Click": [
@@ -1018,6 +1053,13 @@
           "attemptedUtc": "2026-11-30T07:45:50.117Z"
         }
       ],
+      "frmCareer#cmdIncreaseLifestyleMonths_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
+        }
+      ],
       "frmCareer#cmdKarmaGained_Click": [
         {
           "outcome": "admitted",
@@ -1037,6 +1079,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T070439Z-3c7720f7",
           "attemptedUtc": "2026-11-30T07:09:22.523Z"
+        }
+      ],
+      "frmCareer#nudMysticAdeptMAGMagician_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
         }
       ],
       "frmCareer#nudNotoriety_ValueChanged": [
@@ -1502,6 +1551,27 @@
           "outcome": "admitted",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdArmorEquipAll_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
+        }
+      ],
+      "frmCreate#cmdArmorUnEquipAll_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
+        }
+      ],
+      "frmCreate#cmdCreateStackedFocus_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T030534Z-f8a316e5",
+          "attemptedUtc": "2026-12-24T03:38:51.246Z"
         }
       ],
       "frmCreate#cmdDeleteArmor_Click": [
