@@ -647,6 +647,37 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmddeletemugshot-click-acd03ffa",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-mugshot"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMugshot"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mugshot-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudlog-valuechanged-fafedc96",
       "actions": [
         {
@@ -1445,6 +1476,102 @@
     {
       "path": "../fixtures/characters/hacker4boegspriet.chum",
       "mode": "build",
+      "scenario": "frmnaturalweapon-55c80d75",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmnaturalweapon-cmdcancel-click-50036eeb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
       "scenario": "frmselectgear-cbocategory-selectedindexchanged-2b562dd2",
       "actions": [
         {
@@ -1568,6 +1695,77 @@
         {
           "type": "capture",
           "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-317eaa73",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-nexus"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "select-nexus"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
+      "scenario": "frmselectquality-5d0c2217",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Show only Metagenetic Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "select-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
         }
       ]
     },
@@ -2048,6 +2246,143 @@
         {
           "type": "capture",
           "name": "vehicle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreatespell-f24e1fbf",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-combat"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-detection"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cmdcancel-click-91597864",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-e9d17cbf",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Neighborhood:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
         }
       ]
     },
@@ -6707,6 +7042,99 @@
         {
           "type": "capture",
           "name": "improvements-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcreatespell-cmdcancel-click-8ac19640",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmselectspell-881826df",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Limited Spell"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Fireball"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Fireball"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-fireball"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
         }
       ]
     }
