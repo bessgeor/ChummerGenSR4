@@ -154,6 +154,75 @@ public sealed class CaptureStateTests
         Assert.False(Same(first, own));
     }
 
+    [Fact]
+    public void The_blink_of_the_text_cursor_does_not_decide_a_capture()
+    {
+        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue" }));
+        host.Activate();
+        WindowCapturer capturer = new(Geometry);
+        Bitmap Picture() => capturer.Capture(host.Handle, Geometry.GetWindowRectangle(host.Handle));
+
+        List<Bitmap> blinking = BlinkPhases(host, Picture);
+        List<Bitmap> hidden = BlinkPhases(host, () => new TextCursor().Hidden(host.Handle, Picture));
+        try
+        {
+            Assert.Contains(blinking, picture => !Same(blinking[0], picture));
+            Assert.All(hidden, picture => Assert.True(Same(hidden[0], picture)));
+        }
+        finally
+        {
+            blinking.Concat(hidden).ToList().ForEach(picture => picture.Dispose());
+        }
+    }
+
+    [Fact]
+    public void The_text_cursor_is_hidden_during_the_capture_only()
+    {
+        using FormHost host = new(form => form.Controls.Add(new TextBox { Name = "txtValue" }));
+        host.Activate();
+        host.Read<TextBox, bool>("txtValue", box => box.Focus());
+        TextCursor cursor = new();
+        Assert.True(ShowsCursor(host));
+
+        Assert.False(cursor.Hidden(host.Handle, () => ShowsCursor(host)));
+        Assert.True(ShowsCursor(host));
+        Assert.Throws<InvalidOperationException>(() => cursor.Hidden<int>(host.Handle, () => throw new InvalidOperationException()));
+        Assert.True(ShowsCursor(host));
+    }
+
+    [Fact]
+    public void A_window_without_a_text_cursor_is_captured_as_it_is()
+    {
+        using FormHost host = new(form => form.Controls.Add(new Button { Name = "cmdOk" }));
+        host.Activate();
+
+        Assert.Equal(7, new TextCursor().Hidden(host.Handle, () => 7));
+    }
+
+    /// <summary>A picture at each of several times after the text box got the focus, which is when its cursor starts to blink.</summary>
+    private static List<Bitmap> BlinkPhases(FormHost host, Func<Bitmap> picture)
+    {
+        List<Bitmap> pictures = [];
+        int blink = SystemInformation.CaretBlinkTime;
+        for (int eighth = 0; eighth < 16; eighth++)
+        {
+            host.Read(form => form.ActiveControl = null);
+            host.Read<TextBox, bool>("txtValue", box => box.Focus());
+            Thread.Sleep(blink * eighth / 8);
+            pictures.Add(picture());
+        }
+
+        return pictures;
+    }
+
+    /// <summary>Whether the app shows its text cursor, in either half of the blink.</summary>
+    private static bool ShowsCursor(FormHost host)
+    {
+        NativeMethods.GuiThreadInfo info = new() { Size = Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
+        Assert.True(NativeMethods.GetGUIThreadInfo(NativeMethods.GetWindowThreadProcessId(host.Handle, out _), ref info));
+        return (info.Flags & 1) != 0;
+    }
+
     /// <summary>What the native list shows, a row per line, which the items of the <see cref="ListView"/> do not follow.</summary>
     private static List<string> Rows(FormHost host) => host.Read<ListView, List<string>>("lstKarma", list =>
         [.. Enumerable.Range(0, list.Items.Count).Select(row => string.Join('|', Enumerable.Range(0, list.Columns.Count).Select(column => CellText(list.Handle, row, column))))]);
