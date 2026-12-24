@@ -1272,6 +1272,62 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "build-facemage_Sam@spiritcontrol-txtcrittername-textchanged-11aafc4b",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "spiritcontrol-txtcrittername-textchanged-11aafc4b",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirit-before-name"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCritterName",
+          "value": "Old Stone"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-after-name"
+        }
+      ],
+      "actionsSha256": "d195fce97fcc142e817cf083092a6589c3bd6dc065ae032d38ceeef0ef65df97",
+      "target": "SpiritControl#txtCritterName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SpiritControl.txtCritterName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/SpiritControl#txtCritterName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
       "case": "build-hacker4boegspriet@frmcreate-txtage-textchanged-bec53dc9",
       "fixtureCase": "build-hacker4boegspriet",
       "mode": "build",
@@ -3047,6 +3103,65 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-technotest@frmcreate-trecomplexforms-afterselect-98b7471e",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-trecomplexforms-afterselect-98b7471e",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        }
+      ],
+      "actionsSha256": "691f0f6a35f657a6dc365ee627a06449b6f8eebfcd88ab169797bf6b33e1157f",
+      "target": "frmCreate#treComplexForms_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblComplexFormSource",
+          "frmCreate.lblComplexFormSkill"
+        ],
+        "interactions": [
+          "frmCreate.treComplexForms.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCreate#treComplexForms_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-chkjoingroup-checkedchanged-d4433d9f",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -3293,6 +3408,86 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmdaddweaponlocation-click-abe854d6",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddweaponlocation-click-abe854d6",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeaponLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "location-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Hidden Cache"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
+        }
+      ],
+      "actionsSha256": "bea2b8c8f991e85b3d85891fb8ff03d60851bc4bbd1840409385d319b902c259",
+      "target": "frmCareer#cmdAddWeaponLocation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddWeaponLocation.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCareer#cmdAddWeaponLocation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
@@ -3774,6 +3969,174 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-nudnotoriety-valuechanged-0088d903",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-nudnotoriety-valuechanged-0088d903",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudNotoriety",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "notoriety-changed"
+        }
+      ],
+      "actionsSha256": "f650fee2eea7816e2d24e2b343a4651e55e13a6b74162c97ce022b8eda5eb267",
+      "target": "frmCareer#nudNotoriety_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.nudNotoriety.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCareer#nudNotoriety_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-nudpublicaware-valuechanged-63e10fe8",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-nudpublicaware-valuechanged-63e10fe8",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudPublicAware",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "public-awareness-changed"
+        }
+      ],
+      "actionsSha256": "c78240c5153b5acf0eac8f50a1f7a4ab3576cbdfb91398cbb9b78dac90576d0c",
+      "target": "frmCareer#nudPublicAware_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.nudPublicAware.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCareer#nudPublicAware_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-nudstreetcred-valuechanged-5250bac4",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-nudstreetcred-valuechanged-5250bac4",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "street-cred-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudStreetCred",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "street-cred-after"
+        }
+      ],
+      "actionsSha256": "8119f7fef2cd5a2765b327b0a4c6b91fe9ad962506d237ba2fe82d70a7990521",
+      "target": "frmCareer#nudStreetCred_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.nudStreetCred.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCareer#nudStreetCred_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-tabcalendar-80eac0fe",
@@ -6710,6 +7073,88 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:03:57.316Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-cmddeletecomplexform-click-031dad68",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletecomplexform-click-031dad68",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteComplexForm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-complex-form-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-kept"
+        }
+      ],
+      "actionsSha256": "1a085c2614f61c1394066a5545c95c0d50be1a684d0919690923e979d2c9d100",
+      "target": "frmCareer#cmdDeleteComplexForm_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblComplexFormSource",
+          "frmCareer.lblComplexFormRating",
+          "frmCareer.lblComplexFormSkill",
+          "frmCareer.lblComplexFormDicePool"
+        ],
+        "interactions": [
+          "frmCareer.cmdDeleteComplexForm.Click",
+          "frmCareer.cmdDeleteComplexForm.Click#Message_DeleteComplexForm"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T104008Z-a88cc130",
+        "runId": "20261223T110017Z-c9445611",
+        "records": [
+          "disc-wf-20261223T104008Z-a88cc130/rank/1",
+          "disc-wf-20261223T104008Z-a88cc130/frmCareer#cmdDeleteComplexForm_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
       "case": "career-technotest - career@frmcareer-tabtechnomancer-19b5ddb6",
