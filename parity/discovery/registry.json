@@ -1119,6 +1119,118 @@
       "admittedUtc": "2026-12-23T11:49:34.972Z"
     },
     {
+      "case": "build-Skull Carver - precareer@skillcontrol-cboskillname-selectedindexchanged-f19d61aa",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "skillcontrol-cboskillname-selectedindexchanged-f19d61aa",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillName",
+          "item": "Arabic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skill-name-selected"
+        }
+      ],
+      "actionsSha256": "3ad67114adb5b404d04431e17a07f108958b4d3f9f765d6e64d23e3c66d2e3bc",
+      "target": "SkillControl#cboSkillName_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillControl.cboSkillName.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/SkillControl#cboSkillName_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@skillcontrol-cboskillname-textchanged-8b96aa1d",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "skillcontrol-cboskillname-textchanged-8b96aa1d",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before"
+        },
+        {
+          "type": "setValue",
+          "control": "cboSkillName",
+          "value": "Area Knowledge: Redmond"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "skill-name-changed"
+        }
+      ],
+      "actionsSha256": "8c4287f8b4c7d9c960b39434159a0b60ab5c6f2bfe667acbb3ae2176ef9cbd87",
+      "target": "SkillControl#cboSkillName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillControl.cboSkillName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/SkillControl#cboSkillName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@skillcontrol-cmddelete-click-27a299f9",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -7366,6 +7478,90 @@
       "admittedUtc": "2026-11-30T01:29:45.658Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-cmdgearreduceqty-click-ce5eeb62",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearreduceqty-click-ce5eeb62",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "27 Snuff"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearReduceQty"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "reduce-quantity-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-quantity-reduced"
+        }
+      ],
+      "actionsSha256": "1acdfa96a8fcaad22a42235b9f023907a6a9a429b30d9c881750f8003974e97c",
+      "target": "frmCareer#cmdGearReduceQty_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdGearReduceQty.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/frmCareer#cmdGearReduceQty_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-cmdimprovelog-click-5877701a",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -7719,6 +7915,78 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmdreloadweapon-click-c9252cee",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdreloadweapon-click-c9252cee",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "weapon-before-reload"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-after-reload"
+        }
+      ],
+      "actionsSha256": "ddd5654a25c35c469475d4bda3a674bc6ec9de5941e7c5fc209ed1b69bb131a6",
+      "target": "frmCareer#cmdReloadWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdReloadWeapon.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/frmCareer#cmdReloadWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-nudnotoriety-valuechanged-0088d903",
@@ -8209,6 +8477,215 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tsaddarmorgear-click-a3d82d2f",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsaddarmorgear-click-a3d82d2f",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-no-selection"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Gear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Concealable Holster"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "fdffacceff240093094917de9a5755e2fa2737b260c300947b46d74acb018b0e",
+      "target": "frmCareer#tsAddArmorGear_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsArmor.Opening",
+          "frmCareer.tsAddArmorGear.Click",
+          "frmCareer.tsAddArmorGear.Click#Message_SelectArmor"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/frmCareer#tsAddArmorGear_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tsaddarmormod-click-166dff2b",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsaddarmormod-click-166dff2b",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-no-selection"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-mod-dialog"
+        }
+      ],
+      "actionsSha256": "af0d8d7b50cd1d9e7d35164a4670310bb35d942828987dbbb7335bdbecc94918",
+      "target": "frmCareer#tsAddArmorMod_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsArmor.Opening",
+          "frmCareer.tsAddArmorMod.Click",
+          "frmCareer.tsAddArmorMod.Click#Message_SelectArmor"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/frmCareer#tsAddArmorMod_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
     },
     {
       "case": "career-Skull Carver - career@frmselectweaponaccessory-59bba4f9",
@@ -9864,6 +10341,145 @@
         ]
       },
       "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@spiritcontrol-cbospiritname-selectedindexchanged-5145bd61",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "spiritcontrol-cbospiritname-selectedindexchanged-5145bd61",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirit-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSpiritName",
+          "item": "Spirit of Fire"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-fire"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSpiritName",
+          "item": "Spirit of Man"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-man"
+        }
+      ],
+      "actionsSha256": "751a0d875d712e5be81f101707a44141c9c07195316d5595bdc5b0530248509b",
+      "target": "SpiritControl#cboSpiritName_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SpiritControl.cboSpiritName.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/SpiritControl#cboSpiritName_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@spiritcontrol-cbospiritname-textchanged-e06372a4",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "spiritcontrol-cbospiritname-textchanged-e06372a4",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirit-before"
+        },
+        {
+          "type": "setValue",
+          "control": "cboSpiritName",
+          "value": "Spirit of Fire"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-name-typed"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSpiritName",
+          "item": "Spirit of Water"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spirit-name-selected"
+        }
+      ],
+      "actionsSha256": "ce3b6fd0989a5e51749d6c8a092303262b1aa600edadac8e2107c8b7bfd76b5d",
+      "target": "SpiritControl#cboSpiritName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SpiritControl.cboSpiritName.SelectedIndexChanged",
+          "SpiritControl.cboSpiritName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/SpiritControl#cboSpiritName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
     },
     {
       "case": "career-facemage_Sam_career@spiritcontrol-chkbound-checkedchanged-d12c246c",
@@ -11591,6 +12207,138 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-cmdfireweapon-click-5d26070c",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdfireweapon-click-5d26070c",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "capture",
+          "name": "lmg-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "fire-out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "2"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "fire-short-burst-short"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "fire-single-shot"
+        }
+      ],
+      "actionsSha256": "5809e7ed9966c6ece7e1892a83573de5399f119603997d6ef4e0ef7db73657de",
+      "target": "frmCareer#cmdFireWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdFireWeapon.Click",
+          "frmCareer.cmdFireWeapon.Click#Message_OutOfAmmo"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T042300Z-fa6503c2",
+        "runId": "20261224T044326Z-cafc47fd",
+        "records": [
+          "disc-wf-20261224T042300Z-fa6503c2/rank/1",
+          "disc-wf-20261224T042300Z-fa6503c2/frmCareer#cmdFireWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T04:54:42.780Z"
     },
     {
       "case": "career-technotest - career@frmcareer-cmdimproveres-click-7bf8b503",
