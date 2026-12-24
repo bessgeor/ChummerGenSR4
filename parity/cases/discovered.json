@@ -3919,6 +3919,72 @@
       ]
     },
     {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-59bba4f9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Gas-Vent 2 System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-accessory"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
       "scenario": "frmcareer-cboskillfilter-selectedindexchanged-2e630bda",
@@ -4309,6 +4375,37 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmddeletemugshot-click-3fccf58a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-mugshot"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMugshot"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mugshot-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmddeletespell-click-199340f7",
       "actions": [
         {
@@ -4490,6 +4587,114 @@
         {
           "type": "capture",
           "name": "common-alias-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmselectarmormod-e00068c8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Half-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Chemical Protection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmselectvehiclemod-0846ecdb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Eurocar Westwind 3K (Sports Car)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "GridLink"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod-limit"
         }
       ]
     },
@@ -5374,6 +5579,90 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdimproveres-click-7bf8b503",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-low-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveRES"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "100"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Resonance (RES)"
+        },
+        {
+          "type": "capture",
+          "name": "common-enough-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveRES"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabtechnomancer-19b5ddb6",
       "actions": [
         {
@@ -5493,6 +5782,103 @@
         {
           "type": "capture",
           "name": "adept-powers-tab"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "skillgroupcontrol-cmdimproveskill-click-6ecfb31a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-no-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "group-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "50"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveSkill"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "group-confirm-karma-expense"
         }
       ]
     },
@@ -6379,6 +6765,54 @@
         {
           "type": "capture",
           "name": "condition-monitor-edge-spent"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdeditweek-click-114c4479",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Edit Week"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCalendar",
+          "item": "2073: Month 3, Week 1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "calendar-week-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdEditWeek"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "edit-week-notes"
         }
       ]
     },
@@ -7933,6 +8367,50 @@
         {
           "type": "capture",
           "name": "spells-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "skillcontrol-cmdchangespec-click-d87f21fc",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-rated"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSpec"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "change-spec-clicked"
         }
       ]
     }
