@@ -1819,6 +1819,38 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-nudmag-valuechanged-3519f1ea",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Magic (MAG)"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMAG",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Magic (MAG)"
+        },
+        {
+          "type": "capture",
+          "name": "mag-lowered"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudmysticadeptmagmagician-valuechanged-3b9ba6fd",
       "actions": [
         {
@@ -2069,6 +2101,94 @@
         {
           "type": "capture",
           "name": "vehicle-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cmdcancel-click-825da004",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Group Name/Occupation:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cmdok-click-855eb681",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Fixers"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+1: 2-19 Members"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contact-updated"
         }
       ]
     },
@@ -3027,6 +3147,58 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkgearequipped-checkedchanged-c266ee4f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "waitFor",
+          "label": "Equipped"
+        },
+        {
+          "type": "capture",
+          "name": "gear-equipped"
+        },
+        {
+          "type": "click",
+          "control": "chkGearEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Equipped"
+        },
+        {
+          "type": "capture",
+          "name": "gear-unequipped"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmcreate-cmdaddexoticskill-click-d847caee",
       "actions": [
         {
@@ -3863,6 +4035,244 @@
         {
           "type": "waitFor",
           "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cbocomforts-selectedi-26032f0a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboComforts",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "comforts-middle"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboComforts",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "comforts-high"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cboentertainment-sele-a574bf15",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Entertainment:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboEntertainment",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "entertainment-high"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Necessities:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNecessities",
+          "item": "High"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "necessities-high"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNecessities",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "necessities-low"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cboneighborhood-selec-8df7a1da",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboNeighborhood",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "neighborhood-middle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
         },
         {
           "type": "capture",
