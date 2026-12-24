@@ -17,7 +17,7 @@ internal sealed class CaptureOptionsParser
                                      completed ones; must be outside the repository or under out/ (default: off)
           --ui-tree                  record the candidate's UI Automation tree after each capture in
                                      ui-trees/<case>/<capture>.json (default: off)
-          --threshold <ratio>        largest passing share of differing pixels (default: 0.00004)
+          --threshold <ratio>        largest passing share of differing pixels (default: 0, no pixel may differ)
           --case-file <path>         default: parity/cases/characters.json
           --canonical-exe <path>     default: bin/ChummerGenSR4.exe (verified by SHA-256, never modified)
           --candidate-exe <path>     default: out/candidate/bin/ChummerGenSR4.exe

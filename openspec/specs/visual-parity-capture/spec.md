@@ -114,7 +114,7 @@ Each capture SHALL contain the window's visible area and nothing else: no invisi
 - **AND** it includes the visible right and bottom edges of the window
 
 ### Requirement: Visual results are reported apart from execution outcomes
-For every capture name produced by either side of a case, the runner SHALL write a result row. The row carries the pixel difference ratio, the threshold, the capture paths and a pass flag. A capture that only one side produced, while the other side's action did not fail, SHALL be a failing row with reason `missing-canonical` or `missing-candidate`. Captures missing because of an execution failure SHALL produce no visual row. The exit status SHALL distinguish all-pass (0), visual differences only (1), execution failures (2) and setup errors (3).
+For every capture name produced by either side of a case, the runner SHALL write a result row. The row carries the pixel difference ratio, exact enough that one differing pixel of any window is above zero, the threshold, the capture paths and a pass flag. Unless `--threshold` allows more, a row SHALL pass only when no pixel differs, whatever the size of the window. A capture that only one side produced, while the other side's action did not fail, SHALL be a failing row with reason `missing-canonical` or `missing-candidate`. Captures missing because of an execution failure SHALL produce no visual row. The exit status SHALL distinguish all-pass (0), visual differences only (1), execution failures (2) and setup errors (3).
 
 #### Scenario: Visual difference without execution failure
 - **WHEN** every action performs and one capture differs beyond the threshold
@@ -126,6 +126,10 @@ For every capture name produced by either side of a case, the runner SHALL write
 - **WHEN** a run finishes with status 0, 1 or 2
 - **THEN** `summary.json` conforms to `parity-capture-summary.schema.json`
 - **AND** `results.json` conforms to `parity-capture-results.schema.json`
+
+#### Scenario: One changed character in a large window
+- **WHEN** both sides capture a window of 3840 x 2160 pixels and one character in it differs
+- **THEN** the row fails with reason `visual-difference` and a difference above zero
 
 ### Requirement: Capture runs from the root entry points
 The repository SHALL provide `npm start`, which runs the parity workflow: it builds the candidate from the current source into `out/`, runs capture one case at a time and compares each captured case, and `npm run parity`, which runs capture alone. Arguments after `--` SHALL be passed to the workflow, which passes the capture options `--case`, `--capture`, `--settings-overlay`, `--threshold` and `--case-file` to the capture runner and the comparer's options `--no-ocr` and `--tessdata <dir>` to the comparer. The candidate build SHALL NOT write to `bin/`. The capture runner SHALL accept `--run-folder-file <path>` and, once it has created its run folder, write that folder's full path to the file, so that the workflow compares exactly the run that capture wrote.

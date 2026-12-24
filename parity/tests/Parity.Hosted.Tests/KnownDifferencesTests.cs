@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Windows.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Parity.Capture.Execution;
 using Parity.Capture.Run;
@@ -39,6 +40,7 @@ public sealed class KnownDifferencesTests : IDisposable
 
     [Theory]
     [InlineData("value", Window)]
+    [InlineData("comma", Window)]
     [InlineData("colour", Window)]
     [InlineData("moved", Window)]
     [InlineData("taller", Window)]
@@ -69,6 +71,24 @@ public sealed class KnownDifferencesTests : IDisposable
         Assert.Equal(difference != "taller-dialog", report.Discrepancies.Count > 0);
     }
 
+    /// <summary>One character in an image as large as a window of a large screen, drawn as the app draws a label: the size of the window hides nothing.</summary>
+    [Theory]
+    [InlineData("25", "26")]
+    [InlineData("1.5", "1,5")]
+    [InlineData("Skills", "Skill")]
+    [InlineData("Bill", "Bi1l")]
+    [InlineData("a", "a.")]
+    public void One_changed_character_in_a_large_window_is_reported(string canonical, string candidate)
+    {
+        ParityCase parityCase = new("build-known", "known.chum", "known.chum", CharacterMode.Build, [new CaptureAction(Window)]);
+
+        CompareReport report = Compare(parityCase, Window, Drawn("canonical", canonical), Drawn("candidate", candidate), out CaptureResult row);
+
+        Assert.Equal((false, ResultReason.VisualDifference), (row.Passed, row.Reason));
+        Assert.True(row.Difference > 0);
+        Assert.Equal((ReportStatus.Differences, 1), (report.Status, report.Discrepancies.Count));
+    }
+
     [Theory]
     [InlineData(Window)]
     [InlineData(Dialog)]
@@ -85,8 +105,11 @@ public sealed class KnownDifferencesTests : IDisposable
     {
         ParityAction[] opening = capture == Dialog ? [new ClickAction("cmdOpen")] : [];
         ParityCase parityCase = new("build-known", "known.chum", "known.chum", CharacterMode.Build, [.. opening, new CaptureAction(capture)]);
-        SideRun left = Side(parityCase, "canonical", canonical);
-        SideRun right = Side(parityCase, "candidate", candidate);
+        return Compare(parityCase, capture, Side(parityCase, "canonical", canonical), Side(parityCase, "candidate", candidate), out row);
+    }
+
+    private CompareReport Compare(ParityCase parityCase, string capture, SideRun left, SideRun right, out CaptureResult row)
+    {
         row = Assert.Single(_services.GetRequiredService<VisualResultBuilder>().Build(parityCase, left, right, CaptureOptions.DefaultThreshold, Path.GetFileName));
         using (Bitmap first = new(left.Captures[capture]))
         using (Bitmap second = new(right.Captures[capture]))
@@ -98,6 +121,21 @@ public sealed class KnownDifferencesTests : IDisposable
         using ServiceProvider comparer = Parity.Compare.Program.BuildServices();
         comparer.GetRequiredService<CompareRun>().Execute(["--run", _run.Root, "--no-ocr"]);
         return ContractJson.ReadReport(File.ReadAllText(Path.Combine(_run.Root, "compare", "report.json")));
+    }
+
+    /// <summary>A side whose capture is a window of 3840 x 2160 pixels with a text in it.</summary>
+    private SideRun Drawn(string side, string text)
+    {
+        string path = Path.Combine(_run.Root, $"{side}-{Window}.png");
+        using Bitmap bitmap = new(3840, 2160, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(SystemColors.Control);
+            TextRenderer.DrawText(graphics, text, SystemFonts.DefaultFont, new Point(1900, 1000), Color.Black, SystemColors.Control);
+        }
+
+        bitmap.Save(path, ImageFormat.Png);
+        return new SideRun(side, [new ActionRecord(0, $"capture:{Window}", true, OutcomeKind.Performed, null)], new Dictionary<string, string> { [Window] = path }, null, TimeSpan.Zero);
     }
 
     private SideRun Side(ParityCase parityCase, string side, string difference)

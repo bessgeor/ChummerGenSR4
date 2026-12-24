@@ -4,7 +4,7 @@
   "finishedUtc": "2026-10-01T12:02:30.500Z",
   "status": "execution-failures",
   "caseFile": "parity/cases/characters.json",
-  "threshold": 0.00004,
+  "threshold": 0,
   "canonical": {
     "sourcePath": "bin/ChummerGenSR4.exe",
     "stagedPath": "out/runs/20261001T120000Z-1a2b3c4d/apps/canonical/ChummerGenSR4.exe",

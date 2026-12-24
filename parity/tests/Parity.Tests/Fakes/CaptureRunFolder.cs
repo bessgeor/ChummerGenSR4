@@ -34,13 +34,13 @@ internal sealed class CaptureRunFolder : IDisposable
     }
 
     /// <summary>Adds a row whose reason and difference follow from the two images and the threshold.</summary>
-    public CaptureResult Add(string capture, Bitmap canonical, Bitmap candidate, double threshold = 0.00004, string caseName = "build-test")
+    public CaptureResult Add(string capture, Bitmap canonical, Bitmap candidate, double threshold = 0, string caseName = "build-test")
     {
         string canonicalPath = Save(caseName, "canonical", capture, canonical);
         string candidatePath = Save(caseName, "candidate", capture, candidate);
         ArgbImage left = ArgbImage.FromBitmap(canonical);
         ArgbImage right = ArgbImage.FromBitmap(candidate);
-        double difference = left.Size == right.Size ? Math.Round(PixelDifference.Of(left, right).Ratio, 6) : 1.0;
+        double difference = left.Size == right.Size ? PixelDifference.Recorded(PixelDifference.Of(left, right).Ratio) : 1.0;
         CaptureResult row = Row(caseName, capture, difference <= threshold ? ResultReason.WithinThreshold : ResultReason.VisualDifference, difference);
         row.CanonicalCapture = canonicalPath;
         row.CandidateCapture = candidatePath;
@@ -67,7 +67,7 @@ internal sealed class CaptureRunFolder : IDisposable
     /// <summary>Writes <c>results.json</c> with every row and <c>coverage.json</c> planning every row and planned capture.</summary>
     public void WriteResults()
     {
-        File.WriteAllText(Path.Combine(Root, "results.json"), ContractJson.Write(new CaptureResults { RunId = "test-run", Threshold = 0.00004, Results = _rows }));
+        File.WriteAllText(Path.Combine(Root, "results.json"), ContractJson.Write(new CaptureResults { RunId = "test-run", Threshold = 0, Results = _rows }));
         List<(string Case, string Capture, Outcome Canonical, Outcome Candidate)> plan =
             [.. _rows.Select(row => (row.Case, row.Capture, Outcome.Performed, Outcome.Performed)), .. _plan];
         ExecutionCoverage coverage = new()
