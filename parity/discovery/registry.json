@@ -165,6 +165,334 @@
       "admittedUtc": "2026-12-24T05:30:36.130Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsaddarmormod-click-52ed32b6",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-tsaddarmormod-click-52ed32b6",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Capacity:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Shock Frills"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-added"
+        }
+      ],
+      "actionsSha256": "5e37d95f114d60086a8d3238de159cf9d6aaf10a0f43a78ca3fdc2807431689b",
+      "target": "frmCreate#tsAddArmorMod_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsArmor.Opening",
+          "frmCreate.tsAddArmorMod.Click",
+          "frmSelectArmorMod.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#tsAddArmorMod_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsbolthole-click-3c65e48b",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-tsbolthole-click-3c65e48b",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Bolt Hole"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "bolt-hole-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
+        }
+      ],
+      "actionsSha256": "2f2138cba66c5b8cb86e02e3436b9d2f523391fa33b7c74cc65ca55074448bc3",
+      "target": "frmCreate#tsBoltHole_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsBoltHole.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#tsBoltHole_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tscreatenaturalweapon-click-141a0ad4",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-tscreatenaturalweapon-click-141a0ad4",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Test Claws"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-named"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
+        }
+      ],
+      "actionsSha256": "f1f20886682be2af7d93704a4ec99bf07242e186910f1da6f2df2ad60c2dfa09",
+      "target": "frmCreate#tsCreateNaturalWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsWeapon.Opening",
+          "frmCreate.tsCreateNaturalWeapon.Click",
+          "frmNaturalWeapon.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#tsCreateNaturalWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-tssafehouse-click-43c5ff28",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Safehouse"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "safehouse-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtLifestyleName",
+          "value": "Test Safehouse"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "safehouse-added"
+        }
+      ],
+      "actionsSha256": "8d3587ddba565b3d2af66289bd17cb146abe991693dc450cea581f9ce9aa271a",
+      "target": "frmCreate#tsSafehouse_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsSafehouse.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#tsSafehouse_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmselectcontactconnection-d5ab081b",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -5900,6 +6228,152 @@
       "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
+      "case": "build-rigger@frmcreate-tscreatespell-click-cc4c4372",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tscreatespell-click-cc4c4372",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-create"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ],
+      "actionsSha256": "8b533ff874837be31838cd80025204260e51a875cac8c50c3722506c53c839ff",
+      "target": "frmCreate#tsCreateSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsSpellButton.Opening",
+          "frmCreate.tsCreateSpell.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#tsCreateSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
+      "case": "build-rigger@frmcreatespell-cborange-selectedindexchanged-a0641102",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreatespell-cborange-selectedindexchanged-a0641102",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Range:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-touch"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboRange",
+          "item": "LOS"
+        },
+        {
+          "type": "waitFor",
+          "label": "Range:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-los"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "1c739fa4bb924b0aba6678c5ad36de88ebf98d86c51f786ea51e042a236c728d",
+      "target": "frmCreateSpell#cboRange_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.cboRange.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreateSpell#cboRange_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
       "case": "build-rigger@frmcreatespell-f24e1fbf",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -6809,6 +7283,96 @@
       "admittedUtc": "2026-11-30T01:54:12.322Z"
     },
     {
+      "case": "build-technotest@frmcreate-cmdaddcomplexform-click-35cd3c33",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddcomplexform-click-35cd3c33",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "select-program"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Browse"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Browse"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-added"
+        }
+      ],
+      "actionsSha256": "d112dc60ce93e60a3089cfac3a127b19d12e729d5acf04c28383d60902593dc8",
+      "target": "frmCreate#cmdAddComplexForm_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectProgram.lblCommonSkill",
+          "frmSelectProgram.lblSource"
+        ],
+        "interactions": [
+          "frmCreate.cmdAddComplexForm.Click",
+          "frmSelectProgram.cmdOK.Click",
+          "frmSelectProgram.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#cmdAddComplexForm_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
       "case": "build-technotest@frmcreate-cmdaddmartialart-click-1652fd1f",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -7095,6 +7659,75 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:19:21.487Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-nudlifestylemonths-valuechanged-f0722646",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-nudlifestylemonths-valuechanged-f0722646",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Street"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLifestyleMonths",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-months-changed"
+        }
+      ],
+      "actionsSha256": "5fac28452516c0fb533e552a64a9221c292f21e885c8c74552b39cc1f9b1300c",
+      "target": "frmCreate#nudLifestyleMonths_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudLifestyleMonths.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreate#nudLifestyleMonths_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
     },
     {
       "case": "build-technotest@frmcreate-nudres-valuechanged-de5dcc40",
@@ -16962,6 +17595,148 @@
       "admittedUtc": "2026-11-29T23:55:21.949Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-tabconditionmonitor-ad113d14",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tabconditionmonitor-ad113d14",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Physical"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Extra Physical"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "20"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Stun"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Extra Stun"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "20"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-all-boxes"
+        }
+      ],
+      "actionsSha256": "44471c8b7734d660985825195e6e5a62fa32d108b7769952f7d11b628acf1127",
+      "target": "frmCareer/tabConditionMonitor",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.chkStunCM18",
+          "frmCareer.chkStunCM17",
+          "frmCareer.chkStunCM16",
+          "frmCareer.chkStunCM15",
+          "frmCareer.chkStunCM14",
+          "frmCareer.chkStunCM13",
+          "frmCareer.chkStunCM12",
+          "frmCareer.chkStunCM11",
+          "frmCareer.chkPhysicalCM24",
+          "frmCareer.chkPhysicalCM23",
+          "frmCareer.chkPhysicalCM22",
+          "frmCareer.chkPhysicalCM21",
+          "frmCareer.chkPhysicalCM20",
+          "frmCareer.chkPhysicalCM19"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCareer/tabConditionMonitor/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-tabimprovements-39585796",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -18128,6 +18903,84 @@
         ]
       },
       "admittedUtc": "2026-12-23T13:10:00.784Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcreatespell-cboduration-selectedindexchanged-47b1728b",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcreatespell-cboduration-selectedindexchanged-47b1728b",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Restricted Target"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboDuration",
+          "item": "Sustained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "duration-sustained"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboDuration",
+          "item": "Permanent"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "duration-permanent"
+        }
+      ],
+      "actionsSha256": "86c0c48d7d88b77b1a96b24c8cd070dc737998c8ffe0dd689a816748adab55fd",
+      "target": "frmCreateSpell#cboDuration_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.cboDuration.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T053416Z-f895c47b",
+        "runId": "20261224T055316Z-2c2880e4",
+        "records": [
+          "disc-wf-20261224T053416Z-f895c47b/rank/1",
+          "disc-wf-20261224T053416Z-f895c47b/frmCreateSpell#cboDuration_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T06:00:46.240Z"
     },
     {
       "case": "career-Шпала - карьера@frmcreatespell-cmdcancel-click-8ac19640",
