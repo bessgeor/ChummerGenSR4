@@ -6,7 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { composeWorkflow } from "../compose-workflow.js";
+import { fixtureCaseFile } from "../cases/case-plan.js";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
+import type { EvalContext } from "../evals/eval-context.js";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { interruptSignal } from "../host/interrupt-signal.js";
 import { SetupError } from "../host/setup-error.js";
@@ -14,16 +16,20 @@ import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
 import { checkRepair, processNode } from "../self/self-checks.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
-import { repairAfter, textOf } from "../self/self-repair.js";
-import { processBranchGit } from "../git/branch-git.js";
+import { abilityWork, developAbility } from "../self/develop-ability.js";
+import { repairAfter } from "../self/self-repair.js";
+import { textOf } from "../self/self-work.js";
+import { isExpected } from "../publication/merge-once-passed.js";
+import { processBranchGit, type BranchGit } from "../git/branch-git.js";
 import { Worktrees } from "../git/worktrees.js";
 import { newThreadId } from "../graph/run-workflow.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
+import { hostTrial } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
-import { processLoop, selfRepairOption, superviseLoop } from "./supervise-loop.js";
+import { handsOverOption, processLoop, selfRepairOption, superviseLoop } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
 
 // An unexpected error must not end with Node's status 1.
@@ -34,7 +40,7 @@ process.on("uncaughtException", (error) => {
 
 /** Composes the workflow, the loop's checkpointer and the evaluation context of the tuning; what a failure left open is closed. */
 function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, now: () => Date, log: (line: string) => void,
-  signal: AbortSignal): LoopComposition {
+  signal: AbortSignal, lookedAt: string | null): LoopComposition {
   const paths = loopPaths(repositoryRoot);
   const opened: (() => void)[] = [];
   const close = () => {
@@ -49,46 +55,85 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
     const evals = composeEvalContext(repositoryRoot, log, signal);
     opened.push(evals.close);
     const threadFolder = workflowPaths(repositoryRoot).threadFolder;
-    return { checkpointer, steps: hostLoopSteps(loopId, { paths, workflow, threadFolder, evalContext: evals.context, gh: processGh(repositoryRoot), now, log }), close };
+    return { checkpointer, steps: hostLoopSteps(loopId, {
+      paths, workflow, threadFolder, evalContext: evals.context, gh: processGh(repositoryRoot), now, log,
+      ...(lookedAt === null ? {} : { handOver: handOver(repositoryRoot, evals.context.branchGit, threadFolder, () => readLoopDocument(paths.document(loopId)).options.pullRequests === true && lookedAt, now, log) }),
+    }), close };
   } catch (error) {
     close();
     throw error;
   }
 }
 
-/** Runs the loop with `args` in a process of its own and repairs the program after a failure. */
+/**
+ * Asks between two threads whether the supervisor has work on the program; a GitHub that does not answer is asked after the
+ * next thread. `lookedAt` is the thread it looked at last, or false for a loop that publishes nothing.
+ */
+function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread: string) => string, lookedAt: () => string | false, now: () => Date, log: (line: string) => void) {
+  return (thread: string): string | null => {
+    const done = lookedAt();
+    if (done === false || done === thread) return null;
+    try {
+      return abilityWork(gitHubHost(git, processGh(repositoryRoot)), selfFolderOf(repositoryRoot), threadFolder(thread), thread, now());
+    } catch (error) {
+      if (!isExpected(error)) throw error;
+      log(`The loop's proposals and coverage could not be looked at: ${error.message}`);
+      return null;
+    }
+  };
+}
+
+const selfFolderOf = (repositoryRoot: string) => join(repositoryRoot, "out", "self");
+
+/** Runs the loop with `args` in a process of its own, repairs the program after a failure and builds abilities it lacks. */
 function supervise(repositoryRoot: string, args: readonly string[], log: (line: string) => void): Promise<number> {
   const paths = loopPaths(repositoryRoot);
   const now = () => new Date();
   const signal = interruptSignal(log);
-  const selfFolder = join(repositoryRoot, "out", "self");
+  const selfFolder = selfFolderOf(repositoryRoot);
   const backup = join(selfFolder, "set-aside");
   restoreSetAside(processBranchGit(repositoryRoot), repositoryRoot, backup);
   const readLoop = (loopId: string) => (existsSync(paths.document(loopId)) ? readLoopDocument(paths.document(loopId)) : null);
+  /** What a change of the program works with. */
+  const programOf = (context: EvalContext, loopId: string, thread: string | undefined) => {
+    const git = context.branchGit;
+    const folders = [paths.folder(loopId), ...(thread === undefined ? [] : [context.paths.threadFolder(thread)])].filter((folder) => existsSync(folder));
+    return {
+      agents: context.agents, worktrees: new Worktrees(git, repositoryRoot), createScratchFolder: context.createScratchFolder, now, log, git, store: context.store,
+      settings: context.agentSettings(), repositoryRoot, selfFolder,
+      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, host: gitHubHost(git, processGh(repositoryRoot)),
+      update: (commit: string, branch: string) => updateCheckout(git, repositoryRoot, commit, branch, backup), blocker: (commit: string, branch: string) => updateBlocker(git, repositoryRoot, commit, branch),
+      programDiffers: (commit: string) => programDiffers(git, repositoryRoot, commit), bringsProgram: (commit: string) => bringsProgram(git, commit),
+      runFiles: (id: string) => ({ folders, loopJson: textOf(paths.document(id)) }),
+      sleep: (milliseconds: number) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, loopId), signal,
+    };
+  };
+  /** Composed after the loop's process ended, and closed before the next one opens the same databases. */
+  const withProgram = async <T>(loopId: string, thread: string | undefined, use: (program: ReturnType<typeof programOf>, context: EvalContext) => Promise<T>): Promise<T> => {
+    const { context, close } = composeEvalContext(repositoryRoot, log, signal);
+    try {
+      return await use(programOf(context, loopId, thread), context);
+    } finally {
+      close();
+    }
+  };
   return superviseLoop(args, {
     run: processLoop(fileURLToPath(import.meta.url), repositoryRoot, (text) => process.stdout.write(text)),
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
-    // Composed after the loop's process ended, and closed before the next one opens the same databases.
-    repair: async (failure) => {
-      const { context, close } = composeEvalContext(repositoryRoot, log, signal);
-      try {
-        const git = context.branchGit;
-        const thread = readLoop(failure.loopId)?.iterations.at(-1)?.thread;
-        const folders = [paths.folder(failure.loopId), ...(thread === undefined ? [] : [context.paths.threadFolder(thread)])].filter((folder) => existsSync(folder));
-        return await repairAfter({
-          agents: context.agents, worktrees: new Worktrees(git, repositoryRoot), createScratchFolder: context.createScratchFolder, now, log, git, store: context.store,
-          settings: context.agentSettings(), repositoryRoot, selfFolder, newRepairId: () => newThreadId(now(), "self"),
-          names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, host: gitHubHost(git, processGh(repositoryRoot)),
-          update: (commit, branch) => updateCheckout(git, repositoryRoot, commit, branch, backup), blocker: (commit, branch) => updateBlocker(git, repositoryRoot, commit, branch),
-          programDiffers: (commit) => programDiffers(git, repositoryRoot, commit), bringsProgram: (commit) => bringsProgram(git, commit),
-          runFiles: (loopId) => ({ folders, loopJson: textOf(paths.document(loopId)) }),
-          sleep: (milliseconds) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, failure.loopId), signal,
-        }, failure);
-      } finally {
-        close();
-      }
-    },
+    sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
+    repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
+      (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
+    develop: (request) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
+      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot),
+      runTrial: hostTrial(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
+    }, request)),
   });
+}
+
+/** The command line without what the supervisor adds to it. */
+function withoutHandsOver(given: readonly string[]): { readonly given: readonly string[]; readonly lookedAt: string | null } {
+  const at = given.indexOf(handsOverOption);
+  return at < 0 ? { given, lookedAt: null } : { given: given.filter((_, index) => index !== at && index !== at + 1), lookedAt: given[at + 1] ?? null };
 }
 
 async function main(): Promise<number> {
@@ -96,8 +141,10 @@ async function main(): Promise<number> {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   let command;
   let profile;
+  let lookedAt: string | null = null;
   try {
-    const given = process.argv.slice(2);
+    const { given, lookedAt: thread } = withoutHandsOver(process.argv.slice(2));
+    lookedAt = thread;
     const args = given.filter((option) => option !== selfRepairOption);
     command = parseLoopArguments(args);
     if (args.length < given.length && command.kind !== "help") {
@@ -120,7 +167,7 @@ async function main(): Promise<number> {
   const now = () => new Date();
   const signal = interruptSignal(log);
   return runLoop(command, {
-    paths: loopPaths(repositoryRoot), compose: (loopId) => composeLoop(repositoryRoot, profile, loopId, now, log, signal), now, log, signal, newLoopId,
+    paths: loopPaths(repositoryRoot), compose: (loopId) => composeLoop(repositoryRoot, profile, loopId, now, log, signal, lookedAt), now, log, signal, newLoopId,
     lanes: laneDefinitions(profile.lanes).map((lane) => lane.name),
   });
 }

@@ -2,11 +2,16 @@ import { spawn } from "node:child_process";
 import type { Readable } from "node:stream";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
-import type { LoopFailure } from "../self/failure.js";
+import { signatureOf, type LoopFailure } from "../self/failure.js";
+import type { AbilityRequest } from "../self/develop-ability.js";
 import type { RepairResult } from "../self/self-repair.js";
 import type { LoopDocument } from "./loop-document.js";
+import { handOverStatus } from "./run-loop.js";
 
 export const selfRepairOption = "--self-repair";
+
+/** Lets the loop's process hand over between two threads; its value is the thread whose coverage was looked at without a change, or `none`. */
+export const handsOverOption = "--hands-over";
 
 /** How many of the loop's last lines a repair gets. */
 const keptLines = 400;
@@ -52,14 +57,17 @@ export type SupervisorDependencies = {
   readonly readLoop: (loopId: string) => LoopDocument | null;
   readonly stopRequested: (loopId: string) => boolean;
   readonly repair: (failure: LoopFailure) => Promise<RepairResult>;
+  /** Works on an ability the loop lacks, between two threads or when it has nothing else to do. */
+  readonly develop: (request: AbilityRequest) => Promise<RepairResult>;
+  readonly sleep: (milliseconds: number) => Promise<void>;
   readonly log: (line: string) => void;
   readonly signal?: AbortSignal;
 };
 
-/** How to go on after the loop: resume it while it is running, or start one with a failed one's options for the threads that are left. */
-function nextArguments(document: LoopDocument): string[] | null {
+/** How to go on after the loop: resume it while it is running, or start one with the options of one that failed or converged for the threads that are left. */
+function nextArguments(document: LoopDocument, isIdle: boolean): string[] | null {
   if (document.status === "running") return ["--resume", document.loopId];
-  if (document.status !== "failed") return null;
+  if (document.status !== "failed" && !isIdle) return null;
   const { arguments: options, maxRuns, saturation, pullRequests } = document.options;
   const left = maxRuns === null ? null : maxRuns - document.iterations.length;
   if (left !== null && left <= 0) return null;
@@ -69,34 +77,79 @@ function nextArguments(document: LoopDocument): string[] | null {
   ];
 }
 
+/** How often a loop that waits for a review looks for it. */
+const reviewPollMilliseconds = 10 * 60_000;
+/** For how many of these GitHub may fail to answer. */
+const toleratedMisses = 72;
+/** After how many different failures the loop goes on while the same proposal is open. */
+const toleratedFailures = 3;
+
 /**
- * Runs the loop, and after a failure lets it repair its own code and goes on with the repaired program, in a new process
- * that loads it. A loop that ended otherwise, that a person stopped, that never started or that publishes nothing ends as
- * it does without a supervisor, with its exit status.
+ * Runs the loop. After a failure it lets it repair its own code; between two threads, and when it has nothing else to do, it lets it
+ * work on an ability it lacks. It then goes on with the program the checkout holds, in a new process that loads it. An open
+ * proposal does not stop it: after a failure it goes on once for each kind of failure in spite of it, and it waits for the review when the failure comes back
+ * or has nothing else to do. A loop that ended otherwise, that a person stopped, that never started or that publishes nothing
+ * ends as it does without a supervisor, with its exit status.
  */
 export async function superviseLoop(args: readonly string[], dependencies: SupervisorDependencies): Promise<number> {
   const { log } = dependencies;
+  const isInterrupted = () => dependencies.signal?.aborted === true;
   let next = args;
+  let lookedAt = "none";
+  /** The failures after which the loop went on in spite of an open proposal, for each proposal. */
+  const wentOn = new Map<string, Set<string>>();
   for (;;) {
-    const { exitStatus, log: lines, loopId } = await dependencies.run(next);
+    const { exitStatus, log: lines, loopId } = await dependencies.run([...next, handsOverOption, lookedAt]);
     const status = exitStatus ?? setupErrorStatus;
-    if (exitStatus === 0) return status;
+    const document = loopId === null ? null : dependencies.readLoop(loopId);
+    const isIdle = exitStatus === 0 && document?.status === "converged" && document.options.pullRequests === true;
+    if (exitStatus === 0 && !isIdle) return status;
+    const isBetween = exitStatus === handOverStatus;
     const end = (reason: string) => {
-      log(`${loopId === null ? "The loop" : `Loop ${loopId}`}: NOT repaired, ${reason}.`);
+      log(`${loopId === null ? "The loop" : `Loop ${loopId}`}: ${isIdle || isBetween ? "ends" : "NOT repaired"}, ${reason}.`);
       return status;
     };
-    if (dependencies.signal?.aborted === true) return end("it was interrupted");
-    if (!failures.includes(exitStatus)) return end(`its process was ended (${exitStatus ?? "killed"})`);
-    const document = loopId === null ? null : dependencies.readLoop(loopId);
+    if (isInterrupted()) return end("it was interrupted");
+    if (!isIdle && !isBetween && !failures.includes(exitStatus)) return end(`its process was ended (${exitStatus ?? "killed"})`);
     if (loopId === null || document === null) return end("it did not start");
     if (document.options.pullRequests !== true) return end(`it was started without --pull-requests, which ${selfRepairOption} needs`);
-    const following = nextArguments(document);
+    const following = nextArguments(document, isIdle);
     if (following === null) return end(`it ended ${document.status} and has nothing left to do`);
-    if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
-    const result = await dependencies.repair({ loopId, exitStatus: status, log: lines });
-    if (!result.goOn) return end(result.reason);
-    log(`Loop ${loopId}: ${result.reason}.`);
-    if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
+    // Between two threads the loop itself ends for a stop request, once it is resumed.
+    if (!isBetween && dependencies.stopRequested(loopId)) return end("it was asked to stop");
+    const thread = document.iterations.at(-1)?.thread ?? null;
+    const failure: LoopFailure = { loopId, exitStatus: status, log: lines };
+    const look = () => (isIdle || isBetween
+      ? thread === null ? Promise.resolve({ goOn: false, reason: "it ran no thread" }) : dependencies.develop({ loopId, thread, isIdle })
+      : dependencies.repair(failure)).catch((error: unknown): RepairResult => {
+      if (isInterrupted()) throw error;
+      return { goOn: false, reason: (error as Error).message };
+    });
+    let result: RepairResult = await look();
+    if (isBetween) {
+      log(`Loop ${loopId}: ${result.reason}.`);
+      lookedAt = result.goOn ? "none" : thread ?? "none";
+    } else {
+      const { waitsFor } = result;
+      const before = wentOn.get(waitsFor ?? "") ?? new Set();
+      const signature = signatureOf(failure);
+      if (!isIdle && !result.goOn && waitsFor !== undefined && !before.has(signature) && before.size < toleratedFailures) {
+        wentOn.set(waitsFor, before.add(signature));
+        result = { goOn: true, reason: `${result.reason}. The loop goes on meanwhile` };
+      }
+      if (!result.goOn && result.waitsFor !== undefined) log(`Loop ${loopId}: ${result.reason}. It waits, and goes on by itself after that.`);
+      for (let missed = 0; !result.goOn && result.waitsFor !== undefined && missed <= toleratedMisses;) {
+        await dependencies.sleep(reviewPollMilliseconds);
+        if (isInterrupted()) return end("it was interrupted");
+        if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
+        result = await look();
+        // A night without the network is no answer to a proposal.
+        missed = result.isUnknown === true ? missed + 1 : 0;
+      }
+      if (!result.goOn) return end(result.reason);
+      log(`Loop ${loopId}: ${result.reason}.`);
+    }
+    if (!isBetween && dependencies.stopRequested(loopId)) return end("it was asked to stop");
     next = following;
   }
 }

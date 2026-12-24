@@ -53,7 +53,7 @@ export function publishingRepository(files: Record<string, string>, options: { g
     theirs("push", "-q", "origin", "main");
     plain("fetch", "-q", "origin", "main:main");
   };
-  const pulls: (PullRequest & { fork?: boolean; title?: string })[] = [];
+  const pulls: (PullRequest & { fork?: boolean; title?: string; comments?: readonly { authorAssociation: string; body: string }[] })[] = [];
   const calls: string[] = [];
   const lines: string[] = [];
   let clock = 0;
@@ -80,6 +80,7 @@ export function publishingRepository(files: Record<string, string>, options: { g
     }
     const index = pulls.findIndex((pull) => String(pull.number) === args[2] || pull.url === args[2]);
     const pull = pulls[index]!;
+    if (args[1] === "view" && value("--json") === "comments") return JSON.stringify({ comments: pull.comments ?? [] });
     if (args[1] === "view") return JSON.stringify(json(pull));
     if (args[1] === "edit") {
       pulls[index] = { ...pull, title: value("--title"), body: input! };
