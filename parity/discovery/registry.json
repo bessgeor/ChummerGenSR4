@@ -3675,6 +3675,74 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-rigger@frmcreate-cmdaddexoticskill-click-d847caee",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddexoticskill-click-d847caee",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddExoticSkill"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select an Exotic Active Skill to add to your character."
+        },
+        {
+          "type": "capture",
+          "name": "exotic-skill-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-after"
+        }
+      ],
+      "actionsSha256": "9a6ebfe84b2d017f5b3c695a418102c82e4a61cf4f1cf82b53e68bc0b51bdca7",
+      "target": "frmCreate#cmdAddExoticSkill_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddExoticSkill.Click",
+          "frmSelectExoticSkill.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCreate#cmdAddExoticSkill_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -4829,6 +4897,75 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "build-rigger@frmcreate-tsadvancedlifestyle-click-0e7db87a",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tsadvancedlifestyle-click-0e7db87a",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "4f116981701dc58dad2069d3f2b553af146ccb2e41cc4451eb7664ac7032849e",
+      "target": "frmCreate#tsAdvancedLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsLifestyle.Opening",
+          "frmCreate.tsAdvancedLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCreate#tsAdvancedLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
       "case": "build-rigger@frmcreatespell-f24e1fbf",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -5132,6 +5269,149 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmselectarmor-cmdok-click-f53c9abb",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectarmor-cmdok-click-f53c9abb",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Leather Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-chosen"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-added"
+        }
+      ],
+      "actionsSha256": "1161475f50bb8d7830b4c96efc92fd711834766cc1b11c496796e6bc00c04f96",
+      "target": "frmSelectArmor#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmSelectArmor#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "build-rigger@frmselectexoticskill-cmdok-click-09d04991",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectexoticskill-cmdok-click-09d04991",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddExoticSkill"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select an Exotic Active Skill to add to your character."
+        },
+        {
+          "type": "capture",
+          "name": "select-exotic-skill"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "exotic-skill-added"
+        }
+      ],
+      "actionsSha256": "eb88a66c47915b6a631e1d113e43feb7fc76f793a9d62947fc6d1cec261e40bd",
+      "target": "frmSelectExoticSkill#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectExoticSkill.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmSelectExoticSkill#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
       "case": "build-spirit@frmcreate-tabcritter-668b4590",
@@ -8393,6 +8673,75 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-tsadvancedlifestyle-click-e76c50b8",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tsadvancedlifestyle-click-e76c50b8",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
+        }
+      ],
+      "actionsSha256": "79b4247ec96d9fbf659a3ba1fdb03e1588e75c61b7ad2b0ed2429940dc1c077a",
+      "target": "frmCareer#tsAdvancedLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsLifestyle.Opening",
+          "frmCareer.tsAdvancedLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCareer#tsAdvancedLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-txtage-textchanged-e6e628a8",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -8975,6 +9324,100 @@
         ]
       },
       "admittedUtc": "2026-11-30T03:11:13.422Z"
+    },
+    {
+      "case": "career-rigger_career@frmcareer-chkvehiclecm-checkedchanged-044e1871",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkvehiclecm-checkedchanged-044e1871",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Condition Monitor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-cm-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-cm-twelve"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM13"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-cm-thirteen"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM14"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-cm-fourteen"
+        }
+      ],
+      "actionsSha256": "9a8bb2bc061193ffabe32206c3e95d6076742ac612aa0fa53af2ffdf4a0d9491",
+      "target": "frmCareer#chkVehicleCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkVehicleCM14.CheckedChanged",
+          "frmCareer.chkVehicleCM13.CheckedChanged",
+          "frmCareer.chkVehicleCM12.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCareer#chkVehicleCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
       "case": "career-rigger_career@frmcareer-cmdaddimprovementgroup-click-e08e3d32",
@@ -13858,6 +14301,84 @@
       "admittedUtc": "2026-11-29T23:55:21.949Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-tabimprovements-39585796",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tabimprovements-39585796",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "improvement-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Selected Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enable All"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-root-selected"
+        }
+      ],
+      "actionsSha256": "8ba401b8c3c37ee4db37f4e32ec76c3a3ebcc452563cffe3657edcce4442078d",
+      "target": "frmCareer/tabImprovements",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblImprovementValue",
+          "frmCareer.lblImprovementType",
+          "frmCareer.cmdImprovementsDisableAll",
+          "frmCareer.cmdImprovementsEnableAll"
+        ],
+        "interactions": [
+          "frmCareer.treImprovements.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCareer/tabImprovements/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-tabstreetgeartabs-selection-bc8ac84b",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -14034,6 +14555,80 @@
         ]
       },
       "admittedUtc": "2026-11-29T23:55:21.949Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-treimprovements-afterselect-91713492",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-treimprovements-afterselect-91713492",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Pact"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "improvement-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treImprovements",
+          "item": "Selected Improvements"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "improvement-root-selected"
+        }
+      ],
+      "actionsSha256": "7da87440819f9e1f992bbc84ed4d12ac07d10c68075c61fe5723a7826041f1d9",
+      "target": "frmCareer#treImprovements_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblImprovementValue",
+          "frmCareer.lblImprovementType",
+          "frmCareer.cmdImprovementsDisableAll",
+          "frmCareer.cmdImprovementsEnableAll"
+        ],
+        "interactions": [
+          "frmCareer.treImprovements.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T205435Z-15c5b733",
+        "runId": "20261224T020732Z-49e14b11",
+        "records": [
+          "disc-wf-20261223T205435Z-15c5b733/rank/1",
+          "disc-wf-20261223T205435Z-15c5b733/frmCareer#treImprovements_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
