@@ -1339,6 +1339,79 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-tsarmornotes-click-97477af8",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-tsarmornotes-click-97477af8",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Forearm Guards"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "armor-notes-open"
+        }
+      ],
+      "actionsSha256": "9c079a9028aaa4d811e1603eea638040f323e04de59c7fc6ff10b1fe0c356287",
+      "target": "frmCreate#tsArmorNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsArmorNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCreate#tsArmorNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmnotes-d182d433",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -3261,6 +3334,72 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-tsvehiclenotes-click-6db3d640",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tsvehiclenotes-click-6db3d640",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Eurocar Westwind 3K (Sports Car)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-notes"
+        }
+      ],
+      "actionsSha256": "2ec9fc44652fb7ed2c6f7e502b1168f790d9e82d987481067240cee5a0141f79",
+      "target": "frmCreate#tsVehicleNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsVehicle.Opening",
+          "frmCreate.tsVehicleNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCreate#tsVehicleNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
       "case": "build-facemage_Sam@frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
@@ -6822,6 +6961,82 @@
       "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
+      "case": "build-spirit@frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Duration:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Astral Form"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkCritterPowerCount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-counted"
+        },
+        {
+          "type": "click",
+          "control": "chkCritterPowerCount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-not-counted"
+        }
+      ],
+      "actionsSha256": "51c2e8713d8678c6eadad121812d994df40fe62f0e4afe3bb760499b2ac3c0f1",
+      "target": "frmCreate#chkCritterPowerCount_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.chkCritterPowerCount.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCreate#chkCritterPowerCount_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
       "case": "build-spirit@frmcreate-cmddeletecritterpower-click-7ecbfa0b",
       "fixtureCase": "build-spirit",
       "mode": "build",
@@ -7946,6 +8161,71 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-tscomplexformnotes-click-52e51008",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-tscomplexformnotes-click-52e51008",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-notes"
+        }
+      ],
+      "actionsSha256": "8a1c7ca407a49c8382e16b7fe2baa27d1b375960fe9d901ce26d9ba08ff60290",
+      "target": "frmCreate#tsComplexFormNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsComplexFormNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCreate#tsComplexFormNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-chkjoingroup-checkedchanged-d4433d9f",
@@ -10097,6 +10377,145 @@
       "admittedUtc": "2026-12-24T06:34:23.127Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-tsarmornotes-click-fbde2359",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsarmornotes-click-fbde2359",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Forearm Guards"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "armor-notes"
+        }
+      ],
+      "actionsSha256": "9221cb1fe1cac2db9a222367e6850cb768fd684d943c5cf2676271719efa669c",
+      "target": "frmCareer#tsArmorNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsArmorNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCareer#tsArmorNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tscyberwarenotes-click-acad901b",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tscyberwarenotes-click-acad901b",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Tooth Breakable Compartment"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-notes"
+        }
+      ],
+      "actionsSha256": "120c52aac67acb64a6644f9a65b5385c711de5c60d7f3f6a8de4a7a65f81ac3a",
+      "target": "frmCareer#tsCyberwareNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsCyberware.Opening",
+          "frmCareer.tsCyberwareNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCareer#tsCyberwareNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-tsweaponaddaccessory-click-d5f0e265",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -10396,6 +10815,79 @@
         ]
       },
       "admittedUtc": "2026-12-24T06:34:23.127Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tsweaponnotes-click-50cf9f51",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsweaponnotes-click-50cf9f51",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-notes"
+        }
+      ],
+      "actionsSha256": "0dc67bf29db7b1dde928268fb4181f9fc51841808426d932c5029824690dbe38",
+      "target": "frmCareer#tsWeaponNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsWeaponNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCareer#tsWeaponNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
       "case": "career-Skull Carver - career@frmselectarmormod-chkfreeitem-checkedchanged-4b400c4f",
@@ -12008,6 +12500,72 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tsvehiclenotes-click-2e27bae5",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tsvehiclenotes-click-2e27bae5",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Emotitoy Rating 6 (Nonmobile)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-notes"
+        }
+      ],
+      "actionsSha256": "cc17989393dea57c5f77c215ac52c7f28dc14f2f2d1cfe8f25d8164c13a5db84",
+      "target": "frmCareer#tsVehicleNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsVehicle.Opening",
+          "frmCareer.tsVehicleNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCareer#tsVehicleNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-txtage-textchanged-e6e628a8",
@@ -14734,6 +15292,72 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:09:15.660Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-tscomplexformnotes-click-02291964",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-tscomplexformnotes-click-02291964",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-notes"
+        }
+      ],
+      "actionsSha256": "61eb72886eca2f8a05358986e663bc220781ca4f0ae68f6779a8737e42d144e6",
+      "target": "frmCareer#tsComplexFormNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsComplexForm.Opening",
+          "frmCareer.tsComplexFormNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T072805Z-87f3c5e4",
+        "runId": "20261224T075001Z-e973dd29",
+        "records": [
+          "disc-wf-20261224T072805Z-87f3c5e4/rank/1",
+          "disc-wf-20261224T072805Z-87f3c5e4/frmCareer#tsComplexFormNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
       "case": "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
