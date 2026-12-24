@@ -2302,6 +2302,41 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmSelectArmor#nudMarkup_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectArmor#txtSearch_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectArmorMod#chkFreeItem_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectArmorMod#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectArmorMod#nudMarkup_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
       "frmSelectArmorMod/-": [
         {
           "outcome": "admitted",
@@ -2330,11 +2365,32 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmSelectCyberware#cboGrade_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
       "frmSelectCyberware#cmdCancel_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261223T112743Z-01d165ec",
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectCyberware#lstCyberware_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectCyberware#txtSearch_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
         }
       ],
       "frmSelectExoticSkill#cmdOK_Click": [
@@ -2351,11 +2407,25 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmSelectGear#chkFreeItem_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
       "frmSelectGear#lstGear_SelectedIndexChanged": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261223T112743Z-01d165ec",
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
+        }
+      ],
+      "frmSelectGear#nudGearQty_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T063835Z-84f6a246",
+          "attemptedUtc": "2026-12-24T07:08:42.591Z"
         }
       ],
       "frmSelectLifestyle#lstLifestyles_SelectedIndexChanged": [

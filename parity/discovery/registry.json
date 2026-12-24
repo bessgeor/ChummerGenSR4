@@ -10398,6 +10398,282 @@
       "admittedUtc": "2026-12-24T06:34:23.127Z"
     },
     {
+      "case": "career-Skull Carver - career@frmselectarmormod-chkfreeitem-checkedchanged-4b400c4f",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectarmormod-chkfreeitem-checkedchanged-4b400c4f",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Chemical Protection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-picker"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "3613ae0efa29d73b9c4db5b1d927610d8c5d718fd4283f47a8a3436951f0d03a",
+      "target": "frmSelectArmorMod#chkFreeItem_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmorMod.cmdCancel.Click",
+          "frmSelectArmorMod.chkFreeItem.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectArmorMod#chkFreeItem_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmselectarmormod-cmdcancel-click-f2d88f0d",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectarmormod-cmdcancel-click-f2d88f0d",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "8cc503fe5e43adc2138892051c3f5d2cf9d1c330ad35dc78c5e07e3a9d815fac",
+      "target": "frmSelectArmorMod#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmorMod.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectArmorMod#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmselectarmormod-nudmarkup-valuechanged-85852102",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectarmormod-nudmarkup-valuechanged-85852102",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Chemical Protection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-after-markup"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-cancel"
+        }
+      ],
+      "actionsSha256": "70ae7167185afda8b23a7e4af1936534a9a70de193b1051d87f120b3fc642730",
+      "target": "frmSelectArmorMod#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmorMod.cmdCancel.Click",
+          "frmSelectArmorMod.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectArmorMod#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmselectweaponaccessory-59bba4f9",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -20020,6 +20296,588 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:19:21.487Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectarmor-nudmarkup-valuechanged-fe0f5799",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectarmor-nudmarkup-valuechanged-fe0f5799",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "10"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-after-markup"
+        }
+      ],
+      "actionsSha256": "e2da97d3570be9e6ce7ad099683899e8a62ccf08adedd1db6a3fdf620acd22e7",
+      "target": "frmSelectArmor#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectArmor#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectarmor-txtsearch-textchanged-8f292038",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectarmor-txtsearch-textchanged-8f292038",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-picker-open"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-picker-searched"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-picker-closed"
+        }
+      ],
+      "actionsSha256": "7e33bc55cd423f1e8fcf9324ebb9c12abe10dce5dd9fbde9ac72571c3386546f",
+      "target": "frmSelectArmor#txtSearch_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectArmor#txtSearch_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectcyberware-cbograde-selectedindexchanged-12ce7024",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectcyberware-cbograde-selectedindexchanged-12ce7024",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Capacity:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Datajack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-grade-standard"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboGrade",
+          "item": "Alphaware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-grade-alphaware"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-dialog-cancelled"
+        }
+      ],
+      "actionsSha256": "b8c40129c56b21faf15e51618f368a1f98e80089c4732b55fe06e28463cd2ae2",
+      "target": "frmSelectCyberware#cboGrade_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCyberware.chkFree"
+        ],
+        "interactions": [
+          "frmSelectCyberware.cboGrade.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectCyberware#cboGrade_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectcyberware-lstcyberware-selectedindexcha-ba1a4a58",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectcyberware-lstcyberware-selectedindexcha-ba1a4a58",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Bone Lacing"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-search"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCyberware",
+          "item": "Bone Lacing (Titanium) [Bodyware]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-selected"
+        }
+      ],
+      "actionsSha256": "e6d6e71d8687ffe4e4303d88e02e2ec4d894c72a0a4829d69152e5ad3202f164",
+      "target": "frmSelectCyberware#lstCyberware_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCyberware.chkFree"
+        ],
+        "interactions": [
+          "frmSelectCyberware.lstCyberware.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectCyberware#lstCyberware_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectcyberware-txtsearch-textchanged-a8c8475b",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectcyberware-txtsearch-textchanged-a8c8475b",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Wired Reflexes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-search"
+        }
+      ],
+      "actionsSha256": "b9a8461baf87c7c186621466275c011653a13ab95dca2483ce2c21dc9351bb2a",
+      "target": "frmSelectCyberware#txtSearch_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCyberware.chkFree"
+        ],
+        "interactions": [
+          "frmSelectCyberware.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectCyberware#txtSearch_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectgear-chkfreeitem-checkedchanged-96198d48",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectgear-chkfreeitem-checkedchanged-96198d48",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-before-free"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-free-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-free-unchecked"
+        }
+      ],
+      "actionsSha256": "24dbde93f04b187a5e984cee35882720ac6af20ce6d4298bdf75ead8cbf7f06a",
+      "target": "frmSelectGear#chkFreeItem_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.chkFreeItem.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectGear#chkFreeItem_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectgear-nudgearqty-valuechanged-f7fd7827",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectgear-nudgearqty-valuechanged-f7fd7827",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Flashlight"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-flashlight"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-quantity-three"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "137f9e07702029fb34b1fa4628d252afa975497ee4eed3766d9ced77df05e271",
+      "target": "frmSelectGear#nudGearQty_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.nudGearQty.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T063835Z-84f6a246",
+        "runId": "20261224T070046Z-ab5372ec",
+        "records": [
+          "disc-wf-20261224T063835Z-84f6a246/rank/1",
+          "disc-wf-20261224T063835Z-84f6a246/frmSelectGear#nudGearQty_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T07:08:42.591Z"
     },
     {
       "case": "career-Шпала - карьера@frmselectspell-881826df",
