@@ -71,7 +71,7 @@ public sealed class KnownDifferencesTests : IDisposable
         Assert.Equal(difference != "taller-dialog", report.Discrepancies.Count > 0);
     }
 
-    /// <summary>One character in a window of a large screen, drawn as the app draws a label: the size of the window hides nothing.</summary>
+    /// <summary>One character in an image as large as a window of a large screen, drawn as the app draws a label: the size of the window hides nothing.</summary>
     [Theory]
     [InlineData("25", "26")]
     [InlineData("1.5", "1,5")]
@@ -82,7 +82,7 @@ public sealed class KnownDifferencesTests : IDisposable
     {
         ParityCase parityCase = new("build-known", "known.chum", "known.chum", CharacterMode.Build, [new CaptureAction(Window)]);
 
-        CompareReport report = Compare(parityCase, Window, Drawn(parityCase, "canonical", canonical), Drawn(parityCase, "candidate", candidate), out CaptureResult row);
+        CompareReport report = Compare(parityCase, Window, Drawn("canonical", canonical), Drawn("candidate", candidate), out CaptureResult row);
 
         Assert.Equal((false, ResultReason.VisualDifference), (row.Passed, row.Reason));
         Assert.True(row.Difference > 0);
@@ -124,7 +124,7 @@ public sealed class KnownDifferencesTests : IDisposable
     }
 
     /// <summary>A side whose capture is a window of 3840 x 2160 pixels with a text in it.</summary>
-    private SideRun Drawn(ParityCase parityCase, string side, string text)
+    private SideRun Drawn(string side, string text)
     {
         string path = Path.Combine(_run.Root, $"{side}-{Window}.png");
         using Bitmap bitmap = new(3840, 2160, PixelFormat.Format32bppArgb);
