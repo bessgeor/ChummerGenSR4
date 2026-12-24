@@ -1,12 +1,16 @@
-import { countedPrompts } from "../discovery/targets.js";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
-import type { CoverageManifest, ExerciseProof } from "../inventory/coverage-manifest-document.js";
+import type {
+  CoverageManifest,
+  ExerciseProof,
+  ManifestInteraction,
+} from "../inventory/coverage-manifest-document.js";
 import { isProvable } from "../inventory/reach.js";
 import type {
   InventoryClass,
   InventoryInteraction,
   SourceInventory,
 } from "../inventory/source-inventory-document.js";
+import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
 
 /** One capture of a case: where it stands among the case's actions, and whether it matched. */
 export type ComparedCapture = {
@@ -20,40 +24,73 @@ export type ScreenCoverageInput = {
   readonly manifest: CoverageManifest;
   /** The captures of each case, compared with the original app. */
   readonly compared: ReadonlyMap<string, readonly ComparedCapture[]>;
+  readonly goal: Pick<CoverageGoal, "exceptions">;
 };
 
-type Counted = { readonly total: number; readonly uncovered: readonly string[] };
+type OutOfReach = {
+  readonly reason: string;
+  readonly count: number;
+  readonly items: string[];
+};
+
+type Counted = {
+  readonly total: number;
+  readonly uncovered: readonly string[];
+  /** Of the uncovered, those that no case can cover yet, by what the harness lacks for them. */
+  readonly outOfReach: readonly OutOfReach[];
+};
 
 export type ScreenCoverage = {
   readonly controls: Counted;
   readonly actions: Counted;
   readonly messages: Counted;
-  readonly notCounted: {
-    readonly controls: readonly { readonly reason: string; readonly count: number }[];
-    readonly actions: readonly { readonly reason: string; readonly count: number }[];
-    readonly messages: readonly { readonly reason: string; readonly count: number }[];
+  readonly tooltips: Counted;
+  readonly exceptions: {
+    readonly controls: Exceptions;
+    readonly actions: Exceptions;
+    readonly tooltips: Exceptions;
   };
 };
 
 /** Why no case can do an action. */
-const outOfReach = "a case cannot do it:";
+const cannotDo = "a case cannot do it:";
 
 const noWindow = "It has no window of its own that a capture could show, such as a menu item.";
 
-/** Why a message is not asked for. */
-const unasked = {
-  text: "The source does not say its text.",
-  ambiguous: "The code found for it may belong to another class.",
-  single: "It is the only message of its action, which counts without it.",
-  dialog: "Its action also opens a dialog, and the message may come only after it.",
+const noHover = "A case cannot rest the mouse on a control, so no capture shows a tooltip.";
+
+/** Why no case covers a message yet. */
+const unseen = {
+  text: "The source does not say its text, so a capture cannot prove it.",
+  action: "A case cannot do any action that shows it.",
 } as const;
 
-function counts(reasons: readonly string[]): { reason: string; count: number }[] {
-  const found = new Map<string, number>();
-  for (const reason of reasons) found.set(reason, (found.get(reason) ?? 0) + 1);
-  return [...found]
-    .map(([reason, count]) => ({ reason, count }))
-    .sort((left, right) => right.count - left.count || (left.reason < right.reason ? -1 : 1));
+/** The events of a form or a row that its window raised by the time a capture shows it. */
+const shownEvents: ReadonlySet<string> = new Set(["Load", "Shown", "Activated"]);
+
+/** What one measure counts while its items are gone through. */
+class Tally {
+  private total = 0;
+  private readonly uncovered: string[] = [];
+  private readonly reasons = new Map<string, string[]>();
+
+  /** Counts an item; `blocker` says why no case can cover it yet, or is null when one can. */
+  add(name: string, covered: boolean, blocker: string | null): void {
+    this.total++;
+    if (covered) return;
+    this.uncovered.push(name);
+    if (blocker === null) return;
+    const items = this.reasons.get(blocker) ?? [];
+    items.push(name);
+    this.reasons.set(blocker, items);
+  }
+
+  counted(): Counted {
+    const outOfReach = [...this.reasons]
+      .map(([reason, items]) => ({ reason, count: items.length, items }))
+      .sort((left, right) => right.count - left.count || (left.reason < right.reason ? -1 : 1));
+    return { total: this.total, uncovered: this.uncovered, outOfReach };
+  }
 }
 
 function isSelection(item: InventoryClass, interaction: InventoryInteraction): boolean {
@@ -66,14 +103,29 @@ function isSelection(item: InventoryClass, interaction: InventoryInteraction): b
   );
 }
 
+/** Why no case can do the action yet, or null when one can. */
+function blockerOf(
+  item: InventoryClass,
+  source: InventoryInteraction,
+  interaction: ManifestInteraction,
+): string | null {
+  if (interaction.status === "deferred") return interaction.reason;
+  if (interaction.status === "exercised") return null;
+  if (isSelection(item, source) || isProvable(item, source)) return null;
+  return `${cannotDo} ${interaction.event}`;
+}
+
+type Message = { readonly name: string; readonly text: boolean; shown: boolean; reached: boolean };
+
 /**
- * What the thread's captures compare of the app's windows. A control counts once a capture that
- * shows it matched the original's. An action counts once a case did it and the next capture of the
- * case matched, since only that compares what it did; a message once the capture that shows it
- * matched.
+ * What the thread's captures compare of the app's windows: everything but what the goal names as an
+ * exception, also what no case can reach yet. A control counts once a capture that shows it matched
+ * the original's. An action counts once a case did it and the next capture of the case matched, since
+ * only that compares what it did; the loading and showing of a window once a capture that shows it
+ * matched; a message, each text once, when a capture that shows it matched.
  */
 export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
-  const { inventory, manifest, compared } = input;
+  const { inventory, manifest, compared, goal } = input;
   const matches = (name: string, capture: string) =>
     compared.get(name)?.some((item) => item.capture === capture && item.matches) === true;
   // The first capture after an action is the one that shows what it did, alone or with the actions
@@ -87,71 +139,79 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
       ? next(proof.case, proof.actionIndex)?.matches === true
       : matches(proof.case, proof.to);
 
-  const controls = { total: 0, uncovered: [] as string[] };
-  const leftOut: string[] = [];
+  const exceptions = {
+    controls: new Exceptions(goal, "controls"),
+    actions: new Exceptions(goal, "actions"),
+    tooltips: new Exceptions(goal, "tooltips"),
+  };
+
+  const controls = new Tally();
+  /** The classes a matching capture shows. */
+  const shownClasses = new Set<string>();
   for (const control of manifest.controls) {
-    if (control.status === "deferred") leftOut.push(control.reason);
-    if (control.status === "windowless") leftOut.push(noWindow);
-    if (control.status === "deferred" || control.status === "windowless") continue;
-    controls.total++;
     const seen =
       control.status === "observed" &&
       control.seenIn.some((item) => matches(item.case, item.capture));
-    if (!seen) controls.uncovered.push(control.id);
+    if (seen) shownClasses.add(control.class);
+    if (exceptions.controls.take(control.id)) continue;
+    const blocker =
+      control.status === "deferred"
+        ? control.reason
+        : control.status === "windowless"
+          ? noWindow
+          : null;
+    controls.add(control.id, seen, blocker);
   }
 
-  const actions = { total: 0, uncovered: [] as string[] };
-  const messages = { total: 0, uncovered: [] as string[] };
-  const impossible: string[] = [];
-  const unaskedMessages: string[] = [];
+  const actions = new Tally();
+  const texts = new Map<string, Message>();
   const classes = new Map(inventory.classes.map((item) => [item.name, item]));
   for (const interaction of manifest.interactions) {
-    if (interaction.status === "deferred") {
-      impossible.push(interaction.reason);
-      continue;
-    }
+    if (exceptions.actions.take(interaction.id)) continue;
     const item = classes.get(interaction.class)!;
     const source = item.interactions.find((entry) => entry.id === interaction.id)!;
-    const selection = isSelection(item, source);
-    if (interaction.status === "unexercised" && !selection && !isProvable(item, source)) {
-      impossible.push(`${outOfReach} ${interaction.event}`);
-      continue;
+    const blocker = blockerOf(item, source, interaction);
+    const covered =
+      interaction.status === "exercised"
+        ? interaction.proofs.some(isCompared)
+        : interaction.target === null &&
+          shownEvents.has(interaction.event) &&
+          shownClasses.has(item.name);
+    actions.add(interaction.id, covered, blocker);
+    for (const prompt of source.prompts) {
+      const name = prompt.text ?? prompt.id;
+      const message = texts.get(name) ?? {
+        name,
+        text: prompt.text !== null,
+        shown: false,
+        reached: false,
+      };
+      texts.set(name, message);
+      message.reached ||= blocker === null;
     }
-    actions.total++;
-    if (interaction.status !== "exercised" || !interaction.proofs.some(isCompared))
-      actions.uncovered.push(interaction.id);
-    if (selection) continue;
-    const asked = countedPrompts(interaction.prompts);
+    if (interaction.status === "deferred") continue;
     for (const prompt of interaction.prompts) {
-      const shown =
-        prompt.status === "proved" &&
-        prompt.proofs.some((proof) => matches(proof.case, proof.capture));
-      const why =
-        prompt.text === null
-          ? unasked.text
-          : prompt.ambiguous
-            ? unasked.ambiguous
-            : !asked.includes(prompt)
-              ? unasked.single
-              : source.opens.length > 0
-                ? unasked.dialog
-                : null;
-      if (why !== null) {
-        unaskedMessages.push(why);
-        continue;
-      }
-      messages.total++;
-      if (!shown) messages.uncovered.push(`${interaction.id}: ${prompt.text}`);
+      if (prompt.status !== "proved") continue;
+      const message = texts.get(prompt.text ?? prompt.id)!;
+      message.shown ||= prompt.proofs.some((proof) => matches(proof.case, proof.capture));
+    }
+  }
+  const messages = new Tally();
+  for (const { name, text, shown, reached } of texts.values())
+    messages.add(name, shown, !text ? unseen.text : reached ? null : unseen.action);
+
+  const tooltips = new Tally();
+  for (const item of inventory.classes) {
+    for (const tooltip of item.tooltips ?? []) {
+      const name = `${item.name}.${tooltip}`;
+      if (!exceptions.tooltips.take(name)) tooltips.add(name, false, noHover);
     }
   }
   return {
-    controls,
-    actions,
-    messages,
-    notCounted: {
-      controls: counts(leftOut),
-      actions: counts(impossible),
-      messages: counts(unaskedMessages),
-    },
+    controls: controls.counted(),
+    actions: actions.counted(),
+    messages: messages.counted(),
+    tooltips: tooltips.counted(),
+    exceptions,
   };
 }

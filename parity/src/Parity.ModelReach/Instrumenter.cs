@@ -5,9 +5,9 @@ using Mono.Cecil.Cil;
 namespace Parity.ModelReach;
 
 /// <summary>
-/// Makes every method of a library that its source wrote out call the probe first. Two kinds are
-/// left out, so that they do not make the share look higher: accessors that only read or write a
-/// field, and what the compiler wrote (closures, iterators). Nothing else of the library changes.
+/// Makes every method of a library that its source wrote out call the probe first, a property's
+/// accessors included. What the compiler wrote (closures, iterators) is left out, so that it does
+/// not make the share look higher. Nothing else of the library changes.
 /// </summary>
 internal static class Instrumenter
 {
@@ -26,15 +26,9 @@ internal static class Instrumenter
         MethodReference hit = module.ImportReference(HitMethod(probeModule));
         List<ListedMethod> listed = [];
         IEnumerable<MethodDefinition> methods = module.GetTypes().SelectMany(type => type.Methods);
-        int accessors = 0;
         foreach (MethodDefinition method in methods.Where(IsWritten))
         {
-            if (IsFieldAccessor(method))
-            {
-                accessors++;
-                continue;
-            }
-
+            bool accessor = IsFieldAccessor(method);
             int id = listed.Count;
             Instruction first = method.Body.Instructions[0];
             ILProcessor code = method.Body.GetILProcessor();
@@ -42,7 +36,8 @@ internal static class Instrumenter
             code.InsertBefore(first, code.Create(OpCodes.Call, hit));
             IEnumerable<string> parameters = method.Parameters.Select(item => item.ParameterType.Name);
             string signature = $"({string.Join(", ", parameters)})";
-            listed.Add(new ListedMethod(id, method.DeclaringType.FullName, method.Name, signature));
+            string type = method.DeclaringType.FullName;
+            listed.Add(new ListedMethod(id, type, method.Name, signature, accessor));
         }
 
         if (listed.Count == 0)
@@ -51,7 +46,7 @@ internal static class Instrumenter
         }
 
         module.Write(library);
-        return new MethodList(1, Path.GetFileName(library), accessors, listed);
+        return new MethodList(2, Path.GetFileName(library), listed);
     }
 
     private static MethodDefinition HitMethod(ModuleDefinition probe) =>
@@ -62,7 +57,8 @@ internal static class Instrumenter
         ?? throw new ReachException($"{probe.FileName} has no probe.");
 
     private static bool IsWritten(MethodDefinition method) =>
-        method.HasBody && method.Body.Instructions.Count > 0 && !IsGenerated(method)
+        method.HasBody && method.Body.Instructions.Count > 0
+        && (!IsGenerated(method) || method.IsGetter || method.IsSetter)
         && !AreGenerated(method.DeclaringType);
 
     /// <summary>A getter that returns a field, or a setter that stores its value in one.</summary>

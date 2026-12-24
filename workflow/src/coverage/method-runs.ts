@@ -7,20 +7,20 @@ import type { PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
 import { sha256FileSync, sha256Lines } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
-import type { CoverageGoal } from "./coverage-goal.js";
+import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
 
 /** The methods of the library, as `Parity.ModelReach` lists them when it instruments it. */
 export const MethodListSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   library: z.string(),
-  /** Accessors that only read or write a field, which are left out. */
-  fieldAccessors: z.number().int().nonnegative(),
   methods: z.array(
     z.object({
       id: z.number().int().nonnegative(),
       type: z.string(),
       name: z.string(),
       signature: z.string(),
+      /** Whether it only reads or writes a field: a property's getter or setter without a rule. */
+      accessor: z.boolean(),
     }),
   ),
 });
@@ -109,35 +109,37 @@ export function readMethodRuns(runFolder: string): MethodRun[] {
   });
 }
 
+type Methods = { readonly total: number; readonly uncovered: readonly string[] };
+
 export type MethodCoverage = {
-  readonly total: number;
-  readonly uncovered: readonly string[];
-  readonly setAside: readonly { readonly reason: string; readonly methods: readonly string[] }[];
+  /** The methods and accessors with code of their own. */
+  readonly methods: Methods;
+  /** The accessors that only read or write a field, such as a value a page shows. */
+  readonly properties: Methods;
+  readonly exceptions: { readonly methods: Exceptions; readonly properties: Exceptions };
 };
 
-/** Which of the library's methods the matching cases ran. A method set aside is not counted. */
+/** Which of the library's methods the matching cases ran. An exception of the goal is not counted. */
 export function methodCoverage(
   list: MethodList,
   runs: readonly MethodRun[],
-  setAside: CoverageGoal["setAside"],
+  goal: Pick<CoverageGoal, "exceptions">,
 ): MethodCoverage {
   const ran = new Set(runs.flatMap((run) => run.methods));
-  const patterns = setAside.map((item) => ({ ...item, pattern: new RegExp(item.methods) }));
-  const aside = new Map<string, string[]>(setAside.map((item) => [item.reason, []]));
-  const uncovered: string[] = [];
-  let total = 0;
-  for (const method of list.methods) {
-    const why = patterns.find((item) => item.pattern.test(method.name));
-    if (why !== undefined) {
-      aside.get(why.reason)!.push(methodName(method));
-      continue;
-    }
-    total++;
-    if (!ran.has(method.id)) uncovered.push(methodName(method));
-  }
+  const exceptions = {
+    methods: new Exceptions(goal, "methods"),
+    properties: new Exceptions(goal, "properties"),
+  };
+  const counted = (measure: "methods" | "properties", accessor: boolean): Methods => {
+    const due = list.methods.filter(
+      (item) => item.accessor === accessor && !exceptions[measure].take(methodName(item)),
+    );
+    const uncovered = due.filter((item) => !ran.has(item.id)).map(methodName);
+    return { total: due.length, uncovered: uncovered.sort() };
+  };
   return {
-    total,
-    uncovered: uncovered.sort(),
-    setAside: [...aside].map(([reason, methods]) => ({ reason, methods: methods.sort() })),
+    methods: counted("methods", false),
+    properties: counted("properties", true),
+    exceptions,
   };
 }
