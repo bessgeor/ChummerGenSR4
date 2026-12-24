@@ -12,5 +12,5 @@
 ## Risks
 
 - The loop uses the owner's GitHub sign-in, so the refusal is the program's, not GitHub's.
-- The known differences cover the kinds listed, not every difference there is, and not the runner's cache, repeats and report file.
+- The known differences cover the kinds listed, not every difference there is, and not the runner's cache, repeats and report file. Each is clearly above the runner's threshold: on a large window one changed letter can be below it, as before this change.
 - A fix that needs a changed contract, a new member in an existing fake, more than 900 lines or a test with a real window is still out of reach. By that, two or three of December's seven repairs of the judging code could have been proposed as they were made.
