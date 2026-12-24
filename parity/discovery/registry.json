@@ -5870,6 +5870,73 @@
       "admittedUtc": "2026-11-30T02:43:55.775Z"
     },
     {
+      "case": "build-rigger@frmcreate-cmdaddmaneuver-click-3cbebcb4",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddmaneuver-click-3cbebcb4",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after-message"
+        }
+      ],
+      "actionsSha256": "bba93507f89315d245734daeb132e550b618681c7e0968f8e8d60cf5e4c9ea2f",
+      "target": "frmCreate#cmdAddManeuver_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddManeuver.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmCreate#cmdAddManeuver_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cmdaddpower-click-113613a7",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -6678,6 +6745,75 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tremartialarts-afterselect-9a6ebf8d",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tremartialarts-afterselect-9a6ebf8d",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Maneuvers"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuvers-root-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Selected Martial Arts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-root-selected"
+        }
+      ],
+      "actionsSha256": "95811c35768c889c3f374a54dfbe045308f6850fef91824e641ba7c4a9d2601f",
+      "target": "frmCreate#treMartialArts_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treMartialArts.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmCreate#treMartialArts_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
       "case": "build-rigger@frmcreate-trevehicles-afterselect-6fed65a2",
@@ -7561,6 +7697,96 @@
       "admittedUtc": "2026-12-24T09:04:00.837Z"
     },
     {
+      "case": "build-rigger@frmselectadvancedlifestyle-cbosecurity-selectedi-d3b0e037",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cbosecurity-selectedi-d3b0e037",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Security:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSecurity",
+          "item": "Middle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "security-middle"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSecurity",
+          "item": "High"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "security-high"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "f8d14370e1bbc9899f7c0e8661636c308fe4b0a8f0571f7c7e51a7e824447d54",
+      "target": "frmSelectAdvancedLifestyle#cboSecurity_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cboSecurity.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectAdvancedLifestyle#cboSecurity_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
+    },
+    {
       "case": "build-rigger@frmselectadvancedlifestyle-cmdcancel-click-91597864",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -7745,6 +7971,162 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-nudpercentage-valuech-bf94312d",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-nudpercentage-valuech-bf94312d",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudPercentage",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-percentage"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "caa687b185ce4270b486c598276fa285378d66898e6df8029eb490dbc9af709c",
+      "target": "frmSelectAdvancedLifestyle#nudPercentage_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAdvancedLifestyle.lblSource"
+        ],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.nudPercentage.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectAdvancedLifestyle#nudPercentage_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
+    },
+    {
+      "case": "build-rigger@frmselectadvancedlifestyle-nudroommates-valuecha-27779e42",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-nudroommates-valuecha-27779e42",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRoommates",
+          "value": "2"
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "capture",
+          "name": "roommates-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "43c7eb7800d3ec8af59471ec8f535ed5c8e87c15bdf258f41de7be795efd4daf",
+      "target": "frmSelectAdvancedLifestyle#nudRoommates_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.nudRoommates.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectAdvancedLifestyle#nudRoommates_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
       "case": "build-rigger@frmselectarmor-cmdok-click-f53c9abb",
@@ -7978,6 +8360,91 @@
       "admittedUtc": "2026-12-24T11:11:37.549Z"
     },
     {
+      "case": "build-rigger@frmselectlifestyle-nudroommates-valuechanged-7c769f4d",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-nudroommates-valuechanged-7c769f4d",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Middle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before-roommates"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRoommates",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-two-roommates"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "street-gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "d3ab85bb41bf114017ab9716d81c81b07cb6cbc0206a453ef9727b9d20e8dfdc",
+      "target": "frmSelectLifestyle#nudRoommates_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectLifestyle.nudRoommates.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectLifestyle#nudRoommates_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
+    },
+    {
       "case": "build-rigger@frmselectquality-cmdok-click-d107d55a",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -8174,6 +8641,82 @@
         ]
       },
       "admittedUtc": "2026-12-24T11:11:37.549Z"
+    },
+    {
+      "case": "build-rigger@frmselectvehicle-txtsearch-textchanged-f0770102",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehicle-txtsearch-textchanged-f0770102",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "GMC Bulldog Step-Van (Van)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-search"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "8ae1f69b0fd83d10c97d2dacd3cc720b597667589f3f0249bc7f9cab852db278",
+      "target": "frmSelectVehicle#txtSearch_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectVehicle#txtSearch_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
       "case": "build-spirit@frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
@@ -15590,6 +16133,82 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "career-rigger_career@frmcareer-chkvehicleweaponaccessoryinstalled-che-d985c2a1",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkvehicleweaponaccessoryinstalled-che-d985c2a1",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Spoof Chip"
+        },
+        {
+          "type": "waitFor",
+          "label": "Vehicle Modification"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-not-installed"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-installed-again"
+        }
+      ],
+      "actionsSha256": "642fb4e639174e05793cf26f97e52713638f09a081aa731d8fd50d8f39f9ff55",
+      "target": "frmCareer#chkVehicleWeaponAccessoryInstalled_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkVehicleWeaponAccessoryInstalled.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmCareer#chkVehicleWeaponAccessoryInstalled_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
       "case": "career-rigger_career@frmcareer-cmdaddimprovementgroup-click-e08e3d32",
@@ -24475,6 +25094,104 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectvehicle-cbocategory-selectedindexchange-5841b0d9",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectvehicle-cbocategory-selectedindexchange-5841b0d9",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Dodge"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-search"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Bikes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-bikes"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Cars"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-cars"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "9dc20bbab4ac9f1cbea2bc073d3a9d037524e42a8743573a4d4197fb93e8ff66",
+      "target": "frmSelectVehicle#cboCategory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.cboCategory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261224T194250Z-e04347ca",
+        "runId": "20261224T200425Z-194aa39e",
+        "records": [
+          "disc-wf-20261224T194250Z-e04347ca/rank/1",
+          "disc-wf-20261224T194250Z-e04347ca/frmSelectVehicle#cboCategory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
       "case": "career-Шпала - карьера@frmsellitem-a156bead",
