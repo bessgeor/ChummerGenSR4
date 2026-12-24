@@ -148,6 +148,140 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-cmdaddbioware-click-4b5e6062",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddbioware-click-4b5e6062",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-before-add-bioware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-bioware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-after-cancel"
+        }
+      ],
+      "actionsSha256": "87888b9e4ae9457d81e41e9709f84fc6134fba0ed7cd4d67520c03f3b64baf21",
+      "target": "frmCreate#cmdAddBioware_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddBioware.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdAddBioware_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-cmdaddcyberware-click-d22b4ec9",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddcyberware-click-d22b4ec9",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-after-cancel"
+        }
+      ],
+      "actionsSha256": "c79ead2795c2e6281790d35b02b62748c0577dae7ea884fafc283dfb3ee67faa",
+      "target": "frmCreate#cmdAddCyberware_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddCyberware.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdAddCyberware_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmcreate-cmdaddweaponlocation-click-09193eee",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -400,6 +534,65 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmnotes-d182d433",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmnotes-d182d433",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treQualities",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "quality-notes"
+        }
+      ],
+      "actionsSha256": "6c183f884aeefa4d182db81f2444b473aec9d4725e5b7eb5c1eb3349777ea924",
+      "target": "frmNotes/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblQualitySource",
+          "frmCreate.lblQualityBP",
+          "frmNotes.txtNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmNotes/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmselectarmor-cbocategory-selectedindexchanged-2ef9c29a",
@@ -1126,6 +1319,118 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-cmddeletearmor-click-5cf0282b",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletearmor-click-5cf0282b",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteArmor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-armor-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "PPP"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bundle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteArmor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-bundle-prompt"
+        }
+      ],
+      "actionsSha256": "8b93acac354eaee2ce3f828f35b1825e81daa5919121f1832504ba949a216964",
+      "target": "frmCreate#cmdDeleteArmor_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.cmdArmorUnEquipAll",
+          "frmCreate.cmdArmorEquipAll",
+          "frmCreate.lblArmorEquipped",
+          "frmCreate.lblArmorEquippedLabel"
+        ],
+        "interactions": [
+          "frmCreate.cmdDeleteArmor.Click",
+          "frmCreate.cmdDeleteArmor.Click#Message_DeleteArmor",
+          "frmCreate.cmdDeleteArmor.Click#Message_DeleteArmorLocation"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdDeleteArmor_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cmddeletemugshot-click-acd03ffa",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -1179,6 +1484,82 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-cmddeletespell-click-47310626",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletespell-click-47310626",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-spell-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spell-deleted"
+        }
+      ],
+      "actionsSha256": "9d0b9028e8368763ae449c2dc1c9b4ffd2abbf262a1edea284616e02c58948d7",
+      "target": "frmCreate#cmdDeleteSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteSpell.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdDeleteSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-nudlog-valuechanged-fafedc96",
@@ -3507,6 +3888,161 @@
       "admittedUtc": "2026-11-30T02:43:55.775Z"
     },
     {
+      "case": "build-rigger@frmcreate-cmdaddpower-click-113613a7",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddpower-click-113613a7",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-power-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstPowers",
+          "item": "Combat Sense"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-after"
+        }
+      ],
+      "actionsSha256": "093bada93383711f9998205aabf83d83d63c98354f4319a360a039bd6785b303",
+      "target": "frmCreate#cmdAddPower_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddPower.Click",
+          "frmSelectPower.lstPowers.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdAddPower_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-cmdaddspell-click-68413983",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddspell-click-68413983",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Stunbolt"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-add"
+        }
+      ],
+      "actionsSha256": "12d7e58a745b41e48c3b5eadca2ccb5d6f14ac654ac70cd1ef7f1c013dacdfad",
+      "target": "frmCreate#cmdAddSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddSpell.Click",
+          "frmSelectSpell.txtSearch.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdAddSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cmdaddvehicle-click-9a889cb7",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -3695,6 +4231,86 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:43:55.775Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-cmddeletelifestyle-click-0805a3dc",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletelifestyle-click-0805a3dc",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteLifestyle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-lifestyle-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-deleted"
+        }
+      ],
+      "actionsSha256": "20a9145ce20fb5dbf908f00b08d97a94d95971d60dc53ef199f9956fec541c1d",
+      "target": "frmCreate#cmdDeleteLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdDeleteLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
     },
     {
       "case": "build-rigger@frmcreate-tabotherinfo-69d97714",
@@ -4901,6 +5517,73 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-cmdaddmartialart-click-1652fd1f",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddmartialart-click-1652fd1f",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ],
+      "actionsSha256": "911544eae9f6523dd4988d48226320fcdeba78241b2675dd7eb8037b26dd2afb",
+      "target": "frmCreate#cmdAddMartialArt_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddMartialArt.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T131004Z-0ced7fda",
+        "runId": "20261223T133743Z-01fabdd2",
+        "records": [
+          "disc-wf-20261223T131004Z-0ced7fda/rank/1",
+          "disc-wf-20261223T131004Z-0ced7fda/frmCreate#cmdAddMartialArt_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T13:45:42.019Z"
     },
     {
       "case": "build-technotest@frmcreate-cmdaddsprite-click-372f0ec5",
