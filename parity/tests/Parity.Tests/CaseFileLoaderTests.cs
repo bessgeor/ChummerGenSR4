@@ -37,9 +37,16 @@ public sealed class CaseFileLoaderTests : IDisposable
                 "build-spirit",
                 "build-Skull Carver - precareer",
                 "career-Skull Carver - career",
+                "build-mage_karma_optional",
+                "career-mage_optional_career",
+                "build-technomancer_optional",
+                "career-technomancer_optional_career",
+                "career-rigger_optional_career",
+                "build-ai_optional",
+                "career-ai_optional_career",
             ],
             suite.Cases.Select(item => item.Name));
-        Assert.Equal(13, Directory.GetFiles(Path.Combine(RepositoryPaths.Root, "parity", "fixtures", "characters"), "*.chum").Length);
+        Assert.Equal(20, Directory.GetFiles(Path.Combine(RepositoryPaths.Root, "parity", "fixtures", "characters"), "*.chum").Length);
         Assert.Collection(
             suite.Cases.Take(2),
             build =>

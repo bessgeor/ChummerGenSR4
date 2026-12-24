@@ -4,7 +4,7 @@ namespace Parity.Capture.Staging;
 
 /// <summary>
 /// Builds the run folder: each app gets its executable plus copies of the canonical data, language,
-/// settings, sheet and export files, then the optional overlay; the fixtures are copied too, once per side for a
+/// settings, sheet and export files and of the settings files fixtures name, then the optional overlay; the fixtures are copied too, once per side for a
 /// case that saves the character, so neither side opens what the other saved. The canonical executable is only read.
 /// </summary>
 internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guard, SettingsOverlayApplier overlayApplier)
@@ -13,6 +13,9 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
     public static readonly IReadOnlyList<string> SupportFolders = ["data", "lang", "settings", "sheets", "export"];
 
     public static readonly IReadOnlyList<string> SupportFiles = ["manifestdata.xml", "manifestlang.xml"];
+
+    /// <summary>The settings files a fixture can name, beside the canonical ones; both apps get them.</summary>
+    public static readonly string FixtureSettings = Path.Combine("parity", "fixtures", "settings");
 
     public StagedRun Stage(
         RunLayout layout,
@@ -37,6 +40,7 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
         Directory.CreateDirectory(layout.CanonicalApp);
         File.Copy(canonicalExecutable, canonicalStaged);
         CopySupport(canonicalSource, layout.CanonicalApp);
+        CopyFixtureSettings(repositoryRoot, layout.CanonicalApp);
 
         Directory.CreateDirectory(layout.CandidateApp);
         foreach (string file in Directory.EnumerateFiles(Path.GetDirectoryName(candidateExecutable)!))
@@ -45,6 +49,7 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
         }
 
         CopySupport(canonicalSource, layout.CandidateApp);
+        CopyFixtureSettings(repositoryRoot, layout.CandidateApp);
         string candidateStaged = Path.Combine(layout.CandidateApp, Path.GetFileName(candidateExecutable));
 
         IReadOnlyList<OverlayFileRecord>? overlay = null;
@@ -107,6 +112,27 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
             }
 
             File.Copy(source, Path.Combine(appDirectory, file), overwrite: true);
+        }
+    }
+
+    /// <summary>Adds the settings files of the fixtures; one never replaces a canonical settings file.</summary>
+    private static void CopyFixtureSettings(string repositoryRoot, string appDirectory)
+    {
+        string source = Path.Combine(repositoryRoot, FixtureSettings);
+        if (!Directory.Exists(source))
+        {
+            return;
+        }
+
+        foreach (string file in Directory.EnumerateFiles(source, "*.xml"))
+        {
+            string target = Path.Combine(appDirectory, "settings", Path.GetFileName(file));
+            if (File.Exists(target))
+            {
+                throw new SetupException($"The fixture settings file has the name of a canonical one: {file}");
+            }
+
+            File.Copy(file, target);
         }
     }
 
