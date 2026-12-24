@@ -17,8 +17,11 @@ export const CharacterFactsSchema = z.strictObject({
   resonanceEnabled: z.boolean(),
   /** Absent from a file without the element, and from a context sealed before the facts held it, as are the two below. */
   metatype: z.string().optional(),
-  /** Whether the file enables initiation or submersion for a character built with build points. */
-  initiationEnabled: z.boolean().optional(),
+  /**
+   * Whether its form shows the initiation or submersion page: always with magic or resonance in career mode or built with
+   * Karma, and only when the file enables it for a character being built with build points.
+   */
+  initiationPageShown: z.boolean().optional(),
   /** The rules that are on in the settings file it names, as that file calls them; absent for `default.xml`. */
   rulesOn: z.array(z.string()).optional(),
 });
@@ -100,12 +103,16 @@ export function readCharacterFacts(path: string, settingsFolder = join(dirname(p
     if (value !== "true" && value !== "false") throw new SetupError(`The character file ${path} has <${name}>${field(name)}</${name}>, which is neither True nor False.`);
     return value === "true";
   };
-  const settings = fields.has("settings") ? field("settings") : "default.xml";
-  return {
-    mode: flag("created") ? "career" : "build", karma: whole("karma"), nuyen: whole("nuyen"), buildMethod: field("buildmethod"), buildPoints: whole("bp"),
+  const facts = {
+    mode: flag("created") ? "career" as const : "build" as const, karma: whole("karma"), nuyen: whole("nuyen"), buildMethod: field("buildmethod"), buildPoints: whole("bp"),
     magicEnabled: flag("magenabled"), resonanceEnabled: flag("resenabled"),
+  };
+  const settings = fields.has("settings") ? field("settings") : "default.xml";
+  const always = facts.mode === "career" || facts.buildMethod === "Karma";
+  return {
+    ...facts,
     ...(fields.has("metatype") ? { metatype: field("metatype") } : {}),
-    ...(fields.has("initiationoverride") ? { initiationEnabled: flag("initiationoverride") } : {}),
+    ...(fields.has("initiationoverride") ? { initiationPageShown: always ? facts.magicEnabled || facts.resonanceEnabled : flag("initiationoverride") } : {}),
     ...(settings === "default.xml" ? {} : { rulesOn: rulesOn(path, settings, settingsFolder) }),
   };
 }

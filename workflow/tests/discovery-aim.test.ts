@@ -42,13 +42,13 @@ function contextOf<T extends RankContext | ScenarioContext>(out: string, lines: 
 
 test("the facts of a character file come from the elements under its root, also from the app's UTF-16 files", () => {
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Шпала - карьера.chum")), {
-    mode: "career", karma: 12, nuyen: 11025, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationEnabled: false,
+    mode: "career", karma: 12, nuyen: 11025, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: true,
   });
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "technotest - career.chum")), {
-    mode: "career", karma: 1, nuyen: 60, buildMethod: "BP", buildPoints: 400, magicEnabled: false, resonanceEnabled: true, metatype: "Elf", initiationEnabled: false,
+    mode: "career", karma: 1, nuyen: 60, buildMethod: "BP", buildPoints: 400, magicEnabled: false, resonanceEnabled: true, metatype: "Elf", initiationPageShown: true,
   });
   deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Diego_v_alpha2_by_bessgeor.chum")), {
-    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationEnabled: false,
+    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: false,
   });
   const folder = scratch();
   // A nested <bp> before the root's own one is not the character's build points.
@@ -104,11 +104,13 @@ test("--target ranks and selects only the named targets and keeps their attempts
 
 test("the facts of a character with optional rules name the rules its settings file turns on", () => {
   const technomancer = readCharacterFacts(join(fixturesFolder, "technomancer_optional.chum"));
-  strictEqual(technomancer.initiationEnabled, true);
+  strictEqual(technomancer.initiationPageShown, true);
   for (const rule of ["allowskilldicerolling", "alternatecomplexformcost", "armordegredation", "breakskillgroupsincreatemode"]) ok(technomancer.rulesOn!.includes(rule), rule);
   ok(!technomancer.rulesOn!.includes("allowbiowaresuites"));
   strictEqual(readCharacterFacts(join(fixturesFolder, "ai_optional.chum")).metatype, "Metasapient A.I.");
-  strictEqual(readCharacterFacts(join(fixturesFolder, "mage_karma_optional.chum")).buildMethod, "Karma");
+  const mage = readCharacterFacts(join(fixturesFolder, "mage_karma_optional.chum"));
+  deepStrictEqual([mage.buildMethod, mage.initiationPageShown], ["Karma", true]);
+  strictEqual(readCharacterFacts(join(fixturesFolder, "ai_optional_career.chum")).initiationPageShown, false);
   const folder = scratch();
   writeFileSync(join(folder, "lost.chum"), alphaCharacter.replace("<karma>", "<settings>none.xml</settings><karma>"));
   throws(() => readCharacterFacts(join(folder, "lost.chum")), (error: Error) => error instanceof SetupError && /names the settings file none\.xml, which is not in/.test(error.message));
@@ -132,7 +134,7 @@ test("--case shows the jobs only that fixture case, so a plan on another case is
   const harness = await discoveryHarness(reply("build-Gamma"), undefined, { repository: await withGamma() });
   strictEqual(await harness.run({ onlyCase: "build-Gamma", targets: 1 }), 0, harness.lines.join("\n"));
   const gammaFacts = {
-    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationEnabled: false,
+    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: false,
   };
   deepStrictEqual(contextOf<RankContext>(harness.out, harness.lines, "rank").fixtures.map((fixture) => [fixture.case, fixture.facts]), [["build-Gamma", gammaFacts]]);
   deepStrictEqual(contextOf<ScenarioContext>(harness.out, harness.lines, "scenario-1").fixtures.map((fixture) => fixture.case), ["build-Gamma"]);

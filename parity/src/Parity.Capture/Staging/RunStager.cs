@@ -5,7 +5,7 @@ namespace Parity.Capture.Staging;
 /// <summary>
 /// Builds the run folder: each app gets its executable plus copies of the canonical data, language,
 /// settings, sheet and export files and of the settings files fixtures name, then the optional overlay; the fixtures are copied too, once per side for a
-/// case that saves the character, so neither side opens what the other saved. The canonical executable is only read.
+/// case that acts on the character, so neither side opens what the other saved. The canonical executable is only read.
 /// </summary>
 internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guard, SettingsOverlayApplier overlayApplier)
 {
