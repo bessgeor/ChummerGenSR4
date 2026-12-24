@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "exposures": [
+    {
+      "testItems": [
+        "frmCareer#cmdArmorUnEquipAll_Click",
+        "frmCareer#cmdEditWeek_Click",
+        "frmCareer#treImprovements_AfterSelect",
+        "frmCreate#cmdAddBioware_Click",
+        "frmCreate#cmdAddCyberware_Click",
+        "frmCreate#cmdAddExoticSkill_Click",
+        "frmCreate#cmdAddMartialArt_Click",
+        "frmCreate#cmdDeleteArmor_Click",
+        "frmCreate#cmdDeleteLifestyle_Click",
+        "frmExpense#cmdOK_Click",
+        "frmSelectArmor#cmdOK_Click",
+        "frmSelectArmorMod/-"
+      ],
+      "datasetHash": "579e1fb6fa09645f767514918434a27f5f4ed4f60630766455b94c86ce2c74db",
+      "dataset": {
+        "name": "auto-scenario",
+        "version": 1
+      },
+      "jobKind": "scenario",
+      "candidate": "tuned-471c78fd889a",
+      "tuning": {
+        "schemaVersion": 1,
+        "jobKind": "scenario",
+        "basePromptVersion": "scenario-v6",
+        "guidance": [
+          "When vocabulary.json lists the menu item you need under both a list or tree and the page's Add button, invoke contextMenu on the Add button: select the needed row in the tree first, then open the menu from the button, so that opening the menu cannot change the selection.",
+          "In a selection dialog that has a search box, setValue the search box with the full name of the item you want before you capture, then select that item in the list if the dialog's labels need a selection. This makes the item easy to find in a long list and also exercises the search box.",
+          "When a target lists a long numbered series of like controls and only a few fit into the captures, choose the fixture and row that show the most of them, and act on the highest-numbered ones it shows, consecutive and in ascending order (the last three when four captures allow three clicks). Few fixtures show the high ones; do not spread the clicks over low and middle numbers.",
+          "Use each capture for a new proof: a capture after one action also serves as the capture before the next one, so with four captures up to three bindings can be proved.",
+          "Read only the code that decides whether the target shows and whether its action is enabled, and the fixture traits it checks. Once a plan meets every rule, answer; do not compare further fixtures or look for alternatives."
+        ],
+        "context": "inline"
+      },
+      "development": {
+        "baseline": "er-20261224T025137Z-eed19603",
+        "candidate": "er-20261224T025551Z-c7f50865",
+        "metric": "reached",
+        "pairs": 12,
+        "unpaired": 0,
+        "meanDifference": 0.08333333333333333,
+        "interval": {
+          "low": -0.2438389282699791,
+          "high": 0.41050559493664573
+        },
+        "verdict": "no-difference",
+        "modelTimeMeanDifferenceMs": -2032.75
+      },
+      "testRun": "er-20261224T025917Z-ad340e58",
+      "exposedUtc": "2026-12-24T02:59:22.272Z"
+    }
+  ]
+}

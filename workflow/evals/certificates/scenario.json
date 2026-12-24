@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "jobKind": "scenario",
+  "agent": {
+    "provider": "claude-api",
+    "model": null,
+    "effort": "medium"
+  },
+  "promptVersion": "scenario-v6+tuned-471c78fd889a",
+  "run": "er-20261224T025917Z-ad340e58",
+  "dataset": {
+    "name": "auto-scenario",
+    "version": 1,
+    "hash": "579e1fb6fa09645f767514918434a27f5f4ed4f60630766455b94c86ce2c74db",
+    "partition": "test"
+  },
+  "metric": "reached",
+  "items": 12,
+  "passes": 11,
+  "rate": 0.9166666666666666,
+  "interval": {
+    "low": 0.646120088858883,
+    "high": 0.9851349055950829
+  },
+  "thresholds": {
+    "minPass": 0.3,
+    "maxMeanCostUsd": null
+  },
+  "meanCostUsd": 0.5492834833333334,
+  "issuedUtc": "2026-12-24T03:05:23.189Z"
+}
