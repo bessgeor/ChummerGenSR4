@@ -1272,6 +1272,454 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "build-hacker4boegspriet@frmcreate-txtage-textchanged-bec53dc9",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtage-textchanged-bec53dc9",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before-age"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAge",
+          "value": "37"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-after-age"
+        }
+      ],
+      "actionsSha256": "72bbb67b40949c25abc9ad3c6b1fefee98464e57d99bf1d2abbdaed2ed7fa774",
+      "target": "frmCreate#txtAge_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtAge.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtAge_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txteyes-textchanged-18ef013c",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txteyes-textchanged-18ef013c",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtEyes",
+          "value": "Green"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-eyes-set"
+        }
+      ],
+      "actionsSha256": "15f8a955e900a44893ce93b02efd2936d5655caf8a20b0dc9b966b657d845d2a",
+      "target": "frmCreate#txtEyes_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtEyes.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtEyes_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txthair-textchanged-45ed5aa4",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txthair-textchanged-45ed5aa4",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHair",
+          "value": "Black"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-hair-set"
+        }
+      ],
+      "actionsSha256": "011501e3f28ee4fb2a81df7447cf5f041be8cd717b3b4a41919c8230019d457f",
+      "target": "frmCreate#txtHair_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtHair.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtHair_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txtheight-textchanged-13cbca32",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtheight-textchanged-13cbca32",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHeight",
+          "value": "1.85"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-height-set"
+        }
+      ],
+      "actionsSha256": "1c944f0624fd179173c4c637caf9b1ef8bbedda4db952855e636100a1964ca9c",
+      "target": "frmCreate#txtHeight_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtHeight.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtHeight_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txtplayername-textchanged-13b7aafd",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtplayername-textchanged-13b7aafd",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtPlayerName",
+          "value": "Test Player"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "player-name-changed"
+        }
+      ],
+      "actionsSha256": "dc2c44675c1df267cd1b18e527b1568ba8482c4a69d199c1f620e689540172fe",
+      "target": "frmCreate#txtPlayerName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtPlayerName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtPlayerName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txtsex-textchanged-1bd8eeed",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtsex-textchanged-1bd8eeed",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSex",
+          "value": "Female"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-sex-changed"
+        }
+      ],
+      "actionsSha256": "7b15427983350888f243f6cf32c97dfc141d374360e9a9806f54f2fe3bf6d735",
+      "target": "frmCreate#txtSex_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtSex.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtSex_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txtskin-textchanged-2df61d00",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtskin-textchanged-2df61d00",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSkin",
+          "value": "Pale"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-skin-set"
+        }
+      ],
+      "actionsSha256": "030625dc20560c814bc02312fd8186b535e31208f98b2a5e9fe04d6f40aad468",
+      "target": "frmCreate#txtSkin_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtSkin.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtSkin_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-hacker4boegspriet@frmcreate-txtweight-textchanged-f1137dba",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-txtweight-textchanged-f1137dba",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtWeight",
+          "value": "82"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-weight-set"
+        }
+      ],
+      "actionsSha256": "0ec4e93a288d08e707df5638faa3d56eb5691719b2cb019d28be8ff7bb6c39d8",
+      "target": "frmCreate#txtWeight_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtWeight.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate#txtWeight_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -2249,6 +2697,197 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "build-spirit@frmcreate-tabcritter-668b4590",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmcreate-tabcritter-668b4590",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Duration:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Astral Form"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-with-points"
+        }
+      ],
+      "actionsSha256": "fa553192930c103ea9b98c785b2031ac5911b41ef94c761481b8f8614c2f7c70",
+      "target": "frmCreate/tabCritter",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblCritterPowerSource",
+          "frmCreate.lblCritterPowerDuration",
+          "frmCreate.lblCritterPowerRange",
+          "frmCreate.lblCritterPowerAction",
+          "frmCreate.lblCritterPowerType",
+          "frmCreate.lblCritterPowerCategory",
+          "frmCreate.lblCritterPowerName",
+          "frmCreate.lblCritterPowerPointCost",
+          "frmCreate.lblCritterPowerPointCostLabel"
+        ],
+        "interactions": [
+          "frmCreate.cmdAddCritterPower.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmCreate/tabCritter/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-spirit@frmselectcritterpower-2bd66a4f",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmselectcritterpower-2bd66a4f",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Range:"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Concealment"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "select-critter-power"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-after-cancel"
+        }
+      ],
+      "actionsSha256": "83636e047f8e68ee22233dbfc176dba3d98e19e30693e5c5429129621f7ca438",
+      "target": "frmSelectCritterPower/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectCritterPower.lblCritterPowerSource",
+          "frmSelectCritterPower.lblCritterPowerSourceLabel",
+          "frmSelectCritterPower.lblCritterPowerDuration",
+          "frmSelectCritterPower.lblCritterPowerDurationLabel",
+          "frmSelectCritterPower.lblCritterPowerRange",
+          "frmSelectCritterPower.lblCritterPowerRangeLabel",
+          "frmSelectCritterPower.lblCritterPowerAction",
+          "frmSelectCritterPower.lblCritterPowerActionLabel",
+          "frmSelectCritterPower.lblCritterPowerType",
+          "frmSelectCritterPower.lblCritterPowerTypeLabel",
+          "frmSelectCritterPower.lblCritterPowerCategory",
+          "frmSelectCritterPower.lblCritterPowerCategoryLabel",
+          "frmSelectCritterPower.lblCritterPowerRatingLabel",
+          "frmSelectCritterPower.nudCritterPowerRating",
+          "frmSelectCritterPower.cmdCancel",
+          "frmSelectCritterPower.cmdOK",
+          "frmSelectCritterPower.trePowers",
+          "frmSelectCritterPower.lblCategory",
+          "frmSelectCritterPower.cboCategory",
+          "frmSelectCritterPower.lblPowerPoints",
+          "frmSelectCritterPower.lblPowerPointsLabel",
+          "frmSelectCritterPower.cmdOKAdd"
+        ],
+        "interactions": [
+          "frmSelectCritterPower.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T065741Z-10516798",
+        "runId": "20261223T103311Z-cf4c1956",
+        "records": [
+          "disc-wf-20261223T065741Z-10516798/rank/2",
+          "disc-wf-20261223T065741Z-10516798/frmSelectCritterPower/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T10:40:05.365Z"
     },
     {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
