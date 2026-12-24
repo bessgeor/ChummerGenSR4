@@ -116,14 +116,19 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
       }
       repair = null;
     }
-    const proposals = settleProposals(host, readRepairs(selfFolder), now, (item) => recordRepair(selfFolder, item));
+    // A merge is recorded once the program is taken in, so that a failure in between is made up for at the next look.
+    const merges: Repair[] = [];
+    const proposals = settleProposals(host, readRepairs(selfFolder), now, (item) => (item.outcome === "merged" ? void merges.push(item) : recordRepair(selfFolder, item)));
+    const recordMerges = () => merges.forEach((item) => recordRepair(selfFolder, item));
     const { branch, commit: base } = fetched();
     const blocker = dependencies.blocker(base, branch);
     if (blocker !== null) return proposals.length === 0 ? { goOn: false, reason: blocker } : waits(proposals.at(-1)!.pullRequest!, `${blocker}; and `);
     if (dependencies.bringsProgram(base)) {
       update();
+      recordMerges();
       return { goOn: true, reason: `${branch} held a newer program, which the loop now runs` };
     }
+    recordMerges();
     if (unfinished !== null) return { goOn: false, reason: unfinished };
     // One proposal at a time: nothing else is looked at while one is open.
     const open = proposals.at(-1);

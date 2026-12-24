@@ -38,7 +38,10 @@ export function hostTrial(repositoryRoot: string, loops: LoopPaths, loopOptions:
     if (command.kind !== "start") throw new SetupError(`Loop ${loopId} records options that start no loop.`);
     const profile = loadProfile(process.env);
     const paths = workflowPaths(repositoryRoot);
-    const lanes = laneDefinitions(profile.lanes);
+    // Only here is the changed tool started without keys and ended in time; an agent on another machine does neither.
+    const lanes = laneDefinitions(profile.lanes).filter((lane) => lane.kind === "local");
+    if (lanes.length === 0) throw new SetupError("The profile declares no local desktop lane for a trial.");
+    if (stopRequested(loops, loopId)) throw new SetupError("The loop was asked to stop before the trial.");
     const ended = new AbortController();
     let output = "";
     let timer: NodeJS.Timeout | undefined;
@@ -66,8 +69,8 @@ export function hostTrial(repositoryRoot: string, loops: LoopPaths, loopOptions:
       });
     } catch (error) {
       if (signal.aborted || timer === undefined || !(error instanceof SetupError)) throw error;
-      const reason = ended.signal.aborted ? `The capture tool did not end within ${timeoutMilliseconds / 60_000} minutes.` : error.message;
-      return { problem: `${reason}\n${output}` };
+      const isLate = ended.signal.aborted;
+      return { problem: `${isLate ? `The capture tool did not end within ${timeoutMilliseconds / 60_000} minutes.` : error.message}\n${output}`, isLate };
     } finally {
       clearTimeout(timer);
       clearInterval(stops);

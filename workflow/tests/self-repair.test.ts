@@ -129,6 +129,10 @@ test("a cause in the code that judges the loop becomes a proposal the loop leave
   // Somebody merges it: the loop takes the merged code and goes on.
   loop.onMain({ [grader]: "better\n" });
   loop.pulls[0] = { ...pull!, state: "MERGED" };
+  // A failure between the merge and the update forgets nothing.
+  const { host } = loop.dependencies;
+  const failed = await repairAfter({ ...loop.dependencies, host: { ...host, fetch: () => { throw new SetupError("git fetch failed"); } } }, failure);
+  deepStrictEqual([failed.waitsFor, failed.isUnknown, loop.history()], [pull!.url, true, [["self-1", "proposed"]]]);
   deepStrictEqual([(await loop.repair()).goOn, loop.history(), readFileSync(join(loop.folder, grader), "utf8")], [true, [["self-1", "merged"]], "better\n"]);
 });
 

@@ -10,7 +10,7 @@ import {
   type AbilityChange, type AbilityPlan, type Trial,
 } from "./ability-prompts.js";
 import { abilityBranch, commitAbility, openAbility, type AbilityEvidence } from "./ability-publication.js";
-import { judgeTrial, writeTrialCases } from "./ability-trial.js";
+import { judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
 import { settleProposals, waitForOthers } from "./self-publication.js";
@@ -21,7 +21,7 @@ import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.
 const maximumRounds = 6;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
-export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string }>;
+export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
 
 export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & CheckoutDependencies & {
   /** `out/self/`. */
@@ -109,32 +109,30 @@ class AbilityWork {
     });
   }
 
-  /** Builds a commit's capture tool and runs the trial with it on both apps, up to `attempts` times until it passes. */
-  private tryWith(name: string, commit: string, trial: Trial, attempts: number) {
+  /** Builds a commit's capture tool and runs the trial with it on both apps, again when it did not pass, since a desktop is easily disturbed. */
+  private tryWith(name: string, commit: string, trial: Trial): Promise<TrialResult & { readonly isUnclear?: boolean }> {
     const { node, runTrial, log } = this.dependencies;
     return this.tree(name, commit, async (tree) => {
       const built = await node(tree, captureTool, "dotnet");
-      if (!built.passed) return { problem: `The capture tool does not build:\n${built.output}` };
+      if (!built.passed) return { problem: `The capture tool does not build:\n${built.output}`, isUnclear: true };
       const caseFile = join(this.folder, `${name}.json`);
       const caseName = writeTrialCases(caseFile, trial, this.cases);
       log(`Ability ${this.id}: ${name} on the real apps.`);
       for (let attempt = 1; ; attempt++) {
         const run = await runTrial({ loopId: this.loopId, tree, caseFile, caseName });
-        const result = "problem" in run ? run : judgeTrial(run);
-        if (result.problem === null || attempt >= attempts) return result;
+        const result = "problem" in run ? { problem: run.problem, isUnclear: run.isLate === true } : judgeTrial(run);
+        if (result.problem === null || attempt === 2) return result;
       }
     });
   }
 
-  /**
-   * Whether the trial passes with the change, and not without it. A run that failed is repeated once, since a desktop is
-   * easily disturbed.
-   */
+  /** Why the trial does not pass with the change, or passes without it, or null. */
   private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
-    const result = await this.tryWith(`trial-${round}`, tip, trial, 2);
+    const result = await this.tryWith(`trial-${round}`, tip, trial);
     if (result.problem !== null) return result.problem;
     this.differing = result.differing;
-    const without = await this.tryWith(`trial-${round}-unchanged`, this.base, trial, 1);
+    const without = await this.tryWith(`trial-${round}-unchanged`, this.base, trial);
+    if (without.isUnclear === true) throw new SetupError(`the trial could not be compared with the unchanged tool: ${without.problem}`);
     return without.problem === null ? "The trial also passes with the unchanged capture tool, so it does not show the ability." : null;
   }
 }

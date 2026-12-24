@@ -244,6 +244,7 @@ test("a trial needs a known case and an action between its two captures, and a v
   const folder = scratch("workflow-trial-");
   deepStrictEqual(judgeTrial(trialRun(join(folder, "a"), 1)), { problem: null, differing: ["after"] });
   match(judgeTrial(trialRun(join(folder, "b"), 0)).problem!, /looks the same/);
+  match(judgeTrial({ status: 0, runFolder: join(folder, "none") }).problem!, /cannot be read/);
 });
 
 test("an ability reaches the contracts and the tests that deny it, but no goal, known difference, publishing test or CI, and takes no test case away", () => {
@@ -296,15 +297,19 @@ public sealed class ActionTests
   equal(weaker("A.cs", tools, ["Assert.Equal(3, count)", "Assert.Equal(4, count)"], ["[Theory]", "[Fact]\n    public void New() => Assert.Null(x);\n\n    [Theory]"]), "");
   for (const [from, to, expected] of [
     ["Refuses_a_twist", "Takes_a_twist", /Refuses_a_twist/], ["    [Fact]", "    // [Fact]", /may not go/], ["    [Fact]", "    /* [Fact]", /may not go/], ["Assert.Equal(3, count);", "Assert.True(true);", /fewer/],
-    ["Assert.Equal(3, count);", "// Assert.Equal(3, count);", /fewer/], ["Assert.Equal(3, count);", "return; Assert.Equal(3, count);", /return early/], ["[InlineData(\"b\", null)]", "", /Reads has fewer/],
+    ["Assert.Equal(3, count);", "// Assert.Equal(3, count);", /fewer/], ["Assert.Equal(3, count);", "if (a) Assert.Equal(3, count);", /condition/], ["Assert.Equal(3, count);", "return; Assert.Equal(3, count);", /return early/], ["[InlineData(\"b\", null)]", "", /Reads has fewer/],
     ["[Fact]", "[Fact(Skip = \"later\")]", /skipped/], ["    [Fact]", "#if LATER\n    [Fact]", /skipped/],
   ] as const) match(weaker("A.cs", tools, [from, to]), expected, to);
   const script = "test(\"reads\", async () => {\n  equal(read(), 1);\n  for (const path of paths) match(path, /\"\\/\\//);\n});\n";
   equal(weaker("a.ts", script, ["read(), 1", "read(), 2"]), "");
   for (const [from, to, expected] of [
     ["test(", "/* test(", /may not go/], ["\"reads\"", "\"writes\"", /may not go/], ["  equal(read(), 1);", "  // equal(read(), 1);", /fewer/], ["  equal(read(), 1);", "  return;\n  equal(read(), 1);", /return early/],
-    ["equal(read(), 1)", "equal(1, 1)", /fewer/], ["test(", "test.skip(", /may not go|skipped/], ["\"reads\",", "\"reads\", { skip: true },", /skipped/],
+    ["equal(read(), 1)", "equal(1, 1)", /fewer/], ["  equal(read(), 1);", "  if (a) equal(read(), 1);", /condition/], ["  equal(read(), 1);", "  try { equal(read(), 1); } catch {}", /condition/], ["test(", "test.skip(", /may not go|skipped/], ["\"reads\",", "\"reads\", { skip: true },", /skipped/],
   ] as const) match(weaker("a.ts", script, [from, to]), expected, to);
+  match(weaker("a.ts", `for (const name of ["a", "b"]) ${script}`, ['"a", "b"', '"a"']), /fewer rows/);
+  const data = "[Theory]\n[MemberData(nameof(Rows))]\npublic void Reads(int a) => Assert.True(a > 0);\npublic static TheoryData<int> Rows => new() { 1, 2 };\n";
+  equal(weaker("A.cs", data), "");
+  match(weaker("A.cs", data, ["1, 2", "1"]), /fewer rows/);
 });
 
 test("the trial does not pass for an ability when the unchanged tool passes it too, and gets no lane of a paused loop", async () => {

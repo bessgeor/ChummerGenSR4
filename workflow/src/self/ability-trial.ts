@@ -30,6 +30,15 @@ export type TrialResult = { readonly problem: string } | { readonly problem: nul
 
 /** Whether a trial's run shows the ability: every action succeeded on both apps, and the original app looks different after it. */
 export function judgeTrial(run: { readonly status: number; readonly runFolder: string }): TrialResult {
+  try {
+    return judge(run);
+  } catch (error) {
+    // The changed tool wrote these files.
+    return { problem: `The run's files cannot be read: ${(error as Error).message}` };
+  }
+}
+
+function judge(run: { readonly status: number; readonly runFolder: string }): TrialResult {
   const coverage = readDocument(join(run.runFolder, "coverage.json"), CoverageSchema);
   if (run.status === 2 || !coverage.valid) return { problem: `An action of the trial failed in the real app: ${coverage.invalidReasons.join("; ") || `status ${run.status}`}` };
   const { results } = readDocument(join(run.runFolder, "results.json"), ResultsSchema);
