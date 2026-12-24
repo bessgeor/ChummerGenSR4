@@ -5217,6 +5217,82 @@
       "admittedUtc": "2026-11-30T00:28:17.800Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-cmddeletespell-click-199340f7",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletespell-click-199340f7",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-spell-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spell-deleted"
+        }
+      ],
+      "actionsSha256": "29e43e83974112fd54f2c52778bff34e84af4524adde537bbaff1c4a37747329",
+      "target": "frmCareer#cmdDeleteSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteSpell.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T110600Z-7e1f061e",
+        "runId": "20261223T112528Z-58380e45",
+        "records": [
+          "disc-wf-20261223T110600Z-7e1f061e/rank/1",
+          "disc-wf-20261223T110600Z-7e1f061e/frmCareer#cmdDeleteSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:27:40.383Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-tabcharactertabs-selection-455ce0c2",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -8312,6 +8388,73 @@
       "admittedUtc": "2026-11-30T05:53:43.348Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddpet-click-9bef706a",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddpet-click-9bef706a",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "pets-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPet"
+        },
+        {
+          "type": "waitFor",
+          "label": "Name:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pets-after-add"
+        }
+      ],
+      "actionsSha256": "9224e4577d556f306105b245a7a4d33ab576d10440af661b2974410fc5cc5d98",
+      "target": "frmCareer#cmdAddPet_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddPet.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T110600Z-7e1f061e",
+        "runId": "20261223T112528Z-58380e45",
+        "records": [
+          "disc-wf-20261223T110600Z-7e1f061e/rank/1",
+          "disc-wf-20261223T110600Z-7e1f061e/frmCareer#cmdAddPet_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:27:40.383Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmdaddspell-click-484f5491",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -10349,6 +10492,64 @@
         ]
       },
       "admittedUtc": "2026-11-29T23:55:21.949Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tremetamagic-afterselect-129358e8",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before-select"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMetamagic",
+          "item": "Sympathetic Linking"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-metamagic-selected"
+        }
+      ],
+      "actionsSha256": "2a52b606b2ee8c20151733e0e79132c4c6a2c150226db0152e20db81a0cf2a50",
+      "target": "frmCareer#treMetamagic_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblMetamagicSource"
+        ],
+        "interactions": [
+          "frmCareer.treMetamagic.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T110600Z-7e1f061e",
+        "runId": "20261223T112528Z-58380e45",
+        "records": [
+          "disc-wf-20261223T110600Z-7e1f061e/rank/1",
+          "disc-wf-20261223T110600Z-7e1f061e/frmCareer#treMetamagic_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T11:27:40.383Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tscreatespell-click-224aa7cf",

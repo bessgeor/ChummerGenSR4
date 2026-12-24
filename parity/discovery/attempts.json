@@ -425,6 +425,13 @@
           "attemptedUtc": "2026-11-30T05:53:43.348Z"
         }
       ],
+      "frmCareer#cmdAddPet_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
       "frmCareer#cmdAddPower_Click": [
         {
           "outcome": "admitted",
@@ -543,6 +550,13 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer#cmdBurnEdge_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
       "frmCareer#cmdChangeStartWeek_Click": [
         {
           "outcome": "admitted",
@@ -564,11 +578,25 @@
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
         }
       ],
+      "frmCareer#cmdDeleteCyberware_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
       "frmCareer#cmdDeleteGear_Click": [
         {
           "outcome": "invalid-plan",
           "thread": "disc-wf-20261223T104008Z-a88cc130",
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
+        }
+      ],
+      "frmCareer#cmdDeleteLifestyle_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
       "frmCareer#cmdDeleteQuality_Click": [
@@ -591,6 +619,27 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T080102Z-ca1f167d",
           "attemptedUtc": "2026-11-30T08:04:39.471Z"
+        }
+      ],
+      "frmCareer#cmdDeleteSpell_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
+      "frmCareer#cmdDeleteVehicle_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
+      "frmCareer#cmdDeleteWeapon_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
       "frmCareer#cmdImproveAGI_Click": [
@@ -934,6 +983,13 @@
           "attemptedUtc": "2026-11-30T02:09:15.660Z"
         }
       ],
+      "frmCareer#treMetamagic_AfterSelect": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
       "frmCareer#treQualities_AfterSelect": [
         {
           "outcome": "failed-plan",
@@ -1215,6 +1271,20 @@
           "outcome": "admitted",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        }
+      ],
+      "frmCreate#cmdDeleteComplexForm_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
+        }
+      ],
+      "frmCreate#cmdDeleteGear_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261223T110600Z-7e1f061e",
+          "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
       "frmCreate#nudAGI_ValueChanged": [
