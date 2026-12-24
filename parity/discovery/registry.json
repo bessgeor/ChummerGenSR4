@@ -148,6 +148,86 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-cmdaddweaponlocation-click-09193eee",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddweaponlocation-click-09193eee",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeaponLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "location-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Weapon Rack"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
+        }
+      ],
+      "actionsSha256": "a04be18347217b5cbfa5a9c31d7b5d916f1afed500960f3d9078e3d69dbc8eea",
+      "target": "frmCreate#cmdAddWeaponLocation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddWeaponLocation.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCreate#cmdAddWeaponLocation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmcreate-trecyberware-afterselect-c9685e23",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -740,6 +820,86 @@
       "admittedUtc": "2026-11-30T01:54:12.322Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-cmdaddarmorbundle-click-ab37a5b4",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddarmorbundle-click-ab37a5b4",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-before-bundle"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmorBundle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "armor-bundle-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Test Bundle"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-after-bundle"
+        }
+      ],
+      "actionsSha256": "c80113d5a4b3d12f6f2a299501e03e980ef98bf02a152438e87ca8f26059819d",
+      "target": "frmCreate#cmdAddArmorBundle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddArmorBundle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCreate#cmdAddArmorBundle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cmdaddcontact-click-0b1d2c47",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -789,6 +949,86 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:28:17.800Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-cmdaddlocation-click-65f69f18",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddlocation-click-65f69f18",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "add-location-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Safehouse"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-location-added"
+        }
+      ],
+      "actionsSha256": "887a7897db454a13bd11373902a1696fde474f355b95dc4268c33c2b1b424411",
+      "target": "frmCreate#cmdAddLocation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddLocation.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCreate#cmdAddLocation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-cmdaddspirit-click-b108482f",
@@ -1399,6 +1639,153 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselecttext-cmdcancel-click-0d157115",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselecttext-cmdcancel-click-0d157115",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "capture",
+          "name": "select-text-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "b26cd581f15aeb0bcd6643eefd3cce375576a25ad14a9fe17c5cc5d4ce47c7aa",
+      "target": "frmSelectText#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectText.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmSelectText#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselecttext-cmdok-click-4e9b9649",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselecttext-cmdok-click-4e9b9649",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Safehouse"
+        },
+        {
+          "type": "capture",
+          "name": "select-text-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-location-added"
+        }
+      ],
+      "actionsSha256": "770f047e446148d5372bc69a57079cde1c0055e2aad9826dadbe3a16dd619ece",
+      "target": "frmSelectText#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectText.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmSelectText#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
       "case": "build-facemage_Sam@skillcontrol-ef9d2872",
@@ -3694,6 +4081,71 @@
         ]
       },
       "admittedUtc": "2026-12-23T10:40:05.365Z"
+    },
+    {
+      "case": "build-spirit@skillgroupcontrol-nudskill-valuechanged-927e94da",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "skillgroupcontrol-nudskill-valuechanged-927e94da",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSkill",
+          "value": "1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "skill-groups-after"
+        }
+      ],
+      "actionsSha256": "0fd3f1cf044618da9d4f51558451ed43a215a2ca149bc7805ff12b205f4fb6e1",
+      "target": "SkillGroupControl#nudSkill_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillGroupControl.nudSkill.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/SkillGroupControl#nudSkill_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
@@ -11516,6 +11968,230 @@
         ]
       },
       "admittedUtc": "2026-11-30T08:24:10.604Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-txtplayername-textchanged-8cb56190",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-txtplayername-textchanged-8cb56190",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtPlayerName",
+          "value": "Test Player"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "player-name-changed"
+        }
+      ],
+      "actionsSha256": "300e4a96525b02af55c4ef0e23dd5b0889611241c4fdf173f897c5cc069935a0",
+      "target": "frmCareer#txtPlayerName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtPlayerName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCareer#txtPlayerName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-txtsex-textchanged-78c6cd64",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-txtsex-textchanged-78c6cd64",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSex",
+          "value": "Unspecified"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-sex-changed"
+        }
+      ],
+      "actionsSha256": "ec59bdac0a764b710dd5eca4b7c99363f772f5de98bee02e57118117cde1aa5f",
+      "target": "frmCareer#txtSex_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtSex.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCareer#txtSex_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-txtskin-textchanged-5bea9328",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-txtskin-textchanged-5bea9328",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before-skin"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSkin",
+          "value": "Pale"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-after-skin"
+        }
+      ],
+      "actionsSha256": "9ef2513319c4a17cc471dd950b2739b95c883cf876f049b34492280f90e6d6e5",
+      "target": "frmCareer#txtSkin_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtSkin.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCareer#txtSkin_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-txtweight-textchanged-43f769de",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-txtweight-textchanged-43f769de",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtWeight",
+          "value": "85 kg"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weight-changed"
+        }
+      ],
+      "actionsSha256": "c49652f9314d34ebc01a4a84434ae5114b7e4993bfa67d689a66b38ad7039f3c",
+      "target": "frmCareer#txtWeight_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtWeight.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261223T114938Z-94a5e365",
+        "runId": "20261223T120900Z-8913f78a",
+        "records": [
+          "disc-wf-20261223T114938Z-94a5e365/rank/1",
+          "disc-wf-20261223T114938Z-94a5e365/frmCareer#txtWeight_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
       "case": "career-Шпала - карьера@frmcreateimprovement-cboimprovemettype-selectedi-8d9063ac",
