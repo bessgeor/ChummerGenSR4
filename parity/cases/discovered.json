@@ -1067,6 +1067,207 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmcreate-tsweaponaddmodification-click-b79bc8ab",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-root-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Modification"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Test Natural Claw"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Test Natural Claw"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Modification"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-modify-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tsweaponaddunderbarrel-click-a34e67d7",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Hand Razors"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-root-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Hand Razors"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberweapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cyberweapon-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmnotes-d182d433",
       "actions": [
         {
@@ -3954,6 +4155,125 @@
     {
       "path": "../fixtures/characters/mage_karma_optional.chum",
       "mode": "build",
+      "scenario": "frmcreate-tsgearname-click-11d08f99",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Power Focus (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear",
+          "item": "Name Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Gear (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tslifestylename-click-8752b4df",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Name Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Lifestyle (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-lifestyle-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Safehouse"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-named"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
       "scenario": "frmcreate-txtgroupname-textchanged-b79f3358",
       "actions": [
         {
@@ -5171,6 +5491,79 @@
         {
           "type": "capture",
           "name": "spells-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-b8d6a016",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-detection"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-12"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier13"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-13"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier14"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-14"
         }
       ]
     },
@@ -13994,6 +14387,126 @@
         {
           "type": "capture",
           "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdarmorbincrease-click-db90fbba",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorBDecrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-ballistic-damaged"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorBIncrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-ballistic-repaired"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdarmoriincrease-click-deac91ac",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-jacket-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorIDecrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-impact-damaged"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorIIncrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-impact-repaired"
         }
       ]
     },

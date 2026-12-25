@@ -1653,6 +1653,259 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-tsweaponaddmodification-click-b79bc8ab",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-tsweaponaddmodification-click-b79bc8ab",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-root-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Modification"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Test Natural Claw"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Test Natural Claw"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Modification"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-modify-prompt"
+        }
+      ],
+      "actionsSha256": "89e6115873cfafa1b046c63e1b85ac08607ff9aa7f51bdffece809ea85aea8bc",
+      "target": "frmCreate#tsWeaponAddModification_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsWeaponAddModification.Click",
+          "frmCreate.tsWeaponAddModification.Click#Message_CannotModifyWeaponMod",
+          "frmCreate.tsWeaponAddModification.Click#Message_SelectWeaponMod"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCreate#tsWeaponAddModification_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-tsweaponaddunderbarrel-click-a34e67d7",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-tsweaponaddunderbarrel-click-a34e67d7",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Hand Razors"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-root-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Hand Razors"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberweapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cyberweapon-prompt"
+        }
+      ],
+      "actionsSha256": "b0df50da694aa2f187eff03031b63faaa2e5a0431fb52f4c64c5cb81e0b4d078",
+      "target": "frmCreate#tsWeaponAddUnderbarrel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsWeaponAddUnderbarrel.Click",
+          "frmCreate.tsWeaponAddUnderbarrel.Click#Message_CyberwareUnderbarrel",
+          "frmCreate.tsWeaponAddUnderbarrel.Click#Message_SelectWeaponUnderbarrel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCreate#tsWeaponAddUnderbarrel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmnotes-d182d433",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -6635,6 +6888,175 @@
       "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
+      "case": "build-mage_karma_optional@frmcreate-tsgearname-click-11d08f99",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-tsgearname-click-11d08f99",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Power Focus (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear",
+          "item": "Name Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Gear (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "4bdd6024bce127657bacfaa508c9f89aa5b1ffcf57bf18c5b7a4983bf31070f4",
+      "target": "frmCreate#tsGearName_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsGear.Opening",
+          "frmCreate.tsGearName.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCreate#tsGearName_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-tslifestylename-click-8752b4df",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Name Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Lifestyle (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-lifestyle-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Safehouse"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-named"
+        }
+      ],
+      "actionsSha256": "876de2d7b4f4fa692e94f25cc51f323e635b3791235ef4751d31c8ab9b617c4f",
+      "target": "frmCreate#tsLifestyleName_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsLifestyleNotes.Opening",
+          "frmCreate.tsLifestyleName.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCreate#tsLifestyleName_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
+    },
+    {
       "case": "build-mage_karma_optional@frmcreate-txtgroupname-textchanged-b79f3358",
       "fixtureCase": "build-mage_karma_optional",
       "mode": "build",
@@ -8747,6 +9169,105 @@
         ]
       },
       "admittedUtc": "2026-12-24T21:00:32.200Z"
+    },
+    {
+      "case": "build-rigger@frmcreatespell-chkmodifier-checkedchanged-b8d6a016",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-b8d6a016",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-detection"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-12"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier13"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-13"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier14"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-14"
+        }
+      ],
+      "actionsSha256": "ab33263bebf9281c4e52ad7245f692a160e5a4c546acf0e4958bc5b57e5e3eef",
+      "target": "frmCreateSpell#chkModifier_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.chkModifier14.CheckedChanged",
+          "frmCreateSpell.chkModifier13.CheckedChanged",
+          "frmCreateSpell.chkModifier12.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCreateSpell#chkModifier_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
     },
     {
       "case": "build-rigger@frmcreatespell-cmdok-click-e607d107",
@@ -22554,6 +23075,176 @@
         ]
       },
       "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmdarmorbincrease-click-db90fbba",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdarmorbincrease-click-db90fbba",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorBDecrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-ballistic-damaged"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorBIncrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-ballistic-repaired"
+        }
+      ],
+      "actionsSha256": "e0d0e2f3187a60fa96052bfe54d60fae87bb19f151d7914ba6745a242033788c",
+      "target": "frmCareer#cmdArmorBIncrease_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdArmorBIncrease.Click",
+          "frmCareer.cmdArmorBDecrease.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCareer#cmdArmorBIncrease_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmdarmoriincrease-click-deac91ac",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdarmoriincrease-click-deac91ac",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-jacket-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorIDecrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-impact-damaged"
+        },
+        {
+          "type": "click",
+          "control": "cmdArmorIIncrease"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-impact-repaired"
+        }
+      ],
+      "actionsSha256": "85963ff9af043c298bb2ceca4298c18f5c8280d99350bcd68e1ad9466b33fd72",
+      "target": "frmCareer#cmdArmorIIncrease_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdArmorIIncrease.Click",
+          "frmCareer.cmdArmorIDecrease.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T160330Z-22cbe479",
+        "runId": "20261225T162822Z-eddf0995",
+        "records": [
+          "disc-wf-20261225T160330Z-22cbe479/rank/1",
+          "disc-wf-20261225T160330Z-22cbe479/frmCareer#cmdArmorIIncrease_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T16:37:08.316Z"
     },
     {
       "case": "career-rigger_optional_career@frmselectcyberware-bced1320",
