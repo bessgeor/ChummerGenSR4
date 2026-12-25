@@ -121,6 +121,12 @@ function brokenLine(path: string, line: string, names: readonly string[]): strin
 
 const sideOf = (layout: string, side: "before" | "after", path: string) => readFileSync(join(layout, side, path), "utf8");
 
+/** How a revision checks less in its tests, its own new ones too, than the change it is made from. `layout` is as for `guardRepair`. */
+export function weakenedSince(since: Patch, layout: string): string[] {
+  const tests = since.files.filter((file) => file.change !== "added" && /^(?:workflow|parity)\/tests\/.+(?:\.test\.ts|Tests\.cs)$/.test(file.path));
+  return tests.flatMap(({ path, change }) => (change === "deleted" ? [`${path}: a revision may not remove a test`] : weakenedTests(path, sideOf(layout, "before", path), sideOf(layout, "after", path))));
+}
+
 /** Every rule a repair's change breaks; empty when it may be reviewed. `names` are those of the machine and its user, `layout` is the folder `commitPatch` wrote its files to. */
 export function guardRepair(patch: Patch, names: readonly string[], reach: Reach = "repair", layout: string | null = null): string[] {
   const broken = [...patch.others.map((path) => `${path} is no plain file`), ...patch.files.flatMap((file) => brokenBy(file, names, reach) ?? [])];

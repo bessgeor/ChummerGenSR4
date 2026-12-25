@@ -14,7 +14,7 @@ function write(folder: string, files: Record<string, string>): void {
 }
 
 /** A repository with a bare `origin` whose default branch is `main`, the loop's branch `loop/x`, and a GitHub that answers from memory. */
-export function publishingRepository(files: Record<string, string>, options: { gate?: (commit: string) => GateState } = {}) {
+export function publishingRepository(files: Record<string, string>, options: { gate?: (commit: string) => GateState; log?: string } = {}) {
   const root = scratch("workflow-publication-");
   const origin = join(root, "origin.git");
   const folder = join(root, "repository");
@@ -66,10 +66,11 @@ export function publishingRepository(files: Record<string, string>, options: { g
     calls.push(args.slice(0, 2).join(" "));
     if (args[0] === "repo") equal(args[2], origin);
     if (args[0] === "repo") return JSON.stringify({ nameWithOwner: "o/r", defaultBranchRef: { name: "main" } });
+    if (args[0] === "api" && args[1]!.endsWith("/logs")) return options.log ?? "";
     if (args[0] === "api") {
       const state = (options.gate ?? (() => "passed"))(/commits\/([0-9a-f]+)\//.exec(args[1]!)![1]!);
       const run = { id: 1, name: "gate", app: { slug: "github-actions" }, status: state === "pending" ? "in_progress" : "completed", conclusion: state === "pending" ? null : state === "passed" ? "success" : "failure" };
-      return JSON.stringify({ check_runs: [run] });
+      return JSON.stringify({ check_runs: [run, ...(state === "failed" ? [{ ...run, id: 2, name: "dotnet" }] : [])] });
     }
     equal(value("--repo"), "o/r");
     if (args[1] === "list") return JSON.stringify([...pulls].reverse().map(json));

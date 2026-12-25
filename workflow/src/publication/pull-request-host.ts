@@ -35,6 +35,8 @@ export interface PullRequestHost {
   view(number: number): PullRequest;
   /** What members of the repository wrote under a pull request, oldest first; others' words are left out. */
   remarks(number: number): readonly string[];
+  /** The ends of the logs of the CI jobs that failed on a commit: text from a machine that ran the change, so untrusted. */
+  failures(commit: string): string;
   /** The state of CI's `gate` on a commit. */
   gate(commit: string): GateState;
   /** Merges with a merge commit, and only while the pull request's head is `headCommit`. */
@@ -66,6 +68,16 @@ export function gateState(checkRuns: unknown): GateState {
   const newest = runs.filter((run) => run.name === "gate").sort((left, right) => right.id - left.id)[0];
   if (newest === undefined || runs.some((run) => run.status !== "completed")) return "pending";
   return newest.conclusion === "success" ? "passed" : "failed";
+}
+
+const keptLogLines = 150;
+const keptLogCharacters = 10_000;
+
+/** What a failed job's log says before its first error, without times and colours. */
+export function failureText(log: string): string {
+  const lines = log.split(/\r?\n/).map((line) => line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\u001b\[[\d;]*m/g, ""));
+  const at = lines.findIndex((line) => line.startsWith("##[error]"));
+  return lines.slice(0, at < 0 ? lines.length : at + 1).slice(-keptLogLines).join("\n").slice(-keptLogCharacters);
 }
 
 function toPullRequest(value: z.infer<typeof PullRequestSchema>): PullRequest {
@@ -102,6 +114,7 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
   // The repository `origin` names, also when gh would take another remote of the checkout, and named, so that gh never acts on the checkout the loop runs in.
   const named = () => ["--repo", repository().nameWithOwner];
   const view = (number: number | string) => toPullRequest(PullRequestSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", fields]))));
+  const checkRuns = (commit: string): unknown => JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]));
   return {
     defaultBranch: () => repository().defaultBranchRef.name,
     fetch: (branch) => {
@@ -118,7 +131,10 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     view,
     remarks: (number) => RemarksSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", "comments"]))).comments
       .filter((comment) => /^(?:OWNER|MEMBER|COLLABORATOR)$/.test(comment.authorAssociation)).map((comment) => comment.body.trim()),
-    gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
+    failures: (commit) => CheckRunsSchema.parse(checkRuns(commit)).check_runs
+      .filter((run) => run.app?.slug === "github-actions" && run.name !== "gate" && run.conclusion === "failure").slice(0, 3)
+      .map((run) => `${run.name}:\n${failureText(gh(["api", `repos/${repository().nameWithOwner}/actions/jobs/${run.id}/logs`]))}`).join("\n\n"),
+    gate: (commit) => gateState(checkRuns(commit)),
     merge: (number, headCommit) => {
       const { branch } = view(number);
       if (!mergedByTheLoop.test(branch)) throw new SetupError(`The loop does not merge pull requests from the branch ${branch}.`);

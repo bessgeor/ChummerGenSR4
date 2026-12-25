@@ -8,10 +8,11 @@ import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
-import { gitHubHost } from "../src/publication/pull-request-host.js";
+import { failureText, gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { trialPauses } from "../src/loop-driver/host-trial.js";
 import { setPaused } from "../src/loop/loop-control.js";
 import { notDue, readAbilities, readGap, type Ability } from "../src/self/ability-history.js";
+import { objectionTo } from "../src/self/ability-revision.js";
 import { readTrial } from "../src/self/ability-prompts.js";
 import { judgeTrial } from "../src/self/ability-trial.js";
 import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
@@ -54,13 +55,15 @@ type Script = {
   readonly trials?: readonly (number | null)[];
   readonly report?: unknown;
   /** What the trial comes to with the unchanged tool. */
+  readonly gate?: (commit: string) => GateState;
+  readonly log?: string;
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
 function harness(script: Script = {}) {
   const repository = publishingRepository({
     [oldTest]: "[Fact]\nAssert.True(a);\n", [schema]: "{}\n", [generated]: "old\n", "workflow/src/evals/grader.ts": "old\n",
-  });
+  }, { gate: script.gate ?? (() => "pending"), log: script.log ?? "" });
   const root = scratch("workflow-ability-");
   const threadFolder = (thread: string) => join(root, thread);
   const cover = (thread: string, given: unknown) => {
@@ -92,7 +95,7 @@ function harness(script: Script = {}) {
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
     names: ["DESKTOP-1"], host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
     node: async (folder, args) => {
-      if (args[0]!.startsWith("contracts/")) writeFileSync(join(folder, generated), `from ${readFileSync(join(folder, schema), "utf8")}`);
+      if (args[0]!.startsWith("contracts/")) writeFileSync(join(folder, generated), `from ${readFileSync(join(folder, schema), "utf8")}`.replace(/\n/g, "\r\n"));
       return { passed: true, output: "" };
     },
     check: async (request) => {
@@ -323,4 +326,81 @@ test("the trial does not pass for an ability when the unchanged tool passes it t
   deepStrictEqual(paused(), []);
   setPaused(folder, null, true, new Date());
   deepStrictEqual(paused(), ["desktop"]);
+});
+
+const devPrompts = (loop: ReturnType<typeof harness>) => loop.fake.calls.filter((call) => call.kind === "self-dev").map((call) => call.prompt);
+const headOf = (loop: ReturnType<typeof harness>) => loop.plain("ls-remote", "origin", "refs/heads/loop-proposal/ability-1").split("\t")[0]!;
+
+test("a proposal CI refuses is revised with what CI said, as a further commit of the same pull request", async () => {
+  let refused = true;
+  const log = "2026-12-25T13:37:45.6Z before\n2026-12-25T13:37:45.7Z   No tooltip showed.\n2026-12-25T13:37:45.8Z ##[error]Process completed with exit code 1.\nafter\n";
+  const loop = harness({ gate: () => (refused ? "failed" : "passed"), log, rounds: [change, { [tool]: "class Twist { }\n" }] });
+  await loop.develop();
+  const first = headOf(loop);
+  match(loop.why()!, /needs a revision for CI refused/);
+  const result = await loop.develop();
+  refused = false;
+  const second = headOf(loop);
+  deepStrictEqual([result.waitsFor, loop.history(), loop.pulls.length, loop.plain("rev-parse", `${second}^`)], [loop.pulls[0]!.url, [["ability-1", "proposed"]], 1, first], result.reason);
+  equal(loop.plain("show", `${second}:${tool}`), "class Twist { }");
+  equal(loop.git(["show", `${second}:${generated}`]), 'from { "twist": 1 }\n');
+  const prompt = devPrompts(loop).at(-1)!;
+  ok(prompt.includes("dotnet:\nbefore\n  No tooltip showed.\n##[error]Process") && !prompt.includes("after\n"), prompt.slice(-600));
+  match(loop.fake.calls.at(-1)!.prompt, /WHAT WAS SAID AGAINST IT[\s\S]+No tooltip showed[\s\S]+WHAT CHANGED SINCE[\s\S]+class Twist \{ \}/);
+  ok(loop.pulls[0]!.body.includes(`- For CI refused ${first.slice(0, 7)}.`));
+  deepStrictEqual([loop.why(), loop.calls.includes("pr merge")], [null, false]);
+});
+
+test("a member's comment is answered once, a stranger's never, and a proposal somebody else changed is left alone", async () => {
+  const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class Twist { }\n" }] });
+  await loop.develop();
+  equal(loop.why(), null);
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "NONE", body: "stranger" }] };
+  equal(loop.why(), null);
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "NONE", body: "stranger" }, { authorAssociation: "OWNER", body: "Try a tree, too." }] };
+  match(loop.why()!, /a reviewer's comment/);
+  await loop.develop({ isIdle: true });
+  const prompt = devPrompts(loop).at(-1)!;
+  ok(prompt.includes("Try a tree, too.") && !prompt.includes("stranger"));
+  equal(loop.why(), null);
+  loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1");
+  const theirs = loop.plain("commit-tree", "FETCH_HEAD^{tree}", "-p", "FETCH_HEAD", "-m", "Theirs");
+  loop.plain("push", "-q", "origin", `${theirs}:refs/heads/loop-proposal/ability-1`);
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [...loop.pulls[0]!.comments!, { authorAssociation: "OWNER", body: "Another." }] };
+  equal(loop.why(), null);
+});
+
+test("a revision may not take a test of the proposal away, one without a change leaves it as it is, and one that was not pushed is pushed later", async () => {
+  const cases = { ...change, "workflow/tests/twist.test.ts": 'test("a", () => {\n  equal(a, 1);\n});\ntest("b", () => {\n  equal(b, 1);\n});\n' };
+  const weaker = harness({ gate: () => "failed", rounds: [cases, { "workflow/tests/twist.test.ts": 'test("a", () => {\n  equal(a, 1);\n});\n' }, {}, cases] });
+  await weaker.develop();
+  const before = headOf(weaker);
+  await weaker.develop();
+  match(devPrompts(weaker)[2]!, /may not go or change its name: "b"/);
+  deepStrictEqual([headOf(weaker), readAbilities(weaker.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), weaker.why()], [before, ["nothing"], null]);
+
+  const loop = harness({ gate: () => "failed", rounds: [change, { [tool]: "class Twist { }\n" }] });
+  await loop.develop();
+  const { host } = loop.dependencies;
+  const down = await developAbility({ ...loop.dependencies, host: { ...host, push: () => { throw new SetupError("git push failed"); } } }, { loopId: "loop-1", thread: "wf-1", isIdle: true });
+  deepStrictEqual([down.isUnknown, readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome)], [true, ["blocked"]]);
+  const jobs = loop.fake.calls.length;
+  await loop.develop();
+  deepStrictEqual([loop.fake.calls.length, loop.plain("log", "-1", "--format=%s", (loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1"), "FETCH_HEAD"))], [jobs, "Revise: Twist knobs"]);
+});
+
+test("revisions are limited by day, and for CI alone until a member says something", () => {
+  const now = new Date("2026-12-24T10:00:00Z");
+  const revision = (commit: string, startedUtc: string, remarks = 0) => ({ commit, remarks, startedUtc, outcome: "pushed" as const, reason: null });
+  const old = "2026-12-20T10:00:00Z";
+  const ability = (revisions: Ability["revisions"]): Ability => ({
+    abilityId: "ability-1", loopId: "l", thread: "wf-1", signature: "s", startedUtc: old, endedUtc: null, title: "T", outcome: "proposed", reason: null, pullRequest: "u", commit: "head", revisions,
+  });
+  const pull = { number: 1, url: "u", state: "OPEN" as const, branch: "b", headCommit: "head", base: "main", body: "", mergeable: "MERGEABLE" as const };
+  const due = (revisions: Ability["revisions"], remarks: string[] = [], gate: GateState = "failed") => objectionTo({ remarks: () => remarks, gate: () => gate, failures: () => "" }, ability(revisions), pull, now) !== null;
+  deepStrictEqual([due([]), due([], [], "pending"), due([], ["x"], "pending"), due([], [], "passed")], [true, false, false, false]);
+  const four = ["a", "b", "c", "d"].map((commit) => revision(commit, old));
+  deepStrictEqual([due(four.slice(1)), due(four), due(four, ["x"]), due([...four, revision("e", old, 1)], ["x"])], [true, false, true, true]);
+  equal(due(["a", "b", "c"].map((commit) => revision(commit, "2026-12-24T09:00:00Z")), ["x"]), false);
+  equal(failureText("one\ntwo"), "one\ntwo");
 });
