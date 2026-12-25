@@ -7,8 +7,8 @@ The discovery calls 39 of the actions that no case makes yet infeasible. Nearly 
 ## What Changes
 
 - A folder `parity/fixtures/settings/` holds settings files that fixtures name. Each run stages them for both apps. Its first file, `optional-rules.xml`, turns on eight rules.
-- Seven new fixtures, copies of the existing ones, name that file: a mage built with Karma, a technomancer with submersion enabled, an A.I., and career characters of each kind and of the rigger.
-- The discovery's contexts also say each fixture's metatype, whether initiation is enabled, and which rules its settings turn on.
+- Seven new fixtures name that file, all created from nothing in the released app: a mage and a technomancer built with Karma, an A.I., and career characters of each kind and of a rigger.
+- The discovery's contexts also say each fixture's metatype, whether its form shows the initiation or submersion page, and which rules its settings turn on.
 
 ## Capabilities
 
