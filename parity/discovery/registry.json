@@ -6722,6 +6722,87 @@
       "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
+      "case": "build-mage_karma_optional@frmselectspell-cmdok-click-881a7ffd",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectspell-cmdok-click-881a7ffd",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Manabolt"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Manabolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-manabolt"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spell-added"
+        }
+      ],
+      "actionsSha256": "8e13f7170ecd50711c16dddd3a311af712b5c4cd92810e136a75e5b368a8f497",
+      "target": "frmSelectSpell#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectSpell.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectSpell#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -11314,6 +11395,112 @@
       "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
+      "case": "build-rigger@frmselectvehicle-lstvehicle-selectedindexchanged-0ac853fe",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehicle-lstvehicle-selectedindexchanged-0ac853fe",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Nissan"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-search"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstVehicle",
+          "item": "MCT-Nissan Roto-drone (Medium) [Drones: Medium]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "roto-drone-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstVehicle",
+          "item": "GM-Nissan Doberman (Medium) [Drones: Medium]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "doberman-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "1d91a1d79518fa239ec648de70370a9a5e052f66a7cf39db2870f5375764bae9",
+      "target": "frmSelectVehicle#lstVehicle_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.lstVehicle.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectVehicle#lstVehicle_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
       "case": "build-rigger@frmselectvehicle-txtsearch-textchanged-f0770102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -15254,6 +15441,96 @@
       "admittedUtc": "2026-12-24T04:54:42.780Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-cmdgearsplitqty-click-4ad4de23",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearsplitqty-click-4ad4de23",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "3 Narcoject"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearSplitQty"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter the number of items to place in the new stack."
+        },
+        {
+          "type": "capture",
+          "name": "split-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "split-cancelled"
+        }
+      ],
+      "actionsSha256": "db16e663b51ba363bf84d5e1e1fed293f0a3100d510d6ac574811e40d2632b08",
+      "target": "frmCareer#cmdGearSplitQty_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectNumber.cmdCancel",
+          "frmSelectNumber.lblDescription",
+          "frmSelectNumber.cmdOK",
+          "frmSelectNumber.nudNumber"
+        ],
+        "interactions": [
+          "frmCareer.cmdGearSplitQty.Click",
+          "frmSelectNumber.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmCareer#cmdGearSplitQty_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-cmdimprovelog-click-5877701a",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -17703,6 +17980,206 @@
       "admittedUtc": "2026-12-24T19:37:00.760Z"
     },
     {
+      "case": "career-Skull Carver - career@frmselectitem-a24d55ad",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectitem-a24d55ad",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearMoveToVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Name:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-item-vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "866b1f41519e33be698ab90c0a110cb93cbd981dff241c16b6b940ec5b7bc1cf",
+      "target": "frmSelectItem/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectItem.cmdOK",
+          "frmSelectItem.cmdCancel",
+          "frmSelectItem.cboAmmo",
+          "frmSelectItem.lblAmmoLabel",
+          "frmSelectItem.lblDescription"
+        ],
+        "interactions": [
+          "frmCareer.cmdGearMoveToVehicle.Click",
+          "frmSelectItem.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectItem/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmselectspellcategory-646e153b",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectspellcategory-646e153b",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Spells in Category"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-spell-category"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select a Spell Category"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-category"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "spell-category-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "d8d5a12685153b4a9c304834f9a1f35856c871d3a6d7131332f469de8865d9e0",
+      "target": "frmSelectSpellCategory/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectSpellCategory.lblDescription",
+          "frmSelectSpellCategory.cmdOK",
+          "frmSelectSpellCategory.cboCategory"
+        ],
+        "interactions": [
+          "frmSelectSpellCategory.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectSpellCategory/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmselectweaponaccessory-59bba4f9",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -20126,6 +20603,91 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "career-mage_optional_career@frmselectcyberware-nudessdiscount-valuechanged-81bf3de8",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmselectcyberware-nudessdiscount-valuechanged-81bf3de8",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Datajack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-before-discount"
+        },
+        {
+          "type": "setValue",
+          "control": "nudESSDiscount",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-after-discount"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "1625b96ef0ba1365b7237233e74f7d5da25a8e48b8b1a07505a4bcb814ab6fa0",
+      "target": "frmSelectCyberware#nudESSDiscount_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCyberware.nudESSDiscount.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectCyberware#nudESSDiscount_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
       "case": "career-rigger_career@frmcareer-chkactivecommlink-checkedchanged-d2db434c",
       "fixtureCase": "career-rigger_career",
       "mode": "career",
@@ -21412,6 +21974,91 @@
         ]
       },
       "admittedUtc": "2026-11-30T02:31:43.183Z"
+    },
+    {
+      "case": "career-rigger_career@frmselectvehicle-nudmarkup-valuechanged-88ce70f8",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmselectvehicle-nudmarkup-valuechanged-88ce70f8",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suzuki Mirage (Racing Bike)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-after-markup"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "d55d72d8d9377e4717f862baefd5a58cd5700f97603e6385d9d3c8aae576d19f",
+      "target": "frmSelectVehicle#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T144916Z-0788044c",
+        "runId": "20261225T151153Z-1b9b9b2f",
+        "records": [
+          "disc-wf-20261225T144916Z-0788044c/rank/1",
+          "disc-wf-20261225T144916Z-0788044c/frmSelectVehicle#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:19:49.039Z"
     },
     {
       "case": "career-rigger_optional_career@frmselectcyberware-bced1320",
