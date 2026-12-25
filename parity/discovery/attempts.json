@@ -166,6 +166,13 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "SkillControl/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
       "SkillGroupControl#cmdImproveSkill_Click": [
         {
           "outcome": "admitted",
@@ -1256,6 +1263,20 @@
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
         }
       ],
+      "frmCareer#nudResponse_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
+      "frmCareer#nudSignal_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
       "frmCareer#nudStreetCred_ValueChanged": [
         {
           "outcome": "admitted",
@@ -2015,6 +2036,13 @@
           "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
+      "frmCreate#cmdDeleteMetamagic_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
       "frmCreate#cmdDeleteMugshot_Click": [
         {
           "outcome": "admitted",
@@ -2048,6 +2076,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T034449Z-c70e4627",
           "attemptedUtc": "2026-12-24T04:19:21.487Z"
+        }
+      ],
+      "frmCreate#cmdReduceInitiation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
       "frmCreate#nudAGI_ValueChanged": [
@@ -2148,11 +2183,25 @@
           "attemptedUtc": "2026-12-24T05:30:36.130Z"
         }
       ],
+      "frmCreate#nudResponse_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
       "frmCreate#nudSTR_ValueChanged": [
         {
           "outcome": "failed-plan",
           "thread": "disc-wf-20261224T083713Z-ade54ff8",
           "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmCreate#nudSignal_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
       "frmCreate#nudWIL_ValueChanged": [
@@ -2358,6 +2407,13 @@
           "attemptedUtc": "2026-12-23T10:40:05.365Z"
         }
       ],
+      "frmCreate#txtGroupName_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
+        }
+      ],
       "frmCreate#txtHair_TextChanged": [
         {
           "outcome": "admitted",
@@ -2419,6 +2475,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T065741Z-10516798",
           "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate/tabCyberware": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
       "frmCreate/tabInitiation": [
@@ -2895,6 +2958,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T063835Z-84f6a246",
           "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectCyberware/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T133609Z-f35dcf76",
+          "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
       "frmSelectExoticSkill#cmdOK_Click": [

@@ -1705,6 +1705,111 @@
       ]
     },
     {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudresponse-valuechanged-920562d7",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "response-three"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "response-four"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudsignal-valuechanged-002bfa14",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-signal-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSignal",
+          "value": "4"
+        },
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-signal-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "skillcontrol-772148e4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-all"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "capture",
+          "name": "skills-grouped-break"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
       "scenario": "frmcreate-cbotradition-selectedindexchanged-3545d7de",
@@ -3666,6 +3771,97 @@
     {
       "path": "../fixtures/characters/mage_karma_optional.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmddeletemetamagic-click-08398ff1",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMetamagic",
+          "item": "Centering"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-metamagic-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdreduceinitiation-click-8444f6d3",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdReduceInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-reduced"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
       "scenario": "frmcreate-tabinitiation-82d24df8",
       "actions": [
         {
@@ -3692,6 +3888,38 @@
         {
           "type": "capture",
           "name": "initiation-metamagic"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtgroupname-textchanged-b79f3358",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Silver Circle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "group-name-entered"
         }
       ]
     },
@@ -7432,6 +7660,67 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmcreate-tabcyberware-3c3560c0",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Show only Qualities I can take"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Black Market Discount (10%)"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-black-market"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmcreate-trecomplexforms-afterselect-98b7471e",
       "actions": [
         {
@@ -10593,6 +10882,79 @@
     {
       "path": "../fixtures/characters/ai_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-nudresponse-valuechanged-f6cc01b2",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Response"
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "response-three"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "response-five"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-nudsignal-valuechanged-efd17878",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-signal-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSignal",
+          "value": "4"
+        },
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "common-signal-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabstreetgear-tabgear-aee99846",
       "actions": [
         {
@@ -12444,6 +12806,89 @@
         {
           "type": "capture",
           "name": "vehicle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmselectcyberware-bced1320",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Obvious Lower Arm (Left)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware",
+          "item": "Add as Plugin"
+        },
+        {
+          "type": "waitFor",
+          "label": "Additional Discount:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Enhanced Agility"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-plugin-capacity"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Additional Discount:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Sleep Regulator"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-transgenic"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page-after-cancel"
         }
       ]
     },
