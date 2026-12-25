@@ -4197,6 +4197,111 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmcreatespell-cbotype-selectedindexchanged-06448a76",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Restricted Target"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-physical"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboType",
+          "item": "Mana"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-mana"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreatespell-chkarea-checkedchanged-ba09e7d9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-before-area"
+        },
+        {
+          "type": "click",
+          "control": "chkArea"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-area-checked"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmcreatespell-cmdok-click-e607d107",
       "actions": [
         {
@@ -4656,6 +4761,55 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cmdok-click-aab54428",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyles-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtLifestyleName",
+          "value": "Test Hideout"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-named"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectadvancedlifestyle-e9d17cbf",
       "actions": [
         {
@@ -4858,6 +5012,224 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectcontactconnection-cboareaofinfluence-se-07e79df2",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Area of Influence:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAreaOfInfluence",
+          "item": "+2: Sprawl-wide"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "area-sprawl-wide"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomagicalresources-s-34671f8f",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Magical Resources:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+4: Most members have magical talents"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "magical-resources-most"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+6: Vast magical resources"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "magical-resources-vast"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomatrixresources-se-6232b0d6",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Matrix Resources:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-options-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMatrixResources",
+          "item": "+2: Broad reaching resources"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "matrix-resources-broad"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMatrixResources",
+          "item": "+4: Pervasive Matrix integration"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "matrix-resources-pervasive"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-options-closed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectcontactconnection-cbomembership-selecte-2b7021e0",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+2: 20-99 Members"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total Connection Modifier:"
+        },
+        {
+          "type": "capture",
+          "name": "membership-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectexoticskill-cmdok-click-09d04991",
       "actions": [
         {
@@ -5016,6 +5388,324 @@
         {
           "type": "capture",
           "name": "street-gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudpersona-valuechanged-35ae66de",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudPersona",
+          "value": "20"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-persona-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudprocessor-valuechanged-1e438c67",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Processor:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-opened"
+        },
+        {
+          "type": "setValue",
+          "control": "nudProcessor",
+          "value": "30"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-processor-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudresponse-valuechanged-2ac3fb49",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudResponse",
+          "value": "5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-response-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudsignal-valuechanged-2f39c2e1",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Signal:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-open"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSignal",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-signal-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudsystem-valuechanged-4b28d079",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-default"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSystem",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-system-4"
+        },
+        {
+          "type": "setValue",
+          "control": "nudSystem",
+          "value": "7"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-system-7"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
         }
       ]
     },
@@ -6582,6 +7272,163 @@
         {
           "type": "capture",
           "name": "martial-arts-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-cmdcancel-click-0eacb30f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-cmdok-click-5dfd33a9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Processor:"
+        },
+        {
+          "type": "capture",
+          "name": "select-nexus"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-with-nexus"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectnexus-nudfirewall-valuechanged-04219055",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Firewall:"
+        },
+        {
+          "type": "capture",
+          "name": "nexus-opened"
+        },
+        {
+          "type": "setValue",
+          "control": "nudFirewall",
+          "value": "5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "nexus-firewall-changed"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
         }
       ]
     },
@@ -10877,6 +11724,114 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabvehicles-3d44589a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Medium Drone Sensor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Silencer"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-and-rating"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "waitFor",
+          "label": "Vehicle Weapon"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Dragon (Cargo Helicopter)"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "large-vehicle-condition-monitor"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-trecomplexforms-afterselect-0816f10b",
       "actions": [
         {
@@ -10997,6 +11952,107 @@
         {
           "type": "capture",
           "name": "cyberware-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmreload-a80fac78",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "buy-ammo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-with-ammo"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "reload"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
         }
       ]
     },
@@ -14487,6 +15543,95 @@
         {
           "type": "capture",
           "name": "karma-after-ok"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmreload-cmdcancel-click-c316c23c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Defiance EX Shocker"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "ammo-bought"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "capture",
+          "name": "reload-window"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "reload-cancelled"
         }
       ]
     },

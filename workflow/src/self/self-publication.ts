@@ -2,7 +2,7 @@ import type { BranchGit } from "../git/branch-git.js";
 import { quoted } from "../publication/fix-evidence.js";
 import { isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
-import type { PullRequest } from "../publication/pull-request-host.js";
+import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
 import { withHead } from "../publication/own-branch.js";
 import type { ReviewOutput } from "../repair/review.js";
 import { reachOf, type SelfPlan } from "./self-prompts.js";
@@ -21,7 +21,7 @@ export type SelfChange = {
 };
 
 /** Text of a job for a public page: a text that may hold something private is left out whole. */
-const shown = (text: string, names: readonly string[]) => (text.split("\n").some((line) => unpublishable(line, names) !== null) ? "_Left out: it names something of the machine._" : quoted(text));
+export const shown = (text: string, names: readonly string[]) => (text.split("\n").some((line) => unpublishable(line, names) !== null) ? "_Left out: it names something of the machine._" : quoted(text));
 
 const effectTexts = {
   stricter: "stricter: less can pass", neutral: "neutral: the same can pass", more_forgiving: "more forgiving: something that failed before can pass",
@@ -34,7 +34,7 @@ export function describeSelfChange(change: SelfChange, names: readonly string[])
   return [
     `<!-- parity-loop-self: ${change.repairId} -->`,
     ...(isProposal ? [
-      "**PROPOSAL, not merged by the loop. The parity loop stopped with a failure whose cause lies in the code that judges its own work. It wrote this change and stays stopped until somebody else merges or closes this pull request. Nobody edited the change by hand.**",
+      "**PROPOSAL, not merged by the loop. The parity loop stopped with a failure whose cause lies in the code that judges its own work. It wrote this change and does not merge it. It goes on once in spite of the failure, and waits for somebody to merge or close this pull request when it fails again. Nobody edited the change by hand.**",
       "", "## Effect on the check", "",
       `The loop says it is **${effectTexts[effect ?? "more_forgiving"]}**. That is its own word, so check it against the diff.`,
     ] : ["**The parity loop stopped with a failure of its own code, repaired it, opened this pull request and merges it once CI passes. Nobody edited the change by hand.**"]),
@@ -64,15 +64,36 @@ export function commitSelfChange(git: BranchGit, change: SelfChange, base: strin
 }
 
 /** The pull request of an approved change: the one that is open, or a new one from a branch of its own that holds exactly `commit`. */
-export function openSelfChange({ host }: MergeDependencies, change: SelfChange, commit: string, baseBranch: string, names: readonly string[]): PullRequest {
-  const branch = selfBranch(change);
+export function openChange({ host }: Pick<MergeDependencies, "host">, { branch, title, body }: { readonly branch: string; readonly title: string; readonly body: string }, commit: string, baseBranch: string): PullRequest {
   const known = host.list().find((item) => item.branch === branch);
   if (known?.state === "CLOSED") throw new NotMerged("it was closed without a merge");
   if (known !== undefined) return known;
   const pushed = host.fetch(branch);
-  if (pushed !== null && pushed !== commit) throw new NotMerged(`the branch ${branch} holds something else than the repair`);
+  if (pushed !== null && pushed !== commit) throw new NotMerged(`the branch ${branch} holds something else than the reviewed change`);
   if (pushed === null) host.push(commit, branch);
-  return host.open({ branch, base: baseBranch, title: `${reachOf(change.plan) === "proposal" ? "Loop proposal" : "Loop self-repair"}: ${change.plan.title.trim()}`, body: describeSelfChange(change, names) });
+  return host.open({ branch, base: baseBranch, title, body });
+}
+
+export function openSelfChange(dependencies: MergeDependencies, change: SelfChange, commit: string, baseBranch: string, names: readonly string[]): PullRequest {
+  const title = `${reachOf(change.plan) === "proposal" ? "Loop proposal" : "Loop self-repair"}: ${change.plan.title.trim()}`;
+  return openChange(dependencies, { branch: selfBranch(change), title, body: describeSelfChange(change, names) }, commit, baseBranch);
+}
+
+type Proposal = { readonly outcome: string; readonly reason: string | null; readonly pullRequest: string | null; readonly endedUtc: string | null };
+
+/** Records what became of the proposals; returns those that still wait for a review. */
+export function settleProposals<T extends Proposal>(host: PullRequestHost, history: readonly T[], now: () => Date, record: (item: T) => void): readonly T[] {
+  const proposed = history.filter((item) => item.outcome === "proposed");
+  if (proposed.length === 0) return [];
+  const pulls = host.list();
+  return proposed.filter((item) => {
+    const pull = pulls.find((other) => other.url === item.pullRequest);
+    if (pull?.state === "OPEN") return true;
+    const remark = pull === undefined || pull.state === "MERGED" ? undefined : host.remarks(pull.number).at(-1);
+    const reason = `its proposal was closed without a merge${remark === undefined ? "" : `: ${remark}`}`;
+    record({ ...item, endedUtc: now().toISOString(), ...(pull?.state === "MERGED" ? { outcome: "merged" } : { outcome: "not_merged", reason }) });
+    return false;
+  });
 }
 
 /** Merges the pull request once CI passed on exactly `commit`. */

@@ -15,7 +15,7 @@ export type RunNode = (folder: string, args: readonly string[], program?: "node"
 const timeoutMilliseconds = 10 * 60_000;
 const keptCharacters = 12_000;
 /** What code the loop wrote itself does not get. */
-const secrets = [claudeApiKeyVariable, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"];
+export const secrets = [claudeApiKeyVariable, "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN"];
 
 export function processNode(signal?: AbortSignal): RunNode {
   return (folder, args, program = "node") =>
@@ -62,6 +62,10 @@ export type CheckRequest = {
   readonly base: string;
   readonly tip: string;
   readonly tests: readonly string[];
+  /** The tests that were there and that the change adjusts; they only have to pass with it. */
+  readonly existing?: readonly string[];
+  /** A new ability: a new test may use what only the change brings, so it need not compile without it. */
+  readonly isAbility?: boolean;
   readonly node: RunNode;
 };
 
@@ -86,7 +90,7 @@ function runTest(node: RunNode, folder: string, test: string): Promise<Ran> {
 }
 
 /** A source tree with the installed packages, removed afterwards. */
-async function inTree<T>(request: CheckRequest, name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
+export async function inTree<T>(request: Pick<CheckRequest, "worktrees" | "repositoryRoot" | "folder">, name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
   const folder = join(request.folder, name);
   mkdirSync(request.folder, { recursive: true });
   request.worktrees.addDetached(folder, commit);
@@ -117,18 +121,19 @@ async function inTree<T>(request: CheckRequest, name: string, commit: string, us
  */
 export async function checkRepair(request: CheckRequest): Promise<string | null> {
   const { node, tests } = request;
+  const all = [...tests, ...(request.existing ?? [])];
   const after = await inTree(request, "after", request.tip, async (folder) => {
-    const problem = await compile(node, folder, tests);
+    const problem = await compile(node, folder, all);
     if (problem !== null) {
-      if (tests.some(isTool)) await inTree(request, "unchanged", request.base, async (unchanged) => {
+      if (all.some(isTool)) await inTree(request, "unchanged", request.base, async (unchanged) => {
         const built = await node(unchanged, buildTools, "dotnet");
         if (!built.passed) throw new SetupError(`the parity tools do not build here even without the change:\n${built.output.slice(-1000)}`);
       });
       return `The repaired source does not compile:\n${problem}`;
     }
-    for (const test of tests) {
+    for (const test of all) {
       const ran = await runTest(node, folder, test);
-      if (!ran.passed) return `The new tests fail with the repair:\n${ran.output}`;
+      if (!ran.passed) return `${tests.includes(test) ? "The new tests fail" : `${test} fails`} with the repair:\n${ran.output}`;
     }
     return await inTree(request, "before", request.base, async (before) => {
       for (const path of tests) {
@@ -136,7 +141,7 @@ export async function checkRepair(request: CheckRequest): Promise<string | null>
         copyFileSync(join(folder, path), join(before, path));
       }
       const old = await compile(node, before, tests);
-      if (old !== null) return `The new tests do not compile against the source as it was, so they cannot show the failure there:\n${old}`;
+      if (old !== null) return request.isAbility === true ? null : `The new tests do not compile against the source as it was, so they cannot show the failure there:\n${old}`;
       for (const path of tests) {
         if ((await runTest(node, before, path)).passed) return `${path} passes without the repair, so it does not show the failure.`;
       }

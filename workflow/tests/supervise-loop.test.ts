@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { scratch } from "./diagnosis-fixtures.js";
 import type { LoopDocument } from "../src/loop-driver/loop-document.js";
+import type { RepairResult } from "../src/self/self-repair.js";
 import { processLoop, superviseLoop, type LoopRun } from "../src/loop-driver/supervise-loop.js";
 
 const loopDocument = (loopId: string, status: LoopDocument["status"], options: Partial<LoopDocument["options"]> = {}, threads = 0): LoopDocument => ({
@@ -11,12 +12,24 @@ const loopDocument = (loopId: string, status: LoopDocument["status"], options: P
   options: { arguments: ["--case", "a"], maxRuns: null, saturation: 2, pullRequests: true, ...options },
 });
 
+type Script = {
+  readonly repaired?: boolean;
+  readonly stopped?: boolean;
+  readonly aborted?: boolean;
+  /** What each look at the program comes to; the last one repeats. */
+  readonly results?: readonly RepairResult[];
+};
+
 /** Runs the supervisor over loops that end as given; every repair goes on while `repaired` says so. */
-async function supervise(runs: readonly LoopRun[], documents: readonly LoopDocument[], options: { repaired?: boolean; stopped?: boolean; aborted?: boolean } = {}) {
+async function supervise(runs: readonly LoopRun[], documents: readonly LoopDocument[], options: Script = {}) {
   const started: (readonly string[])[] = [];
   const failures: string[] = [];
+  const developed: string[] = [];
+  let sleeps = 0;
+  let looks = 0;
   const controller = new AbortController();
   if (options.aborted === true) controller.abort();
+  const result = (): RepairResult => options.results?.[Math.min(looks++, options.results.length - 1)] ?? { goOn: options.repaired !== false, reason: "r" };
   const status = await superviseLoop(["--pull-requests"], {
     run: async (args) => {
       started.push(args);
@@ -25,19 +38,25 @@ async function supervise(runs: readonly LoopRun[], documents: readonly LoopDocum
     readLoop: (loopId) => documents.find((item) => item.loopId === loopId) ?? null, stopRequested: () => options.stopped === true, log: () => undefined, signal: controller.signal,
     repair: async (failure) => {
       failures.push(`${failure.loopId} ${failure.exitStatus}`);
-      return { goOn: options.repaired !== false, reason: "r" };
+      return result();
     },
+    develop: async ({ loopId, thread, isIdle }) => {
+      developed.push(`${loopId} ${thread} ${isIdle ? "idle" : "between"}`);
+      return result();
+    },
+    sleep: async () => void sleeps++,
   });
-  return { status, started, failures };
+  return { status, started, failures, developed, sleeps };
 }
 
 const ended = (loopId: string, exitStatus: number | null): LoopRun => ({ exitStatus, log: [], loopId });
 const fine: LoopRun = { exitStatus: 0, log: [], loopId: null };
 
 test("a stopped loop is resumed and a failed one is started again with its options, once it is repaired", async () => {
-  deepStrictEqual(await supervise([ended("loop-1", 3), fine], [loopDocument("loop-1", "running")]), { status: 0, started: [["--pull-requests"], ["--resume", "loop-1"]], failures: ["loop-1 3"] });
+  const { status, started, failures } = await supervise([ended("loop-1", 3), fine], [loopDocument("loop-1", "running")]);
+  deepStrictEqual([status, started, failures], [0, [["--pull-requests", "--hands-over", "none"], ["--resume", "loop-1", "--hands-over", "none"]], ["loop-1 3"]]);
   const failed = await supervise([ended("loop-1", 2), fine], [loopDocument("loop-1", "failed", { maxRuns: 5 }, 2)]);
-  deepStrictEqual(failed.started[1], ["--case", "a", "--max-runs", "3", "--saturation", "2", "--pull-requests"]);
+  deepStrictEqual(failed.started[1], ["--case", "a", "--max-runs", "3", "--saturation", "2", "--pull-requests", "--hands-over", "none"]);
 });
 
 test("a loop that ended well, was stopped by a person, never started or publishes nothing is not repaired", async () => {
@@ -53,7 +72,36 @@ test("a loop that ended well, was stopped by a person, never started or publishe
 });
 
 test("a loop that could not be repaired ends with its own exit status", async () => {
-  deepStrictEqual(await supervise([ended("loop-1", 2)], [loopDocument("loop-1", "failed")], { repaired: false }), { status: 2, started: [["--pull-requests"]], failures: ["loop-1 2"] });
+  const { status, started, failures } = await supervise([ended("loop-1", 2)], [loopDocument("loop-1", "failed")], { repaired: false });
+  deepStrictEqual([status, started.length, failures], [2, 1, ["loop-1 2"]]);
+});
+
+const withThread = (status: LoopDocument["status"], options: Partial<LoopDocument["options"]> = {}) => ({ ...loopDocument("loop-1", status, options), iterations: [{ thread: "wf-1" }] as never });
+const waiting: RepairResult = { goOn: false, reason: "waits", waitsFor: "https://example.test/1" };
+
+test("between two threads the supervisor works on the program, and the loop goes on whatever came of it, without asking again for the same thread", async () => {
+  for (const [result, lookedAt] of [[{ goOn: false, reason: "gave up" }, "wf-1"], [waiting, "wf-1"], [{ goOn: true, reason: "updated" }, "none"]] as const) {
+    const { status, started, developed, failures, sleeps } = await supervise([ended("loop-1", 4), fine], [withThread("running")], { results: [result] });
+    deepStrictEqual([status, started, developed, failures, sleeps], [
+      0, [["--pull-requests", "--hands-over", "none"], ["--resume", "loop-1", "--hands-over", lookedAt]], ["loop-1 wf-1 between"], [], 0,
+    ]);
+  }
+});
+
+test("a loop with nothing else to do waits for the review of a proposal, and starts anew with the merged program", async () => {
+  const converged = withThread("converged", { maxRuns: 5 });
+  const night = { ...waiting, reason: "gh failed", isUnknown: true };
+  const done = await supervise([ended("loop-1", 0), { ...fine, loopId: null }], [converged], { results: [{ ...waiting, isUnknown: true }, night, waiting, { goOn: true, reason: "merged" }] });
+  deepStrictEqual([done.status, done.sleeps, done.developed.length, done.started[1]], [0, 3, 4, ["--case", "a", "--max-runs", "4", "--saturation", "2", "--pull-requests", "--hands-over", "none"]]);
+  const nothing = await supervise([ended("loop-1", 0)], [converged], { results: [{ goOn: false, reason: "all reached" }] });
+  deepStrictEqual([nothing.status, nothing.started.length, nothing.sleeps], [0, 1, 0]);
+});
+
+test("an open proposal lets the loop go on once after its failure, and is waited for when it fails again", async () => {
+  const { started, failures, sleeps } = await supervise([ended("loop-1", 3), ended("loop-1", 3), fine], [withThread("running")], { results: [waiting, waiting, { goOn: true, reason: "merged" }] });
+  deepStrictEqual([started.length, failures.length, sleeps], [3, 3, 1]);
+  const other = await supervise([ended("loop-1", 3), { ...ended("loop-1", 3), log: ["Setup error: another"] }, fine], [withThread("running")], { results: [waiting] });
+  deepStrictEqual([other.started.length, other.sleeps], [3, 0]);
 });
 
 test("the loop's process passes its output on, and its loop is known however much it printed since", async () => {

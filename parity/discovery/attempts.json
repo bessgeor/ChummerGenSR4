@@ -1616,6 +1616,13 @@
           "attemptedUtc": "2026-11-30T02:09:15.660Z"
         }
       ],
+      "frmCareer/tabVehicles": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
       "frmCreate#ContextMenu_Opening": [
         {
           "outcome": "admitted",
@@ -2330,6 +2337,13 @@
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
         }
       ],
+      "frmCreate/tabVehicles": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
       "frmCreateImprovement#cboImprovemetType_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -2370,6 +2384,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T053416Z-f895c47b",
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
+        }
+      ],
+      "frmCreateSpell#cboType_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmCreateSpell#chkArea_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
         }
       ],
       "frmCreateSpell#chkRestricted_CheckedChanged": [
@@ -2435,6 +2463,27 @@
           "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
+      "frmReload#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmReload#cmdOK_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmReload/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
       "frmSelectAdvancedLifestyle#cboComforts_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -2475,6 +2524,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
         }
       ],
       "frmSelectAdvancedLifestyle#nudPercentage_ValueChanged": [
@@ -2587,6 +2643,34 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T080238Z-db4ddfa7",
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
+        }
+      ],
+      "frmSelectContactConnection#cboAreaOfInfluence_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectContactConnection#cboMagicalResources_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectContactConnection#cboMatrixResources_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectContactConnection#cboMembership_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
         }
       ],
       "frmSelectContactConnection#cmdCancel_Click": [
@@ -2797,6 +2881,62 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261224T194250Z-e04347ca",
           "attemptedUtc": "2026-12-24T20:12:09.493Z"
+        }
+      ],
+      "frmSelectNexus#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmSelectNexus#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmSelectNexus#nudFirewall_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T201727Z-8b2a5c62",
+          "attemptedUtc": "2026-12-24T21:00:32.200Z"
+        }
+      ],
+      "frmSelectNexus#nudPersona_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectNexus#nudProcessor_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectNexus#nudResponse_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectNexus#nudSignal_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
+        }
+      ],
+      "frmSelectNexus#nudSystem_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261224T222431Z-4cb36be9",
+          "attemptedUtc": "2026-12-24T23:54:53.268Z"
         }
       ],
       "frmSelectNexus/-": [
