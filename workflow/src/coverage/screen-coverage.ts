@@ -60,8 +60,6 @@ const cannotDo = "a case cannot do it:";
 
 const noWindow = "It has no window of its own that a capture could show, such as a menu item.";
 
-const noHover = "A case cannot rest the mouse on a control, so no capture shows a tooltip.";
-
 /** Why no case covers a message yet, from the least to the most that a case can do for it. */
 const unseen = [
   "The source does not say its text, so a capture cannot prove it.",
@@ -225,12 +223,17 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     if (!texts.has(name)) silent.set(reason, [...(silent.get(reason) ?? []), name]);
 
   const tooltips = new Tally();
+  const hovered = new Map((manifest.tooltips ?? []).map((tooltip) => [tooltip.name, tooltip]));
+  // A class that stays deferred keeps its tooltips out of reach, as its controls are.
+  const deferred = new Map(manifest.controls.flatMap((control) => (control.status === "deferred" ? [[control.class, control.reason] as const] : [])));
   for (const item of inventory.classes) {
     // Written before tooltips were read: they stay uncovered until a new thread lists them.
     if (item.tooltips === undefined) tooltips.add(`${item.name}: not listed`, false, null);
     for (const tooltip of item.tooltips ?? []) {
       const name = `${item.name}.${tooltip}`;
-      if (exceptions.tooltips.take(name) === null) tooltips.add(name, false, noHover);
+      if (exceptions.tooltips.take(name) !== null) continue;
+      const found = hovered.get(name);
+      tooltips.add(name, found?.status === "shown" && found.proofs.some(isCompared), deferred.get(item.name) ?? null);
     }
   }
   return {

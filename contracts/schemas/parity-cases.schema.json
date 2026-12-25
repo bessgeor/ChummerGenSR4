@@ -73,7 +73,7 @@
       "enum": ["build", "career"]
     },
     "CaseAction": {
-      "description": "One UI action. selectTab and capture use name; include uses name (a sequence); waitFor uses label; wait uses milliseconds; optional applies to selectTab only. setValue uses control and value; click uses control; selectItem and contextMenu use control and item; answerMessageBox uses button; saveReload takes no field.",
+      "description": "One UI action. selectTab and capture use name; include uses name (a sequence); waitFor uses label; wait uses milliseconds; optional applies to selectTab only. setValue uses control and value; click uses control; selectItem and contextMenu use control and item; answerMessageBox uses button; saveReload takes no field. hover uses control: it rests the pointer on the control (for a tree view, on its selected node) until its tooltip shows, so that the next capture shows the tooltip; it fails when the mouse does not reach the control, as one scrolled out of its panel or covered, and when no tooltip shows; a tree view's tooltip is the note of its selected node, and one that only repeats the node's name, as a tree shows for a name it cuts off, fails too. The capture that shows a tooltip counts for that tooltip only, as the tooltip hides part of the window.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -102,7 +102,7 @@
     },
     "CaseActionType": {
       "type": "string",
-      "enum": ["selectTab", "waitFor", "wait", "capture", "include", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload"]
+      "enum": ["selectTab", "waitFor", "wait", "capture", "include", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload", "hover"]
     },
     "MessageBoxButton": {
       "description": "The role of the message box button answerMessageBox presses.",

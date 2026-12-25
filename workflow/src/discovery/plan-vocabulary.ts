@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
-import { menusOf } from "../inventory/reach.js";
+import { hoveredTooltip, menusOf } from "../inventory/reach.js";
 import type { InventoryClass, SourceInventory } from "../inventory/source-inventory-document.js";
 import { sha256FileSync } from "../steps/fingerprint.js";
 import { knownTabTexts, type LanguageString } from "./known-texts.js";
@@ -24,6 +24,8 @@ const VocabularyControlSchema = z.strictObject({
   menus: z.array(z.string().min(1)),
   dropDownStyle: z.string().min(1).nullable(),
   dialogResult: z.string().min(1).nullable(),
+  /** Present when the code gives the control, or a tree view's nodes, a tooltip, which `hover` shows. */
+  tooltip: z.literal(true).optional(),
 });
 export type VocabularyControl = z.infer<typeof VocabularyControlSchema>;
 
@@ -77,10 +79,12 @@ function ordinal(left: string, right: string): number {
 }
 
 function classParts(item: InventoryClass, unsafe: ReadonlyMap<string, string>): Omit<VocabularyHosted, "name"> {
+  const tooltips = new Set(item.tooltips ?? []);
   const controls = item.controls.map((control): VocabularyControl => ({
     name: control.name, type: control.formsType, text: control.text,
     menus: menusOf(control).sort(ordinal),
     dropDownStyle: control.dropDownStyle, dialogResult: control.dialogResult,
+    ...(tooltips.has(hoveredTooltip(control)) ? { tooltip: true as const } : {}),
   }));
   const menuNames = [...new Set(controls.flatMap((control) => control.menus))].sort(ordinal);
   const menus = menuNames.map((name) => ({

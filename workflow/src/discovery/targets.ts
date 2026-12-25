@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
-import { isProvable, menusOf } from "../inventory/reach.js";
+import { hoveredTooltip, isProvable, menusOf } from "../inventory/reach.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "../inventory/source-inventory-document.js";
 
 /** The form a character opens in, by mode; the suite's cases show one of them. */
@@ -17,11 +17,12 @@ const TargetControlSchema = z.strictObject({ name: z.string().min(1), type: z.st
 
 export const TargetSchema = z.strictObject({
   /**
-   * `<Class>/<page>/…` for a group of controls, `<Class>.<tabControl>#selection` for a tab control's selection bindings, or
-   * `<Class>#<handler>` for the provable bindings a handler handles.
+   * `<Class>/<page>/…` for a group of controls, `<Class>.<tabControl>#selection` for a tab control's selection bindings,
+   * `<Class>#<handler>` for the provable bindings a handler handles, or `<Class>/<page>/…#tooltips-<control>` for a group of
+   * controls whose tooltips no case shows, named by the first.
    */
   id: z.string().min(1),
-  kind: z.enum(["controls", "selection", "handler"]),
+  kind: z.enum(["controls", "selection", "handler", "tooltips"]),
   class: z.string().min(1),
   /** The mode whose form the class is, or null for a class no case opens as its form. */
   mode: z.enum(["build", "career"]).nullable(),
@@ -31,7 +32,10 @@ export const TargetSchema = z.strictObject({
    * tree views whose nodes the code gives it.
    */
   pages: z.array(PageSchema),
-  /** The unobserved controls of a `controls` target, or the controls of a `handler` target's bindings; empty for `selection`. */
+  /**
+   * The unobserved controls of a `controls` target, the controls of a `handler` target's bindings, or those a `tooltips`
+   * target's hovers rest on; empty for `selection`.
+   */
   controls: z.array(TargetControlSchema),
   /** The tab control and its pages of a `selection` target; null otherwise. */
   tabControl: z.strictObject({ name: z.string().min(1), pages: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })) }).nullable(),
@@ -42,6 +46,10 @@ export const TargetSchema = z.strictObject({
    * each with its binding, ID and English text; empty otherwise.
    */
   prompts: z.array(z.strictObject({ interaction: z.string().min(1), id: z.string().min(1), text: z.string().min(1).nullable() })),
+  /** The inventory's names of a `tooltips` target's tooltips, `<Class>.<control>` or `<Class>.<tree>.nodes`; absent otherwise. */
+  tooltips: z.array(z.string().min(1)).optional(),
+  /** For a `tooltips` target, what proves it, which no prompt text says; absent otherwise. */
+  proof: z.string().min(1).optional(),
 });
 export type Target = z.infer<typeof TargetSchema>;
 export type TargetPage = z.infer<typeof PageSchema>;
@@ -56,9 +64,11 @@ export const TargetsDocumentSchema = z.strictObject({
   targets: z.array(TargetSchema),
   /**
    * Unobserved controls, and provable bindings left unexercised or with unproved prompts, that registry entries for this
-   * source proved in full.
+   * source proved in full; and the unshown tooltips they showed, absent when there is none.
    */
-  coveredByRegistry: z.strictObject({ controls: z.number().int().nonnegative(), interactions: z.number().int().nonnegative() }),
+  coveredByRegistry: z.strictObject({
+    controls: z.number().int().nonnegative(), interactions: z.number().int().nonnegative(), tooltips: z.number().int().nonnegative().optional(),
+  }),
   /**
    * Unexercised bindings no case-file action can prove, in all, per event and per control type: the WinForms type of the
    * bound control, or the class's base type for the class's own events and for a name the class declares no control by.
@@ -78,7 +88,16 @@ export type TargetInput = {
   /** Control IDs, and binding and prompt proof IDs (see `promptProofId`), that registry entries for the inventory's source proved. */
   readonly provedControls: ReadonlySet<string>;
   readonly provedInteractions: ReadonlySet<string>;
+  /** Tooltip names (`<Class>.<control>` or `<Class>.<tree>.nodes`) that registry entries for the inventory's source showed. */
+  readonly provedTooltips?: ReadonlySet<string>;
 };
+
+/** What a `tooltips` target says proves it: the versioned prompt texts list no `hover`. */
+const tooltipProof = "A hover on one of these controls, directly followed by a capture that shows its tooltip, proves that tooltip. "
+  + "That capture proves nothing else, so capture what an action did before hovering. "
+  + "On a tree view the hover rests on the selected node, whose note is the tooltip: the selected node must have a note, so select one that has.";
+/** The most tooltips one target asks for: a plan has few captures, and each tooltip needs its own. */
+const maximumTooltips = 3;
 
 /**
  * The ID a proof of a binding's prompt has among a scenario's or the registry's proved bindings: `<binding>#<prompt>`. Binding
@@ -169,26 +188,63 @@ function sortedCounts(counts: ReadonlyMap<string, number>): [string, number][] {
 
 /**
  * Whether registry proofs leave nothing of a target computed without them: every control of a `controls` target, every
- * binding and prompt of any other.
+ * tooltip of a `tooltips` target, every binding and prompt of any other.
  */
-export function isCovered(target: Target, proved: { readonly controls: ReadonlySet<string>; readonly interactions: ReadonlySet<string> }): boolean {
+export function isCovered(
+  target: Target, proved: { readonly controls: ReadonlySet<string>; readonly interactions: ReadonlySet<string>; readonly tooltips?: ReadonlySet<string> },
+): boolean {
+  if (target.kind === "tooltips") return (target.tooltips ?? []).every((id) => proved.tooltips?.has(id) === true);
   return target.kind === "controls"
     ? target.controls.every((control) => proved.controls.has(`${target.class}.${control.name}`))
     : target.interactions.every((id) => proved.interactions.has(id)) && target.prompts.every((prompt) => proved.interactions.has(promptProofId(prompt.interaction, prompt.id)));
 }
 
 /**
+ * The unshown tooltips of a class that a hover can show, grouped by page chain, at most `maximumTooltips` a target; and how
+ * many more the registry showed.
+ */
+function tooltipTargets(
+  item: InventoryClass, manifest: CoverageManifest, proved: ReadonlySet<string>,
+): { targets: Target[]; covered: number } {
+  const unshown = new Set((manifest.tooltips ?? []).flatMap((tooltip) => (tooltip.class === item.name && tooltip.status === "unshown" ? [tooltip.name] : [])));
+  const groups = new Map<string, { pages: TargetPage[]; found: { control: InventoryControl; tooltip: string }[] }>();
+  let covered = 0;
+  for (const control of item.controls) {
+    const tooltip = `${item.name}.${hoveredTooltip(control)}`;
+    if (!unshown.has(tooltip)) continue;
+    if (proved.has(tooltip)) {
+      covered++;
+      continue;
+    }
+    const pages = pageChain(item, control);
+    const id = targetId(item.name, pages);
+    const group = groups.get(id) ?? { pages, found: [] };
+    group.found.push({ control, tooltip });
+    groups.set(id, group);
+  }
+  const targets = [...groups].flatMap(([id, { pages, found }]) => Array.from({ length: Math.ceil(found.length / maximumTooltips) }, (_, index): Target => {
+    const part = found.slice(index * maximumTooltips, (index + 1) * maximumTooltips);
+    return {
+      id: `${id}#tooltips-${part[0]!.control.name}`, kind: "tooltips", class: item.name, mode: modeOfForm(item.name), pages,
+      controls: part.map(({ control }) => ({ name: control.name, type: control.type, text: control.text })), tabControl: null, interactions: [], prompts: [],
+      tooltips: part.map((entry) => entry.tooltip), proof: tooltipProof,
+    };
+  }));
+  return { targets, covered };
+}
+
+/**
  * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, tab
- * controls with unexercised selection bindings, and handlers with provable bindings (see `isProvable`) that are unexercised
- * or have unproved prompts (see `countedPrompts`). Every other unexercised binding is out of reach. What the registry proved
- * for this source counts as covered. A selection binding is proved by a tab selection, which no prompt proof follows, so its
- * prompts count for nothing.
+ * controls with unexercised selection bindings, handlers with provable bindings (see `isProvable`) that are unexercised or
+ * have unproved prompts (see `countedPrompts`), and unshown tooltips (see `tooltipTargets`). Every other unexercised binding
+ * is out of reach. What the registry proved for this source counts as covered. A selection binding is proved by a tab
+ * selection, which no prompt proof follows, so its prompts count for nothing.
  */
 export function computeTargets(input: TargetInput): TargetsDocument {
   const statuses = new Map(input.manifest.controls.map((control) => [control.id, control.status]));
   const bindings = new Map(input.manifest.interactions.map((interaction) => [interaction.id, interaction]));
   const groups = new Map<string, Target>();
-  const coveredByRegistry = { controls: 0, interactions: 0 };
+  const coveredByRegistry: TargetsDocument["coveredByRegistry"] = { controls: 0, interactions: 0 };
   const outOfReachEvents = new Map<string, number>();
   const outOfReachTypes = new Map<string, number>();
   for (const item of input.inventory.classes) {
@@ -251,6 +307,9 @@ export function computeTargets(input: TargetInput): TargetsDocument {
       groups.set(id, target);
     }
     for (const [id, controls] of handlers) groups.get(id)!.pages = commonPages(controls.flatMap((control) => anchorsOf(item, control).map((anchor) => pageChain(item, anchor))));
+    const tooltips = tooltipTargets(item, input.manifest, input.provedTooltips ?? new Set());
+    for (const target of tooltips.targets) groups.set(target.id, target);
+    if (tooltips.covered > 0) coveredByRegistry.tooltips = (coveredByRegistry.tooltips ?? 0) + tooltips.covered;
   }
   return {
     schemaVersion: 3, baselineThread: input.baselineThread, sourceSha256: input.inventory.sourceSha256,

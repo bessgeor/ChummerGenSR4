@@ -7,7 +7,7 @@ namespace Parity.Capture.Ui;
 /// so no hover effect in a capture depends on where the pointer was left. A pointer that leaves that
 /// spot during a side fails the next capture instead of changing its pixels.
 /// </summary>
-internal sealed class PointerParker
+internal sealed class PointerParker : IHoverPointer
 {
     private const int CaptionHeightMetric = 4;
 
@@ -18,18 +18,22 @@ internal sealed class PointerParker
     public Point Park(Rectangle windowBounds)
     {
         Point spot = SpotFor(windowBounds, NativeMethods.GetSystemMetricsForDpi(CaptionHeightMetric, NativeMethods.GetDpiForSystem()));
-        if (!NativeMethods.SetCursorPos(spot.X, spot.Y))
+        MoveTo(spot);
+        return spot;
+    }
+
+    public void MoveTo(Point point)
+    {
+        if (!NativeMethods.SetCursorPos(point.X, point.Y))
         {
-            throw new PointerException($"the pointer could not be moved to {spot}.");
+            throw new PointerException($"the pointer could not be moved to {point}.");
         }
 
         Point current = Current();
-        if (current != spot)
+        if (current != point)
         {
-            throw new PointerException($"the pointer is at {current} after moving it to {spot}.");
+            throw new PointerException($"the pointer is at {current} after moving it to {point}.");
         }
-
-        return spot;
     }
 
     public void EnsureAt(Point spot)

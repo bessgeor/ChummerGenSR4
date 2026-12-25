@@ -127,7 +127,9 @@ export function discoveryLines(document: DiscoveryDocument, path: string): strin
     if (item.visual !== null) parts.push(`visual ${item.visual.outcome}${item.visual.differing.length > 0 ? ` (${item.visual.differing.join(", ")})` : ""}`);
     if (item.proofs !== null) {
       const prompts = item.proofs.interactions.filter(isPromptProof).length;
-      parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length - prompts} bindings${prompts > 0 ? ` and ${prompts} prompts` : ""}`);
+      const tooltips = item.proofs.tooltips?.length ?? 0;
+      parts.push(`proved ${item.proofs.controls.length} controls and ${item.proofs.interactions.length - prompts} bindings${prompts > 0 ? ` and ${prompts} prompts` : ""}`
+        + (tooltips > 0 ? ` and ${tooltips} tooltips` : ""));
     }
     if (item.admission !== null) parts.push(item.admission);
     return parts.join("; ");

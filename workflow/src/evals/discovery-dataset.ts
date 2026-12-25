@@ -51,7 +51,7 @@ const ItemSchema = z.strictObject({
    * or the scope were gone or had changed when the item was frozen.
    */
   baseline: z.string().regex(/^[0-9a-f]{64}$/).optional(),
-  proved: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()) }).optional(),
+  proved: z.strictObject({ controls: z.array(z.string()), interactions: z.array(z.string()), tooltips: z.array(z.string()).optional() }).optional(),
   measuredUnder: MeasuredUnderSchema.optional(),
 });
 export type DiscoveryDatasetItem = z.infer<typeof ItemSchema>;
@@ -351,7 +351,10 @@ export async function freezeDiscoveryDataset(input: DiscoveryFreezeInput): Promi
           for (const name of Object.keys(baselineFiles) as (keyof typeof baselineFiles)[]) cpSync(files[name], copied[name]);
         }
         item.baseline = digest;
-        item.proved = { controls: [...reference.proved.controls], interactions: [...reference.proved.interactions] };
+        item.proved = {
+          controls: [...reference.proved.controls], interactions: [...reference.proved.interactions],
+          ...(reference.proved.tooltips === undefined ? {} : { tooltips: [...reference.proved.tooltips] }),
+        };
         item.measuredUnder = reference.measuredUnder;
       }
     }

@@ -1,9 +1,9 @@
 import { SetupError } from "../host/setup-error.js";
 import type {
-  ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, PromptProof, PromptStatus, TabProof, TupleStatus,
+  ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, ManifestTooltip, PromptProof, PromptStatus, TabProof, TupleStatus,
 } from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
-import { menuItemsByText } from "./reach.js";
+import { hoveredTooltip, menuItemsByText } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
 import type { InventoryClass, InventoryControl, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
 import { ClassIndex, isWindowless, matchTree, messageBoxTexts, promptMatches, type TreeMatch } from "./tree-matching.js";
@@ -78,8 +78,17 @@ function appendTo<Value>(map: Map<string, Value[]>, key: string, value: Value): 
 }
 
 /**
+ * Whether a hover's tooltip is drawn over the picture of a capture, which its tree then holds. The balloon hides what lies
+ * under it, so such a capture compares the tooltip only: it shows no control, and it compares nothing an action did.
+ */
+function showsTooltip(capture: Matched): boolean {
+  return capture.nodes!.some((node) => node.controlType === "ControlType.ToolTip");
+}
+
+/**
  * The proofs that a `selectTab` changed a tab control's visible page between two consecutive performed captures of a
  * case; an action between them that changes the app otherwise could have changed the page too, so it leaves no proof.
+ * Nor does a second capture with a tooltip over it, which could hide how the page differs.
  */
 function exerciseProofs(
   caseName: string, matched: readonly Matched[], selectTabs: readonly number[], actions: readonly ActionObservation[], into: Map<string, TabProof[]>,
@@ -87,7 +96,7 @@ function exerciseProofs(
   for (let position = 1; position < matched.length; position++) {
     const from = matched[position - 1]!;
     const to = matched[position]!;
-    if (!selectTabs.some((index) => index > from.actionIndex && index < to.actionIndex)) continue;
+    if (showsTooltip(to) || !selectTabs.some((index) => index > from.actionIndex && index < to.actionIndex)) continue;
     if (actions.some((record) => record.index > from.actionIndex && record.index < to.actionIndex && changesTheApp(record.action))) continue;
     for (const [tabControl, toPage] of to.match.pages) {
       const fromPage = from.match.pages.get(tabControl);
@@ -121,31 +130,95 @@ function provedKeys(item: InventoryClass, control: InventoryControl, type: strin
 }
 
 /**
+ * The performed capture right before (`step` -1) or after (1) the action at a position of a case, with only `wait` and
+ * `waitFor` actions between; undefined when something else stands there.
+ */
+function capturesAround(matched: readonly Matched[], actions: readonly ActionObservation[]): (position: number, step: -1 | 1) => Matched | undefined {
+  const byIndex = new Map(matched.map((item) => [item.actionIndex, item]));
+  const passive = (index: number) => passiveActions.some((prefix) => actions[index]!.action.startsWith(prefix));
+  return (position, step) => {
+    let at = position + step;
+    while (at >= 0 && at < actions.length && passive(at)) at += step;
+    return at < 0 || at >= actions.length ? undefined : byIndex.get(actions[at]!.index);
+  };
+}
+
+/**
+ * The one class whose control of this name a capture matched, with the control; null when none or several did, as the runner
+ * then acted on one of them and the tree cannot tell which.
+ */
+function matchedControl(
+  capture: Matched, name: string, classes: ReadonlyMap<string, InventoryClass>,
+): { readonly owner: InventoryClass; readonly control: InventoryControl } | null {
+  const controls = [...capture.match.controls].filter((control) => control.slice(control.indexOf(".") + 1) === name);
+  if (controls.length !== 1) return null;
+  const owner = classes.get(controls[0]!.slice(0, controls[0]!.indexOf(".")));
+  const control = owner?.controls.find((entry) => entry.name === name);
+  if (owner === undefined || control === undefined) throw new Error(`The tree matched ${controls[0]}, which the inventory does not declare.`);
+  return { owner, control };
+}
+
+/** The names of the tree items of the tree view of a control name. */
+function treeItemNames(nodes: NonNullable<Matched["nodes"]>, tree: string): ReadonlySet<string> {
+  const inside: boolean[] = [];
+  nodes.forEach((node, index) => {
+    inside[index] = node.automationId === tree || (node.parent !== null && inside[node.parent] === true);
+  });
+  return new Set(nodes.filter((node, index) => inside[index] === true && node.controlType === "ControlType.TreeItem").map((node) => node.name));
+}
+
+/**
+ * The proofs of performed `hover` actions, keyed by the tooltip they showed: the capture before the hover (see
+ * `capturesAround`) matched the control in exactly one class, that class lists the tooltip, and the tree of the capture after
+ * it has a tooltip with a text. A hover on a tree view rests on its selected node, so it shows the tree's `nodes` tooltip only;
+ * a tooltip that is the name of one of the tree's items is the one the tree shows for a name it cuts off, and proves nothing.
+ */
+function tooltipProofs(
+  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
+  into: Map<string, ActionProof[]>,
+): void {
+  const around = capturesAround(matched, actions);
+  actions.forEach((record, position) => {
+    if (record.outcome !== "performed" || !record.action.startsWith("hover:")) return;
+    const before = around(position, -1);
+    const after = around(position, 1);
+    if (before === undefined || after === undefined) return;
+    const texts = after.nodes!.flatMap((node) => (node.controlType === "ControlType.ToolTip" && node.name !== "" ? [node.name] : []));
+    if (texts.length === 0) return;
+    const found = matchedControl(before, record.action.slice("hover:".length), classes);
+    if (found === null) return;
+    const tooltip = hoveredTooltip(found.control);
+    if (!(found.owner.tooltips ?? []).includes(tooltip)) return;
+    if (found.control.formsType === "TreeView") {
+      const names = treeItemNames(before.nodes!, found.control.name);
+      if (texts.some((text) => names.has(text))) return;
+    }
+    appendTo(into, `${found.owner.name}.${tooltip}`, { case: caseName, capture: after.capture, action: record.action, actionIndex: record.index });
+  });
+}
+
+/**
  * The proofs of performed `setValue`, `click`, `selectItem` and `contextMenu` actions, keyed `<Class>.<control>\n<event>`:
  * the latest performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the
- * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which.
+ * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which. The first
+ * capture after the action is what compares it, so one with a tooltip over it leaves no proof.
  */
 function actionProofs(
   caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
   into: Map<string, ActionProof[]>, prompted: Map<string, PromptEvidence[]>,
 ): void {
-  const byIndex = new Map(matched.map((item) => [item.actionIndex, item]));
-  const passive = (index: number) => passiveActions.some((prefix) => actions[index]!.action.startsWith(prefix));
+  const around = capturesAround(matched, actions);
   actions.forEach((record, position) => {
     const target = record.outcome === "performed" ? actingTarget(record.action) : null;
     if (target === null) return;
-    let before = position - 1;
-    while (before >= 0 && passive(before)) before--;
-    const capture = before < 0 ? undefined : byIndex.get(actions[before]!.index);
+    const capture = around(position, -1);
     if (capture === undefined) return;
-    const controls = [...capture.match.controls].filter((control) => control.slice(control.indexOf(".") + 1) === target.control);
-    if (controls.length !== 1) return;
-    const owner = classes.get(controls[0]!.slice(0, controls[0]!.indexOf(".")));
-    const control = owner?.controls.find((entry) => entry.name === target.control);
-    if (owner === undefined || control === undefined) throw new Error(`The tree matched ${controls[0]}, which the inventory does not declare.`);
-    let after = position + 1;
-    while (after < actions.length && passive(after)) after++;
-    const next = after < actions.length ? byIndex.get(actions[after]!.index) : undefined;
+    const found = matchedControl(capture, target.control, classes);
+    if (found === null) return;
+    const compared = matched.find((item) => item.actionIndex > record.index);
+    if (compared !== undefined && showsTooltip(compared)) return;
+    const { owner, control } = found;
+    const next = around(position, 1);
     const shown = next === undefined ? [] : messageBoxTexts(next.nodes!);
     for (const key of provedKeys(owner, control, target.type, target.text)) {
       appendTo(into, key, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
@@ -182,6 +255,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
   const proofs = new Map<string, TabProof[]>();
   const acted = new Map<string, ActionProof[]>();
   const prompted = new Map<string, PromptEvidence[]>();
+  const hovered = new Map<string, ActionProof[]>();
   const unresolved: CoverageManifest["unresolved"] = [];
   for (const planned of input.plan) {
     const found = cases.get(planned.name);
@@ -198,15 +272,17 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       return [{ ...item, actionIndex: item.actionIndex, match: matchTree(item.nodes, index) }];
     }).sort((left, right) => left.actionIndex - right.actionIndex);
     for (const item of matched) {
-      for (const control of item.match.controls) appendTo(seen, control, { case: planned.name, capture: item.capture });
+      if (!showsTooltip(item)) for (const control of item.match.controls) appendTo(seen, control, { case: planned.name, capture: item.capture });
       if (item.match.unresolved.length > 0) unresolved.push({ case: planned.name, capture: item.capture, automationIds: [...item.match.unresolved] });
     }
     exerciseProofs(planned.name, matched, found.selectTabs, found.actions, proofs);
     actionProofs(planned.name, matched, found.actions, byClass, acted, prompted);
+    tooltipProofs(planned.name, matched, found.actions, byClass, hovered);
   }
 
   const controls: ManifestControl[] = [];
   const interactions: ManifestInteraction[] = [];
+  const tooltips: ManifestTooltip[] = [];
   const classes: CoverageManifest["classes"] = [];
   for (const item of inventory.classes) {
     const declared = scope.classes[item.name]!;
@@ -238,6 +314,12 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     });
     controls.push(...classControls);
     interactions.push(...classInteractions);
+    tooltips.push(...(item.tooltips ?? []).map((tooltip): ManifestTooltip => {
+      const base = { name: `${item.name}.${tooltip}`, class: item.name };
+      if (classDeferral !== null) return { ...base, status: "deferred", reason: classDeferral };
+      const proofs = hovered.get(base.name);
+      return proofs === undefined ? { ...base, status: "unshown" } : { ...base, status: "shown", proofs };
+    }));
     classes.push({
       name: item.name, scope: classScope, reason: declared.reason, entries: entries === undefined ? [] : [...entries],
       controls: classControls.filter((control) => control.status !== "windowless").length,
@@ -255,7 +337,7 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     sourceSha256: inventory.sourceSha256,
     scope: { path: input.scopePath, sha256: scope.sha256 },
     runs: input.runs.map((run) => ({ runId: run.runId, runFolder: run.runFolder, candidateSha256: run.candidateSha256 })),
-    tuples, classes, controls, interactions, unresolved,
+    tuples, classes, controls, interactions, tooltips, unresolved,
     totals: {
       classes: classes.length,
       activeClasses: classes.filter((item) => item.scope === "active").length,

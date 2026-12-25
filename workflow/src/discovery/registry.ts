@@ -83,10 +83,13 @@ export function removeRegistry(paths: RegistryPaths): void {
   rmSync(paths.caseFile, { force: true });
 }
 
-/** The control and binding IDs the registry's entries proved for a source; entries of another source count for nothing. */
-export function provedFor(registry: Registry | null, sourceSha256: string): { controls: Set<string>; interactions: Set<string> } {
+/** The control and binding IDs and tooltip names the registry's entries proved for a source; entries of another source count for nothing. */
+export function provedFor(registry: Registry | null, sourceSha256: string): { controls: Set<string>; interactions: Set<string>; tooltips: Set<string> } {
   const entries = (registry?.entries ?? []).filter((entry) => entry.sourceSha256 === sourceSha256);
-  return { controls: new Set(entries.flatMap((entry) => entry.proofs.controls)), interactions: new Set(entries.flatMap((entry) => entry.proofs.interactions)) };
+  return {
+    controls: new Set(entries.flatMap((entry) => entry.proofs.controls)), interactions: new Set(entries.flatMap((entry) => entry.proofs.interactions)),
+    tooltips: new Set(entries.flatMap((entry) => entry.proofs.tooltips ?? [])),
+  };
 }
 
 /**

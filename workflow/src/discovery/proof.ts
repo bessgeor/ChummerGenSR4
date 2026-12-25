@@ -30,7 +30,8 @@ export type ScenarioProof = {
    * it was compared.
    */
   readonly visual: { readonly outcome: "clear" | "finding"; readonly differing: readonly string[] } | null;
-  readonly proofs: { readonly controls: readonly string[]; readonly interactions: readonly string[] };
+  /** The tooltips are counted apart from the controls, bindings and prompts, and are absent when the scenario showed none first. */
+  readonly proofs: { readonly controls: readonly string[]; readonly interactions: readonly string[]; readonly tooltips?: readonly string[] };
 };
 
 export type ProofInput = {
@@ -41,6 +42,8 @@ export type ProofInput = {
   /** Control IDs, and binding and prompt proof IDs, the registry proved for this source, which count as covered already. */
   readonly provedControls: ReadonlySet<string>;
   readonly provedInteractions: ReadonlySet<string>;
+  /** Tooltip names the registry proved for this source. */
+  readonly provedTooltips?: ReadonlySet<string>;
   /** The run's scenario cases with their planned captures. */
   readonly scenarios: readonly PlannedCaptures[];
 };
@@ -49,7 +52,8 @@ export type ProofInput = {
  * Reads a scenario run made with UI trees and decides each scenario's execution and visual outcomes and its proofs: the
  * controls the baseline left unobserved that the run's manifest observed in its case, the bindings the baseline left
  * unexercised that it exercised there, and the prompts that count for a binding (see `countedPrompts`) that the baseline left
- * unproved and it proved there, by their proof IDs (see `promptProofId`). A scenario that did not execute proves nothing.
+ * unproved and it proved there, by their proof IDs (see `promptProofId`); and the tooltips the baseline left unshown that its
+ * hovers showed. A scenario that did not execute proves nothing.
  */
 export function proveScenarios(input: ProofInput): { manifest: CoverageManifest; proofs: ScenarioProof[] } {
   const coverage = readDocument(join(input.runFolder, "coverage.json"), ExecutionCoverageSchema);
@@ -60,6 +64,7 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
     interactions: new Map(input.baseline.interactions.map((interaction) => [interaction.id, interaction.status])),
     prompts: new Map(input.baseline.interactions.flatMap((interaction) => (interaction.status === "deferred" ? []
       : countedPrompts(interaction.prompts).map((prompt) => [promptProofId(interaction.id, prompt.id), prompt.status] as const)))),
+    tooltips: new Map((input.baseline.tooltips ?? []).map((tooltip) => [tooltip.name, tooltip.status])),
   };
   const proofs = input.scenarios.map((scenario): ScenarioProof => {
     const covered = coverage.cases.find((item) => item.case === scenario.name);
@@ -94,7 +99,12 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
       const proved = prompt.status === "proved" && prompt.proofs.some((proof) => proof.case === scenario.name);
       return proved && before.prompts.get(id) === "unproved" && !input.provedInteractions.has(id) ? [id] : [];
     })));
-    return { case: scenario.name, execution: "executed", failures: [], failedAction: null, visual, proofs: { controls, interactions: [...bindings, ...prompts] } };
+    const tooltips = (manifest.tooltips ?? []).filter((tooltip) => tooltip.status === "shown" && tooltip.proofs.some((proof) => proof.case === scenario.name)
+      && before.tooltips.get(tooltip.name) === "unshown" && input.provedTooltips?.has(tooltip.name) !== true).map((tooltip) => tooltip.name);
+    return {
+      case: scenario.name, execution: "executed", failures: [], failedAction: null, visual,
+      proofs: { controls, interactions: [...bindings, ...prompts], ...(tooltips.length > 0 ? { tooltips } : {}) },
+    };
   });
   return { manifest, proofs };
 }
@@ -119,15 +129,19 @@ function sameFailure(covered: CaseCoverage): FailedPlanAction | null {
 
 /** Whether a scenario proved coverage: it executed and its trees showed something the baseline and the registry did not. */
 export function isProven(proof: ScenarioProof): boolean {
-  return proof.execution === "executed" && proof.proofs.controls.length + proof.proofs.interactions.length > 0;
+  return proof.execution === "executed" && newProofs(proof) > 0;
+}
+
+function newProofs(proof: ScenarioProof): number {
+  return proof.proofs.controls.length + proof.proofs.interactions.length + (proof.proofs.tooltips?.length ?? 0);
 }
 
 /**
- * The controls and bindings a scenario's captures newly proved. A scenario that was not captured, and one whose plan both sides failed
- * alike, yields 0; a capture that failed in any other way measured nothing, so it has no yield.
+ * The controls, bindings, prompts and tooltips a scenario's captures newly proved. A scenario that was not captured, and one
+ * whose plan both sides failed alike, yields 0; a capture that failed in any other way measured nothing, so it has no yield.
  */
 export function scenarioYield(proof: ScenarioProof | undefined): number | null {
   if (proof === undefined) return 0;
   if (proof.execution === "execution-failed") return null;
-  return proof.proofs.controls.length + proof.proofs.interactions.length;
+  return newProofs(proof);
 }

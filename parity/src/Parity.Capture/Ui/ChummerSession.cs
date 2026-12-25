@@ -33,6 +33,7 @@ internal sealed class ChummerSession(
     ControlActions controls,
     SaveReloader reloader,
     MessageRoundTrip roundTrip,
+    HoverActions hovers,
     DialogSafeCaller caller) : IAppSession
 {
     private static readonly TimeSpan WindowTimeout = TimeSpan.FromSeconds(60);
@@ -55,6 +56,7 @@ internal sealed class ChummerSession(
     private Process _process = process;
     private readonly Lock _processGate = new();
     private bool _aborted;
+    private readonly SessionHover _hover = new(hovers);
 
     /// <summary>When the app first started: a time it noted before a save and reload is as much of this run as a later one.</summary>
     private readonly DateTime _firstStart = process.StartTime;
@@ -83,11 +85,13 @@ internal sealed class ChummerSession(
     public void Activate()
     {
         caller.CheckKeptCalls(TryActiveWindow);
+        _hover.LeaveCaptured();
         activator.Activate(ActiveWindow);
     }
 
     public void SelectTab(string tabName)
     {
+        _hover.Leave();
         IntPtr window = ActiveWindow();
         if (window != _tabWindow)
         {
@@ -136,15 +140,33 @@ internal sealed class ChummerSession(
 
     public void Wait(int milliseconds) => Thread.Sleep(milliseconds);
 
-    public void SetValue(string control, string value) => controls.SetValue(Acting(), control, value);
+    public void SetValue(string control, string value) => controls.SetValue(LeftActing(), control, value);
 
-    public void Click(string control) => controls.Click(Acting(), control);
+    public void Click(string control) => controls.Click(LeftActing(), control);
 
-    public void SelectItem(string control, string item) => controls.SelectItem(Acting(), control, item);
+    public void SelectItem(string control, string item) => controls.SelectItem(LeftActing(), control, item);
 
-    public void ContextMenu(string control, string item) => controls.ContextMenu(Acting(), control, item);
+    public void ContextMenu(string control, string item) => controls.ContextMenu(LeftActing(), control, item);
 
-    public void AnswerMessageBox(MessageBoxButtonRole button) => controls.AnswerMessageBox(Acting(), button);
+    public void AnswerMessageBox(MessageBoxButtonRole button) => controls.AnswerMessageBox(LeftActing(), button);
+
+    /// <summary>
+    /// Does what a capture does to the window before the pointer rests, so that no focus that moves and no cue that is
+    /// painted later closes the tooltip.
+    /// </summary>
+    public void Hover(string control)
+    {
+        _hover.Leave();
+        WaitForStableBounds();
+        IntPtr window = ActiveWindow();
+        activator.Activate(window);
+        if (LeaveControl(window))
+        {
+            cues.Hide(window);
+        }
+
+        _hover.Start(Acting(), control, _pointerSpot);
+    }
 
     /// <summary>
     /// Saves from the character form, closes the app, which must exit by itself, and opens the saved file in a new
@@ -152,6 +174,7 @@ internal sealed class ChummerSession(
     /// </summary>
     public void SaveReload()
     {
+        _hover.Leave();
         IntPtr main = LiveWindow();
         reloader.SaveAndClose(
             new SaveTarget(main, ActiveWindow(), characterPath, () => roundTrip.Wait(main), () => ControlFinder.Title(ActiveWindow())),
@@ -178,7 +201,9 @@ internal sealed class ChummerSession(
     /// Captures the active window; only the character form has a status bar to move the focus to. The app can ask
     /// something when a control loses the focus: that window is then the active one, and it is captured.
     /// </summary>
-    public Bitmap Capture()
+    public Bitmap Capture() => _hover.Capture(CaptureWindow);
+
+    private WindowPicture CaptureWindow()
     {
         Rectangle bounds = WaitForStableBounds();
         IntPtr window = ActiveWindow();
@@ -188,14 +213,14 @@ internal sealed class ChummerSession(
         {
             if (!LeaveControl(window))
             {
-                return Capture();
+                return CaptureWindow();
             }
 
             // After each activation, which presses a key and so can show them again.
             cues.Hide(window);
             if (pickers.Fix(window, _firstStart, () => lists.Fix(window, _firstStart, () => CaptureAtRest(window, bounds))) is { } picture)
             {
-                return picture;
+                return new WindowPicture(picture, bounds, window);
             }
 
             if (attempt == ForegroundAttempts)
@@ -209,6 +234,7 @@ internal sealed class ChummerSession(
 
     public void LeaveControl()
     {
+        _hover.Leave();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
         LeaveControl(window);
@@ -243,22 +269,23 @@ internal sealed class ChummerSession(
     }
 
     /// <summary>
-    /// Waits until the window has painted, and captures it with the pointer where it was parked; null when it was not the
-    /// foreground window before and after that.
+    /// Waits until the window has painted, and captures it with the pointer where it was parked, or where a hover rests
+    /// it; null when it was not the foreground window before and after that.
     /// </summary>
     private Bitmap? CaptureAtRest(IntPtr window, Rectangle bounds)
     {
+        Point rest = _hover.Resting ?? _pointerSpot;
         still.Wait(() => capturer.Capture(window, bounds, cursor), Thread.Sleep);
         if (NativeMethods.GetForegroundWindow() != window)
         {
             return null;
         }
 
-        pointer.EnsureAt(_pointerSpot);
+        pointer.EnsureAt(rest);
         Bitmap picture = capturer.Capture(window, bounds, cursor);
         try
         {
-            pointer.EnsureAt(_pointerSpot);
+            pointer.EnsureAt(rest);
             if (NativeMethods.GetForegroundWindow() == window)
             {
                 return picture;
@@ -274,7 +301,7 @@ internal sealed class ChummerSession(
         return null;
     }
 
-    public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => trees.Read(ActiveWindow());
+    public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => _hover.Describe(trees.Read(ActiveWindow()));
 
     public void Abort()
     {
@@ -282,6 +309,21 @@ internal sealed class ChummerSession(
         {
             _aborted = true;
             End(_process);
+        }
+
+        ReturnPointer();
+    }
+
+    /// <summary>Takes the pointer off a hovered control while the session ends, whatever ended it.</summary>
+    private void ReturnPointer()
+    {
+        try
+        {
+            _hover.Leave();
+        }
+        catch (PointerException)
+        {
+            // The session ends; the next one parks the pointer itself, and fails if it cannot.
         }
     }
 
@@ -299,6 +341,7 @@ internal sealed class ChummerSession(
 
     public void Dispose()
     {
+        ReturnPointer();
         try
         {
             if (!_process.HasExited)
@@ -366,6 +409,13 @@ internal sealed class ChummerSession(
     }
 
     private ActionContext Acting() => new(ActiveWindow, TryActiveWindow, caller, Settle, _process.Id);
+
+    /// <summary>For an action that changes the app, which a hover before it does not outlive.</summary>
+    private ActionContext LeftActing()
+    {
+        _hover.Leave();
+        return Acting();
+    }
 
     /// <summary>
     /// After an acting call: the app handles a message, so its handlers have run; a call whose dialog has closed has
