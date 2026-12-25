@@ -873,6 +873,13 @@
           "attemptedUtc": "2026-12-23T20:54:29.843Z"
         }
       ],
+      "frmCareer#cmdFireVehicleWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
       "frmCareer#cmdFireWeapon_Click": [
         {
           "outcome": "admitted",
@@ -1256,6 +1263,20 @@
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
         }
       ],
+      "frmCareer#cmdWeaponBuyAmmo_Click": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#cmsAmmoSingleShot_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
       "frmCareer#nudMysticAdeptMAGMagician_ValueChanged": [
         {
           "outcome": "admitted",
@@ -1431,6 +1452,13 @@
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
         }
       ],
+      "frmCareer#tsCreateNaturalWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
       "frmCareer#tsCreateSpell_Click": [
         {
           "outcome": "admitted",
@@ -1460,6 +1488,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T111721Z-83fa13cc",
           "attemptedUtc": "2026-12-24T19:37:00.760Z"
+        }
+      ],
+      "frmCareer#tsGearAddNexus_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
       "frmCareer#tsVehicleAddMod_Click": [
@@ -3163,6 +3198,13 @@
           "attemptedUtc": "2026-12-24T20:12:09.493Z"
         }
       ],
+      "frmSelectMentorSpirit/-": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
       "frmSelectMetamagic/-": [
         {
           "outcome": "admitted",
@@ -3252,6 +3294,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T090814Z-a9ee06ea",
           "attemptedUtc": "2026-12-24T11:11:37.549Z"
+        }
+      ],
+      "frmSelectProgramOption/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
       "frmSelectQuality#cboCategory_SelectedIndexChanged": [
@@ -3443,6 +3492,13 @@
           "attemptedUtc": "2026-12-25T01:38:37.700Z"
         }
       ],
+      "frmSelectWeapon#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
       "frmSelectWeapon#lstWeapon_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -3462,6 +3518,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T134546Z-db704dee",
           "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
+      "frmSelectWeaponCategory/-": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmSellItem#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+          "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
       "frmSellItem/-": [
