@@ -881,6 +881,63 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmcreate-nudgearqty-valuechanged-f51b5dde",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-qty-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmcreate-trecyberware-afterselect-c9685e23",
       "actions": [
         {
@@ -1248,6 +1305,118 @@
         {
           "type": "capture",
           "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmselectgear-cmdokadd-click-9e8fbca1",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Avail:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rappelling Gloves"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-before-add-more"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "waitFor",
+          "label": "Avail:"
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-reopened"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-cmdokadd-click-a309fba5",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-reopened"
         }
       ]
     },
@@ -5972,6 +6141,54 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectvehicle-cmdokadd-click-2d038de1",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suzuki Mirage (Racing Bike)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "after-add-and-more"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectvehicle-txtsearch-textchanged-f0770102",
       "actions": [
         {
@@ -7204,6 +7421,38 @@
         {
           "type": "capture",
           "name": "weapon-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-txtcharactername-textchanged-d63d45bd",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCharacterName",
+          "value": "Scenario Runner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-name-changed"
         }
       ]
     },
@@ -8554,6 +8803,54 @@
         {
           "type": "capture",
           "name": "lifestyle-months-increased"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdkarmaedit-click-ff7d9fab",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstKarma",
+          "item": "3/7/2026 9:12 PM"
+        },
+        {
+          "type": "capture",
+          "name": "karma-expense-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaEdit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "karma-expense-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-after-cancel"
         }
       ]
     },
@@ -10459,6 +10756,54 @@
         {
           "type": "capture",
           "name": "spell-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdnuyenedit-click-430573f9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstNuyen",
+          "item": "6/24/2026 12:55 AM"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-expense-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdNuyenEdit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Nuyen Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-nuyen-expense"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-edit-cancelled"
         }
       ]
     },
@@ -15511,6 +15856,51 @@
         {
           "type": "capture",
           "name": "not-enough-karma"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-txtgroupname-textchanged-a3e4d9e3",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Astral Watch"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "group-name-changed"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Lantern Circle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "group-name-changed-again"
         }
       ]
     },

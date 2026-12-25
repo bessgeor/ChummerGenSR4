@@ -1325,6 +1325,87 @@
       "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-nudgearqty-valuechanged-f51b5dde",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-nudgearqty-valuechanged-f51b5dde",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Tag Eraser"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-qty-changed"
+        }
+      ],
+      "actionsSha256": "4fda1a8b7a827d1f8e81797aaad9b4c83c6592e36e893bfcaabd36e075b58dba",
+      "target": "frmCreate#nudGearQty_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudGearQty.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmCreate#nudGearQty_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmcreate-trecyberware-afterselect-c9685e23",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -1987,6 +2068,166 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectgear-cmdokadd-click-9e8fbca1",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectgear-cmdokadd-click-9e8fbca1",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Avail:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rappelling Gloves"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-before-add-more"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "waitFor",
+          "label": "Avail:"
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-reopened"
+        }
+      ],
+      "actionsSha256": "278e19dd729869693e58c73b541be4e3f90c9378bb0ba4151492e6325d819c45",
+      "target": "frmSelectGear#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmSelectGear#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectlifestyle-cmdokadd-click-a309fba5",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-cmdokadd-click-a309fba5",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Roommates:"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-reopened"
+        }
+      ],
+      "actionsSha256": "b89c0760719c93e2a50c3f12ccde4b8596f9a7c18f477b8fcc8811dba72bae52",
+      "target": "frmSelectLifestyle#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectLifestyle.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmSelectLifestyle#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmselectpower-cmdok-click-d9f6c9cb",
@@ -9781,6 +10022,78 @@
       "admittedUtc": "2026-12-24T11:11:37.549Z"
     },
     {
+      "case": "build-rigger@frmselectvehicle-cmdokadd-click-2d038de1",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehicle-cmdokadd-click-2d038de1",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suzuki Mirage (Racing Bike)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "after-add-and-more"
+        }
+      ],
+      "actionsSha256": "904458db410a144685cf6577d06a9fc57b501c6309c03de11075f030e0cc464d",
+      "target": "frmSelectVehicle#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmSelectVehicle#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
+    },
+    {
       "case": "build-rigger@frmselectvehicle-txtsearch-textchanged-f0770102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -11679,6 +11992,62 @@
         ]
       },
       "admittedUtc": "2026-12-24T19:37:00.760Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-txtcharactername-textchanged-d63d45bd",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-txtcharactername-textchanged-d63d45bd",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCharacterName",
+          "value": "Scenario Runner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-name-changed"
+        }
+      ],
+      "actionsSha256": "9c9efd7c75a34a2b3538bd594af819cd1db5d15dda84679cb7c954731ff61a92",
+      "target": "frmCreate#txtCharacterName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtCharacterName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmCreate#txtCharacterName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
       "case": "build-technotest@frmselectgear-chkhacked-checkedchanged-5a14b401",
@@ -13757,6 +14126,78 @@
         ]
       },
       "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmdkarmaedit-click-ff7d9fab",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdkarmaedit-click-ff7d9fab",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstKarma",
+          "item": "3/7/2026 9:12 PM"
+        },
+        {
+          "type": "capture",
+          "name": "karma-expense-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaEdit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "karma-expense-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-after-cancel"
+        }
+      ],
+      "actionsSha256": "e2c6be014a96ba0c5c8b4840ad3de4528711bb1519abf774142087d592d9e591",
+      "target": "frmCareer#cmdKarmaEdit_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdKarmaEdit.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmCareer#cmdKarmaEdit_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-cmdkarmagained-click-b6bc563a",
@@ -16847,6 +17288,78 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:27:40.383Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-cmdnuyenedit-click-430573f9",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdnuyenedit-click-430573f9",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstNuyen",
+          "item": "6/24/2026 12:55 AM"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-expense-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdNuyenEdit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Nuyen Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-nuyen-expense"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-edit-cancelled"
+        }
+      ],
+      "actionsSha256": "ae486ec26886004c256da340d136a20435e84de7d9de9990c92760a0dcbdf9e4",
+      "target": "frmCareer#cmdNuyenEdit_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdNuyenEdit.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmCareer#cmdNuyenEdit_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-tabcharactertabs-selection-455ce0c2",
@@ -25230,6 +25743,75 @@
         ]
       },
       "admittedUtc": "2026-11-30T08:24:10.604Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-txtgroupname-textchanged-a3e4d9e3",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-txtgroupname-textchanged-a3e4d9e3",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Astral Watch"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "group-name-changed"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupName",
+          "value": "Lantern Circle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "group-name-changed-again"
+        }
+      ],
+      "actionsSha256": "9c2bfdbda937480bb7d002778cdde96e2942c42d4823e2f5282a62004d02bc79",
+      "target": "frmCareer#txtGroupName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtGroupName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T014620Z-63de6662",
+        "runId": "20261225T023504Z-f967c2f0",
+        "records": [
+          "disc-wf-20261225T014620Z-63de6662/rank/1",
+          "disc-wf-20261225T014620Z-63de6662/frmCareer#txtGroupName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T02:43:52.950Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-txtplayername-textchanged-8cb56190",
