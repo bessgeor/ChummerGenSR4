@@ -2399,6 +2399,90 @@
       "admittedUtc": "2026-12-24T11:11:37.549Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmselectweapon-cmdok-click-50d52623",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectweapon-cmdok-click-50d52623",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Combat Axe"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-added"
+        }
+      ],
+      "actionsSha256": "897aa2da9a512afcc829f2d2236389b5ac8c26a757ebcbc99d6948cd367a5372",
+      "target": "frmSelectWeapon#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmSelectWeapon#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@skillcontrol-cboskillname-selectedindexchanged-f19d61aa",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -14196,6 +14280,84 @@
       "admittedUtc": "2026-12-24T21:00:32.200Z"
     },
     {
+      "case": "build-technotest@frmselectprogramoption-4856a0db",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectprogramoption-4856a0db",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-after-cancel"
+        }
+      ],
+      "actionsSha256": "7cb93ccbdafe584a1c07e3c7dd7c4242968406ec46c133b47d1ba0d9732d14cd",
+      "target": "frmSelectProgramOption/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectProgramOption.cmdOKAdd",
+          "frmSelectProgramOption.cmdCancel",
+          "frmSelectProgramOption.cmdOK",
+          "frmSelectProgramOption.lblSource",
+          "frmSelectProgramOption.lblSourceLabel",
+          "frmSelectProgramOption.lblCommonSkill",
+          "frmSelectProgramOption.lblCommonSkillLabel",
+          "frmSelectProgramOption.lstOptions"
+        ],
+        "interactions": [
+          "frmSelectProgramOption.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmSelectProgramOption/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
       "case": "build-technotest@frmselectvehicle-chkusedvehicle-checkedchanged-3db07e64",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -16978,6 +17140,82 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-tscreatenaturalweapon-click-96050146",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tscreatenaturalweapon-click-96050146",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Create Natural Weapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "natural-weapon-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after"
+        }
+      ],
+      "actionsSha256": "bdcbf07d55a2edc2f22cfff609ff838305b76a63a0357fff69cf5cfb2538c38a",
+      "target": "frmCareer#tsCreateNaturalWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsCreateNaturalWeapon.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmCareer#tsCreateNaturalWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-tscyberwarenotes-click-acad901b",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -17042,6 +17280,83 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tsgearaddnexus-click-fd777710",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsgearaddnexus-click-fd777710",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Nexus"
+        },
+        {
+          "type": "waitFor",
+          "label": "Persona Limit:"
+        },
+        {
+          "type": "capture",
+          "name": "build-nexus"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after"
+        }
+      ],
+      "actionsSha256": "3b8765a9d29a117bcda93af780842359b19de7eb97ca8ae8e82abd352abddbfa",
+      "target": "frmCareer#tsGearAddNexus_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsGearButton.Opening",
+          "frmCareer.tsGearAddNexus.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmCareer#tsGearAddNexus_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-tsweaponaddaccessory-click-d5f0e265",
@@ -18287,6 +18602,186 @@
         ]
       },
       "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmselectweaponcategory-966b720d",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectweaponcategory-966b720d",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Weapon Category DV"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select a Weapon Category"
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-category"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Clubs"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-category-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "d564706a4e565a00457e852b56822a5f170781f2110fd844fac40f22bebede9d",
+      "target": "frmSelectWeaponCategory/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectWeaponCategory.lblDescription",
+          "frmSelectWeaponCategory.cmdOK",
+          "frmSelectWeaponCategory.cboCategory"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmSelectWeaponCategory/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmsellitem-cmdok-click-83f6f54a",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmsellitem-cmdok-click-83f6f54a",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Forearm Guards"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteArmor",
+          "item": "Sell Item"
+        },
+        {
+          "type": "waitFor",
+          "label": "Sell Item for"
+        },
+        {
+          "type": "capture",
+          "name": "sell-item-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-sold"
+        }
+      ],
+      "actionsSha256": "6d88f573e9267690ffdd4ad4bfb354592c55e82c9626a29c77ecdb55cc4f5974",
+      "target": "frmSellItem#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSellItem.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmSellItem#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
       "case": "career-ai_optional_career@frmcareer-chkgearhomenode-checkedchanged-695ec32e",
@@ -22572,6 +23067,103 @@
       "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-cmdfirevehicleweapon-click-fee14eec",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdfirevehicleweapon-click-fee14eec",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireVehicleWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-after-fire"
+        }
+      ],
+      "actionsSha256": "a9ec8d537aef688ecf00bef7713374b2e8bfda3efff869d0d1e9053425345922",
+      "target": "frmCareer#cmdFireVehicleWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdFireVehicleWeapon.Click",
+          "frmCareer.cmdFireVehicleWeapon.Click#Message_OutOfAmmo"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmCareer#cmdFireVehicleWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-cmdfireweapon-click-5d26070c",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -22935,6 +23527,96 @@
         ]
       },
       "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-cmsammosingleshot-click-c85f42c2",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsammosingleshot-click-c85f42c2",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Collapsible Bow (Rating 2)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bow-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "after-single-shot"
+        }
+      ],
+      "actionsSha256": "befa724fde23b1c8f2fa72d8495900333a02fad72f5004238a4300831d963410",
+      "target": "frmCareer#cmsAmmoSingleShot_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsAmmoExpense.Opening",
+          "frmCareer.cmsAmmoSingleShot.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T152548Z-55cf7c2e",
+        "runId": "20261225T154944Z-e5f97399",
+        "records": [
+          "disc-wf-20261225T152548Z-55cf7c2e/rank/1",
+          "disc-wf-20261225T152548Z-55cf7c2e/frmCareer#cmsAmmoSingleShot_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
       "case": "career-technotest - career@frmcareer-tabcommon-90fdc560",
