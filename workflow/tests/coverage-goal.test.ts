@@ -239,6 +239,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   const service = new CoverageService({
     host,
     folder,
+    readGoal: () => goal,
     allCases: () => suite,
     now: () => new Date("2026-12-23T06:00:00Z"),
     log: (line) => lines.push(line),
@@ -448,11 +449,17 @@ test("a message the discovery does not aim at is out of reach, one of a left out
     if (item.name !== "SkillControl") return;
     for (const interaction of item.interactions) interaction.opens = ["frmSelectGear"];
   });
-  match(reasonOf(dialog, "Not enough Karma.") ?? "", /opens a dialog/);
+  // The discovery aims at it, also when it may come after the dialog.
+  equal(reasonOf(dialog, "Not enough Karma."), undefined);
   match(reasonOf(dialog, "Maybe?") ?? "", /for sure/);
 
   const older = (item: (typeof app.classes)[number]) => void delete item.tooltips;
-  throws(() => measured("^nothing$", older), /lists no tooltips/);
+  equal(measured("^nothing$", older).tooltips.uncovered.length, app.classes.length);
+
+  // A thread that began before the goal's format changed is measured with the goal as it is now.
+  const { exceptions: _, ...before } = goal;
+  const { goal: name, measures } = await run.measure({ goal: before as CoverageGoal });
+  deepStrictEqual([name, measures.messages.total], [goal.name, 4]);
 });
 
 test("a character the app saves otherwise than the original keeps the goal from being met", async () => {

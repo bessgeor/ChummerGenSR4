@@ -1,5 +1,4 @@
 import { countedPrompts } from "../discovery/targets.js";
-import { SetupError } from "../host/setup-error.js";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type {
   CoverageManifest,
@@ -69,7 +68,6 @@ const unseen = [
   "A case cannot do any action that shows it.",
   "The source does not say for sure which action shows it, so the discovery does not aim at it.",
   "The discovery does not aim at it, since its action counts as done without it.",
-  "Its action also opens a dialog, and a case proves a message only right after its action.",
 ] as const;
 
 /** How near a case is to a message of the action: an index of `unseen`, its length when it can show it. */
@@ -83,8 +81,7 @@ function nearnessOf(
     if (prompt.text === null) return 0;
     if (blocker !== null) return 1;
     if (prompt.ambiguous) return 2;
-    if (!aimed.includes(prompt)) return 3;
-    return source.opens.length > 0 ? 4 : unseen.length;
+    return aimed.includes(prompt) ? unseen.length : 3;
   };
 }
 
@@ -229,11 +226,9 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
 
   const tooltips = new Tally();
   for (const item of inventory.classes) {
-    if (item.tooltips === undefined)
-      throw new SetupError(
-        `This thread's inventory lists no tooltips of ${item.name}; start a new thread.`,
-      );
-    for (const tooltip of item.tooltips) {
+    // Written before tooltips were read: they stay uncovered until a new thread lists them.
+    if (item.tooltips === undefined) tooltips.add(`${item.name}: not listed`, false, null);
+    for (const tooltip of item.tooltips ?? []) {
       const name = `${item.name}.${tooltip}`;
       if (exceptions.tooltips.take(name) === null) tooltips.add(name, false, noHover);
     }

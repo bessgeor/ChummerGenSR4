@@ -17,6 +17,7 @@ import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
 import {
+  CoverageGoalSchema,
   coverageGoalSha256,
   measureNames,
   metPath,
@@ -69,6 +70,7 @@ export type CoverageDependencies = {
   readonly host: CoverageHost;
   /** Where runs of the instrumented app are kept between threads. */
   readonly folder: string;
+  readonly readGoal: (name: string) => CoverageGoal;
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
   readonly now: () => Date;
   readonly log: (line: string) => void;
@@ -99,7 +101,10 @@ export class CoverageService {
   constructor(private readonly dependencies: CoverageDependencies) {}
 
   /** Writes the thread's `coverage.json` and records the goal when it is met. */
-  async measure(input: CoverageInput): Promise<CoverageOutcome> {
+  async measure(given: CoverageInput): Promise<CoverageOutcome> {
+    // A thread keeps its goal; one that an earlier program wrote is taken as the file has it now.
+    const kept = CoverageGoalSchema.safeParse(given.goal).success;
+    const input = kept ? given : { ...given, goal: this.dependencies.readGoal(given.goal.name) };
     const { goal, threadId } = input;
     const { folder, log, now } = this.dependencies;
     const suite = this.dependencies.allCases(input.options.caseFile);
