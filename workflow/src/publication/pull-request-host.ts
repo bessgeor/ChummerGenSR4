@@ -33,8 +33,10 @@ export interface PullRequestHost {
   /** Replaces a pull request's title and body. */
   describe(number: number, text: { readonly title: string; readonly body: string }): void;
   view(number: number): PullRequest;
-  /** What members of the repository wrote under a pull request, oldest first; others' words are left out. */
-  remarks(number: number): readonly string[];
+  /** What members of the repository wrote under a pull request, reviews and then comments, each oldest first; others' words are left out. */
+  remarks(number: number): readonly { readonly id: string; readonly body: string }[];
+  /** The ends of the logs of the CI jobs that failed, were cancelled or took too long on a commit: text from a machine that ran the change, so untrusted. */
+  failures(commit: string): string;
   /** The state of CI's `gate` on a commit. */
   gate(commit: string): GateState;
   /** Merges with a merge commit, and only while the pull request's head is `headCommit`. */
@@ -52,7 +54,8 @@ const PullRequestSchema = z.object({
 });
 const fields = "number,url,state,headRefName,headRefOid,baseRefName,body,mergeable,isCrossRepository";
 const RepositorySchema = z.object({ nameWithOwner: z.string().min(1), defaultBranchRef: z.object({ name: z.string().min(1) }) });
-const RemarksSchema = z.object({ comments: z.array(z.object({ authorAssociation: z.string(), body: z.string() })) });
+const RemarkSchema = z.object({ id: z.string(), authorAssociation: z.string(), body: z.string() });
+const RemarksSchema = z.object({ reviews: z.array(RemarkSchema), comments: z.array(RemarkSchema) });
 const CheckRunsSchema = z.object({
   check_runs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable(), app: z.object({ slug: z.string() }).nullable() })),
 });
@@ -66,6 +69,16 @@ export function gateState(checkRuns: unknown): GateState {
   const newest = runs.filter((run) => run.name === "gate").sort((left, right) => right.id - left.id)[0];
   if (newest === undefined || runs.some((run) => run.status !== "completed")) return "pending";
   return newest.conclusion === "success" ? "passed" : "failed";
+}
+
+const keptLogLines = 150;
+const keptLogCharacters = 10_000;
+
+/** What a failed job's log says up to its last error, which the cleaning up follows, without times and colours. */
+export function failureText(log: string): string {
+  const lines = log.split(/\r?\n/).map((line) => line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\u001b\[[\d;]*m/g, ""));
+  const at = lines.map((line) => line.startsWith("##[error]")).lastIndexOf(true);
+  return lines.slice(0, at < 0 ? lines.length : at + 1).slice(-keptLogLines).join("\n").slice(-keptLogCharacters);
 }
 
 function toPullRequest(value: z.infer<typeof PullRequestSchema>): PullRequest {
@@ -102,6 +115,7 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
   // The repository `origin` names, also when gh would take another remote of the checkout, and named, so that gh never acts on the checkout the loop runs in.
   const named = () => ["--repo", repository().nameWithOwner];
   const view = (number: number | string) => toPullRequest(PullRequestSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", fields]))));
+  const checkRuns = (commit: string): unknown => JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]));
   return {
     defaultBranch: () => repository().defaultBranchRef.name,
     fetch: (branch) => {
@@ -116,9 +130,14 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     open: ({ branch, base, title, body }) => view(gh(["pr", "create", ...named(), "--head", branch, "--base", base, "--title", title, "--body-file", "-"], body).trim().split(/\s+/).at(-1)!),
     describe: (number, { title, body }) => void gh(["pr", "edit", String(number), ...named(), "--title", title, "--body-file", "-"], body),
     view,
-    remarks: (number) => RemarksSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", "comments"]))).comments
-      .filter((comment) => /^(?:OWNER|MEMBER|COLLABORATOR)$/.test(comment.authorAssociation)).map((comment) => comment.body.trim()),
-    gate: (commit) => gateState(JSON.parse(gh(["api", `repos/${repository().nameWithOwner}/commits/${commit}/check-runs?filter=latest&per_page=100`]))),
+    remarks: (number) => {
+      const { reviews, comments } = RemarksSchema.parse(JSON.parse(gh(["pr", "view", String(number), ...named(), "--json", "reviews,comments"])));
+      return [...reviews, ...comments].filter((item) => /^(?:OWNER|MEMBER|COLLABORATOR)$/.test(item.authorAssociation) && item.body.trim().length > 0).map(({ id, body }) => ({ id, body: body.trim() }));
+    },
+    failures: (commit) => CheckRunsSchema.parse(checkRuns(commit)).check_runs
+      .filter((run) => run.app?.slug === "github-actions" && run.name !== "gate" && /^(?:failure|timed_out|cancelled)$/.test(run.conclusion ?? "")).slice(0, 3)
+      .map((run) => `${run.name} (${run.conclusion}):\n${failureText(gh(["api", `repos/${repository().nameWithOwner}/actions/jobs/${run.id}/logs`]))}`).join("\n\n"),
+    gate: (commit) => gateState(checkRuns(commit)),
     merge: (number, headCommit) => {
       const { branch } = view(number);
       if (!mergedByTheLoop.test(branch)) throw new SetupError(`The loop does not merge pull requests from the branch ${branch}.`);

@@ -11,7 +11,7 @@ import { commitPatch, type Patch } from "../repair/patch.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import type { checkRepair, RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
-import { guardRepair, isChangedTest, isNewTest, outsideScope, type Reach } from "./self-scope.js";
+import { guardRepair, isChangedTest, isNewTest, outsideScope, weakenedSince, type Reach } from "./self-scope.js";
 
 export type SelfWorkDependencies = GoalJobDependencies & {
   readonly git: BranchGit;
@@ -29,7 +29,8 @@ type SelfRequest<T> = Pick<GoalJobRequest<T>, "kind" | "source" | "prompt" | "sc
 
 /** The work ended without a change that may be published. */
 export class Ended<O extends string = string> extends Error {
-  constructor(readonly outcome: O, message: string) {
+  /** `isCutShort`: a job or the machine failed, which says nothing about the change. */
+  constructor(readonly outcome: O, message: string, readonly isCutShort = false) {
     super(message);
   }
 }
@@ -40,8 +41,10 @@ export type SelfTask<C extends GoalChange> = {
   readonly schema: z.ZodType<C>;
   readonly validate: (output: C) => readonly string[];
   readonly rounds: number;
+  /** A change that is revised, and what speaks against it. */
+  readonly from?: { readonly tip: string; readonly feedback: Feedback };
   readonly dev: (paths: SelfPaths, feedback: Feedback | null) => string;
-  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C) => string;
+  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
   readonly complete?: (tip: string, patch: Patch, round: number) => Promise<{ readonly tip: string } | { readonly problem: string }>;
   /** What the checked change does not show in use, or null. */
@@ -80,7 +83,7 @@ export class SelfWork {
 
   async answer<T>(request: SelfRequest<T>): Promise<T> {
     const result = await this.ask<T>(request);
-    if (result.status === "failed") throw new Ended("gave_up", `${request.kind} failed: ${result.reason}`);
+    if (result.status === "failed") throw new Ended("gave_up", `${request.kind} failed: ${result.reason}`, true);
     return result.output;
   }
 
@@ -108,8 +111,9 @@ export class SelfWork {
     const { worktrees, names, log, node, repositoryRoot, check } = this.dependencies;
     const { id, base, folder } = this.input;
     const reviews: ReviewOutput[] = [];
-    let tip = base;
-    let feedback: Feedback | null = null;
+    const revised = task.from;
+    let tip = revised?.tip ?? base;
+    let feedback: Feedback | null = revised?.feedback ?? null;
     for (let round = 1; round <= task.rounds; round++) {
       const from = tip;
       const written = await this.ask<C>({
@@ -131,7 +135,12 @@ export class SelfWork {
       const { outcome, reason, summary } = written.output;
       if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the change: ${reason}`);
       let patch = commitPatch(worktrees, base, tip, join(folder, `round-${round}`));
-      const broken = guardRepair(patch, names, task.reach, join(folder, `round-${round}`));
+      const since = revised === undefined ? null : commitPatch(worktrees, revised.tip, tip, join(folder, `round-${round}-since`));
+      if (since !== null && since.files.length === 0) {
+        feedback = { source: "the revision", text: `You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.\n${revised!.feedback.text}` };
+        continue;
+      }
+      const broken = [...guardRepair(patch, names, task.reach, join(folder, `round-${round}`)), ...(since === null ? [] : weakenedSince(since, join(folder, `round-${round}-since`)))];
       if (broken.length > 0) {
         log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
         // A job cannot delete a file, so what it may not touch is put back for it.
@@ -151,7 +160,7 @@ export class SelfWork {
       // Read before it runs: the checks execute the change on this machine.
       const review = await this.answer<ReviewOutput>({
         kind: "self-review", source: { commit: tip, branch: null }, context: { "change.diff": patch.text }, schema: ReviewOutputSchema, validate: validateReview,
-        prompt: (paths) => task.review(paths, `${patch.text}\nThe author's reason: ${reason}`, reviews, written.output),
+        prompt: (paths) => task.review(paths, `${patch.text}\nThe author's reason: ${reason}`, reviews, written.output, since?.text ?? null),
       });
       reviews.push(review);
       if (review.verdict === "revise") {
@@ -163,7 +172,7 @@ export class SelfWork {
       const problem = await check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }).catch((error: unknown) => {
         if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
         // Recorded: the same machine would fail again after the same paid work.
-        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`);
+        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
       });
       if (problem !== null) {
         feedback = { source: "checks", text: problem };
@@ -173,7 +182,7 @@ export class SelfWork {
       if (unproven === null) return { tip, output: written.output, summary, reviews, files: patch.files.map((file) => file.path), tests };
       feedback = { source: "its use in the real app", text: unproven };
     }
-    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`);
+    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`, feedback?.source === "job");
   }
 }
 

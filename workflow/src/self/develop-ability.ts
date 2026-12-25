@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
 import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
-import type { PullRequestHost } from "../publication/pull-request-host.js";
-import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap } from "./ability-history.js";
+import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
+import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap, type Revision } from "./ability-history.js";
 import {
   abilityDevPrompt, abilityPlanPrompt, AbilityChangeSchema, abilityPromptVersion, AbilityPlanSchema, abilityReviewPrompt, readTrial, validateAbilityChange, validateAbilityPlan,
   type AbilityChange, type AbilityPlan, type Trial,
 } from "./ability-prompts.js";
-import { abilityBranch, commitAbility, openAbility, type AbilityEvidence } from "./ability-publication.js";
+import { abilityBranch, commitAbility, commitRevision, openAbility, pushRevision, type AbilityEvidence } from "./ability-publication.js";
+import { objectionTo, unpushed, type Objection } from "./ability-revision.js";
 import { judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
@@ -39,12 +40,17 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
 export type AbilityRequest = { readonly loopId: string; /** The thread that ended last. */ readonly thread: string; readonly isIdle: boolean };
 
 /** Why the loop should let its supervisor look at its abilities before the next thread, or null. */
-export function abilityWork(host: Pick<PullRequestHost, "list">, selfFolder: string, threadFolder: string, thread: string, now: Date): string | null {
+export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date): string | null {
   const proposed = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
   if (proposed.length > 0) {
-    const open = new Set(host.list().filter((item) => item.state === "OPEN").map((item) => item.url));
+    const open = new Map(host.list().filter((item) => item.state === "OPEN").map((item) => [item.url, item]));
     const settled = proposed.find((item) => !open.has(item.pullRequest ?? ""));
-    return settled === undefined ? null : `the proposal ${settled.pullRequest} was merged or closed`;
+    if (settled !== undefined) return `the proposal ${settled.pullRequest} was merged or closed`;
+    for (const ability of readAbilities(selfFolder).filter((item) => item.outcome === "proposed")) {
+      const objection = objectionTo(host, ability, open.get(ability.pullRequest!)!, now);
+      if (objection !== null) return `the proposal ${ability.pullRequest} needs a revision for ${objection.what}`;
+    }
+    return null;
   }
   const waiting = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
   if (waiting !== undefined) return `the ability ${waiting.abilityId} still has to be opened as a pull request`;
@@ -63,31 +69,33 @@ class AbilityWork {
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
 
-  constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, private readonly base: string, private readonly loopId: string, private readonly gap: Gap) {
-    this.folder = join(dependencies.selfFolder, id);
+  constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, private readonly base: string, private readonly loopId: string, private readonly gap: Gap | null, folder = join(dependencies.selfFolder, id)) {
+    this.folder = folder;
     const { folders, loopJson } = dependencies.runFiles(loopId);
     this.readable = folders;
     this.cases = planCases(dependencies.caseFile, [], []).cases;
     this.work = new SelfWork(dependencies, {
       id, base, folder: this.folder, subject: "ability", promptVersion: abilityPromptVersion, readable: folders,
-      context: { "coverage.json": textOf(gap.path)!, ...(loopJson === null ? {} : { "loop.json": loopJson }) },
+      context: { ...(gap === null ? {} : { "coverage.json": textOf(gap.path)! }), ...(loopJson === null ? {} : { "loop.json": loopJson }) },
     });
   }
 
   async plan(base: string, earlier: readonly Ability[]): Promise<AbilityPlan> {
     const plan = await this.work.answer<AbilityPlan>({
-      kind: "self-plan", source: { commit: base, branch: null }, schema: AbilityPlanSchema, validate: (plan) => validateAbilityPlan(plan, this.gap.items, this.dependencies.names),
+      kind: "self-plan", source: { commit: base, branch: null }, schema: AbilityPlanSchema, validate: (plan) => validateAbilityPlan(plan, this.gap?.items ?? [], this.dependencies.names),
       prompt: (paths) => abilityPlanPrompt(paths, this.readable, earlier),
     });
     if (plan.outcome !== "build") throw new Ended(plan.outcome === "stuck" ? "gave_up" : plan.outcome, `${plan.gap} ${plan.reason}`);
     return plan;
   }
 
-  async build(plan: AbilityPlan) {
+  /** Builds the ability, or revises the change `from` for what speaks against it. */
+  async build(plan: AbilityPlan, from: { readonly tip: string; readonly objection: string } | null = null) {
     const names = this.cases.map((item) => item.name);
     const { output, ...made } = await this.work.change<AbilityChange>({
       reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds,
-      dev: (paths, feedback) => abilityDevPrompt(paths, this.readable, plan, names, feedback), review: (paths, diff, earlier, change) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier),
+      ...(from === null ? {} : { from: { tip: from.tip, feedback: { source: "its open pull request", text: from.objection } } }),
+      dev: (paths, feedback) => abilityDevPrompt(paths, this.readable, plan, names, feedback), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });
@@ -105,6 +113,12 @@ class AbilityWork {
     return this.tree(`contracts-${round}`, tip, async (folder) => {
       const ran = await node(folder, contractsGenerator);
       if (!ran.passed) return { problem: `The contracts could not be generated from the schemas:\n${ran.output}` };
+      // The working tree has the C# with the line ends its attributes ask for; git holds a line feed, and the loop's git reads no attributes.
+      worktrees.stage(folder, ["contracts/generated"]);
+      for (const path of worktrees.stagedAgainst(folder, tip, ["contracts/generated"])) {
+        const text = textOf(join(folder, path));
+        if (text?.includes("\r\n") === true) writeFileSync(join(folder, path), text.replaceAll("\r\n", "\n"));
+      }
       return worktrees.stage(folder, ["contracts/generated"]) ? { tip: worktrees.commitStaged(folder, `Generate the contracts of ${this.id}\n`) } : { tip };
     });
   }
@@ -140,7 +154,7 @@ class AbilityWork {
 /**
  * Between two threads of a loop, or once it has nothing else to do: takes in a proposal somebody merged, and else, when its
  * coverage goal counts what no case can reach, finds the ability that is missing, builds it, tries it in the real app and
- * proposes it as a pull request, which it never merges. One proposal is open at a time. What fails is recorded and part of the
+ * proposes it as a pull request, which it never merges, and revises while CI refuses it or a reviewer comments. One proposal is open at a time. What fails is recorded and part of the
  * result, never an error; only an interruption is one.
  */
 export async function developAbility(dependencies: AbilityDependencies, request: AbilityRequest): Promise<RepairResult> {
@@ -165,6 +179,57 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     record({ pullRequest: url, outcome: "proposed", reason: null });
     log(`Ability ${evidence.abilityId}: ${url} proposes it and waits for a review.`);
     return waits(url);
+  };
+  const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
+  const models = [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model }));
+  const sameModel = writes!.provider === reviews!.provider && writes!.model === reviews!.model ? "the profile gives self-dev and self-review the same model" : null;
+  /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
+  const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
+    const { abilityId } = item;
+    const reference = `refs/${abilityBranch(abilityId)}`;
+    const made = unpushed(item);
+    const earlier = made === null ? item.revisions ?? [] : item.revisions!.slice(0, -1);
+    let revision: Revision = made ?? { commit: objection.commit, remarks: [...objection.remarks], startedUtc: now().toISOString(), made: null, outcome: "running", reason: null };
+    const write = (change: Partial<Revision>, commit = item.commit) => {
+      revision = { ...revision, ...change };
+      recordAbility(selfFolder, { ...item, commit, revisions: [...earlier, revision] });
+    };
+    const push = async (evidence: AbilityEvidence, commit: string) => {
+      await waitForOthers(dependencies, abilityBranch(abilityId));
+      pushRevision(dependencies, evidence, commit, pull, names);
+      write({ outcome: "pushed", reason: null }, commit);
+      log(`Ability ${abilityId}: ${pull.url} was revised for ${evidence.revised!.at(-1)}.`);
+    };
+    try {
+      write({});
+      const text = textOf(evidencePath(abilityId));
+      if (text === null || item.commit === null || git(["for-each-ref", "--format=%(objectname)", reference]).trim() === "") throw new SetupError("its record or commit is gone");
+      const before = JSON.parse(text) as AbilityEvidence;
+      if (made !== null) {
+        git(["update-ref", reference, made.made]);
+        await push(before, made.made);
+        return waits(pull.url);
+      }
+      if (sameModel !== null) throw new SetupError(sameModel);
+      const said = objection.text();
+      if (said === "") throw new Ended("gave_up", "CI names no job that failed");
+      log(`Ability ${abilityId}: revising it for ${objection.what}.`);
+      const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
+      const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
+      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, objection: said });
+      const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
+      const commit = commitRevision(git, evidence, item.commit, tip);
+      writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
+      write({ made: commit });
+      git(["update-ref", reference, commit]);
+      await push(evidence, commit);
+    } catch (error) {
+      if (signal?.aborted === true) throw error;
+      write({ outcome: error instanceof Ended && !error.isCutShort ? "nothing" : "blocked", reason: (error as Error).message });
+      log(`Ability ${abilityId}: its proposal was not revised, ${(error as Error).message}`);
+      if (isExpected(error)) return { ...waits(pull.url), isUnknown: true };
+    }
+    return waits(pull.url);
   };
   try {
     for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
@@ -203,20 +268,23 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       ability = null;
     }
     const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle));
+    for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "proposed")) {
+      const pull = host.list().find((other) => other.url === item.pullRequest);
+      const objection = pull === undefined ? null : objectionTo(host, item, pull, now());
+      if (objection !== null) return await revise(item, pull!, objection);
+    }
     if (open.length > 0) return waits(open.at(-1)!.pullRequest!);
     const reason = due();
     if (gap === null || reason !== null) return { goOn: false, reason: reason! };
     const { branch, base, blocker } = fetched();
     if (blocker === null && dependencies.bringsProgram(base)) return takeIn(branch, base);
-    const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
     for (;;) {
       const reason = due();
       if (reason !== null) return { goOn: false, reason };
       const earlier = readAbilities(selfFolder);
       const abilityId = begin(gap);
       const differs = dependencies.programDiffers(base);
-      const obstacle = writes!.provider === reviews!.provider && writes!.model === reviews!.model ? "the profile gives self-dev and self-review the same model"
-        : blocker ?? (differs.length === 0 ? null : `the program here is not the one on ${branch}: ${differs.slice(0, 5).join(", ")}`);
+      const obstacle = sameModel ?? blocker ?? (differs.length === 0 ? null : `the program here is not the one on ${branch}: ${differs.slice(0, 5).join(", ")}`);
       if (obstacle !== null) {
         end("blocked", obstacle);
         return { goOn: false, reason: obstacle };
@@ -228,7 +296,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
         record({ title: plan.title.trim() });
         log(`Ability ${abilityId}: ${plan.title}`);
         const { tip, ...made } = await work.build(plan);
-        const evidence: AbilityEvidence = { abilityId, plan, ...made, models: [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model })) };
+        const evidence: AbilityEvidence = { abilityId, plan, ...made, models };
         const commit = commitAbility(git, evidence, base, tip);
         writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
         // Keeps the commit from git's cleaning until its branch is pushed.

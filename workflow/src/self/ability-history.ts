@@ -47,6 +47,20 @@ export const abilityOutcomes = [
   "blocked",
 ] as const;
 
+/** A revision of an open proposal: for which of its commits, with which remarks under it, and what became of it. */
+const RevisionSchema = z.strictObject({
+  commit: z.string(),
+  /** The IDs of the remarks its job was given or that were answered before. */
+  remarks: z.array(z.string()),
+  startedUtc: z.string(),
+  /** Its commit once it is made; it is pushed after that. */
+  made: z.string().nullable(),
+  /** `nothing`: no change answered the objection, so the proposal stays as it is. */
+  outcome: z.enum(["running", "pushed", "nothing", "blocked"]),
+  reason: z.string().nullable(),
+});
+export type Revision = z.infer<typeof RevisionSchema>;
+
 const AbilitySchema = z.strictObject({
   abilityId: z.string().regex(/^ability-[A-Za-z0-9-]+$/),
   loopId: z.string().min(1),
@@ -60,6 +74,7 @@ const AbilitySchema = z.strictObject({
   reason: z.string().nullable(),
   pullRequest: z.string().nullable(),
   commit: z.string().nullable(),
+  revisions: z.array(RevisionSchema).optional(),
 });
 export type Ability = z.infer<typeof AbilitySchema>;
 const HistorySchema = z.strictObject({ schemaVersion: z.literal(1), abilities: z.array(AbilitySchema) });

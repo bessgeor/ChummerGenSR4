@@ -20,6 +20,8 @@ export type AbilityEvidence = {
   readonly trial: string;
   /** The captures of the trial in which the two apps differ. */
   readonly differing: readonly string[];
+  /** What each revision of the open pull request was made for. */
+  readonly revised?: readonly string[];
 };
 
 const shownItems = 40;
@@ -34,6 +36,7 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "**PROPOSAL, not merged by the loop. The parity loop's coverage goal counts things no case of it could reach. It found the ability it lacks, wrote this change and goes on with its other work until somebody merges or closes this pull request. Nobody edited the change by hand.**",
     "", "## What it could not do", "", shown(plan.gap, names),
     "", "## Change", "", shown(evidence.summary, names),
+    ...(evidence.revised === undefined ? [] : ["", "## Revisions by the loop", "", ...evidence.revised.map((what) => `- For ${what}.`)]),
     "", `## What cases should reach with it (${plan.items.length})`, "", shown(items.join("\n"), names),
     "", "## Who did what", "", "| Step | Model |", "|---|---|", ...evidence.models.map(({ step, model }) => `| ${step} | ${model ?? "default"} |`),
     "", "## Verification", "",
@@ -48,7 +51,7 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "- It acts only on the app under test and leaves the desktop as it was.", "- An action that did nothing fails, and only what a matching comparison shows counts as covered.",
     "- No check lets more pass than before. That is the repository owner's decision.",
     adjusted.length === 0 ? "- It adjusts no existing test." : `- The adjusted tests say what they said, but for this ability: ${adjusted.map((path) => `\`${path}\``).join(", ")}.`,
-    "", "Closing it with a comment tells the loop why; its next try reads that.",
+    "", "The loop revises it when CI refuses it or a member of the repository comments. Closing it with a comment tells the loop why; its next try reads that.",
     "", `Ability \`${abilityId}\`.`, "",
   ].join("\n");
 }
@@ -58,6 +61,20 @@ export function commitAbility(git: BranchGit, { abilityId, plan }: AbilityEviden
   return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${plan.title.trim()}\n\nThe loop's proposal for an ability it lacks.\n\nLoop-Ability: ${abilityId}\n` }).trim();
 }
 
+/** Commits a revision on top of the commit the pull request shows. */
+export function commitRevision(git: BranchGit, { abilityId, plan, revised }: AbilityEvidence, on: string, tip: string): string {
+  const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+  return git(["commit-tree", tree, "-p", on, "-F", "-"], { input: `Revise: ${plan.title.trim()}\n\nThe loop's revision for ${revised!.at(-1)}.\n\nLoop-Ability: ${abilityId}\n` }).trim();
+}
+
+const titleOf = (evidence: AbilityEvidence) => `Loop proposal: ${evidence.plan.title.trim()}`;
+
+/** Pushes the revision to the open pull request and describes it anew. */
+export function pushRevision({ host }: MergeDependencies, evidence: AbilityEvidence, commit: string, pull: PullRequest, names: readonly string[]): void {
+  if (pull.headCommit !== commit) host.push(commit, abilityBranch(evidence.abilityId));
+  host.describe(pull.number, { title: titleOf(evidence), body: describeAbility(evidence, names) });
+}
+
 export function openAbility(dependencies: MergeDependencies, evidence: AbilityEvidence, commit: string, baseBranch: string, names: readonly string[]): PullRequest {
-  return openChange(dependencies, { branch: abilityBranch(evidence.abilityId), title: `Loop proposal: ${evidence.plan.title.trim()}`, body: describeAbility(evidence, names) }, commit, baseBranch);
+  return openChange(dependencies, { branch: abilityBranch(evidence.abilityId), title: titleOf(evidence), body: describeAbility(evidence, names) }, commit, baseBranch);
 }
