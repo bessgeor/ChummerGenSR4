@@ -504,6 +504,103 @@
       "admittedUtc": "2026-12-24T06:00:46.240Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tscyberwareaddgear-click-e1560f21",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-tscyberwareaddgear-click-e1560f21",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Selected Cyberware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-root-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware",
+          "item": "Add Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "You must first select a piece of Cyberware to add a plugin to."
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Simrig"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "simrig-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware",
+          "item": "Add Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Gear cannot be added to this piece of Cyberware."
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-gear-refused"
+        }
+      ],
+      "actionsSha256": "0231b30a57e23c190308a2a4466d8ef53cd0e19460d8cdaf1e56e1492dab7ffe",
+      "target": "frmCreate#tsCyberwareAddGear_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsCyberwareAddGear.Click",
+          "frmCreate.tsCyberwareAddGear.Click#Message_CyberwareGear",
+          "frmCreate.tsCyberwareAddGear.Click#Message_SelectCyberware"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCreate#tsCyberwareAddGear_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -6888,6 +6985,83 @@
       "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
+      "case": "build-mage_karma_optional@frmcreate-tseditlifestyle-click-17d3679c",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-tseditlifestyle-click-17d3679c",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Edit Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "a852a873197b90d9ac5e302a163be8bf76cccdfd2cb31f90eacc1d7b3f59e9a4",
+      "target": "frmCreate#tsEditLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsEditLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCreate#tsEditLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "build-mage_karma_optional@frmcreate-tsgearname-click-11d08f99",
       "fixtureCase": "build-mage_karma_optional",
       "mode": "build",
@@ -10061,6 +10235,79 @@
       "admittedUtc": "2026-12-24T23:54:53.268Z"
     },
     {
+      "case": "build-rigger@frmselectadvancedlifestyle-cmdokadd-click-63c777fa",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-cmdokadd-click-63c777fa",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtLifestyleName",
+          "value": "Rigger Garage"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-named"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-reopened"
+        }
+      ],
+      "actionsSha256": "7ff30cec33e57b604ce96a1fcfdcca15d79aee3552078257a6b7ddfcf4481809",
+      "target": "frmSelectAdvancedLifestyle#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmSelectAdvancedLifestyle#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "build-rigger@frmselectadvancedlifestyle-e9d17cbf",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -12908,6 +13155,133 @@
       "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
+      "case": "build-technomancer_optional@frmcreate-cmddeletemartialart-click-985e5f68",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletemartialart-click-985e5f68",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Clinch"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Maneuvers"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMartialArt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-confirmation"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-kept"
+        }
+      ],
+      "actionsSha256": "09e77c756c7fbc495c9291e2d71d8624a7c89bcbb897dce4fbcbaa6493fd9e48",
+      "target": "frmCreate#cmdDeleteMartialArt_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteMartialArt.Click",
+          "frmCreate.cmdDeleteMartialArt.Click#Message_DeleteMartialArt"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCreate#cmdDeleteMartialArt_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -13865,6 +14239,133 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:05:57.100Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-tsaddcomplexformoption-click-aac546ff",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-tsaddcomplexformoption-click-aac546ff",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-form-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Simrig (Rating 1)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "no-options-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "CarnivoreGold (Rating 1)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Crashguard"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "option-limit-prompt"
+        }
+      ],
+      "actionsSha256": "9065636846a6980b43f91a61890a9739f88ea3d9eec87d0448b6a98ae7947e4d",
+      "target": "frmCreate#tsAddComplexFormOption_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsAddComplexFormOption.Click#Message_SelectComplexForm"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCreate#tsAddComplexFormOption_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
     },
     {
       "case": "build-technotest@frmcreate-tsarmorname-click-afb367c4",
@@ -24757,6 +25258,94 @@
       "admittedUtc": "2026-11-30T02:09:15.660Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-tsaddcomplexformoption-click-e16cf09f",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsaddcomplexformoption-click-e16cf09f",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-no-selection"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-complex-form-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Simrig (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "simrig-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "options-not-allowed-prompt"
+        }
+      ],
+      "actionsSha256": "4079aea8dd6e5f92a85b5c4597ef0167cadb24122432fabae8f75cae18233cb2",
+      "target": "frmCareer#tsAddComplexFormOption_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsAddComplexFormOption.Click",
+          "frmCareer.tsAddComplexFormOption.Click#Message_CannotAddComplexFormOption",
+          "frmCareer.tsAddComplexFormOption.Click#Message_SelectComplexForm"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCareer#tsAddComplexFormOption_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-tscomplexformnotes-click-02291964",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -29644,6 +30233,74 @@
       "admittedUtc": "2026-12-23T11:27:40.383Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-tsbolthole-click-35fabf6d",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tsbolthole-click-35fabf6d",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Bolt Hole"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "bolt-hole-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "bb87be5527ab75270e8be9d808d856cecd115d0783e5df7f3765c485c2612362",
+      "target": "frmCareer#tsBoltHole_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsBoltHole.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCareer#tsBoltHole_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-tscreatespell-click-224aa7cf",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -29858,6 +30515,74 @@
         ]
       },
       "admittedUtc": "2026-11-30T08:24:10.604Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tssafehouse-click-e08f091d",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tssafehouse-click-e08f091d",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before-safehouse"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Safehouse"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "safehouse-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "2f9ff19773c7dac89819994594e6dcaf892910b0514c0df068dd3c64bb5e0c49",
+      "target": "frmCareer#tsSafehouse_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsSafehouse.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T170111Z-60f515e9",
+        "runId": "20261225T172404Z-37f3d4ff",
+        "records": [
+          "disc-wf-20261225T170111Z-60f515e9/rank/1",
+          "disc-wf-20261225T170111Z-60f515e9/frmCareer#tsSafehouse_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T17:31:57.725Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-txtgroupname-textchanged-a3e4d9e3",

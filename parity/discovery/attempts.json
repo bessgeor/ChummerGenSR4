@@ -1438,6 +1438,13 @@
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
         }
       ],
+      "frmCareer#tsAddComplexFormOption_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
       "frmCareer#tsAdvancedLifestyle_Click": [
         {
           "outcome": "admitted",
@@ -1457,6 +1464,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T072805Z-87f3c5e4",
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
+        }
+      ],
+      "frmCareer#tsBoltHole_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmCareer#tsComplexFormNotes_Click": [
@@ -1516,6 +1530,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T152548Z-55cf7c2e",
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#tsSafehouse_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmCareer#tsVehicleAddMod_Click": [
@@ -2106,6 +2127,13 @@
           "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
+      "frmCreate#cmdDeleteMartialArt_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
       "frmCreate#cmdDeleteMetamagic_Click": [
         {
           "outcome": "admitted",
@@ -2223,6 +2251,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T083713Z-ade54ff8",
           "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmCreate#nudMartialArtsRating_ValueChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmCreate#nudMysticAdeptMAGMagician_ValueChanged": [
@@ -2365,6 +2400,13 @@
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
         }
       ],
+      "frmCreate#tsAddComplexFormOption_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
       "frmCreate#tsAdvancedLifestyle_Click": [
         {
           "outcome": "admitted",
@@ -2414,11 +2456,25 @@
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
         }
       ],
+      "frmCreate#tsCyberwareAddGear_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
       "frmCreate#tsCyberwareNotes_Click": [
         {
           "outcome": "failed-plan",
           "thread": "disc-wf-20261224T072805Z-87f3c5e4",
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
+        }
+      ],
+      "frmCreate#tsEditLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmCreate#tsGearName_Click": [
@@ -2433,6 +2489,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T160330Z-22cbe479",
           "attemptedUtc": "2026-12-25T16:37:08.316Z"
+        }
+      ],
+      "frmCreate#tsMartialArtsAddAdvantage_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmCreate#tsSafehouse_Click": [
@@ -2839,6 +2902,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectAdvancedLifestyle#cmdOKAdd_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T170111Z-60f515e9",
+          "attemptedUtc": "2026-12-25T17:31:57.725Z"
         }
       ],
       "frmSelectAdvancedLifestyle#cmdOK_Click": [
