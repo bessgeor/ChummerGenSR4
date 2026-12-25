@@ -105,6 +105,59 @@
       },
       "testRun": "er-20261224T071939Z-578dd467",
       "exposedUtc": "2026-12-24T07:19:45.103Z"
+    },
+    {
+      "testItems": [
+        "frmCreate#treMartialArts_AfterSelect",
+        "frmCreateSpell#chkArea_CheckedChanged",
+        "frmReload/-",
+        "frmSelectAdvancedLifestyle#cmdOK_Click",
+        "frmSelectAdvancedLifestyle#nudRoommates_ValueChanged",
+        "frmSelectContactConnection#cboMagicalResources_SelectedIndexChanged",
+        "frmSelectLifestyle#nudRoommates_ValueChanged",
+        "frmSelectNexus#cmdCancel_Click",
+        "frmSelectNexus#cmdOK_Click",
+        "frmSelectNexus#nudPersona_ValueChanged",
+        "frmSelectNexus#nudResponse_ValueChanged",
+        "frmSelectVehicle#cboCategory_SelectedIndexChanged"
+      ],
+      "datasetHash": "46d7ba8d8b4000d0f8c9add352f825c013bcbc02c7611b75eb4b6368b5604483",
+      "dataset": {
+        "name": "auto-scenario",
+        "version": 3
+      },
+      "jobKind": "scenario",
+      "candidate": "tuned-ac2c292d6e00",
+      "tuning": {
+        "schemaVersion": 1,
+        "jobKind": "scenario",
+        "basePromptVersion": "scenario-v6",
+        "guidance": [
+          "When vocabulary.json lists the menu item you need under both a list or tree and the page's Add button, invoke contextMenu on the Add button: select the needed row in the tree first, then open the menu from the button, so that opening the menu cannot change the selection.",
+          "In a selection dialog with a search box, always setValue it before the capture: the item's full name, or, if the list's own selection event is the target, a term that matches several items. Then, if the target or the dialog's labels need a selection, select an item that is not preselected, with the text the search code gives it (it may append the category).",
+          "If the fixture lacks the state the target needs, create it with the command made for that on the page of the item concerned: its Buy, Add or Move button (with the dialog's free option if nuyen is short). Do not rely on a side effect, such as deleting a row to shift the selection or splitting a stack. If a row's text is ambiguous in its tree, bring in a uniquely named one.",
+          "Use each capture for a new proof: one after an action also serves as the one before the next, so four prove three bindings. For a handler bound on more pages than fit, use a fixture that shows many and take its pages in tab order from the first, skipping none. For a long numbered series of controls, use the fixture and row that show the most and act on the last three shown, ascending.",
+          "Read only the code that decides whether the target shows and whether its action is enabled, and the fixture traits it checks. Once a plan meets every rule, answer; do not compare further fixtures or look for alternatives.",
+          "Do not end a plan inside a dialog when a capture is left: after the capture that shows the result of the last target action, click the dialog's Cancel button (or OK if the target needs the result applied), wait for a label of the form's page and capture the form. This leaves the character unchanged and shows that the dialog closes."
+        ],
+        "context": "inline"
+      },
+      "development": {
+        "baseline": "er-20261225T000002Z-40a47f24",
+        "candidate": "er-20261225T000523Z-81b103d1",
+        "metric": "reached",
+        "pairs": 12,
+        "unpaired": 0,
+        "meanDifference": 0,
+        "interval": {
+          "low": -0.27092437164551136,
+          "high": 0.27092437164551136
+        },
+        "verdict": "no-difference",
+        "modelTimeMeanDifferenceMs": -7583.5
+      },
+      "testRun": "er-20261225T000930Z-83a234f4",
+      "exposedUtc": "2026-12-25T00:09:36.326Z"
     }
   ]
 }
