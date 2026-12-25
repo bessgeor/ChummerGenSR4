@@ -9,6 +9,7 @@ import {
   coverageFolder,
   coverageGoalSha256,
   CoverageGoalSchema,
+  Exceptions,
   readCoverageGoal,
   wasMet,
   type CoverageGoal,
@@ -19,12 +20,15 @@ import {
   type CoverageHost,
   type CoverageInput,
 } from "../src/coverage/coverage-service.js";
-import { methodCoverage, readMethodRuns } from "../src/coverage/method-runs.js";
+import { readMethodRuns } from "../src/coverage/method-runs.js";
 import { screenCoverage } from "../src/coverage/screen-coverage.js";
+import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { goalsFolder } from "../src/goal/goal-file.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../src/inventory/coverage-manifest-document.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
+import { buildSourceInventory } from "../src/inventory/source-inventory.js";
+import { tooltipsIn } from "../src/inventory/tooltips.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { LevelCaptureRequest } from "../src/widening/level-capture.js";
@@ -45,23 +49,52 @@ const goal: CoverageGoal = CoverageGoalSchema.parse({
   title: "Compare everything",
   objective: "Cases compare the app.",
   library: "Core.dll",
-  atLeast: { controls: 0, actions: 50, messages: 50, methods: 50, characters: 100 },
+  atLeast: {
+    controls: 0,
+    actions: 50,
+    messages: 0,
+    tooltips: 0,
+    methods: 50,
+    properties: 50,
+    characters: 100,
+  },
   targetsPerThread: 10,
-  setAside: [{ methods: "^Print$", reason: "no case prints" }],
+  exceptions: [
+    { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
+  ],
   blindSpots: ["Printing is not compared."],
 });
 
 const methodList = {
-  schemaVersion: 1 as const,
+  schemaVersion: 2 as const,
   library: "Core.dll",
-  fieldAccessors: 5,
-  methods: ["Load", "Save", "Print", "get_Cost"].map((name, id) => ({
+  methods: ["Load", "Save", "Print", "get_Cost", "get_Name", "set_Name"].map((name, id) => ({
     id,
     type: "Chummer.Gear",
     name,
     signature: "()",
+    accessor: name.endsWith("_Name"),
   })),
 };
+
+/**
+ * The examples' inventory with a tooltip and messages: one that three buttons show, one without a
+ * text, and those of the row's button.
+ */
+const app = structuredClone(inventory);
+for (const item of app.classes) {
+  const prompt = (id: string, text: string | null) => ({ id, text, keys: [], ambiguous: false });
+  item.tooltips = item.name === "frmCreate" ? ["cmdAdd"] : [];
+  for (const interaction of item.interactions) {
+    if (interaction.event !== "Click") continue;
+    interaction.prompts = [prompt("Message_Sure", "Are you sure?")];
+    if (item.name === "frmSelectGear") interaction.prompts.push(prompt("strText", null));
+    if (item.name === "SkillControl") {
+      const maybe = { ...prompt("Message_Maybe", "Maybe?"), ambiguous: true };
+      interaction.prompts.push(prompt("Message_Karma", "Not enough Karma."), maybe);
+    }
+  }
+}
 
 /** A case that shows the gear pages, one after the other, and then presses the add button. */
 const shown = formTree("Skills", null, [["cmdAdd", 4]]);
@@ -146,7 +179,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   const run = writeRun(root, "run-1", cases);
   writeResults(run, cases, differing);
   const manifest = buildCoverageManifest({
-    inventory,
+    inventory: app,
     scope,
     scopePath: scope.path,
     plan: cases.map((item) => ({
@@ -158,18 +191,18 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   });
   const write = (file: string, value: unknown) =>
     writeFileSync(join(thread, "inventory", file), JSON.stringify(value));
-  write("source-inventory.json", inventory);
+  write("source-inventory.json", app);
   write("coverage-manifest.json", manifest);
-  const app = join(root, "app");
-  mkdirSync(app);
-  writeFileSync(join(app, "ChummerGenSR4.exe"), "app");
-  writeFileSync(join(app, "Core.dll"), "library");
+  const appFolder = join(root, "app");
+  mkdirSync(appFolder);
+  writeFileSync(join(appFolder, "ChummerGenSR4.exe"), "app");
+  writeFileSync(join(appFolder, "Core.dll"), "library");
 
   const script = {
     /** The captures of an instrumented run that differ, and the characters saved otherwise. */
     differing: [] as string[],
     saved: "<character/>",
-    methods: [0, 2, 3] as number[],
+    methods: [0, 2, 3, 4] as number[],
     tool: "tool-1",
     /** What the `n`-th run does before it starts. */
     before: undefined as ((n: number) => void) | undefined,
@@ -206,6 +239,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   const service = new CoverageService({
     host,
     folder,
+    readGoal: () => goal,
     allCases: () => suite,
     now: () => new Date("2026-12-23T06:00:00Z"),
     log: (line) => lines.push(line),
@@ -215,7 +249,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     goal,
     options: { caseFile: "cases.json", settingsOverlay: null, threshold: null } as RunOptions,
     threadFolder: thread,
-    app,
+    app: appFolder,
     source: "source-1",
     conditions: ["overlay-1"],
   };
@@ -225,7 +259,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     instrumented,
     script,
     lines,
-    app,
+    app: appFolder,
     input,
     measure: (change: Partial<CoverageInput> = {}) => service.measure({ ...input, ...change }),
     report: () => JSON.parse(readFileSync(join(thread, "coverage.json"), "utf8")) as CoverageReport,
@@ -240,34 +274,49 @@ test("the cases that match count for the screens they show, the actions a later 
   const report = run.report();
   equal(outcome.met, true, run.lines.join("\n"));
   deepStrictEqual(
-    Object.values(outcome.measures).map(({ covered, total }) => [covered, total]),
+    Object.values(outcome.measures).map((item) => [item?.covered, item?.total]),
     [
-      [7, 10],
-      // The button on a skill's row was never pressed.
-      [3, 4],
-      [0, 0],
+      [7, 11],
+      // The form's loading counts, since a capture shows the form.
+      [4, 7],
+      [0, 4],
+      [0, 1],
       [2, 3],
+      [1, 2],
       [1, 1],
     ],
   );
-  deepStrictEqual(report.uncovered.actions, ["SkillControl.cmdImprove.Click"]);
+  deepStrictEqual(report.uncovered.actions, [
+    // The button on a skill's row was never pressed.
+    "SkillControl.cmdImprove.Click",
+    "frmMain.(self).MdiChildActivate",
+    "frmSelectGear.cmdOK.Click",
+  ]);
+  const all = ["Are you sure?", "strText", "Not enough Karma.", "Maybe?"];
+  deepStrictEqual([...report.uncovered.messages].sort(), [...all].sort());
+  deepStrictEqual(report.uncovered.tooltips, ["frmCreate.cmdAdd"]);
   deepStrictEqual(report.uncovered.methods, ["Chummer.Gear.Save()"]);
-  deepStrictEqual(report.notCounted.methods, [
-    { reason: "no case prints", methods: ["Chummer.Gear.Print()"] },
+  deepStrictEqual(report.uncovered.properties, ["Chummer.Gear.set_Name()"]);
+  ok(report.uncovered.controls.includes("frmSelectGear.cmdOK"));
+  // What no case can reach yet stays counted; it is only named apart.
+  deepStrictEqual(report.outOfReach.controls, [
+    { reason: "opened by a button", count: 1, items: ["frmSelectGear.cmdOK"] },
   ]);
-  deepStrictEqual(report.notCounted.controls, [
-    {
-      reason: "It has no window of its own that a capture could show, such as a menu item.",
-      count: 1,
-    },
-    { reason: "opened by a button", count: 1 },
+  deepStrictEqual(report.outOfReach.actions, [
+    { reason: "lifecycle", count: 1, items: ["frmMain.(self).MdiChildActivate"] },
+    { reason: "opened by a button", count: 1, items: ["frmSelectGear.cmdOK.Click"] },
   ]);
-  deepStrictEqual(report.notCounted.actions, [
-    { reason: "lifecycle", count: 2 },
-    { reason: "opened by a button", count: 1 },
+  // Two buttons that a case can press show the first; the row's also shows the third.
+  deepStrictEqual(report.outOfReach.messages.flatMap((group) => group.items).sort(), [
+    "Maybe?",
+    "strText",
   ]);
-  equal(report.notCounted.fieldAccessors, 5);
-  deepStrictEqual(report.notCounted.blindSpots, goal.blindSpots);
+  deepStrictEqual(report.outOfReach.tooltips[0]!.items, ["frmCreate.cmdAdd"]);
+  deepStrictEqual(report.exceptions, [
+    { measure: "controls", reason: "a tool for developers", items: ["frmMain.mnuFile"] },
+    { measure: "methods", reason: "a tool for developers", items: ["Chummer.Gear.Print()"] },
+  ]);
+  deepStrictEqual(report.blindSpots, goal.blindSpots);
 
   // The thread's own app stays as it was; the copy is the one that ran, the saves use the app.
   equal(readFileSync(join(run.app, "Core.dll"), "utf8"), "library");
@@ -295,7 +344,7 @@ test("what a case does after its last matching capture is not compared", async (
 
 test("a capture that differed only because something disturbed it counts once the case matches when it runs again", async () => {
   const run = fixture(["build-a"], ["build-a/added", "build-a/skills"]);
-  equal((await run.measure()).measures.actions.covered, 3);
+  equal((await run.measure()).measures.actions.covered, 4);
 });
 
 test("a later thread runs only the cases that are new or did not match, unless the source changed", async () => {
@@ -366,11 +415,51 @@ test("an action whose own capture differs is not covered by a later screen that 
     JSON.parse(readFileSync(join(run.input.threadFolder, "inventory", file), "utf8")) as unknown;
   const actions = (matches: boolean) =>
     screenCoverage({
-      inventory,
+      inventory: app,
+      goal,
       manifest: read("coverage-manifest.json") as CoverageManifest,
       compared: compared(matches),
     }).actions.uncovered.includes("frmCreate.cmdAdd.Click");
   deepStrictEqual([actions(true), actions(false)], [false, true]);
+});
+
+test("a message the discovery does not aim at is out of reach, one of a left out action is listed", async () => {
+  const run = fixture(["build-a"]);
+  await run.measure();
+  const manifest = JSON.parse(
+    readFileSync(join(run.input.threadFolder, "inventory", "coverage-manifest.json"), "utf8"),
+  ) as CoverageManifest;
+  const measured = (actions: string, change: (item: (typeof app.classes)[number]) => void) => {
+    const changed = structuredClone(app);
+    changed.classes.forEach(change);
+    const exceptions = [{ reason: "left out", actions }];
+    const compared = new Map<string, never>();
+    return screenCoverage({ inventory: changed, manifest, compared, goal: { exceptions } });
+  };
+  const reasonOf = ({ messages }: ReturnType<typeof measured>, text: string) =>
+    messages.outOfReach.find((group) => group.items.includes(text))?.reason;
+
+  // Without the row's button only buttons with one message are left that a case can press.
+  const single = measured("^SkillControl\\.cmdImprove\\.Click$", () => {});
+  match(reasonOf(single, "Are you sure?") ?? "", /counts as done without it/);
+  deepStrictEqual([...single.exceptions.messages.found], [
+    ["left out", ["Not enough Karma.", "Maybe?"]],
+  ]);
+  const dialog = measured("^nothing$", (item) => {
+    if (item.name !== "SkillControl") return;
+    for (const interaction of item.interactions) interaction.opens = ["frmSelectGear"];
+  });
+  // The discovery aims at it, also when it may come after the dialog.
+  equal(reasonOf(dialog, "Not enough Karma."), undefined);
+  match(reasonOf(dialog, "Maybe?") ?? "", /for sure/);
+
+  const older = (item: (typeof app.classes)[number]) => void delete item.tooltips;
+  equal(measured("^nothing$", older).tooltips.uncovered.length, app.classes.length);
+
+  // A thread that began before the goal's format changed is measured with the goal as it is now.
+  const { exceptions: _, ...before } = goal;
+  const { goal: name, measures } = await run.measure({ goal: before as CoverageGoal });
+  deepStrictEqual([name, measures.messages.total], [goal.name, 4]);
 });
 
 test("a character the app saves otherwise than the original keeps the goal from being met", async () => {
@@ -409,16 +498,46 @@ test("the notes are read by the case in the app's command line, over every start
   deepStrictEqual(readMethodRuns(silent), []);
 });
 
-test("the methods set aside are the ones that only printing runs", () => {
+test("the goal asks for everything but what a person agreed to leave out, which the source has", () => {
   const real = readCoverageGoal(goalsFolder(checkout), "coverage");
-  const named = (name: string) => ({ id: 0, type: "Chummer.Gear", name, signature: "()" });
-  const names = ["Print", "PrintToStream", "get_PrintNotes", "Load"];
-  const { setAside } = methodCoverage(
-    { ...methodList, methods: names.map(named) },
-    [],
-    real.setAside,
+  deepStrictEqual([...new Set(Object.values(real.atLeast))], [100]);
+  const source = buildSourceInventory(
+    checkout,
+    compiledSourcePaths(checkout, processGit(checkout)),
   );
-  deepStrictEqual(setAside[0]!.methods, ["Chummer.Gear.Print()", "Chummer.Gear.PrintToStream()"]);
+  const left = { controls: new Exceptions(real, "controls"), actions: new Exceptions(real, "actions") };
+  for (const item of source.classes) {
+    for (const control of item.controls) left.controls.take(`${item.name}.${control.name}`);
+    for (const interaction of item.interactions) left.actions.take(interaction.id);
+  }
+  // A stale pattern would leave nothing out, and a loose one more than was agreed.
+  deepStrictEqual([...left.controls.found.values()].map((items) => items.length), [10, 4, 3, 2, 10]);
+  deepStrictEqual([...left.actions.found.values()].map((items) => items.length), [7, 3, 1]);
+  // Only the menus' separators are put off; everything else stays out.
+  deepStrictEqual(
+    real.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
+    [...left.controls.found.values()].at(-1)!.sort(),
+  );
+  // Members are named one by one, so that a new one is never left out with them.
+  for (const measure of ["methods", "properties"] as const) {
+    const named = real.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
+    ok(named.length === 1 && Array.isArray(named[0]) && new Set(named[0]).size === named[0].length);
+  }
+});
+
+test("a control's tooltip counts once, and a tree whose nodes get one", () => {
+  const code = `class frmA {
+    void Load() {
+      tipTooltip.SetToolTip(lblSource, "a"); // tip.SetToolTip(lblOld, "b");
+      this.tip.SetToolTip(this.lblSource, Read(1, 2));
+      tip.SetToolTip(objRow.imgNotes, "c");
+      treGear.SelectedNode.ToolTipText = objGear.Notes;
+      objNode.ToolTipText = objGear.Notes;
+      if (treGear.SelectedNode.ToolTipText == "") return;
+    }
+  }`;
+  const declared = new Set(["lblSource", "lblOld", "treGear"]);
+  deepStrictEqual(tooltipsIn("a.cs", code, declared), ["lblSource", "treGear.nodes"]);
 });
 
 test("--goal character-model waits for the coverage goal and discovers more, until a thread met it", () => {

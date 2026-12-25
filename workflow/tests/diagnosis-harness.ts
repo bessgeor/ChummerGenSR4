@@ -38,6 +38,8 @@ import { fixesRootOf, openSpecArchiver, processOpenSpecCli, type FixChangeArchiv
 import { plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import type { DispatchedTuning } from "../src/tuning/tuning.js";
 import { noDiscovery } from "./thread-discovery-fixtures.js";
+import { readCoverageGoal } from "../src/coverage/coverage-goal.js";
+import { goalsFolder } from "../src/goal/goal-file.js";
 import { CoverageService } from "../src/coverage/coverage-service.js";
 import { GoalService } from "../src/goal/goal-service.js";
 import type { GoalOptions } from "../src/options/run-options.js";
@@ -320,7 +322,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   }
   const goal = goalHost === null ? null : new GoalService({
     repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), host: goalHost,
-    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
+    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(goalsFolder(sourceRepository), name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
     agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
     createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
   });

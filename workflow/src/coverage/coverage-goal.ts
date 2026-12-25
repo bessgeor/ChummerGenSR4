@@ -6,7 +6,15 @@ import { sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 
 /** What is counted, each as the part that a comparison with the original app covers. */
-export const measureNames = ["controls", "actions", "messages", "methods", "characters"] as const;
+export const measureNames = [
+  "controls",
+  "actions",
+  "messages",
+  "tooltips",
+  "methods",
+  "properties",
+  "characters",
+] as const;
 export type MeasureName = (typeof measureNames)[number];
 
 const percent = z.number().min(0).max(100);
@@ -17,7 +25,20 @@ const pattern = z.string().refine((text) => {
   } catch {
     return false;
   }
-}, "a set-aside is a regular expression");
+}, "an exception names its items by a regular expression");
+
+/** The items of an exception: a pattern of their names, or the names themselves. */
+const items = z.union([pattern, z.array(z.string().min(1)).min(1)]);
+type Items = z.infer<typeof items>;
+
+function matcher(named: Items): (name: string) => boolean {
+  if (typeof named !== "string") {
+    const names = new Set(named);
+    return (name) => names.has(name);
+  }
+  const expression = new RegExp(named);
+  return (name) => expression.test(name);
+}
 
 /**
  * A goal of the cases, `workflow/goals/<name>.json`: how much of the app they must compare with
@@ -35,17 +56,60 @@ export const CoverageGoalSchema = z.strictObject({
     controls: percent,
     actions: percent,
     messages: percent,
+    tooltips: percent,
     methods: percent,
+    properties: percent,
     characters: percent,
   }),
   /** How many targets a thread's discovery takes while the goal is not met. */
   targetsPerThread: z.number().int().min(1).max(10),
-  /** Methods that no case can reach, by a pattern of their name; they are listed, not counted. */
-  setAside: z.array(z.strictObject({ methods: pattern, reason: z.string().min(1) })),
+  /**
+   * What a person agreed to leave out, by the names `coverage.json` lists. Nothing else
+   * is left out: what no case can reach yet is counted as missing.
+   */
+  exceptions: z.array(
+    z.strictObject({
+      reason: z.string().min(1),
+      /** What ends an exception that is only put off; absent for one that stays. */
+      until: z.string().min(1).optional(),
+      controls: items.optional(),
+      actions: items.optional(),
+      tooltips: items.optional(),
+      methods: items.optional(),
+      properties: items.optional(),
+    }),
+  ),
   /** What the measures cannot see, for whoever reads them. */
   blindSpots: z.array(z.string().min(1)),
 });
 export type CoverageGoal = z.infer<typeof CoverageGoalSchema>;
+
+/** The measures whose items an exception can name; a message goes with the actions that show it. */
+export type ExceptedMeasure = "controls" | "actions" | "tooltips" | "methods" | "properties";
+
+/** The items of one measure that the goal leaves out, by the reason, and whether it left one out. */
+export class Exceptions {
+  readonly found: ReadonlyMap<string, string[]>;
+  private readonly named: readonly {
+    readonly reason: string;
+    readonly has: (name: string) => boolean;
+  }[];
+
+  constructor(goal: Pick<CoverageGoal, "exceptions">, measure: ExceptedMeasure) {
+    this.named = goal.exceptions.flatMap((item) => {
+      const named = item[measure];
+      return named === undefined ? [] : [{ reason: item.reason, has: matcher(named) }];
+    });
+    this.found = new Map(this.named.map((item) => [item.reason, []]));
+  }
+
+  /** Why the goal leaves the item out, which is then listed under the reason, or null. */
+  take(name: string): string | null {
+    const why = this.named.find((item) => item.has(name));
+    if (why !== undefined) this.found.get(why.reason)!.push(name);
+    return why?.reason ?? null;
+  }
+}
 
 export function readCoverageGoal(folder: string, name: string): CoverageGoal {
   const path = join(folder, `${name}.json`);

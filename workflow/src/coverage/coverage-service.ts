@@ -16,7 +16,14 @@ import { sha256Lines } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
-import { coverageGoalSha256, measureNames, metPath, type CoverageGoal } from "./coverage-goal.js";
+import {
+  CoverageGoalSchema,
+  coverageGoalSha256,
+  measureNames,
+  metPath,
+  type CoverageGoal,
+  type MeasureName,
+} from "./coverage-goal.js";
 import {
   describeMeasures,
   isReached,
@@ -63,6 +70,7 @@ export type CoverageDependencies = {
   readonly host: CoverageHost;
   /** Where runs of the instrumented app are kept between threads. */
   readonly folder: string;
+  readonly readGoal: (name: string) => CoverageGoal;
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
   readonly now: () => Date;
   readonly log: (line: string) => void;
@@ -93,7 +101,10 @@ export class CoverageService {
   constructor(private readonly dependencies: CoverageDependencies) {}
 
   /** Writes the thread's `coverage.json` and records the goal when it is met. */
-  async measure(input: CoverageInput): Promise<CoverageOutcome> {
+  async measure(given: CoverageInput): Promise<CoverageOutcome> {
+    // A thread keeps its goal; one that an earlier program wrote is taken as the file has it now.
+    const kept = CoverageGoalSchema.safeParse(given.goal).success;
+    const input = kept ? given : { ...given, goal: this.dependencies.readGoal(given.goal.name) };
     const { goal, threadId } = input;
     const { folder, log, now } = this.dependencies;
     const suite = this.dependencies.allCases(input.options.caseFile);
@@ -239,47 +250,59 @@ export class CoverageService {
       inventory: readDocument(join(inventory, "source-inventory.json"), SourceInventorySchema),
       manifest,
       compared: comparedCaptures(manifest, runs),
+      goal,
     });
     const listed = readDocument(join(build, "methods.json"), MethodListSchema);
-    const methods = methodCoverage(listed, [...runs.values()], goal.setAside);
-    const measures: Measures = {
-      controls: measureOf(
-        goal,
-        "controls",
-        screens.controls.total,
-        screens.controls.uncovered.length,
-      ),
-      actions: measureOf(goal, "actions", screens.actions.total, screens.actions.uncovered.length),
-      messages: measureOf(
-        goal,
-        "messages",
-        screens.messages.total,
-        screens.messages.uncovered.length,
-      ),
-      methods: measureOf(goal, "methods", methods.total, methods.uncovered.length),
+    const model = methodCoverage(listed, [...runs.values()], goal);
+    const { controls, actions, messages, tooltips } = screens;
+    const { methods, properties } = model;
+    const measure = (
+      name: MeasureName,
+      item: { readonly total: number; readonly uncovered: readonly unknown[] },
+    ) => measureOf(goal, name, item.total, item.uncovered.length);
+    const measures = {
+      controls: measure("controls", controls),
+      actions: measure("actions", actions),
+      messages: measure("messages", messages),
+      tooltips: measure("tooltips", tooltips),
+      methods: measure("methods", methods),
+      properties: measure("properties", properties),
       characters: measureOf(goal, "characters", saves.characters, saves.differing.length),
-    };
+    } satisfies Measures;
+    const excepted = { ...screens.exceptions, ...model.exceptions };
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       threadId,
       goal: goal.name,
       met: measureNames.every((name) => isReached(measures[name])),
       measures,
       uncovered: {
-        controls: [...screens.controls.uncovered],
-        actions: [...screens.actions.uncovered],
-        messages: [...screens.messages.uncovered],
+        controls: [...controls.uncovered],
+        actions: [...actions.uncovered],
+        messages: [...messages.uncovered],
+        tooltips: [...tooltips.uncovered],
         methods: [...methods.uncovered],
+        properties: [...properties.uncovered],
         characters: saves.differing,
       },
-      notCounted: {
-        controls: [...screens.notCounted.controls],
-        actions: [...screens.notCounted.actions],
-        messages: [...screens.notCounted.messages],
-        fieldAccessors: listed.fieldAccessors,
-        methods: methods.setAside.map((item) => ({ ...item, methods: [...item.methods] })),
-        blindSpots: goal.blindSpots,
+      outOfReach: {
+        controls: [...controls.outOfReach],
+        actions: [...actions.outOfReach],
+        messages: [...messages.outOfReach],
+        tooltips: [...tooltips.outOfReach],
       },
+      exceptions: Object.entries(excepted).flatMap(([name, { found }]) =>
+        [...found].map(([reason, items]) => {
+          const until = goal.exceptions.find((item) => item.reason === reason)?.until;
+          return {
+            measure: name as keyof typeof excepted,
+            reason,
+            ...(until === undefined ? {} : { until }),
+            items: [...items].sort(),
+          };
+        }),
+      ),
+      blindSpots: goal.blindSpots,
       casesWithoutMethods: suite.map((item) => item.name).filter((name) => !runs.has(name)),
     };
   }

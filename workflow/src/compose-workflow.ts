@@ -16,7 +16,8 @@ import { discoveryPaths } from "./discovery/discovery-paths.js";
 import { composeDiscovery, hostDiscovery } from "./discovery/discovery-runner.js";
 import { registryPaths } from "./discovery/registry.js";
 import { RunnerDiscovery } from "./discovery/thread-discovery.js";
-import { coverageFolder } from "./coverage/coverage-goal.js";
+import { coverageFolder, readCoverageGoal } from "./coverage/coverage-goal.js";
+import { goalsFolder } from "./goal/goal-file.js";
 import { CoverageService } from "./coverage/coverage-service.js";
 import { ProcessGoalHost } from "./goal/goal-host.js";
 import { GoalService } from "./goal/goal-service.js";
@@ -142,7 +143,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     const allCases = (caseFile: string) => planCases(caseFile, [], []).cases;
     const goal = new GoalService({
       repositoryRoot, threadFolder: paths.threadFolder, agents, quota, widening, worktrees,
-      host: goalHost, coverage: new CoverageService({ host: goalHost, folder: coverageFolder(paths.workflowFolder), allCases, now, log }),
+      host: goalHost, coverage: new CoverageService({ host: goalHost, folder: coverageFolder(paths.workflowFolder), readGoal: (name) => readCoverageGoal(goalsFolder(repositoryRoot), name), allCases, now, log }),
       git: branchGit, sourceGit: processGit(repositoryRoot), allCases, createScratchFolder, now, log,
     });
     const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, discovery, goal).compile({ checkpointer, store });

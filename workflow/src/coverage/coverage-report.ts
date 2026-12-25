@@ -15,7 +15,10 @@ export const MeasuresSchema = z.strictObject({
   controls: MeasureSchema,
   actions: MeasureSchema,
   messages: MeasureSchema,
+  /** Absent in a document written before tooltips and properties were counted. */
+  tooltips: MeasureSchema.optional(),
   methods: MeasureSchema,
+  properties: MeasureSchema.optional(),
   characters: MeasureSchema,
 });
 export type Measures = z.infer<typeof MeasuresSchema>;
@@ -28,11 +31,11 @@ export const CoverageOutcomeSchema = z.strictObject({
 });
 export type CoverageOutcome = z.infer<typeof CoverageOutcomeSchema>;
 
-const ReasonCountSchema = z.strictObject({ reason: z.string(), count });
+const OutOfReachSchema = z.strictObject({ reason: z.string(), count, items: z.array(z.string()) });
 
 /** The thread's `coverage.json`: what is compared with the original app, and all that is not. */
 export const CoverageReportSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   threadId: z.string().min(1),
   goal: z.string().min(1),
   met: z.boolean(),
@@ -42,20 +45,30 @@ export const CoverageReportSchema = z.strictObject({
     controls: z.array(z.string()),
     actions: z.array(z.string()),
     messages: z.array(z.string()),
+    tooltips: z.array(z.string()),
     methods: z.array(z.string()),
+    properties: z.array(z.string()),
     /** Test characters that the build saves otherwise than the original, or that were not saved. */
     characters: z.array(z.strictObject({ name: z.string(), reason: z.string() })),
   }),
-  /** What the goal does not count, with why. */
-  notCounted: z.strictObject({
-    controls: z.array(ReasonCountSchema),
-    actions: z.array(ReasonCountSchema),
-    messages: z.array(ReasonCountSchema),
-    /** Methods that only read or write a field. */
-    fieldAccessors: count,
-    methods: z.array(z.strictObject({ reason: z.string(), methods: z.array(z.string()) })),
-    blindSpots: z.array(z.string()),
+  /** Of the uncovered, what no case can cover before the harness learns how, with what it lacks. */
+  outOfReach: z.strictObject({
+    controls: z.array(OutOfReachSchema),
+    actions: z.array(OutOfReachSchema),
+    messages: z.array(OutOfReachSchema),
+    tooltips: z.array(OutOfReachSchema),
   }),
+  /** What the goal leaves out by name because a person agreed to it, with why. */
+  exceptions: z.array(
+    z.strictObject({
+      measure: z.enum(measureNames),
+      reason: z.string(),
+      /** What ends an exception that is only put off. */
+      until: z.string().optional(),
+      items: z.array(z.string()),
+    }),
+  ),
+  blindSpots: z.array(z.string()),
   /** Cases whose methods do not count, since they did not run or differ from the original. */
   casesWithoutMethods: z.array(z.string()),
 });
@@ -78,19 +91,22 @@ const words: Readonly<Record<MeasureName, string>> = {
   controls: "controls",
   actions: "actions",
   messages: "messages",
+  tooltips: "tooltips",
   methods: "character-model methods",
+  properties: "character-model properties",
   characters: "saved characters",
 };
 
 /** Each measure in one phrase: `controls 1200 of 1982 (60.5%, needs 95%)`. */
 export function describeMeasures(measures: Measures): string {
   return measureNames
-    .map((name) => {
+    .flatMap((name) => {
       const measure = measures[name];
-      return (
+      if (measure === undefined) return [];
+      return [
         `${words[name]} ${measure.covered} of ${measure.total} ` +
-        `(${shown(percentOf(measure))}, needs ${measure.atLeast}%)`
-      );
+          `(${shown(percentOf(measure))}, needs ${measure.atLeast}%)`,
+      ];
     })
     .join(", ");
 }

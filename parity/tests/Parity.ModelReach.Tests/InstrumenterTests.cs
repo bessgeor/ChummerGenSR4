@@ -32,15 +32,18 @@ public sealed class InstrumenterTests : IDisposable
     }
 
     [Fact]
-    public void OnlyMethodsWithCodeOfTheirOwnAreListed()
+    public void TheMethodsAndThePropertiesOfTheSourceAreListedApart()
     {
         MethodList list = Instrumenter.Instrument(Copy, Probe);
-        // The two of Sample.Amount: those the compiler wrote for Automatic are its own.
-        Assert.Equal(2, list.FieldAccessors);
-        IEnumerable<string> names = SampleMethods(list)
+        Assert.Equal([".ctor", "Caught", "Fallback", "Unused", "get_Doubled"], Names(accessor: false));
+        Assert.Equal(
+            ["get_Amount", "get_Automatic", "set_Amount", "set_Automatic"],
+            Names(accessor: true));
+
+        IEnumerable<string> Names(bool accessor) => SampleMethods(list)
+            .Where(item => item.Accessor == accessor)
             .Select(item => item.Name)
             .Order(StringComparer.Ordinal);
-        Assert.Equal([".ctor", "Caught", "Fallback", "Unused", "get_Doubled"], names);
     }
 
     [Fact]
