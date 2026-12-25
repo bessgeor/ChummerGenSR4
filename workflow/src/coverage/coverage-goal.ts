@@ -103,11 +103,11 @@ export class Exceptions {
     this.found = new Map(this.named.map((item) => [item.reason, []]));
   }
 
-  /** Whether the goal leaves the item out, which is then listed under the reason. */
-  take(name: string): boolean {
+  /** Why the goal leaves the item out, which is then listed under the reason, or null. */
+  take(name: string): string | null {
     const why = this.named.find((item) => item.has(name));
     if (why !== undefined) this.found.get(why.reason)!.push(name);
-    return why !== undefined;
+    return why?.reason ?? null;
   }
 }
 

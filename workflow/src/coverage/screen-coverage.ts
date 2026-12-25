@@ -1,3 +1,5 @@
+import { countedPrompts } from "../discovery/targets.js";
+import { SetupError } from "../host/setup-error.js";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type {
   CoverageManifest,
@@ -48,6 +50,8 @@ export type ScreenCoverage = {
   readonly exceptions: {
     readonly controls: Exceptions;
     readonly actions: Exceptions;
+    /** The messages that only left out actions show. */
+    readonly messages: Pick<Exceptions, "found">;
     readonly tooltips: Exceptions;
   };
 };
@@ -59,11 +63,30 @@ const noWindow = "It has no window of its own that a capture could show, such as
 
 const noHover = "A case cannot rest the mouse on a control, so no capture shows a tooltip.";
 
-/** Why no case covers a message yet. */
-const unseen = {
-  text: "The source does not say its text, so a capture cannot prove it.",
-  action: "A case cannot do any action that shows it.",
-} as const;
+/** Why no case covers a message yet, from the least to the most that a case can do for it. */
+const unseen = [
+  "The source does not say its text, so a capture cannot prove it.",
+  "A case cannot do any action that shows it.",
+  "The source does not say for sure which action shows it, so the discovery does not aim at it.",
+  "The discovery does not aim at it, since its action counts as done without it.",
+  "Its action also opens a dialog, and a case proves a message only right after its action.",
+] as const;
+
+/** How near a case is to a message of the action: an index of `unseen`, its length when it can show it. */
+function nearnessOf(
+  item: InventoryClass,
+  source: InventoryInteraction,
+  blocker: string | null,
+): (prompt: InventoryInteraction["prompts"][number]) => number {
+  const aimed = isSelection(item, source) ? [] : countedPrompts(source.prompts);
+  return (prompt) => {
+    if (prompt.text === null) return 0;
+    if (blocker !== null) return 1;
+    if (prompt.ambiguous) return 2;
+    if (!aimed.includes(prompt)) return 3;
+    return source.opens.length > 0 ? 4 : unseen.length;
+  };
+}
 
 /** The events of a form or a row that its window raised by the time a capture shows it. */
 const shownEvents: ReadonlySet<string> = new Set(["Load", "Shown", "Activated"]);
@@ -115,7 +138,7 @@ function blockerOf(
   return `${cannotDo} ${interaction.event}`;
 }
 
-type Message = { readonly name: string; readonly text: boolean; shown: boolean; reached: boolean };
+type Message = { shown: boolean; nearness: number };
 
 /**
  * What the thread's captures compare of the app's windows: everything but what the goal names as an
@@ -153,7 +176,7 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
       control.status === "observed" &&
       control.seenIn.some((item) => matches(item.case, item.capture));
     if (seen) shownClasses.add(control.class);
-    if (exceptions.controls.take(control.id)) continue;
+    if (exceptions.controls.take(control.id) !== null) continue;
     const blocker =
       control.status === "deferred"
         ? control.reason
@@ -165,11 +188,16 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
 
   const actions = new Tally();
   const texts = new Map<string, Message>();
+  const leftOut = new Map<string, string>();
   const classes = new Map(inventory.classes.map((item) => [item.name, item]));
   for (const interaction of manifest.interactions) {
-    if (exceptions.actions.take(interaction.id)) continue;
     const item = classes.get(interaction.class)!;
     const source = item.interactions.find((entry) => entry.id === interaction.id)!;
+    const exception = exceptions.actions.take(interaction.id);
+    if (exception !== null) {
+      for (const prompt of source.prompts) leftOut.set(prompt.text ?? prompt.id, exception);
+      continue;
+    }
     const blocker = blockerOf(item, source, interaction);
     const covered =
       interaction.status === "exercised"
@@ -178,16 +206,12 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
           shownEvents.has(interaction.event) &&
           shownClasses.has(item.name);
     actions.add(interaction.id, covered, blocker);
+    const nearness = nearnessOf(item, source, blocker);
     for (const prompt of source.prompts) {
       const name = prompt.text ?? prompt.id;
-      const message = texts.get(name) ?? {
-        name,
-        text: prompt.text !== null,
-        shown: false,
-        reached: false,
-      };
+      const message = texts.get(name) ?? { shown: false, nearness: 0 };
       texts.set(name, message);
-      message.reached ||= blocker === null;
+      message.nearness = Math.max(message.nearness, nearness(prompt));
     }
     if (interaction.status === "deferred") continue;
     for (const prompt of interaction.prompts) {
@@ -197,14 +221,21 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     }
   }
   const messages = new Tally();
-  for (const { name, text, shown, reached } of texts.values())
-    messages.add(name, shown, !text ? unseen.text : reached ? null : unseen.action);
+  for (const [name, { shown, nearness }] of texts)
+    messages.add(name, shown, unseen[nearness] ?? null);
+  const silent = new Map<string, string[]>();
+  for (const [name, reason] of leftOut)
+    if (!texts.has(name)) silent.set(reason, [...(silent.get(reason) ?? []), name]);
 
   const tooltips = new Tally();
   for (const item of inventory.classes) {
-    for (const tooltip of item.tooltips ?? []) {
+    if (item.tooltips === undefined)
+      throw new SetupError(
+        `This thread's inventory lists no tooltips of ${item.name}; start a new thread.`,
+      );
+    for (const tooltip of item.tooltips) {
       const name = `${item.name}.${tooltip}`;
-      if (!exceptions.tooltips.take(name)) tooltips.add(name, false, noHover);
+      if (exceptions.tooltips.take(name) === null) tooltips.add(name, false, noHover);
     }
   }
   return {
@@ -212,6 +243,6 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     actions: actions.counted(),
     messages: messages.counted(),
     tooltips: tooltips.counted(),
-    exceptions,
+    exceptions: { ...exceptions, messages: { found: silent } },
   };
 }

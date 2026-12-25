@@ -38,6 +38,14 @@ A control SHALL count when a capture that shows it matched the released app's, a
 ### Requirement: What is not covered is listed
 Each measurement SHALL write `coverage.json` to the thread's folder with every measure, every control, action, message, tooltip, method, property and character that is not covered; of the controls, actions, messages and tooltips not covered, those that no case can cover before the harness learns how, by what it lacks, with their names; what the goal leaves out as an exception, with the reason, what the measures cannot see, and the cases whose methods did not count. The end-of-run report, `goal.json`, `outcome.json` and `loop.json` SHALL hold the measures.
 
+#### Scenario: A message the discovery does not aim at
+- **WHEN** a case can do an action, and its message is one the discovery never looks for
+- **THEN** the message is uncovered, and `coverage.json` names it in `outOfReach` with why
+
+#### Scenario: A message of a left out action
+- **WHEN** only actions that the goal leaves out show a message
+- **THEN** `coverage.json` lists it among the exceptions, under the reason of the action
+
 #### Scenario: A control only a label's click reaches
 - **WHEN** a handler is bound to an event that no case action raises
 - **THEN** it is uncovered, and `coverage.json` names it in `outOfReach` under what the harness lacks for it

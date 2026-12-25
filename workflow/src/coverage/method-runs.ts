@@ -132,7 +132,7 @@ export function methodCoverage(
   };
   const counted = (measure: "methods" | "properties", accessor: boolean): Methods => {
     const due = list.methods.filter(
-      (item) => item.accessor === accessor && !exceptions[measure].take(methodName(item)),
+      (item) => item.accessor === accessor && exceptions[measure].take(methodName(item)) === null,
     );
     const uncovered = due.filter((item) => !ran.has(item.id)).map(methodName);
     return { total: due.length, uncovered: uncovered.sort() };

@@ -9,9 +9,9 @@ function ownName(tokens: readonly Token[], at: number): string | null {
 }
 
 /**
- * The tooltips a class's code gives its controls: a control's name for `<tip>.SetToolTip(<control>, …)`, and
- * `<tree>.nodes` for a tree whose selected node takes a text with `<tree>.SelectedNode.ToolTipText = …`. Each stands once,
- * however many texts the code can give it.
+ * The tooltips a class's code gives its controls: a control's name for
+ * `<tip>.SetToolTip(<control>, …)`, and `<tree>.nodes` for a tree whose selected node takes a text
+ * with `<tree>.SelectedNode.ToolTipText = …`. Each stands once, however many texts it can have.
  */
 export function tooltipsIn(path: string, text: string, declared: ReadonlySet<string>): string[] {
   if (!text.includes("ToolTip")) return [];

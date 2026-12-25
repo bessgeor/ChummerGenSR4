@@ -77,15 +77,22 @@ const methodList = {
   })),
 };
 
-/** The examples' inventory with a tooltip and two messages, one of them of two actions. */
+/**
+ * The examples' inventory with a tooltip and messages: one that three buttons show, one without a
+ * text, and those of the row's button.
+ */
 const app = structuredClone(inventory);
 for (const item of app.classes) {
   const prompt = (id: string, text: string | null) => ({ id, text, keys: [], ambiguous: false });
-  if (item.name === "frmCreate") item.tooltips = ["cmdAdd"];
+  item.tooltips = item.name === "frmCreate" ? ["cmdAdd"] : [];
   for (const interaction of item.interactions) {
     if (interaction.event !== "Click") continue;
     interaction.prompts = [prompt("Message_Sure", "Are you sure?")];
     if (item.name === "frmSelectGear") interaction.prompts.push(prompt("strText", null));
+    if (item.name === "SkillControl") {
+      const maybe = { ...prompt("Message_Maybe", "Maybe?"), ambiguous: true };
+      interaction.prompts.push(prompt("Message_Karma", "Not enough Karma."), maybe);
+    }
   }
 }
 
@@ -271,7 +278,7 @@ test("the cases that match count for the screens they show, the actions a later 
       [7, 11],
       // The form's loading counts, since a capture shows the form.
       [4, 7],
-      [0, 2],
+      [0, 4],
       [0, 1],
       [2, 3],
       [1, 2],
@@ -284,7 +291,8 @@ test("the cases that match count for the screens they show, the actions a later 
     "frmMain.(self).MdiChildActivate",
     "frmSelectGear.cmdOK.Click",
   ]);
-  deepStrictEqual(report.uncovered.messages, ["Are you sure?", "strText"]);
+  const all = ["Are you sure?", "strText", "Not enough Karma.", "Maybe?"];
+  deepStrictEqual([...report.uncovered.messages].sort(), [...all].sort());
   deepStrictEqual(report.uncovered.tooltips, ["frmCreate.cmdAdd"]);
   deepStrictEqual(report.uncovered.methods, ["Chummer.Gear.Save()"]);
   deepStrictEqual(report.uncovered.properties, ["Chummer.Gear.set_Name()"]);
@@ -297,7 +305,11 @@ test("the cases that match count for the screens they show, the actions a later 
     { reason: "lifecycle", count: 1, items: ["frmMain.(self).MdiChildActivate"] },
     { reason: "opened by a button", count: 1, items: ["frmSelectGear.cmdOK.Click"] },
   ]);
-  equal(report.outOfReach.messages.length, 1);
+  // Two buttons that a case can press show the first; the row's also shows the third.
+  deepStrictEqual(report.outOfReach.messages.flatMap((group) => group.items).sort(), [
+    "Maybe?",
+    "strText",
+  ]);
   deepStrictEqual(report.outOfReach.tooltips[0]!.items, ["frmCreate.cmdAdd"]);
   deepStrictEqual(report.exceptions, [
     { measure: "controls", reason: "a tool for developers", items: ["frmMain.mnuFile"] },
@@ -408,6 +420,39 @@ test("an action whose own capture differs is not covered by a later screen that 
       compared: compared(matches),
     }).actions.uncovered.includes("frmCreate.cmdAdd.Click");
   deepStrictEqual([actions(true), actions(false)], [false, true]);
+});
+
+test("a message the discovery does not aim at is out of reach, one of a left out action is listed", async () => {
+  const run = fixture(["build-a"]);
+  await run.measure();
+  const manifest = JSON.parse(
+    readFileSync(join(run.input.threadFolder, "inventory", "coverage-manifest.json"), "utf8"),
+  ) as CoverageManifest;
+  const measured = (actions: string, change: (item: (typeof app.classes)[number]) => void) => {
+    const changed = structuredClone(app);
+    changed.classes.forEach(change);
+    const exceptions = [{ reason: "left out", actions }];
+    const compared = new Map<string, never>();
+    return screenCoverage({ inventory: changed, manifest, compared, goal: { exceptions } });
+  };
+  const reasonOf = ({ messages }: ReturnType<typeof measured>, text: string) =>
+    messages.outOfReach.find((group) => group.items.includes(text))?.reason;
+
+  // Without the row's button only buttons with one message are left that a case can press.
+  const single = measured("^SkillControl\\.cmdImprove\\.Click$", () => {});
+  match(reasonOf(single, "Are you sure?") ?? "", /counts as done without it/);
+  deepStrictEqual([...single.exceptions.messages.found], [
+    ["left out", ["Not enough Karma.", "Maybe?"]],
+  ]);
+  const dialog = measured("^nothing$", (item) => {
+    if (item.name !== "SkillControl") return;
+    for (const interaction of item.interactions) interaction.opens = ["frmSelectGear"];
+  });
+  match(reasonOf(dialog, "Not enough Karma.") ?? "", /opens a dialog/);
+  match(reasonOf(dialog, "Maybe?") ?? "", /for sure/);
+
+  const older = (item: (typeof app.classes)[number]) => void delete item.tooltips;
+  throws(() => measured("^nothing$", older), /lists no tooltips/);
 });
 
 test("a character the app saves otherwise than the original keeps the goal from being met", async () => {

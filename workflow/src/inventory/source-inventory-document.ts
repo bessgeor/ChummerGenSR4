@@ -89,7 +89,7 @@ export const InventoryClassSchema = z.strictObject({
    * `new`, sorted; never the class itself.
    */
   hosts: z.array(z.string().min(1)),
-  /** The tooltips its code gives its controls and its trees' nodes (see `tooltipsIn`), sorted; an older inventory has none to read. */
+  /** The tooltips its code gives its controls and nodes (see `tooltipsIn`); absent in an older inventory. */
   tooltips: z.array(z.string().min(1)).optional(),
 });
 export type InventoryClass = z.infer<typeof InventoryClassSchema>;
