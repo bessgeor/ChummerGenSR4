@@ -203,9 +203,10 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     try {
       write({});
       const text = textOf(evidencePath(abilityId));
-      if (text === null || item.commit === null || git(["for-each-ref", "--format=%(objectname)", reference]).trim() !== (made?.made ?? item.commit)) throw new SetupError("its record or commit is gone");
+      if (text === null || item.commit === null || git(["for-each-ref", "--format=%(objectname)", reference]).trim() === "") throw new SetupError("its record or commit is gone");
       const before = JSON.parse(text) as AbilityEvidence;
       if (made !== null) {
+        git(["update-ref", reference, made.made]);
         await push(before, made.made);
         return waits(pull.url);
       }
@@ -218,9 +219,9 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       const { tip, ...result } = await work.build(before.plan, { tip: item.commit, objection: said });
       const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
       const commit = commitRevision(git, evidence, item.commit, tip);
-      git(["update-ref", reference, commit]);
       writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
       write({ made: commit });
+      git(["update-ref", reference, commit]);
       await push(evidence, commit);
     } catch (error) {
       if (signal?.aborted === true) throw error;
