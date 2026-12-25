@@ -2578,6 +2578,88 @@
       "admittedUtc": "2026-12-24T03:38:51.246Z"
     },
     {
+      "case": "build-ai_optional@frmcreate-chkvehiclehomenode-checkedchanged-82a3c0be",
+      "fixtureCase": "build-ai_optional",
+      "mode": "build",
+      "scenario": "frmcreate-chkvehiclehomenode-checkedchanged-82a3c0be",
+      "fixture": "../fixtures/characters/ai_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "GM-Nissan Doberman (Medium)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleHomeNode"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "home-node-on"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleHomeNode"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "home-node-off"
+        }
+      ],
+      "actionsSha256": "919c1fe7527bf28cae5d273cdb418ce25e85492199b48213004cb12669bd9ebd",
+      "target": "frmCreate#chkVehicleHomeNode_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.chkVehicleHomeNode"
+        ],
+        "interactions": [
+          "frmCreate.chkVehicleHomeNode.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCreate#chkVehicleHomeNode_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cbotradition-selectedindexchanged-3545d7de",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -5852,6 +5934,419 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-chkinitiationgroup-checkedchanged-d5792b39",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-chkinitiationgroup-checkedchanged-d5792b39",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-group-checked"
+        }
+      ],
+      "actionsSha256": "101c681d860306d5e09e1527d87a558510da61da9f6f80793710b2789279759e",
+      "target": "frmCreate#chkInitiationGroup_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblInitiateGradeLabel",
+          "frmCreate.cmdDeleteMetamagic",
+          "frmCreate.cmdAddMetamagic",
+          "frmCreate.treMetamagic",
+          "frmCreate.chkInitiationOrdeal",
+          "frmCreate.chkInitiationGroup",
+          "frmCreate.lblInitiationHistoryLabel",
+          "frmCreate.lstInitiation",
+          "frmCreate.cmdImproveInitiation",
+          "frmCreate.lblInitiateGrade",
+          "frmCreate.cmdReduceInitiation",
+          "frmCreate.lblMetamagicSourceLabel",
+          "frmCreate.txtGroupNotes",
+          "frmCreate.lblGroupNotes",
+          "frmCreate.txtGroupName",
+          "frmCreate.lblGroupName",
+          "frmCreate.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCreate.chkInitiationGroup.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCreate#chkInitiationGroup_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-chkinitiationordeal-checkedchanged-374e4985",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-chkinitiationordeal-checkedchanged-374e4985",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-ordeal-checked"
+        }
+      ],
+      "actionsSha256": "74e1fac3d20ade69ae00424c5e9a2f0091431525e76a2fdf97f40751cc7ba37c",
+      "target": "frmCreate#chkInitiationOrdeal_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblInitiateGradeLabel",
+          "frmCreate.cmdDeleteMetamagic",
+          "frmCreate.cmdAddMetamagic",
+          "frmCreate.treMetamagic",
+          "frmCreate.chkInitiationOrdeal",
+          "frmCreate.chkInitiationGroup",
+          "frmCreate.lblInitiationHistoryLabel",
+          "frmCreate.lstInitiation",
+          "frmCreate.cmdImproveInitiation",
+          "frmCreate.lblInitiateGrade",
+          "frmCreate.cmdReduceInitiation",
+          "frmCreate.lblMetamagicSourceLabel",
+          "frmCreate.txtGroupNotes",
+          "frmCreate.lblGroupNotes",
+          "frmCreate.txtGroupName",
+          "frmCreate.lblGroupName",
+          "frmCreate.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCreate.chkInitiationOrdeal.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCreate#chkInitiationOrdeal_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-chkjoingroup-checkedchanged-f7d2158f",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-chkjoingroup-checkedchanged-f7d2158f",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before-join"
+        },
+        {
+          "type": "click",
+          "control": "chkJoinGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-joined-group"
+        }
+      ],
+      "actionsSha256": "1d6be0fffc23d18acb595e9fa41082fe7b3012ef7386ba47fb301af7049777be",
+      "target": "frmCreate#chkJoinGroup_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblInitiateGradeLabel",
+          "frmCreate.cmdDeleteMetamagic",
+          "frmCreate.cmdAddMetamagic",
+          "frmCreate.treMetamagic",
+          "frmCreate.chkInitiationOrdeal",
+          "frmCreate.chkInitiationGroup",
+          "frmCreate.lblInitiationHistoryLabel",
+          "frmCreate.lstInitiation",
+          "frmCreate.cmdImproveInitiation",
+          "frmCreate.lblInitiateGrade",
+          "frmCreate.cmdReduceInitiation",
+          "frmCreate.lblMetamagicSourceLabel",
+          "frmCreate.txtGroupNotes",
+          "frmCreate.lblGroupNotes",
+          "frmCreate.txtGroupName",
+          "frmCreate.lblGroupName",
+          "frmCreate.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCreate.chkJoinGroup.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCreate#chkJoinGroup_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-tabinitiation-82d24df8",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-tabinitiation-82d24df8",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMetamagic",
+          "item": "Centering"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-metamagic"
+        }
+      ],
+      "actionsSha256": "e8b4d43da52b1a2ec093e293dc2b28fb9667821e0d55ad25dca121441aa3364c",
+      "target": "frmCreate/tabInitiation",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblInitiateGradeLabel",
+          "frmCreate.cmdDeleteMetamagic",
+          "frmCreate.cmdAddMetamagic",
+          "frmCreate.treMetamagic",
+          "frmCreate.chkInitiationOrdeal",
+          "frmCreate.chkInitiationGroup",
+          "frmCreate.lblInitiationHistoryLabel",
+          "frmCreate.lstInitiation",
+          "frmCreate.cmdImproveInitiation",
+          "frmCreate.lblInitiateGrade",
+          "frmCreate.cmdReduceInitiation",
+          "frmCreate.lblMetamagicSource",
+          "frmCreate.lblMetamagicSourceLabel",
+          "frmCreate.txtGroupNotes",
+          "frmCreate.lblGroupNotes",
+          "frmCreate.txtGroupName",
+          "frmCreate.lblGroupName",
+          "frmCreate.chkJoinGroup"
+        ],
+        "interactions": [
+          "frmCreate.treMetamagic.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCreate/tabInitiation/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmselectmetamagic-88ddfd53",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-88ddfd53",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "initiation-raised"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Masking"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-metamagic"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ],
+      "actionsSha256": "2e906ede33a3fd194ef8782553001716f44865f65193e8fd26b5ea38ef8b0c69",
+      "target": "frmSelectMetamagic/-",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblInitiateGradeLabel",
+          "frmCreate.cmdDeleteMetamagic",
+          "frmCreate.cmdAddMetamagic",
+          "frmCreate.treMetamagic",
+          "frmCreate.chkInitiationOrdeal",
+          "frmCreate.chkInitiationGroup",
+          "frmCreate.lblInitiationHistoryLabel",
+          "frmCreate.lstInitiation",
+          "frmCreate.cmdImproveInitiation",
+          "frmCreate.lblInitiateGrade",
+          "frmCreate.cmdReduceInitiation",
+          "frmCreate.lblMetamagicSourceLabel",
+          "frmCreate.txtGroupNotes",
+          "frmCreate.lblGroupNotes",
+          "frmCreate.txtGroupName",
+          "frmCreate.lblGroupName",
+          "frmCreate.chkJoinGroup",
+          "frmSelectMetamagic.cmdOKAdd",
+          "frmSelectMetamagic.cmdCancel",
+          "frmSelectMetamagic.cmdOK",
+          "frmSelectMetamagic.lstMetamagic",
+          "frmSelectMetamagic.lblSource",
+          "frmSelectMetamagic.lblSourceLabel",
+          "frmSelectMetamagic.chkLimitList"
+        ],
+        "interactions": [
+          "frmCreate.cmdImproveInitiation.Click",
+          "frmCreate.cmdAddMetamagic.Click",
+          "frmSelectMetamagic.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmSelectMetamagic/-/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
@@ -16325,6 +16820,261 @@
         ]
       },
       "admittedUtc": "2026-12-23T20:54:29.843Z"
+    },
+    {
+      "case": "career-ai_optional_career@frmcareer-chkgearhomenode-checkedchanged-695ec32e",
+      "fixtureCase": "career-ai_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkgearhomenode-checkedchanged-695ec32e",
+      "fixture": "../fixtures/characters/ai_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Hermes Ikon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Home Node"
+        },
+        {
+          "type": "capture",
+          "name": "gear-commlink-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkGearHomeNode"
+        },
+        {
+          "type": "waitFor",
+          "label": "Home Node"
+        },
+        {
+          "type": "capture",
+          "name": "gear-home-node-on"
+        },
+        {
+          "type": "click",
+          "control": "chkGearHomeNode"
+        },
+        {
+          "type": "waitFor",
+          "label": "Home Node"
+        },
+        {
+          "type": "capture",
+          "name": "gear-home-node-off"
+        }
+      ],
+      "actionsSha256": "25ef916c48e0da136c9334921897f7c994c039168f14f64301bbe13766e391f5",
+      "target": "frmCareer#chkGearHomeNode_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.chkGearHomeNode"
+        ],
+        "interactions": [
+          "frmCareer.chkGearHomeNode.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCareer#chkGearHomeNode_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "career-ai_optional_career@frmcareer-chkvehiclehomenode-checkedchanged-b756ee63",
+      "fixtureCase": "career-ai_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkvehiclehomenode-checkedchanged-b756ee63",
+      "fixture": "../fixtures/characters/ai_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "GM-Nissan Doberman (Medium)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-home-node-off"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleHomeNode"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-home-node-on"
+        }
+      ],
+      "actionsSha256": "f3aa8bd5a795604f8a12b733958c7fb59faf32830b864a7af5afc5e9148c97a0",
+      "target": "frmCareer#chkVehicleHomeNode_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.chkVehicleHomeNode"
+        ],
+        "interactions": [
+          "frmCareer.chkVehicleHomeNode.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCareer#chkVehicleHomeNode_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "career-ai_optional_career@frmcareer-tabstreetgear-tabgear-aee99846",
+      "fixtureCase": "career-ai_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabgear-aee99846",
+      "fixture": "../fixtures/characters/ai_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Hermes Ikon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Home Node"
+        },
+        {
+          "type": "capture",
+          "name": "gear-home-node"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Arrowhead, Explosive"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-arrowhead"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Damage:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-weapon-bonus"
+        }
+      ],
+      "actionsSha256": "b56521d1d21e450a61b1a0120c86c36c758a05ffebb8b4581ff8e92b32f34717",
+      "target": "frmCareer/tabStreetGear/tabGear",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblGearAP",
+          "frmCareer.lblGearDamage",
+          "frmCareer.chkGearHomeNode"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261225T025047Z-742e76a4",
+        "runId": "20261225T123239Z-017e4042",
+        "records": [
+          "disc-wf-20261225T025047Z-742e76a4/rank/1",
+          "disc-wf-20261225T025047Z-742e76a4/frmCareer/tabStreetGear/tabGear/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-cboskillfilter-selectedindexchanged-2e630bda",
