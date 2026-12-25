@@ -43,7 +43,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/coverage-goal.test.ts": ["workflow/goals/"],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],
-  "workflow/tests/discovery-aim.test.ts": ["parity/fixtures/characters/"],
+  "workflow/tests/discovery-aim.test.ts": ["parity/fixtures/characters/", "parity/fixtures/settings/"],
   "workflow/tests/discovery-attempts.test.ts": [],
   "workflow/tests/discovery-plan-actions.test.ts": ["contracts/schemas/"],
   "workflow/tests/fix-fixtures.ts": ["fixes/"],

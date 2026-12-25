@@ -134,6 +134,13 @@
     { "path": "../fixtures/characters/test_adept.chum", "mode": "career" },
     { "path": "../fixtures/characters/spirit.chum", "mode": "build" },
     { "path": "../fixtures/characters/Skull Carver - precareer.chum", "mode": "build" },
-    { "path": "../fixtures/characters/Skull Carver - career.chum", "mode": "career" }
+    { "path": "../fixtures/characters/Skull Carver - career.chum", "mode": "career" },
+    { "path": "../fixtures/characters/mage_karma_optional.chum", "mode": "build" },
+    { "path": "../fixtures/characters/mage_optional_career.chum", "mode": "career" },
+    { "path": "../fixtures/characters/technomancer_optional.chum", "mode": "build" },
+    { "path": "../fixtures/characters/technomancer_optional_career.chum", "mode": "career" },
+    { "path": "../fixtures/characters/rigger_optional_career.chum", "mode": "career" },
+    { "path": "../fixtures/characters/ai_optional.chum", "mode": "build" },
+    { "path": "../fixtures/characters/ai_optional_career.chum", "mode": "career" }
   ]
 }

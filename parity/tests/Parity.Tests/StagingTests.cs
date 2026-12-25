@@ -67,6 +67,9 @@ public sealed class StagingTests : IDisposable
             Assert.Equal(
                 File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, "bin", "settings", "default.xml")),
                 File.ReadAllBytes(Path.Combine(app, "settings", "default.xml")));
+            Assert.Equal(
+                File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, RunStager.FixtureSettings, "optional-rules.xml")),
+                File.ReadAllBytes(Path.Combine(app, "settings", "optional-rules.xml")));
         }
 
         Assert.True(File.Exists(Path.Combine(layout.CandidateApp, "helper.dll")));

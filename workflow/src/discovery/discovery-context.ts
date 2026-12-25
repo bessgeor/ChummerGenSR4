@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { z } from "zod";
 import { captureNames, type PlannedCase } from "../cases/case-plan.js";
 import { canonicalJson, ContextActionSchema } from "../diagnosis/context.js";
@@ -26,7 +26,7 @@ const FixtureSchema = z.strictObject({
   captures: z.array(z.string()),
   /** The copy of its character file in the context folder (`fixtures/<file>`), with its SHA-256 so the context hash covers it. */
   copy: z.strictObject({ path: z.string().min(1), sha256: z.string() }),
-  /** What its character file says: the mode it was saved in, karma, nuyen, build points and whether magic and resonance are enabled. */
+  /** What its character file says: the mode it was saved in, karma, nuyen, build points, whether magic and resonance are enabled, metatype and the rules its settings turn on. */
   facts: CharacterFactsSchema,
   /** Its expanded actions; only a scenario context has them. */
   actions: z.array(ContextActionSchema).optional(),
@@ -126,7 +126,7 @@ async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean,
     copyFileSync(item.fixturePath, join(folder, path));
     fixtures.push({
       case: item.name, mode: item.mode, form: formOfMode[item.mode], file: item.characterFile, selectedTabs: selectedTabNames(item.actions), captures: captureNames(item),
-      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(join(folder, path)), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
+      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(join(folder, path), join(dirname(item.fixturePath), "..", "settings")), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
     });
   }
   return fixtures;

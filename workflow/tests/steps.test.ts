@@ -16,7 +16,7 @@ import { CaptureStep } from "../src/steps/capture-step.js";
 import { CompareStep, requireCurrentReport } from "../src/steps/compare-step.js";
 import { sha256File } from "../src/steps/fingerprint.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
-import { currentFingerprints, type ChangeableInput, type InputFingerprints } from "../src/steps/input-fingerprints.js";
+import { currentFingerprints, fingerprintInputs, type ChangeableInput, type InputFingerprints } from "../src/steps/input-fingerprints.js";
 import { captureKey, compareKey } from "../src/steps/step-keys.js";
 import type { StepContext, StepMode } from "../src/steps/step-outcome.js";
 import { StepStore } from "../src/steps/step-store.js";
@@ -361,6 +361,28 @@ test("the comparer's fingerprint covers its native files and language data but n
   notEqual(given.tessdata, "default");
   writeFileSync(join(tessdata, "eng.traineddata"), "two");
   notEqual((await read(tessdata)).tessdata, given.tessdata);
+});
+
+test("the settings files of the fixtures count as support files, by size and time and by content", async () => {
+  const root = scratch();
+  const paths = workflowPaths(root);
+  const write = (path: string, content: string) => {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+  for (const folder of ["data", "lang", "settings", "sheets", "export"]) write(`bin/${folder}/file.xml`, folder);
+  for (const file of ["bin/manifestdata.xml", "bin/manifestlang.xml", "bin/ChummerGenSR4.exe", "out/candidate/bin/ChummerGenSR4.exe"]) write(file, "x");
+  write("parity/src/Parity.Capture/bin/Release/net10.0-windows/Parity.Capture.dll", "x");
+  write("parity/src/Parity.Compare/bin/Release/net10.0-windows/Parity.Compare.dll", "x");
+  const read = () => fingerprintInputs(paths, { settingsOverlay: null, tessdata: null }, "environment");
+  const without = await read();
+  write("parity/fixtures/settings/rules.xml", "one rule");
+  const base = await read();
+  notEqual(base.canonicalSupport, without.canonicalSupport);
+  write("parity/fixtures/settings/rules.xml", "another rule");
+  const changed = await read();
+  notEqual(changed.canonicalSupport, base.canonicalSupport);
+  notEqual(changed.canonicalSupportStat, base.canonicalSupportStat);
 });
 
 test("captures that run together share one reading of the environment, and the next group reads again", async () => {
