@@ -29,7 +29,8 @@ type SelfRequest<T> = Pick<GoalJobRequest<T>, "kind" | "source" | "prompt" | "sc
 
 /** The work ended without a change that may be published. */
 export class Ended<O extends string = string> extends Error {
-  constructor(readonly outcome: O, message: string) {
+  /** `isCutShort`: a job or the machine failed, which says nothing about the change. */
+  constructor(readonly outcome: O, message: string, readonly isCutShort = false) {
     super(message);
   }
 }
@@ -82,7 +83,7 @@ export class SelfWork {
 
   async answer<T>(request: SelfRequest<T>): Promise<T> {
     const result = await this.ask<T>(request);
-    if (result.status === "failed") throw new Ended("gave_up", `${request.kind} failed: ${result.reason}`);
+    if (result.status === "failed") throw new Ended("gave_up", `${request.kind} failed: ${result.reason}`, true);
     return result.output;
   }
 
@@ -171,7 +172,7 @@ export class SelfWork {
       const problem = await check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }).catch((error: unknown) => {
         if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
         // Recorded: the same machine would fail again after the same paid work.
-        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`);
+        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
       });
       if (problem !== null) {
         feedback = { source: "checks", text: problem };
@@ -181,7 +182,7 @@ export class SelfWork {
       if (unproven === null) return { tip, output: written.output, summary, reviews, files: patch.files.map((file) => file.path), tests };
       feedback = { source: "its use in the real app", text: unproven };
     }
-    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`);
+    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`, feedback?.source === "job");
   }
 }
 

@@ -81,7 +81,7 @@ export function publishingRepository(files: Record<string, string>, options: { g
     }
     const index = pulls.findIndex((pull) => String(pull.number) === args[2] || pull.url === args[2]);
     const pull = pulls[index]!;
-    if (args[1] === "view" && value("--json") === "comments") return JSON.stringify({ comments: pull.comments ?? [] });
+    if (args[1] === "view" && value("--json") === "reviews,comments") return JSON.stringify({ reviews: [], comments: (pull.comments ?? []).map((comment) => ({ id: comment.body, ...comment })) });
     if (args[1] === "view") return JSON.stringify(json(pull));
     if (args[1] === "edit") {
       pulls[index] = { ...pull, title: value("--title"), body: input! };

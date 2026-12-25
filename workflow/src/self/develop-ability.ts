@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
-import { isAncestor, isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
+import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
 import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap, type Revision } from "./ability-history.js";
 import {
@@ -10,7 +10,7 @@ import {
   type AbilityChange, type AbilityPlan, type Trial,
 } from "./ability-prompts.js";
 import { abilityBranch, commitAbility, commitRevision, openAbility, pushRevision, type AbilityEvidence } from "./ability-publication.js";
-import { objectionTo, type Objection } from "./ability-revision.js";
+import { objectionTo, unpushed, type Objection } from "./ability-revision.js";
 import { judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
@@ -186,45 +186,49 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
   const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
     const { abilityId } = item;
-    const text = textOf(evidencePath(abilityId));
     const reference = `refs/${abilityBranch(abilityId)}`;
-    const kept = git(["for-each-ref", "--format=%(objectname)", reference]).trim();
-    const isPushed = pull.headCommit === kept;
-    if (text === null || kept.length === 0 || (!isPushed && !isAncestor(git, pull.headCommit, kept))) return waits(pull.url);
-    const earlier = [...(item.revisions ?? [])];
-    // One that was made, but not pushed or recorded, is not made again.
-    const isMade = kept !== item.commit;
-    const started: Revision = isMade && earlier.length > 0 ? earlier.pop()! : { commit: objection.commit, remarks: objection.remarks, startedUtc: now().toISOString(), outcome: "running", reason: null };
-    const write = (change: Partial<Revision>, commit = item.commit) => recordAbility(selfFolder, { ...item, commit, revisions: [...earlier, { ...started, ...change }] });
+    const made = unpushed(item);
+    const earlier = made === null ? item.revisions ?? [] : item.revisions!.slice(0, -1);
+    let revision: Revision = made ?? { commit: objection.commit, remarks: [...objection.remarks], startedUtc: now().toISOString(), made: null, outcome: "running", reason: null };
+    const write = (change: Partial<Revision>, commit = item.commit) => {
+      revision = { ...revision, ...change };
+      recordAbility(selfFolder, { ...item, commit, revisions: [...earlier, revision] });
+    };
     const push = async (evidence: AbilityEvidence, commit: string) => {
       await waitForOthers(dependencies, abilityBranch(abilityId));
       pushRevision(dependencies, evidence, commit, pull, names);
       write({ outcome: "pushed", reason: null }, commit);
       log(`Ability ${abilityId}: ${pull.url} was revised for ${evidence.revised!.at(-1)}.`);
-      return waits(pull.url);
     };
-    const before = JSON.parse(text) as AbilityEvidence;
-    if (isMade) return await push(before, kept);
-    if (sameModel !== null) return waits(pull.url);
-    write({});
     try {
-      log(`Ability ${abilityId}: revising it for ${objection.what}.`);
-      const base = git(["merge-base", `${kept}`, host.fetch(pull.base)!]).trim();
+      write({});
+      const text = textOf(evidencePath(abilityId));
+      if (text === null || item.commit === null || git(["for-each-ref", "--format=%(objectname)", reference]).trim() !== (made?.made ?? item.commit)) throw new SetupError("its record or commit is gone");
+      const before = JSON.parse(text) as AbilityEvidence;
+      if (made !== null) {
+        await push(before, made.made);
+        return waits(pull.url);
+      }
+      if (sameModel !== null) throw new SetupError(sameModel);
       const said = objection.text();
+      if (said === "") throw new Ended("gave_up", "CI names no job that failed");
+      log(`Ability ${abilityId}: revising it for ${objection.what}.`);
+      const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
       const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
-      const { tip, ...made } = await work.build(before.plan, { tip: kept, objection: said });
-      const evidence: AbilityEvidence = { ...before, ...made, models, revised: [...(before.revised ?? []), objection.what] };
-      const commit = commitRevision(git, evidence, kept, tip);
-      writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
+      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, objection: said });
+      const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
+      const commit = commitRevision(git, evidence, item.commit, tip);
       git(["update-ref", reference, commit]);
-      return await push(evidence, commit);
+      writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
+      write({ made: commit });
+      await push(evidence, commit);
     } catch (error) {
       if (signal?.aborted === true) throw error;
-      write({ outcome: error instanceof Ended ? "nothing" : "blocked", reason: (error as Error).message });
-      if (!(error instanceof Ended)) throw error;
-      log(`Ability ${abilityId}: it was not revised, ${error.message}`);
-      return waits(pull.url);
+      write({ outcome: error instanceof Ended && !error.isCutShort ? "nothing" : "blocked", reason: (error as Error).message });
+      log(`Ability ${abilityId}: its proposal was not revised, ${(error as Error).message}`);
+      if (isExpected(error)) return { ...waits(pull.url), isUnknown: true };
     }
+    return waits(pull.url);
   };
   try {
     for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });

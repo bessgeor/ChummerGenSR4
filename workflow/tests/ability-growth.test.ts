@@ -345,7 +345,7 @@ test("a proposal CI refuses is revised with what CI said, as a further commit of
   equal(loop.plain("show", `${second}:${tool}`), "class Twist { }");
   equal(loop.git(["show", `${second}:${generated}`]), 'from { "twist": 1 }\n');
   const prompt = devPrompts(loop).at(-1)!;
-  ok(prompt.includes("dotnet:\nbefore\n  No tooltip showed.\n##[error]Process") && !prompt.includes("after\n"), prompt.slice(-600));
+  ok(prompt.includes("dotnet (failure):\nbefore\n  No tooltip showed.\n##[error]Process") && !prompt.includes("after\n"), prompt.slice(-600));
   match(loop.fake.calls.at(-1)!.prompt, /WHAT WAS SAID AGAINST IT[\s\S]+No tooltip showed[\s\S]+WHAT CHANGED SINCE[\s\S]+class Twist \{ \}/);
   ok(loop.pulls[0]!.body.includes(`- For CI refused ${first.slice(0, 7)}.`));
   deepStrictEqual([loop.why(), loop.calls.includes("pr merge")], [null, false]);
@@ -385,22 +385,40 @@ test("a revision may not take a test of the proposal away, one without a change 
   const down = await developAbility({ ...loop.dependencies, host: { ...host, push: () => { throw new SetupError("git push failed"); } } }, { loopId: "loop-1", thread: "wf-1", isIdle: true });
   deepStrictEqual([down.isUnknown, readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome)], [true, ["blocked"]]);
   const jobs = loop.fake.calls.length;
+  match(loop.why()!, /a push that is still to be made/);
   await loop.develop();
   deepStrictEqual([loop.fake.calls.length, loop.plain("log", "-1", "--format=%s", (loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1"), "FETCH_HEAD"))], [jobs, "Revise: Twist knobs"]);
 });
 
 test("revisions are limited by day, and for CI alone until a member says something", () => {
   const now = new Date("2026-12-24T10:00:00Z");
-  const revision = (commit: string, startedUtc: string, remarks = 0) => ({ commit, remarks, startedUtc, outcome: "pushed" as const, reason: null });
+  const revision = (commit: string, startedUtc: string, remarks: string[] = []) => ({ commit, remarks, startedUtc, made: commit, outcome: "pushed" as const, reason: null });
   const old = "2026-12-20T10:00:00Z";
   const ability = (revisions: Ability["revisions"]): Ability => ({
     abilityId: "ability-1", loopId: "l", thread: "wf-1", signature: "s", startedUtc: old, endedUtc: null, title: "T", outcome: "proposed", reason: null, pullRequest: "u", commit: "head", revisions,
   });
   const pull = { number: 1, url: "u", state: "OPEN" as const, branch: "b", headCommit: "head", base: "main", body: "", mergeable: "MERGEABLE" as const };
-  const due = (revisions: Ability["revisions"], remarks: string[] = [], gate: GateState = "failed") => objectionTo({ remarks: () => remarks, gate: () => gate, failures: () => "" }, ability(revisions), pull, now) !== null;
+  const due = (revisions: Ability["revisions"], remarks: string[] = [], gate: GateState = "failed") => objectionTo({ remarks: () => remarks.map((id) => ({ id, body: id })), gate: () => gate, failures: () => "" }, ability(revisions), pull, now) !== null;
   deepStrictEqual([due([]), due([], [], "pending"), due([], ["x"], "pending"), due([], [], "passed")], [true, false, false, false]);
   const four = ["a", "b", "c", "d"].map((commit) => revision(commit, old));
-  deepStrictEqual([due(four.slice(1)), due(four), due(four, ["x"]), due([...four, revision("e", old, 1)], ["x"])], [true, false, true, true]);
+  deepStrictEqual([due(four.slice(1)), due(four), due(four, ["x"]), due([...four, revision("e", old, ["x"])], ["x"]), due([...four, revision("e", old, ["x"]), ...four], ["x"]), due([revision("e", old, ["x"])], ["y"], "passed")], [true, false, true, true, false, true]);
   equal(due(["a", "b", "c"].map((commit) => revision(commit, "2026-12-24T09:00:00Z")), ["x"]), false);
+  equal(failureText("one\n##[error]two\n##[error]three\nafter"), "one\n##[error]two\n##[error]three");
   equal(failureText("one\ntwo"), "one\ntwo");
+});
+
+test("a job or a machine that fails uses up no comment and ends no waiting loop, and a person's push after it is left alone", async () => {
+  const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class Twist { }\n" }] });
+  await loop.develop();
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree, too." }] };
+  const failing = { ...loop.dependencies, check: async () => { throw Object.assign(new Error("EBUSY"), { code: "EBUSY" }); } };
+  const result = await developAbility(failing, { loopId: "loop-1", thread: "wf-1", isIdle: true });
+  deepStrictEqual([result.waitsFor, readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome)], [loop.pulls[0]!.url, ["blocked"]]);
+  match(loop.why()!, /a reviewer's comment/);
+  const quiet = { ...loop.dependencies, check: async () => { throw new SetupError("dotnet could not be started"); } };
+  await developAbility(quiet, { loopId: "loop-1", thread: "wf-1", isIdle: true });
+  match(loop.why()!, /a reviewer's comment/);
+  loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1");
+  loop.plain("push", "-q", "origin", `${loop.plain("commit-tree", "FETCH_HEAD^{tree}", "-p", "FETCH_HEAD", "-m", "Theirs")}:refs/heads/loop-proposal/ability-1`);
+  equal(loop.why(), null);
 });

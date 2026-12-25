@@ -89,7 +89,7 @@ export function settleProposals<T extends Proposal>(host: PullRequestHost, histo
   return proposed.filter((item) => {
     const pull = pulls.find((other) => other.url === item.pullRequest);
     if (pull?.state === "OPEN") return true;
-    const remark = pull === undefined || pull.state === "MERGED" ? undefined : host.remarks(pull.number).at(-1);
+    const remark = pull === undefined || pull.state === "MERGED" ? undefined : host.remarks(pull.number).at(-1)?.body;
     const reason = `its proposal was closed without a merge${remark === undefined ? "" : `: ${remark}`}`;
     record({ ...item, endedUtc: now().toISOString(), ...(pull?.state === "MERGED" ? { outcome: "merged" } : { outcome: "not_merged", reason }) });
     return false;

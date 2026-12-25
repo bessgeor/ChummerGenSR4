@@ -47,11 +47,14 @@ export const abilityOutcomes = [
   "blocked",
 ] as const;
 
-/** A revision of an open proposal: for which of its commits, after how many remarks under it, and what became of it. */
+/** A revision of an open proposal: for which of its commits, with which remarks under it, and what became of it. */
 const RevisionSchema = z.strictObject({
   commit: z.string(),
-  remarks: z.number().int().nonnegative(),
+  /** The IDs of the remarks its job was given or that were answered before. */
+  remarks: z.array(z.string()),
   startedUtc: z.string(),
+  /** Its commit once it is made; it is pushed after that. */
+  made: z.string().nullable(),
   /** `nothing`: no change answered the objection, so the proposal stays as it is. */
   outcome: z.enum(["running", "pushed", "nothing", "blocked"]),
   reason: z.string().nullable(),

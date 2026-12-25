@@ -21,4 +21,4 @@ The loop's first ability of its own, pull request 143, failed one window test in
 ## Impact
 
 - `workflow/src/self/`, `workflow/src/publication/pull-request-host.ts`.
-- It works for a proposal that is open already.
+- It works for a proposal that is open already, once the loop was stopped and started again with this change.
