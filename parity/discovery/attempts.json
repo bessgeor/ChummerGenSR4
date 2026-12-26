@@ -1277,6 +1277,13 @@
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
         }
       ],
+      "frmCareer#cmdSwapQuality_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
       "frmCareer#cmdWeaponBuyAmmo_Click": [
         {
           "outcome": "invalid-plan",
@@ -1289,6 +1296,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T152548Z-55cf7c2e",
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#nudComplexFormRating_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
       "frmCareer#nudMysticAdeptMAGMagician_ValueChanged": [
@@ -1525,11 +1539,32 @@
           "attemptedUtc": "2026-12-24T19:37:00.760Z"
         }
       ],
+      "frmCareer#tsEditLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
       "frmCareer#tsGearAddNexus_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T152548Z-55cf7c2e",
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#tsGearName_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
+      "frmCareer#tsLifestyleName_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
       "frmCareer#tsSafehouse_Click": [
@@ -1544,6 +1579,13 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261224T042300Z-fa6503c2",
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
+        }
+      ],
+      "frmCareer#tsVehicleName_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
       "frmCareer#tsVehicleNotes_Click": [
@@ -2001,6 +2043,13 @@
           "attemptedUtc": "2026-12-23T13:45:42.019Z"
         }
       ],
+      "frmCreate#cmdAddMetamagic_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
       "frmCreate#cmdAddPet_Click": [
         {
           "outcome": "invalid-plan",
@@ -2041,6 +2090,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T010012Z-e6ba89eb",
           "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        }
+      ],
+      "frmCreate#cmdAddVehicleLocation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
       "frmCreate#cmdAddVehicle_Click": [
@@ -2225,6 +2281,13 @@
           "attemptedUtc": "2026-12-25T02:43:52.950Z"
         }
       ],
+      "frmCreate#nudGearRating_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
       "frmCreate#nudINT_ValueChanged": [
         {
           "outcome": "no-new-proof",
@@ -2391,6 +2454,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T021740Z-3fa25dae",
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#tsAddArmorGear_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261225T173917Z-f49f465a",
+          "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
       "frmCreate#tsAddArmorMod_Click": [
