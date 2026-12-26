@@ -32,6 +32,7 @@ const oldTest = "parity/tests/Parity.Tests/ActionTests.cs";
 const change = { [tool]: "class Twist {}\n", [schema]: "{ \"twist\": 1 }\n", "workflow/tests/twist.test.ts": "test\n", "parity/tests/Parity.Tests/TwistTests.cs": "class TwistTests {}\n" };
 const items = ["frmMain.knobA", "frmMain.knobB"];
 const plan = { outcome: "build", gap: "No action twists a knob.", reason: "It brings both.", title: "Twist knobs", items, instructions: ["Add it."], test: "Twists.", trial: "Twist one." };
+const windowTest = "parity/tests/Parity.Hosted.Tests/TwistWindowTests.cs";
 const trial = JSON.stringify({ case: "build-a", actions: [{ type: "capture", name: "before" }, { type: "twist", name: "knobA" }, { type: "capture", name: "after" }] });
 const approve = { verdict: "approve", findings: [], summary: "Sound." };
 const report = (groups: readonly { reason: string; items: readonly string[] }[], met = false) => ({ met, kinds: {}, outOfReach: { controls: groups.map((group) => ({ ...group, count: group.items.length })) } });
@@ -59,6 +60,8 @@ type Script = {
   readonly log?: string;
   /** The generated contract as the default branch has it. */
   readonly generated?: string;
+  /** What each run of its window tests shows. */
+  readonly windows?: readonly (string | null)[];
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
@@ -90,6 +93,7 @@ function harness(script: Script = {}) {
   const selfFolder = join(root, "self");
   const checks: Parameters<typeof checkRepair>[0][] = [];
   const cases: string[] = [];
+  const windows: (readonly string[])[] = [];
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: AbilityDependencies = {
@@ -111,6 +115,11 @@ function harness(script: Script = {}) {
       if (pixels === -1) return { problem: "exited with 3: the case file is wrong" };
       return trialRun(join(root, `run-${tried}`), pixels ?? 0, pixels !== null);
     },
+    runWindowTests: async ({ tree, classes }) => {
+      ok(existsSync(join(tree, windowTest)));
+      windows.push(classes);
+      return { problem: (script.windows ?? [null])[Math.min(windows.length, script.windows?.length ?? 1) - 1]! };
+    },
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
     programDiffers: (commit) => programDiffers(repository.git, repository.folder, commit), bringsProgram: (commit) => bringsProgram(repository.git, commit),
     runFiles: () => ({ folders: [], loopJson: "{}" }), sleep: async (milliseconds) => void (clock += milliseconds), stopRequested: () => false,
@@ -118,7 +127,7 @@ function harness(script: Script = {}) {
   const history = () => readAbilities(selfFolder).map((item) => [item.abilityId, item.outcome]);
   const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock));
   return {
-    ...repository, fake, dependencies, history, checks, cases, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
+    ...repository, fake, dependencies, history, checks, cases, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
     develop: (request: { thread?: string; isIdle?: boolean } = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
   };
 }
@@ -351,6 +360,21 @@ test("a proposal CI refuses is revised with what CI said, as a further commit of
   match(loop.fake.calls.at(-1)!.prompt, /WHAT WAS SAID AGAINST IT[\s\S]+No tooltip showed[\s\S]+WHAT CHANGED SINCE[\s\S]+class Twist \{ \}/);
   ok(loop.pulls[0]!.body.includes(`- For CI refused ${first.slice(0, 7)}.`));
   deepStrictEqual([loop.why(), loop.calls.includes("pr merge")], [null, false]);
+});
+
+test("window tests of the change run on this machine before it is proposed, and a revision is told first how they end", async () => {
+  const windowed = { ...change, [windowTest]: "public sealed class TwistWindowTests { }\n" };
+  const loop = harness({ gate: () => "failed", log: "No tooltip showed.\n##[error]1\n", rounds: [windowed, { [tool]: "class Twist { int a; }\n" }, { [tool]: "class Twist { int b; }\n" }], windows: ["A_twist: no knob", null] });
+  await loop.develop();
+  deepStrictEqual([loop.windows, loop.pulls.length], [[["TwistWindowTests"], ["TwistWindowTests"]], 1]);
+  match(devPrompts(loop)[1]!, /window tests of the change fail on this machine:\nA_twist: no knob/);
+  ok(loop.pulls[0]!.body.includes("The window tests it adds passed on that desktop, too."));
+  await loop.develop();
+  match(devPrompts(loop)[2]!, /No tooltip showed[\s\S]+run on this PC just now: all pass/);
+  equal(loop.windows.length, 4);
+  const without = harness();
+  await without.develop();
+  deepStrictEqual([without.windows, without.pulls[0]!.body.includes("window tests")], [[], false]);
 });
 
 test("generated contracts that differ in their line ends alone get git's", async () => {

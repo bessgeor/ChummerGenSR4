@@ -48,8 +48,8 @@ const newTest = /^workflow\/tests\/[a-z0-9-]+\.test\.ts$/;
 const newToolFake = /^parity\/tests\/Parity\.Tests\/Fakes\/[A-Za-z0-9]+\.cs$/;
 const newToolTest = /^parity\/tests\/Parity\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
 
-/** An ability's further test of the parity tools on windows of its own. It runs in CI only, never on a person's desktop. */
-const newHostedTest = /^parity\/tests\/Parity\.Hosted\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
+/** An ability's further test of the parity tools on windows of its own. It runs on a desktop lane before the ability is proposed, and in CI. */
+export const newHostedTest = /^parity\/tests\/Parity\.Hosted\.Tests\/[A-Za-z0-9]+Tests\.cs$/;
 
 const contract = /^contracts\/(?:schemas|examples)\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.json$/;
 /** Made from the schemas by the program; CI makes it again and compares. */

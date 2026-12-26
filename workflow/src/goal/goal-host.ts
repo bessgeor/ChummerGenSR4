@@ -27,6 +27,8 @@ export type TestRequest = {
   readonly source: string;
   readonly project: string;
   readonly desktop: boolean;
+  /** Which of its tests run, as `dotnet test --filter` takes it; all without one. */
+  readonly filter?: string;
   /** Where logs and results go; the desktop lanes must see it at the same path. */
   readonly folder: string;
   readonly signal?: AbortSignal;
@@ -291,6 +293,7 @@ export class ProcessGoalHost implements GoalHost {
           "Release",
           "--no-build",
           "--nologo",
+          ...(request.filter === undefined ? [] : ["--filter", request.filter]),
           "--logger",
           `trx;LogFileName=${basename(results)}`,
           "--results-directory",

@@ -20,6 +20,8 @@ export type AbilityEvidence = {
   readonly trial: string;
   /** The captures of the trial in which the two apps differ. */
   readonly differing: readonly string[];
+  /** Whether window tests of the change ran on the loop's machine, too. */
+  readonly ranWindowTests?: boolean;
   /** What each revision of the open pull request was made for. */
   readonly revised?: readonly string[];
 };
@@ -42,6 +44,7 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "", "## Verification", "",
     `- The new tests (${tests.map((path) => `\`${path}\``).join(", ")}) pass with this change and not without it.`,
     "- The changed capture tool ran the trial below on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it. The unchanged tool does not pass the trial, which for a new kind of action says only that it does not know it.",
+    ...(evidence.ranWindowTests === true ? ["- The window tests it adds passed on that desktop, too."] : []),
     differing.length === 0 ? "- Both apps looked the same in that trial." : `- In that trial the two apps differ in ${differing.map((name) => `\`${name}\``).join(", ")}: a real difference, or something the comparison has to settle.`,
     `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,
     "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop, and the known differences run with all of CI's other tests.",
