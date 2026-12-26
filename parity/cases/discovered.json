@@ -9608,6 +9608,140 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectvehiclemod-cmdokadd-click-72321607",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rigger Adaptation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-add-more"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectvehiclemod-nudrating-valuechanged-de65588f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor,"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Armor, Smart"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-rating-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "5"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-rating-after"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectweapon-txtsearch-textchanged-c64c681b",
       "actions": [
         {
@@ -15453,6 +15587,81 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmselectweaponaccessory-nudmarkup-valuechanged-f65b75a1",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Laser Sight"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-after-markup"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmselectweaponcategory-966b720d",
       "actions": [
         {
@@ -16988,6 +17197,77 @@
     {
       "path": "../fixtures/characters/mage_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdrolldrain-click-1e821586",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-drain-roll"
+        },
+        {
+          "type": "click",
+          "control": "cmdRollDrain"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "drain-dice-roller"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdrollspell-click-bec209a4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdRollSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "spell-dice-roller"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabmagician-58fb0822",
       "actions": [
         {
@@ -18363,6 +18643,94 @@
         {
           "type": "capture",
           "name": "vehicle-mod-not-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmselectvehiclemod-nudmarkup-valuechanged-8037dac8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "GridLink"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "20"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-markup-20"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "100"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-markup-100"
         },
         {
           "type": "click",
@@ -24232,6 +24600,68 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-tsmartialartsnotes-click-bd028a5b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-tssafehouse-click-e08f091d",
       "actions": [
         {
@@ -25753,6 +26183,78 @@
         {
           "type": "capture",
           "name": "improvements-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmselectskillgroup-cmdcancel-click-91a8abaa",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skills in Group"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-skill-group"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose a Skill Group"
+        },
+        {
+          "type": "capture",
+          "name": "select-skill-group"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "skill-group-cancelled"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
         }
       ]
     },
