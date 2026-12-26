@@ -14756,6 +14756,90 @@
       "admittedUtc": "2026-12-23T12:17:21.386Z"
     },
     {
+      "case": "build-technomancer_optional@frmcreate-chkincludedinweapon-checkedchanged-79983d27",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmcreate-chkincludedinweapon-checkedchanged-79983d27",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Smartgun System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-not-included"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-included-again"
+        }
+      ],
+      "actionsSha256": "650c3b81775c6dcfed110e3c6d201c7c22efd1176679554ef0922c8941cb4f5e",
+      "target": "frmCreate#chkIncludedInWeapon_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.chkIncludedInWeapon.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCreate#chkIncludedInWeapon_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
       "case": "build-technomancer_optional@frmcreate-cmddeletemartialart-click-985e5f68",
       "fixtureCase": "build-technomancer_optional",
       "mode": "build",
@@ -15934,6 +16018,88 @@
         ]
       },
       "admittedUtc": "2026-12-24T19:37:00.760Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-nudcyberwarerating-valuechanged-e30dab8c",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-nudcyberwarerating-valuechanged-e30dab8c",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Adrenaline Pump (Rating 1)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-1"
+        },
+        {
+          "type": "setValue",
+          "control": "nudCyberwareRating",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-2"
+        },
+        {
+          "type": "setValue",
+          "control": "nudCyberwareRating",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-3"
+        }
+      ],
+      "actionsSha256": "9f6f23d9aa85b7a3a0c07c2eda8650c7536331b2a222fd59cf938509aaea55b8",
+      "target": "frmCreate#nudCyberwareRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudCyberwareRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCreate#nudCyberwareRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
       "case": "build-technotest@frmcreate-nudlifestylemonths-valuechanged-f0722646",
@@ -24621,6 +24787,93 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "career-mage_optional_career@frmcareer-tabmagician-58fb0822",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabmagician-58fb0822",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Quickening"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Quickening Test"
+        },
+        {
+          "type": "capture",
+          "name": "quickening-improvement"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quicken-spell-button"
+        }
+      ],
+      "actionsSha256": "220882a7c4f197e30f5ee1b7d040b7d39132dfc2fef5537fdffb5a6f7cc76af1",
+      "target": "frmCareer/tabMagician",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.cmdQuickenSpell"
+        ],
+        "interactions": [
+          "frmCreateImprovement.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCareer/tabMagician/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
       "case": "career-mage_optional_career@frmcareer-tseditlifestyle-click-9ca5d1e7",
       "fixtureCase": "career-mage_optional_career",
       "mode": "career",
@@ -27139,6 +27392,94 @@
       "admittedUtc": "2026-12-25T14:06:23.000Z"
     },
     {
+      "case": "career-technomancer_optional_career@frmcareer-chkincludedinweapon-checkedchanged-3f3a8c05",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkincludedinweapon-checkedchanged-3f3a8c05",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Smartgun System"
+        },
+        {
+          "type": "waitFor",
+          "label": "Part of base Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "included-cleared"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "included-restored"
+        }
+      ],
+      "actionsSha256": "adfcfd016b07cbd7b20787f830fab16b9a89b1b64c6f3cfdbc0027e26e5c509c",
+      "target": "frmCareer#chkIncludedInWeapon_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkIncludedInWeapon.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCareer#chkIncludedInWeapon_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
       "case": "career-technomancer_optional_career@frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
       "fixtureCase": "career-technomancer_optional_career",
       "mode": "career",
@@ -27831,6 +28172,90 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-cmdgearmergeqty-click-f8bf2c13",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearmergeqty-click-f8bf2c13",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Fingernail Data Storage"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearMergeQty"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cannot-merge-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-message"
+        }
+      ],
+      "actionsSha256": "3586a306862b30f318cfe89bc26ff51276cc5c7da2ceeb17e4057eb000657c4a",
+      "target": "frmCareer#cmdGearMergeQty_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdGearMergeQty.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCareer#cmdGearMergeQty_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
       "case": "career-technotest - career@frmcareer-cmdimprovecomplexform-click-e323ce46",
@@ -29236,6 +29661,119 @@
       "admittedUtc": "2026-12-24T19:37:00.760Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-tsgearbuttonaddaccessory-click-6bd3c0d2",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsgearbuttonaddaccessory-click-6bd3c0d2",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Fingernail Data Storage"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Medkit Supplies [Biotech]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "986e8f2d72347a781c9841dcedcfe196f1d7922b585a0e75e71618084eff94f5",
+      "target": "frmCareer#tsGearButtonAddAccessory_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsGearButtonAddAccessory.Click",
+          "frmCareer.tsGearButtonAddAccessory.Click#Message_SelectGear"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCareer#tsGearButtonAddAccessory_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
       "case": "career-technotest - career@frmreload-a80fac78",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -29367,6 +29905,109 @@
         ]
       },
       "admittedUtc": "2026-12-24T21:00:32.200Z"
+    },
+    {
+      "case": "career-technotest - career@frmselectweaponaccessory-lstaccessory-selectedin-f6430958",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-lstaccessory-selectedin-f6430958",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Bipod"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-bipod"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Gas-Vent 2 System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-gas-vent"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "f113f7b0141d51ef2b3e92ebd369459bc78b93cf0fe784d78a95cfe1798de29e",
+      "target": "frmSelectWeaponAccessory#lstAccessory_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeaponAccessory.lstAccessory.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmSelectWeaponAccessory#lstAccessory_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
       "case": "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
@@ -34398,6 +35039,84 @@
       "admittedUtc": "2026-11-30T08:24:10.604Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-tseditadvancedlifestyle-click-09f43216",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tseditadvancedlifestyle-click-09f43216",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Edit Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "4441032e3975207fa464fd0f79f1a331c73c9ecde8cd417d3a62ec998fad2ad2",
+      "target": "frmCareer#tsEditAdvancedLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsAdvancedLifestyle.Opening",
+          "frmCareer.tsEditAdvancedLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmCareer#tsEditAdvancedLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-tssafehouse-click-e08f091d",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -37021,6 +37740,99 @@
         ]
       },
       "admittedUtc": "2026-12-25T01:38:37.700Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectweapon-nudmarkup-valuechanged-82de89a9",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectweapon-nudmarkup-valuechanged-82de89a9",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Katana"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "10"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-after-markup"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "61cda905a567f3e021e2e34ced2f8a0c6119067a32219ce63df5bb5f83943390",
+      "target": "frmSelectWeapon#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T051423Z-d09e8c70",
+        "runId": "20261226T054200Z-828fc5ac",
+        "records": [
+          "disc-wf-20261226T051423Z-d09e8c70/rank/1",
+          "disc-wf-20261226T051423Z-d09e8c70/frmSelectWeapon#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
       "case": "career-Шпала - карьера@frmsellitem-a156bead",
