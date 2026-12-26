@@ -6,12 +6,10 @@ import type { AgentJob } from "../src/agents/agent-job.js";
 import { PooledAgentRunner } from "../src/agents/pooled-agent-runner.js";
 import { MemoryGate } from "../src/host/memory-gate.js";
 import { SharedSlots } from "../src/host/shared-slots.js";
-import { BesideRound, besideRestMilliseconds, pausesWithLoop } from "../src/loop-driver/beside-round.js";
+import { BesideRound, besideRestMilliseconds, pausesWithLoop, type BesideResult } from "../src/loop-driver/beside-round.js";
 import type { LoopDocument } from "../src/loop-driver/loop-document.js";
 import { superviseLoop, type LoopRun } from "../src/loop-driver/supervise-loop.js";
 import { setPaused } from "../src/loop/loop-control.js";
-import type { AbilityRequest } from "../src/self/develop-ability.js";
-import type { RepairResult } from "../src/self/self-repair.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { holdLocks } from "./lock-holder.js";
 import { publishingRepository } from "./publication-fixtures.js";
@@ -28,17 +26,17 @@ function document(status: LoopDocument["status"] = "running"): LoopDocument {
 /** Work beside a loop, each piece of which ends when the test says so or when it is aborted. */
 function harness() {
   const state = { due: "a gap" as string | null, held: null as string | null, isStopped: false, now: 0, document: document() };
-  const jobs: { readonly request: AbilityRequest; readonly signal: AbortSignal; readonly end: (result?: Partial<RepairResult>) => Promise<void> }[] = [];
+  const jobs: { readonly thread: string; readonly signal: AbortSignal; readonly end: (result?: Partial<BesideResult>) => Promise<void> }[] = [];
+  const work = (thread: string) => (signal: AbortSignal) => new Promise<BesideResult>((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("aborted")));
+    jobs.push({ thread, signal, end: async (result = {}) => {
+      resolve({ reason: "done", ...result });
+      await tick();
+    } });
+  });
   const lines: string[] = [];
   const beside = new BesideRound({
-    readLoop: () => state.document, stopRequested: () => state.isStopped, due: () => state.due, heldBack: () => state.held, log: (line) => lines.push(line), now: () => state.now,
-    develop: (request, signal) => new Promise((resolve, reject) => {
-      signal.addEventListener("abort", () => reject(new Error("aborted")));
-      jobs.push({ request, signal, end: async (result = {}) => {
-        resolve({ goOn: false, reason: "done", ...result });
-        await tick();
-      } });
-    }),
+    readLoop: () => state.document, stopRequested: () => state.isStopped, due: (_, thread) => (state.due === null ? null : { reason: state.due, run: work(thread) }), heldBack: () => state.held, log: (line) => lines.push(line), now: () => state.now,
   });
   return { state, jobs, lines, beside };
 }
@@ -60,7 +58,7 @@ test("one job at a time runs beside the thread, for the thread that ended last, 
   equal(jobs.length, 0);
   beside.look("loop-1");
   beside.look("loop-1");
-  deepStrictEqual(jobs.map((job) => job.request), [{ loopId: "loop-1", thread: "wf-1", isIdle: false, only: "beside" }]);
+  deepStrictEqual(jobs.map((job) => job.thread), ["wf-1"]);
   await jobs[0]!.end();
   equal(beside.isBusy, false);
   beside.look("loop-1");

@@ -8,6 +8,7 @@ import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
 import type { Ranking, RankOutput, ScenarioOutput } from "./job-schemas.js";
 import type { ScenarioProof } from "./proof.js";
+import type { WrittenAhead } from "./ahead.js";
 
 /** Everything a discovery thread runs with; stored in its state so a resumed thread uses the same options. */
 export type DiscoveryOptions = {
@@ -29,6 +30,8 @@ export type DiscoveryOptions = {
    * its own is probably one of those and would admit every scenario that shows it. Absent otherwise.
    */
   readonly provenOnly?: true;
+  /** Set for a thread that only writes the scenarios another one will run: it neither builds nor captures nor registers. */
+  readonly ahead?: true;
   readonly unattended: boolean;
   readonly agents: AgentSettings;
   readonly certificates: string;
@@ -60,7 +63,8 @@ export type Prepared = {
   readonly candidateSource: string;
   /** The fixture case file's SHA-256: the contexts describe its cases, so it must not change while the thread runs. */
   readonly caseFileSha256: string;
-  readonly fingerprints: InputFingerprints;
+  /** Null in a thread that writes ahead, which builds no tools. */
+  readonly fingerprints: InputFingerprints | null;
   readonly targetsPath: string;
   readonly targets: number;
   /** The source snapshot the jobs read; null when there was no target. */
@@ -75,6 +79,8 @@ export type Prepared = {
    * a thread prepared before they were recorded.
    */
   readonly coveredTargets?: readonly string[];
+  /** What was written ahead for this thread; absent when nothing was. */
+  readonly ahead?: WrittenAhead;
 };
 
 export type Coverage = { readonly controls: { readonly active: number; readonly observed: number }; readonly interactions: { readonly active: number; readonly exercised: number } };

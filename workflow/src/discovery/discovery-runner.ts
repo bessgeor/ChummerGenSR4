@@ -12,6 +12,7 @@ import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readEnvironmentFingerprint, runCaptureRunner } from "../steps/capture-step.js";
 import { captureInputs, changedInputs } from "../steps/input-fingerprints.js";
+import { takeAhead } from "./ahead.js";
 import { concludeDiscovery } from "./discovery-document.js";
 import { buildDiscoveryGraph, type DiscoverySteps } from "./discovery-graph.js";
 import { DiscoveryJobs } from "./discovery-jobs.js";
@@ -52,6 +53,8 @@ export type DiscoveryComposition = {
   readonly host: DiscoveryHost;
   readonly agents: AgentRunners;
   readonly quota: QuotaWaiter;
+  /** What was written ahead for a thread; `composeDiscovery` reads it from the same checkpoints. */
+  readonly takeAhead?: DiscoveryDependencies["takeAhead"];
   readonly createScratchFolder: (prefix: string) => ScratchFolder;
   /** The discovery threads' checkpointer, apart from the workflow's. */
   readonly checkpointer: BaseCheckpointSaver;
@@ -123,7 +126,7 @@ export function discoveryRunner(graph: DiscoveryGraph, now: () => Date): Discove
 export function discoverySteps(composition: Omit<DiscoveryComposition, "checkpointer" | "store">): DiscoverySteps {
   const { repositoryRoot, paths, folders, registry, git, host, now, log } = composition;
   const jobs = new DiscoveryJobs({ agents: composition.agents, quota: composition.quota, createScratchFolder: composition.createScratchFolder, now, log });
-  const service = new DiscoveryService({ repositoryRoot, paths, folders, registry, git, jobs, buildTools: host.buildTools, now, log });
+  const service = new DiscoveryService({ repositoryRoot, paths, folders, registry, git, jobs, buildTools: host.buildTools, now, log, ...(composition.takeAhead === undefined ? {} : { takeAhead: composition.takeAhead }) });
   const scenarioRun = new ScenarioRun({ repositoryRoot, folders, registry, now, log, capture: host.capture, changedInputs: host.changedInputs, environment: host.environment });
   return {
     prepare: (threadId, options, signal) => service.prepare(threadId, options, signal),
@@ -140,6 +143,9 @@ export function discoverySteps(composition: Omit<DiscoveryComposition, "checkpoi
 
 /** The discovery's composition: its graph over the host work, compiled with its checkpointer and the record store. */
 export function composeDiscovery(composition: DiscoveryComposition): DiscoveryRunner {
-  const graph = buildDiscoveryGraph(discoverySteps(composition)).compile({ checkpointer: composition.checkpointer, store: composition.store });
+  const { folders, log } = composition;
+  const readState = async (threadId: string) => (await graph.getState({ configurable: { thread_id: threadId } })).values as Partial<DiscoveryStateValue>;
+  const steps = discoverySteps({ ...composition, takeAhead: (threadId, expected, signal) => takeAhead(threadId, expected, folders, readState, log, signal) });
+  const graph: DiscoveryGraph = buildDiscoveryGraph(steps).compile({ checkpointer: composition.checkpointer, store: composition.store });
   return discoveryRunner(graph, composition.now);
 }

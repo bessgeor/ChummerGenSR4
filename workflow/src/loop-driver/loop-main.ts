@@ -34,6 +34,7 @@ import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboar
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
+import { aheadWork } from "./host-ahead.js";
 import { BesideRound, pausesWithLoop } from "./beside-round.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
@@ -144,10 +145,11 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
     due: (loopId, thread) => {
       if (readControl(paths.folder(loopId)).paused) return null;
-      return abilityWork(gitHubHost(processBranchGit(repositoryRoot), processGh(repositoryRoot)), selfFolder, threadFolder(thread), thread, now(), isLimited, true);
+      const ability = abilityWork(gitHubHost(processBranchGit(repositoryRoot), processGh(repositoryRoot)), selfFolder, threadFolder(thread), thread, now(), isLimited, true);
+      if (ability === null) return aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
+      return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside" }, AbortSignal.any([signal, ending])) };
     },
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
-    develop: (request, ending) => develop(request, AbortSignal.any([signal, ending])),
   });
   const dependencies: SupervisorDependencies = {
     beside,

@@ -22,13 +22,14 @@ import {
   contextSource, discoveryContextHash, formOfCase, RankContextSchema, readLabels, requireContextVersion, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles,
   type RankContext, type ScenarioContext,
 } from "./discovery-context.js";
+import { aheadRank, aheadScenario, type WrittenAhead } from "./ahead.js";
 import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
 import { readCharacterFacts } from "./character-facts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
 import { dispatchedTuningOf, tunedPromptVersion } from "../tuning/tuning.js";
-import { RankOutputSchema, rankPromptVersion, ScenarioOutputSchema, scenarioPromptVersion, type RankOutput, type ScenarioOutput } from "./job-schemas.js";
+import { RankOutputSchema, rankPromptVersion, ScenarioOutputSchema, scenarioPromptVersion, type Ranking, type RankOutput, type ScenarioOutput } from "./job-schemas.js";
 import { knownLabels, knownTabTexts, readLanguageStrings } from "./known-texts.js";
 import { buildPlanVocabulary, readPlanVocabulary } from "./plan-vocabulary.js";
 import { caseFileActions, scenarioActions, validatePlan } from "./plan-validator.js";
@@ -49,6 +50,8 @@ export type DiscoveryDependencies = {
   readonly jobs: DiscoveryJobs;
   /** Builds the capture tools, not the candidate, and fingerprints the thread's inputs. */
   readonly buildTools: (options: RunOptions, signal?: AbortSignal) => Promise<InputFingerprints>;
+  /** What was written ahead for a thread that starts, or null. */
+  readonly takeAhead?: (threadId: string, expected: { readonly sourceSha256: string; readonly caseFileSha256: string }, signal?: AbortSignal) => Promise<WrittenAhead | null>;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -197,7 +200,7 @@ export class DiscoveryService {
     const ranked = aimedTargets(targets.targets, coveredTargets, options, options.onlyCase === undefined ? null : shown[0]!.mode);
     // The contexts show the facts of the cases they show; a character file without them stops the thread before the build.
     if (ranked.length > 0) for (const item of shown) readCharacterFacts(item.fixturePath);
-    const fingerprints = await this.dependencies.buildTools(captureOptions(options), signal);
+    const fingerprints = options.ahead === true ? null : await this.dependencies.buildTools(captureOptions(options), signal);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
     log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
     if (options.onlyTargets !== undefined) log(`Discovery: aimed at ${ranked.map((target) => target.id).join(", ")}.`);
@@ -209,6 +212,7 @@ export class DiscoveryService {
       registryEntries: registry?.entries.length ?? 0, coverageBefore: coverageOf(manifest), outOfReach: targets.outOfReach, coveredTargets,
     };
     if (ranked.length === 0) return { ...prepared, snapshot: null, rankContext: null };
+    const ahead = options.ahead === true ? null : await this.dependencies.takeAhead?.(threadId, { sourceSha256: manifest.sourceSha256, caseFileSha256 }, signal) ?? null;
     const snapshot = await createSourceSnapshot(root, folders.source, git);
     requireSameSource(candidateSource, snapshot.compiledIdentity, "the jobs would read another source than the candidate's. Run npm start again.");
     const fixes = readArchivedFixes(fixArchiveOf(fixesRootOf(root)));
@@ -223,7 +227,7 @@ export class DiscoveryService {
       attempts: Object.fromEntries(ranked.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
     }, folders.rank);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
-    return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash } };
+    return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash }, ...(ahead === null ? {} : { ahead }) };
   }
 
   private jobInput(state: DiscoveryStateValue, signal: AbortSignal | undefined): JobInput {
@@ -236,10 +240,12 @@ export class DiscoveryService {
     return prepared as Prepared & { snapshot: NonNullable<Prepared["snapshot"]>; rankContext: NonNullable<Prepared["rankContext"]> };
   }
 
-  /** Runs the rank job on the sealed context. */
+  /** Runs the rank job on the sealed context, unless a rank written ahead fits it. */
   async rank(state: DiscoveryStateValue, store: BaseStore, signal?: AbortSignal): Promise<{ rank: JobState<RankOutput>; chargedMs: number }> {
     const prepared = this.prepared(state);
     const context = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
+    const ahead = aheadRank(prepared.ahead, context);
+    if (ahead !== null) return { rank: ahead, chargedMs: 0 };
     const tuning = dispatchedTuningOf(state.options.tuning, "rank");
     const step = await this.dependencies.jobs.run({
       kind: "rank", label: "rank", recordPrefix: `${state.threadId}/rank`, subject: { kind: "discovery-thread", id: state.threadId },
@@ -250,13 +256,15 @@ export class DiscoveryService {
     return { rank: step.state, chargedMs: step.chargedMs };
   }
 
-  /** Selects the targets that are not infeasible, untried ones first by the attempts the rank saw, and seals a scenario context for each. */
+  /** Selects the targets that are not infeasible, those with a scenario written ahead first, then untried ones by the attempts the rank saw, and seals a scenario context for each. */
   async select(state: DiscoveryStateValue): Promise<{ selected: string[]; scenarios: Record<string, ScenarioJob> }> {
     const prepared = this.prepared(state);
     const output = state.rankJob.answer?.output;
     if (output === undefined) throw new Error("Selection ran without a rank answer.");
     const { attempts } = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
-    const chosen = selectableRankings(output.rankings, attempts).slice(0, state.options.targets);
+    const isAhead = (ranking: Ranking) => prepared.ahead?.scenarios[ranking.targetId] !== undefined;
+    const selectable = selectableRankings(output.rankings, attempts);
+    const chosen = [...selectable.filter(isAhead), ...selectable.filter((ranking) => !isAhead(ranking))].slice(0, state.options.targets);
     const targets = readDocument(prepared.targetsPath, TargetsDocumentSchema) as TargetsDocument;
     const baseline = readBaseline(prepared.baselineFolder, this.dependencies.repositoryRoot, prepared.baselineDigest);
     const cases = shownCases(fixtureCases(state.options.caseFile, prepared.caseFileSha256), state.options);
@@ -275,7 +283,7 @@ export class DiscoveryService {
         fixtures: cases, labels, vocabulary,
       }, folder);
       scenarios[target.id] = {
-        ...pendingJob<ScenarioOutput>(), targetId: target.id, index: position + 1, contextFolder: folder, contextHash: sealed.hash, ranking,
+        ...(aheadScenario(prepared.ahead, { target, fixtures: sealed.context.fixtures }) ?? pendingJob<ScenarioOutput>()), targetId: target.id, index: position + 1, contextFolder: folder, contextHash: sealed.hash, ranking,
         validation: null, case: null, scenario: null,
       };
     }

@@ -1,19 +1,26 @@
 import { delay } from "../host/desktop-lane.js";
 import { SetupError } from "../host/setup-error.js";
 import { readControl } from "../loop/loop-control.js";
-import type { AbilityRequest } from "../self/develop-ability.js";
 import type { RunNode } from "../self/self-checks.js";
 import type { RepairResult } from "../self/self-repair.js";
 import type { LoopDocument } from "./loop-document.js";
 
+export type BesideJob = {
+  /** What is due, for the log. */
+  readonly reason: string;
+  readonly run: (signal: AbortSignal) => Promise<BesideResult>;
+};
+
+/** What came of the job; one that something else cut short is not tried again at once. */
+export type BesideResult = Pick<RepairResult, "reason" | "isCutShort">;
+
 export type BesideDependencies = {
   readonly readLoop: (loopId: string) => LoopDocument | null;
   readonly stopRequested: (loopId: string) => boolean;
-  /** What could be worked on while the loop's next thread runs, or null; `thread` ended last. */
-  readonly due: (loopId: string, thread: string) => string | null;
+  /** What could be done while a thread of the loop runs, or null; `thread` ended last. */
+  readonly due: (loopId: string, thread: string) => BesideJob | null;
   /** Why the machine or the subscription has nothing to spare for it now, or null. */
   readonly heldBack: (loopId: string) => string | null;
-  readonly develop: (request: AbilityRequest, signal: AbortSignal) => Promise<RepairResult>;
   readonly log: (line: string) => void;
   readonly now?: () => number;
 };
@@ -73,10 +80,10 @@ export class BesideRound {
       if (document?.status !== "running" || document.options.pullRequests !== true) return;
       const thread = document.iterations.filter((item) => item.endedUtc !== null).at(-1)?.thread;
       if (thread === undefined) return;
-      const reason = due(loopId, thread);
-      if (reason === null || !this.mayRun(loopId)) return;
-      log(`Loop ${loopId}: beside its thread, ${reason}.`);
-      this.start({ loopId, thread, isIdle: false, only: "beside" });
+      const job = due(loopId, thread);
+      if (job === null || !this.mayRun(loopId)) return;
+      log(`Loop ${loopId}: beside its thread, ${job.reason}.`);
+      this.start(loopId, job);
     } catch (error) {
       log(`Loop ${loopId}: no work was found beside its thread, ${(error as Error).message}`);
     }
@@ -99,13 +106,13 @@ export class BesideRound {
     return (this.dependencies.now ?? Date.now)();
   }
 
-  private start(request: AbilityRequest): void {
-    const { develop, log } = this.dependencies;
-    this.job = develop(request, this.ending.signal)
-      .catch((error: unknown): RepairResult => ({ goOn: false, reason: (error as Error).message, isCutShort: true }))
+  private start(loopId: string, job: BesideJob): void {
+    const { log } = this.dependencies;
+    this.job = job.run(this.ending.signal)
+      .catch((error: unknown): BesideResult => ({ reason: (error as Error).message, isCutShort: true }))
       .then((result) => {
         if (result.isCutShort === true) this.restsUntil = this.now() + besideRestMilliseconds;
-        log(`Loop ${request.loopId}: the work beside its threads ended, ${result.reason}.`);
+        log(`Loop ${loopId}: the work beside its threads ended, ${result.reason}.`);
         this.job = null;
       });
   }
@@ -113,19 +120,30 @@ export class BesideRound {
 
 const pausePollMilliseconds = 5_000;
 
-/** Lets the work beside a thread pause with the loop: no further job or build starts meanwhile, and after a stop request no job at all. */
-export function pausesWithLoop(loopFolder: string, stopRequested: () => boolean, node: RunNode, signal: AbortSignal, pollMilliseconds = pausePollMilliseconds): { readonly node: RunNode; readonly beforeJob: () => Promise<void> } {
-  const unpaused = async () => {
+/** What each model job beside a thread waits for: a paused loop to go on. After a stop request none starts. */
+export function jobsPauseWithLoop(loopFolder: string, stopRequested: () => boolean, signal: AbortSignal, pollMilliseconds = pausePollMilliseconds): () => Promise<void> {
+  const unpaused = unpausedLoop(loopFolder, stopRequested, signal, pollMilliseconds);
+  return async () => {
+    await unpaused();
+    if (stopRequested()) throw new SetupError("the loop was asked to stop");
+  };
+}
+
+/** Waits while the loop is paused and not asked to stop. */
+function unpausedLoop(loopFolder: string, stopRequested: () => boolean, signal: AbortSignal, pollMilliseconds: number): () => Promise<void> {
+  return async () => {
     while (!stopRequested() && readControl(loopFolder).paused) await delay(pollMilliseconds, signal);
   };
+}
+
+/** Lets the work beside a thread pause with the loop: no further job or build starts meanwhile, and after a stop request no job at all. */
+export function pausesWithLoop(loopFolder: string, stopRequested: () => boolean, node: RunNode, signal: AbortSignal, pollMilliseconds = pausePollMilliseconds): { readonly node: RunNode; readonly beforeJob: () => Promise<void> } {
+  const unpaused = unpausedLoop(loopFolder, stopRequested, signal, pollMilliseconds);
   return {
     node: async (...run) => {
       await unpaused();
       return node(...run);
     },
-    beforeJob: async () => {
-      await unpaused();
-      if (stopRequested()) throw new SetupError("the loop was asked to stop");
-    },
+    beforeJob: jobsPauseWithLoop(loopFolder, stopRequested, signal, pollMilliseconds),
   };
 }
