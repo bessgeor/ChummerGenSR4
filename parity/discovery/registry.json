@@ -249,6 +249,69 @@
       "admittedUtc": "2026-12-25T01:38:37.700Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-cmdaddpet-click-9fa09b81",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddpet-click-9fa09b81",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "pets-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPet"
+        },
+        {
+          "type": "waitFor",
+          "label": "Name:"
+        },
+        {
+          "type": "capture",
+          "name": "pets-after-add"
+        }
+      ],
+      "actionsSha256": "6ad0f35d2dbf9dd00faea7027342ccc9b63cba4c101c43333d523ac50fe59482",
+      "target": "frmCreate#cmdAddPet_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddPet.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/frmCreate#cmdAddPet_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsaddarmormod-click-52ed32b6",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -27701,6 +27764,73 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "career-mage_optional_career@frmcareer-chkinitiationordeal-checkedchanged-0397f209",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkinitiationordeal-checkedchanged-0397f209",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "ordeal-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "ordeal-unchecked"
+        }
+      ],
+      "actionsSha256": "2d1ebd2be52bc41ce700f6f3d09700683af2afe98f8475fc6826f72af3edc5c4",
+      "target": "frmCareer#chkInitiationOrdeal_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkInitiationOrdeal.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/frmCareer#chkInitiationOrdeal_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
       "case": "career-mage_optional_career@frmcareer-cmdrolldrain-click-1e821586",
       "fixtureCase": "career-mage_optional_career",
       "mode": "career",
@@ -30128,6 +30258,58 @@
       "admittedUtc": "2026-12-26T08:49:00.516Z"
     },
     {
+      "case": "career-rigger_optional_career@contactcontrol-txtcontactname-textchanged-47ec8588",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "contactcontrol-txtcontactname-textchanged-47ec8588",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contact-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtContactName",
+          "value": "Test Fixer"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "contact-renamed"
+        }
+      ],
+      "actionsSha256": "c85494a2e5593c2ae1ebe34ef1bff623cc998cf315fad9a370af7bfafe690227",
+      "target": "ContactControl#txtContactName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "ContactControl.txtContactName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/ContactControl#txtContactName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmcareer-cmdarmorbincrease-click-db90fbba",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -30920,6 +31102,65 @@
       "admittedUtc": "2026-12-26T01:14:40.991Z"
     },
     {
+      "case": "career-rigger_optional_career@frmselectcontactconnection-cmdchangecolour-click-56e2634d",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmselectcontactconnection-cmdchangecolour-click-56e2634d",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeColour"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "colour-dialog"
+        }
+      ],
+      "actionsSha256": "a3bffe94fe8b48dd6a63b412935e9a52759ae5c8fd17162ab28a5ea56f3e6989",
+      "target": "frmSelectContactConnection#cmdChangeColour_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectContactConnection.cmdChangeColour.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/frmSelectContactConnection#cmdChangeColour_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmselectcyberware-bced1320",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -31282,6 +31523,73 @@
         ]
       },
       "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
+      "case": "career-technomancer_optional_career@spiritcontrol-cmddelete-click-d64b0c91",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "spiritcontrol-cmddelete-click-d64b0c91",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Services Owed:"
+        },
+        {
+          "type": "capture",
+          "name": "sprite-row"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-sprite-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Services Owed:"
+        },
+        {
+          "type": "capture",
+          "name": "sprite-kept"
+        }
+      ],
+      "actionsSha256": "2726527302fb7f615af1fca24e256b324485bc0f5bd0677ab7d1ffe5c2c55f88",
+      "target": "SpiritControl#cmdDelete_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SpiritControl.cmdDelete.Click#Message_DeleteSprite"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/SpiritControl#cmdDelete_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
     },
     {
       "case": "career-technotest - career@frmcareer-cbocomplexformskill-selectedindexchang-59e375fe",
@@ -34068,6 +34376,99 @@
         ]
       },
       "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
+      "case": "career-test_adept@frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM16"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-16"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM17"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-17"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM18"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-18"
+        }
+      ],
+      "actionsSha256": "04f8994ca819ec403c66a8490fdc8013084be5616e6ea7a178464f298689a4e1",
+      "target": "frmCareer#chkPhysicalCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkPhysicalCM18.CheckedChanged",
+          "frmCareer.chkPhysicalCM17.CheckedChanged",
+          "frmCareer.chkPhysicalCM16.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/frmCareer#chkPhysicalCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
     },
     {
       "case": "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
@@ -40004,6 +40405,99 @@
         ]
       },
       "admittedUtc": "2026-12-23T13:10:00.784Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcreateimprovement-cmdok-click-8e281752",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcreateimprovement-cmdok-click-8e281752",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "name-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Weapon Category DV"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-category-type"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-item-prompt"
+        }
+      ],
+      "actionsSha256": "a3ebd8ae35f5f0e548663ecd640700c50cc8731582647c61d178a698915168b9",
+      "target": "frmCreateImprovement#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateImprovement.cmdOK.Click#Message_ImprovementName",
+          "frmCreateImprovement.cmdOK.Click#Message_SelectItem"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T190335Z-2e1d5901",
+        "runId": "20261226T193017Z-dfb51128",
+        "records": [
+          "disc-wf-20261226T190335Z-2e1d5901/rank/1",
+          "disc-wf-20261226T190335Z-2e1d5901/frmCreateImprovement#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T19:38:10.587Z"
     },
     {
       "case": "career-Шпала - карьера@frmcreatespell-cboduration-selectedindexchanged-47b1728b",

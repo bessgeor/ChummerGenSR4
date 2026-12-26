@@ -179,6 +179,45 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmdaddpet-click-9fa09b81",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "pets-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPet"
+        },
+        {
+          "type": "waitFor",
+          "label": "Name:"
+        },
+        {
+          "type": "capture",
+          "name": "pets-after-add"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmcreate-tsaddarmormod-click-52ed32b6",
       "actions": [
         {
@@ -17919,6 +17958,49 @@
     {
       "path": "../fixtures/characters/mage_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkinitiationordeal-checkedchanged-0397f209",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "ordeal-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkInitiationOrdeal"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "ordeal-unchecked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdrolldrain-click-1e821586",
       "actions": [
         {
@@ -19471,6 +19553,34 @@
     {
       "path": "../fixtures/characters/rigger_optional_career.chum",
       "mode": "career",
+      "scenario": "contactcontrol-txtcontactname-textchanged-47ec8588",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contact-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtContactName",
+          "value": "Test Fixer"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "contact-renamed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdarmorbincrease-click-db90fbba",
       "actions": [
         {
@@ -20064,6 +20174,41 @@
     {
       "path": "../fixtures/characters/rigger_optional_career.chum",
       "mode": "career",
+      "scenario": "frmselectcontactconnection-cmdchangecolour-click-56e2634d",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "capture",
+          "name": "contact-connection"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeColour"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "colour-dialog"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
       "scenario": "frmselectcyberware-bced1320",
       "actions": [
         {
@@ -20320,6 +20465,49 @@
         {
           "type": "capture",
           "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "spiritcontrol-cmddelete-click-d64b0c91",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Services Owed:"
+        },
+        {
+          "type": "capture",
+          "name": "sprite-row"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-sprite-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Services Owed:"
+        },
+        {
+          "type": "capture",
+          "name": "sprite-kept"
         }
       ]
     },
@@ -22271,6 +22459,73 @@
         {
           "type": "capture",
           "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM16"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-16"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM17"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-17"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM18"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-cm-18"
         }
       ]
     },
@@ -26001,6 +26256,74 @@
         {
           "type": "capture",
           "name": "improvements-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcreateimprovement-cmdok-click-8e281752",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "name-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Weapon Category DV"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-category-type"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-item-prompt"
         }
       ]
     },
