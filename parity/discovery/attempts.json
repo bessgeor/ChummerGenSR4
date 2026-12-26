@@ -816,6 +816,13 @@
           "attemptedUtc": "2026-12-23T11:27:40.383Z"
         }
       ],
+      "frmCareer#cmdDeleteMartialArt_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
       "frmCareer#cmdDeleteMetamagic_Click": [
         {
           "outcome": "admitted",
@@ -2603,6 +2610,13 @@
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
         }
       ],
+      "frmCreate#tsVehicleAddMod_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
       "frmCreate#tsVehicleName_Click": [
         {
           "outcome": "failed-plan",
@@ -3114,11 +3128,25 @@
           "attemptedUtc": "2026-12-24T07:08:42.591Z"
         }
       ],
+      "frmSelectArmorMod#cmdOKAdd_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
       "frmSelectArmorMod#nudMarkup_ValueChanged": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261224T063835Z-84f6a246",
           "attemptedUtc": "2026-12-24T07:08:42.591Z"
+        }
+      ],
+      "frmSelectArmorMod#nudRating_ValueChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
         }
       ],
       "frmSelectArmorMod/-": [
@@ -3457,11 +3485,46 @@
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
         }
       ],
+      "frmSelectMartialArtAdvantage#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
+      "frmSelectMartialArtAdvantage#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
       "frmSelectMartialArtAdvantage/-": [
         {
           "outcome": "failed-plan",
           "thread": "disc-wf-20261225T141222Z-34671274",
           "attemptedUtc": "2026-12-25T14:44:23.248Z"
+        }
+      ],
+      "frmSelectMartialArtManeuver#cmdCancel_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
+      "frmSelectMartialArtManeuver#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        }
+      ],
+      "frmSelectMartialArtManeuver#lstMartialArts_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
         }
       ],
       "frmSelectMartialArtManeuver/-": [
@@ -3833,6 +3896,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T001555Z-f09055d2",
           "attemptedUtc": "2026-12-25T01:38:37.700Z"
+        }
+      ],
+      "frmSelectWeapon#cmdOKAdd_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T034957Z-e2c245f7",
+          "attemptedUtc": "2026-12-26T04:23:23.197Z"
         }
       ],
       "frmSelectWeapon#cmdOK_Click": [

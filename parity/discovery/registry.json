@@ -3462,6 +3462,171 @@
       "admittedUtc": "2026-12-25T14:06:23.000Z"
     },
     {
+      "case": "build-ai_optional@frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+      "fixtureCase": "build-ai_optional",
+      "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+      "fixture": "../fixtures/characters/ai_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-cancelled"
+        }
+      ],
+      "actionsSha256": "b80a91b4aa13cdd82c108a37ac346057bc9c27b0a7b7c5a7ded4430d2398a0bb",
+      "target": "frmSelectMartialArtManeuver#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectMartialArtManeuver.cmdCancel",
+          "frmSelectMartialArtManeuver.lstManeuvers",
+          "frmSelectMartialArtManeuver.cmdOK",
+          "frmSelectMartialArtManeuver.lblSource",
+          "frmSelectMartialArtManeuver.lblSourceLabel"
+        ],
+        "interactions": [
+          "frmSelectMartialArtManeuver.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectMartialArtManeuver#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
+      "case": "build-ai_optional@frmselectmartialartmaneuver-lstmartialarts-selec-3d56ddfa",
+      "fixtureCase": "build-ai_optional",
+      "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-lstmartialarts-selec-3d56ddfa",
+      "fixture": "../fixtures/characters/ai_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-disarm"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Evasion"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-evasion"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ],
+      "actionsSha256": "b859dbfd593d5a1f494b99ddd58c119de23578f91af522877214bacc688e74a1",
+      "target": "frmSelectMartialArtManeuver#lstMartialArts_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectMartialArtManeuver.cmdCancel",
+          "frmSelectMartialArtManeuver.lstManeuvers",
+          "frmSelectMartialArtManeuver.cmdOK",
+          "frmSelectMartialArtManeuver.lblSource",
+          "frmSelectMartialArtManeuver.lblSourceLabel"
+        ],
+        "interactions": [
+          "frmSelectMartialArtManeuver.cmdCancel.Click",
+          "frmSelectMartialArtManeuver.lstManeuvers.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectMartialArtManeuver#lstMartialArts_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
       "case": "build-ai_optional@skillcontrol-772148e4",
       "fixtureCase": "build-ai_optional",
       "mode": "build",
@@ -5054,6 +5219,96 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselectarmormod-cmdokadd-click-588a9964",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectarmormod-cmdokadd-click-588a9964",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Biomonitor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-picker-again"
+        }
+      ],
+      "actionsSha256": "0e9028c57e3812dd9c9a6fdeaf5071fb3cbd461cb915215f136e8ba228ac7428",
+      "target": "frmSelectArmorMod#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmorMod.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectArmorMod#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
       "case": "build-facemage_Sam@frmselectcontactconnection-cmdcancel-click-825da004",
@@ -9976,6 +10231,97 @@
       "admittedUtc": "2026-12-26T02:57:37.866Z"
     },
     {
+      "case": "build-rigger@frmcreate-tsvehicleaddmod-click-2351da9e",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tsvehicleaddmod-click-2351da9e",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Federated-Boeing Kull (Medium)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Improved Sensor Array"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-search"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "d6727816d81db1578147edae32a11228d01d6782f068d5fd6221673ced07f01d",
+      "target": "frmCreate#tsVehicleAddMod_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsVehicleAddMod.Click",
+          "frmSelectVehicleMod.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmCreate#tsVehicleAddMod_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
       "case": "build-rigger@frmcreatespell-cborange-selectedindexchanged-a0641102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -14339,6 +14685,204 @@
       "admittedUtc": "2026-12-25T17:31:57.725Z"
     },
     {
+      "case": "build-technomancer_optional@frmselectmartialartadvantage-cmdok-click-a1522e55",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectmartialartadvantage-cmdok-click-a1522e55",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Add Advantage"
+        },
+        {
+          "type": "waitFor",
+          "label": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAdvantages",
+          "item": "+1 die of Subduing"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advantage-added"
+        }
+      ],
+      "actionsSha256": "4d4e030b6fb59cd92af41c66b270b72f64ced5e7afc349ccab8732d5f1ccbbfc",
+      "target": "frmSelectMartialArtAdvantage#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectMartialArtAdvantage.cmdCancel",
+          "frmSelectMartialArtAdvantage.lstAdvantages",
+          "frmSelectMartialArtAdvantage.cmdOK"
+        ],
+        "interactions": [
+          "frmSelectMartialArtAdvantage.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectMartialArtAdvantage#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
+      "case": "build-technomancer_optional@frmselectmartialartmaneuver-cmdok-click-a5310879",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-cmdok-click-a5310879",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Karate"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-added"
+        }
+      ],
+      "actionsSha256": "729f36f6703f69badcf09dc6635d55b1663b9e51099bd96b781cbfd7dc2f90d6",
+      "target": "frmSelectMartialArtManeuver#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectMartialArtManeuver.cmdCancel",
+          "frmSelectMartialArtManeuver.lstManeuvers",
+          "frmSelectMartialArtManeuver.cmdOK",
+          "frmSelectMartialArtManeuver.lblSource",
+          "frmSelectMartialArtManeuver.lblSourceLabel"
+        ],
+        "interactions": [
+          "frmSelectMartialArtManeuver.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectMartialArtManeuver#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
       "case": "build-technomancer_optional@frmselectprogram-cmdokadd-click-90031cab",
       "fixtureCase": "build-technomancer_optional",
       "mode": "build",
@@ -16290,6 +16834,104 @@
       "admittedUtc": "2026-12-24T08:32:58.483Z"
     },
     {
+      "case": "build-technotest@frmselectmartialartadvantage-cmdcancel-click-8bd03319",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectmartialartadvantage-cmdcancel-click-8bd03319",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cancel"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Add Advantage"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cancel"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-cancelled"
+        }
+      ],
+      "actionsSha256": "75c76bc94f08b9a741c16659f6627fb36f04f8ff999b8580649da62770270876",
+      "target": "frmSelectMartialArtAdvantage#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectMartialArtAdvantage.cmdCancel",
+          "frmSelectMartialArtAdvantage.lstAdvantages",
+          "frmSelectMartialArtAdvantage.cmdOK"
+        ],
+        "interactions": [
+          "frmSelectMartialArtAdvantage.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectMartialArtAdvantage#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
+    },
+    {
       "case": "build-technotest@frmselectnexus-cmdcancel-click-0eacb30f",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -17067,6 +17709,94 @@
         ]
       },
       "admittedUtc": "2026-12-25T01:38:37.700Z"
+    },
+    {
+      "case": "build-technotest@frmselectweapon-cmdokadd-click-44c9382a",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectweapon-cmdokadd-click-44c9382a",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator IV"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "picker-weapon-found"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "picker-reopened"
+        }
+      ],
+      "actionsSha256": "ea7c6b25094b7e1045e40c0c10df47aff5265c0f234910cfdc37df481a70eb24",
+      "target": "frmSelectWeapon#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmSelectWeapon#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
       "case": "build-technotest@frmselectweapon-lstweapon-selectedindexchanged-8af2c32f",
@@ -29747,6 +30477,141 @@
         ]
       },
       "admittedUtc": "2026-12-24T03:38:51.246Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmddeletemartialart-click-a1daa877",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletemartialart-click-a1daa877",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "20"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "delete-confirmation"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-kept"
+        }
+      ],
+      "actionsSha256": "4e45104a72d0f418dfc8f5cd77b525d463fbba15ff8c856ed683317c619504e3",
+      "target": "frmCareer#cmdDeleteMartialArt_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.lblMartialArtSource",
+          "frmCareer.lblMartialArtsRating"
+        ],
+        "interactions": [
+          "frmCareer.cmdDeleteMartialArt.Click",
+          "frmCareer.cmdDeleteMartialArt.Click#Message_DeleteMartialArt"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T034957Z-e2c245f7",
+        "runId": "20261226T041503Z-fb6388c9",
+        "records": [
+          "disc-wf-20261226T034957Z-e2c245f7/rank/1",
+          "disc-wf-20261226T034957Z-e2c245f7/frmCareer#cmdDeleteMartialArt_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmddeletemetamagic-click-f57aeda5",

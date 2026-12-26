@@ -2287,6 +2287,110 @@
     {
       "path": "../fixtures/characters/ai_optional.chum",
       "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-lstmartialarts-selec-3d56ddfa",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-disarm"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Evasion"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-evasion"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
       "scenario": "skillcontrol-772148e4",
       "actions": [
         {
@@ -3183,6 +3287,72 @@
         {
           "type": "capture",
           "name": "vehicle-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectarmormod-cmdokadd-click-588a9964",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor",
+          "item": "Add Armor Mod"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Biomonitor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-picker-again"
         }
       ]
     },
@@ -6076,6 +6246,72 @@
         {
           "type": "capture",
           "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tsvehicleaddmod-click-2351da9e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Federated-Boeing Kull (Medium)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Improved Sensor Array"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-search"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
         }
       ]
     },
@@ -9084,6 +9320,146 @@
     {
       "path": "../fixtures/characters/technomancer_optional.chum",
       "mode": "build",
+      "scenario": "frmselectmartialartadvantage-cmdok-click-a1522e55",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Add Advantage"
+        },
+        {
+          "type": "waitFor",
+          "label": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAdvantages",
+          "item": "+1 die of Subduing"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advantage-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectmartialartmaneuver-cmdok-click-a5310879",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Karate"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-picker"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
       "scenario": "frmselectprogram-cmdokadd-click-90031cab",
       "actions": [
         {
@@ -10402,6 +10778,76 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmselectmartialartadvantage-cmdcancel-click-8bd03319",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cancel"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Add Advantage"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cancel"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "advantage-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmselectnexus-cmdcancel-click-0eacb30f",
       "actions": [
         {
@@ -10947,6 +11393,70 @@
         {
           "type": "capture",
           "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectweapon-cmdokadd-click-44c9382a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator IV"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "picker-weapon-found"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "picker-reopened"
         }
       ]
     },
@@ -18916,6 +19426,113 @@
         {
           "type": "capture",
           "name": "delete-group-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletemartialart-click-a1daa877",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "20"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstManeuvers",
+          "item": "Disarm"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Boxing"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "delete-confirmation"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-kept"
         }
       ]
     },
