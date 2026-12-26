@@ -36,11 +36,13 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  */
 export const CHECKOUT_READS = {
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
+  "workflow/src/dashboard/dashboard-main.ts": [],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],
   "workflow/tests/committed-tuning.test.ts": ["workflow/evals/"],
   "workflow/tests/coverage-goal.test.ts": ["workflow/goals/"],
+  "workflow/tests/dashboard.test.ts": [],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],
   "workflow/tests/discovery-aim.test.ts": ["parity/fixtures/characters/", "parity/fixtures/settings/"],
@@ -59,6 +61,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/inventory-source.test.ts": appSource,
   "workflow/tests/lane-agent.test.ts": [],
   "workflow/tests/lock-holder.ts": [],
+  "workflow/tests/loop-dashboard.test.ts": [],
   "workflow/tests/repair-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
   "workflow/tests/widening-fixtures.ts": ["contracts/examples/"],

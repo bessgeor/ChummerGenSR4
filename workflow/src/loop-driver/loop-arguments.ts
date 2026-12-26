@@ -48,6 +48,8 @@ checkpointed in out/loop/checkpoints.sqlite.
   --self-repair                with --pull-requests or --resume: when the loop stops with a failure, look for the cause; when it is
                                in the part of the program the loop may change, repair it with a new test, have it
                                reviewed, publish it as a pull request, merge it once CI passed and go on with it
+  --no-dashboard               with a start or --resume: do not serve the loop's page on http://127.0.0.1:4318/ while the loop
+                               runs (npm run dashboard serves it without a loop, or on another port)
   --resume <loop>              continue a loop that stopped with a setup error or Ctrl+C, with the options it was
                                started with: the thread or tuning it was running is resumed, then the loop goes on
   --stop <loop>                ask a loop to stop: it ends stopped before its next thread or tuning, after the step
