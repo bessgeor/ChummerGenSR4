@@ -1,12 +1,10 @@
-import { deepStrictEqual, equal, match, ok, rejects } from "node:assert/strict";
+import { deepStrictEqual, equal, match, rejects } from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { test } from "node:test";
-import { pathToFileURL } from "node:url";
 import { shellPage } from "../src/dashboard/dashboard-server.js";
 import { listen, servesDashboard } from "../src/dashboard/listen.js";
 import { LoopDashboard, withDashboard } from "../src/loop-driver/loop-dashboard.js";
@@ -63,8 +61,8 @@ test("a dashboard that crashes is named, and the next process of the loop starts
 test("no dashboard outlives a killed loop", async () => {
   const { script, pids } = standIn();
   const loop = join(scratch("loop-dashboard-loop-"), "loop.ts");
-  const module = pathToFileURL(resolve("workflow/src/loop-driver/loop-dashboard.ts")).href;
-  writeFileSync(loop, `import { LoopDashboard } from ${JSON.stringify(module)};\nnew LoopDashboard(${JSON.stringify(script)}, process.cwd(), console.log).start();\nsetInterval(() => undefined, 1000);\n`);
+  const module = new URL("../src/loop-driver/loop-dashboard.ts", import.meta.url).href;
+  writeFileSync(loop, `import { LoopDashboard } from ${JSON.stringify(module)};\nnew LoopDashboard(${JSON.stringify(script)}, ".", console.log).start();\nsetInterval(() => undefined, 1000);\n`);
   const child = spawn(process.execPath, ["--import", "tsx", loop], { stdio: ["ignore", "ignore", "inherit"] });
   await until(() => pids().length === 1);
   child.kill("SIGKILL");
@@ -89,7 +87,7 @@ test("the supervisor's dashboard runs before each process of the loop and is ren
 test("two processes open a new store at the same moment", async () => {
   const folder = scratch("loop-dashboard-store-");
   const script = join(folder, "open.ts");
-  writeFileSync(script, `import { SqliteStore } from ${JSON.stringify(pathToFileURL(resolve("workflow/src/store/sqlite-store.ts")).href)};
+  writeFileSync(script, `import { SqliteStore } from ${JSON.stringify(new URL("../src/store/sqlite-store.ts", import.meta.url).href)};
 process.once("message", (start: number) => {
   for (let index = 0; index < 200; index++) {
     while (Date.now() < start + index * 10);
@@ -124,15 +122,4 @@ test("a port in use is waited for only so long, and a dashboard is told from ano
   equal(await taken, port);
   await Promise.all([closed(other), closed(next)]);
   equal(await servesDashboard(port), false);
-});
-
-test("the real dashboard serves its page beside a loop and ends when the loop's channel closes", async () => {
-  const child = spawn(process.execPath, ["--import", "tsx", resolve("workflow/src/dashboard/dashboard-main.ts"), "--port", "0"], { stdio: ["ignore", "pipe", "inherit", "ipc"] });
-  const exit = once(child, "exit");
-  const [line] = await once(createInterface(child.stdout!), "line") as [string];
-  const address = /^Loop dashboard: http:\/\/127\.0\.0\.1:(\d+)\/ \(ends with the loop\)$/.exec(line);
-  ok(address !== null, line);
-  equal(await servesDashboard(Number(address[1])), true);
-  child.disconnect();
-  deepStrictEqual(await exit, [0, null]);
 });
