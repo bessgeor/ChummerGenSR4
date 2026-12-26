@@ -39,6 +39,8 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
   /** What the jobs may read of the loop and its thread, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
   readonly runTrial: TrialRun;
+  /** Whether the daily limits of its tries and revisions apply now. */
+  readonly isLimited: () => boolean;
   readonly runWindowTests: WindowTestRun;
 };
 
@@ -46,14 +48,14 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
 export type AbilityRequest = { readonly loopId: string; /** The thread that ended last. */ readonly thread: string; readonly isIdle: boolean };
 
 /** Why the loop should let its supervisor look at its abilities before the next thread, or null. */
-export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date): string | null {
+export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean): string | null {
   const proposed = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
   if (proposed.length > 0) {
     const open = new Map(host.list().filter((item) => item.state === "OPEN").map((item) => [item.url, item]));
     const settled = proposed.find((item) => !open.has(item.pullRequest ?? ""));
     if (settled !== undefined) return `the proposal ${settled.pullRequest} was merged or closed`;
     for (const ability of readAbilities(selfFolder).filter((item) => item.outcome === "proposed")) {
-      const objection = objectionTo(host, ability, open.get(ability.pullRequest!)!, now);
+      const objection = objectionTo(host, ability, open.get(ability.pullRequest!)!, now, isLimited);
       if (objection !== null) return `the proposal ${ability.pullRequest} needs a revision for ${objection.what}`;
     }
     return null;
@@ -61,7 +63,7 @@ export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "ga
   const waiting = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
   if (waiting !== undefined) return `the ability ${waiting.abilityId} still has to be opened as a pull request`;
   const gap = readGap(threadFolder, thread);
-  return gap === null || notDue(readAbilities(selfFolder), gap, now, false) !== null ? null : `${gap.items.length} items that its goal counts are out of its cases' reach`;
+  return gap === null || notDue(readAbilities(selfFolder), gap, now, false, isLimited) !== null ? null : `${gap.items.length} items that its goal counts are out of its cases' reach`;
 }
 
 const contractsGenerator = ["contracts/scripts/generate.mjs"];
@@ -309,10 +311,10 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       else return await publish(JSON.parse(text) as AbilityEvidence, approved.commit!, host.defaultBranch());
       ability = null;
     }
-    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle));
+    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
     for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "proposed")) {
       const pull = host.list().find((other) => other.url === item.pullRequest);
-      const objection = pull === undefined ? null : objectionTo(host, item, pull, now());
+      const objection = pull === undefined ? null : objectionTo(host, item, pull, now(), dependencies.isLimited);
       if (objection !== null) return await revise(item, pull!, objection);
     }
     if (open.length > 0) return waits(open.at(-1)!.pullRequest!);

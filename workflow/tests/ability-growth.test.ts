@@ -1,4 +1,5 @@
 import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
+import type { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -15,6 +16,7 @@ import { notDue, readAbilities, readGap, type Ability } from "../src/self/abilit
 import { objectionTo } from "../src/self/ability-revision.js";
 import { readTrial } from "../src/self/ability-prompts.js";
 import { judgeTrial } from "../src/self/ability-trial.js";
+import { hasDailyLimit, subscriptionUse, weeklyUse } from "../src/self/subscription-use.js";
 import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
 import { abilityWork, developAbility, type AbilityDependencies } from "../src/self/develop-ability.js";
 import type { checkRepair } from "../src/self/self-checks.js";
@@ -64,6 +66,8 @@ type Script = {
   readonly windows?: readonly (string | null)[];
   /** Whether they do not even build. */
   readonly isUnbuilt?: boolean;
+  /** Whether the subscription has little room. */
+  readonly isLimited?: boolean;
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
@@ -100,7 +104,7 @@ function harness(script: Script = {}) {
   let ids = 0;
   const dependencies: AbilityDependencies = {
     agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, now: () => new Date(clock), log: (line) => repository.lines.push(line),
-    git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
+    git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), isLimited: () => script.isLimited ?? true, repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
     names: ["DESKTOP-1"], host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
     node: async (folder, args) => {
       if (args[0]!.startsWith("contracts/")) writeFileSync(join(folder, generated), `from ${readFileSync(join(folder, schema), "utf8")}`.replace(/\n/g, "\r\n"));
@@ -128,7 +132,7 @@ function harness(script: Script = {}) {
     runFiles: () => ({ folders: [], loopJson: "{}" }), sleep: async (milliseconds) => void (clock += milliseconds), stopRequested: () => false,
   };
   const history = () => readAbilities(selfFolder).map((item) => [item.abilityId, item.outcome]);
-  const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock));
+  const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock), () => true);
   return {
     ...repository, fake, dependencies, history, checks, cases, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
     develop: (request: { thread?: string; isIdle?: boolean } = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
@@ -244,7 +248,10 @@ test("tries are limited by thread, gap and day", () => {
     [Array(9).fill(ability("blocked", today)), false, null], [Array(3).fill(ability("blocked", { ...today, title: "Twist" })), false, /within a day/], [[ability("gave_up", { thread: "wf-9" })], false, /was looked at/], [[ability("gave_up", { thread: "wf-9" })], true, null],
     [[ability("blocked", { thread: "wf-9" })], true, /was looked at/], [[ability("proposed")], true, /is proposed/],
   ] as const) {
-    const reason = notDue(history, gap, now, isIdle);
+    const reason = notDue(history, gap, now, isIdle, () => true);
+    // With room in the subscription only the daily limit goes: the others stop a repetition.
+    const withRoom = notDue(history, gap, now, isIdle, () => false);
+    equal(withRoom, expected !== null && expected.source === "within a day" ? null : reason);
     if (expected === null) equal(reason, null);
     else match(reason!, expected);
   }
@@ -471,6 +478,26 @@ test("a revision may not take a test of the proposal away, one without a change 
   deepStrictEqual([loop.fake.calls.length, loop.plain("log", "-1", "--format=%s", (loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1"), "FETCH_HEAD"))], [jobs, "Revise: Twist knobs"]);
 });
 
+test("the highest weekly use of the subscription decides, and an unknown one keeps the limit", () => {
+  const limit = (kind: string, percent: unknown) => ({ kind, percent, resets_at: "2026-12-27T01:50:00+00:00", severity: "normal" });
+  const report = (...limits: unknown[]) => `{"type":"system"}\nnoise\n${JSON.stringify({ type: "assistant", usage_report: { rate_limits: { limits } } })}\n{"type":"result"}\n`;
+  const whole = [limit("session", 99), limit("weekly_all", 1)];
+  deepStrictEqual([
+    report(...whole), report(...whole, limit("weekly_scoped", 61)), report(limit("session", null), limit("weekly_all", 2)), report(limit("session", 6)), report(limit("weekly_all", 1), limit("weekly_scoped", null)), report(),
+    `${JSON.stringify({ type: "assistant", usage_report: { rate_limits: null } })}\n`, "{", "",
+  ].map(weeklyUse), [1, 61, 2, null, null, null, null, null, null]);
+  const lines: string[] = [];
+  deepStrictEqual([0, 60, 61, 100, null].map((use) => hasDailyLimit(() => use, (line) => lines.push(line))), [false, false, true, true, true]);
+  match(lines[0]!, /does not apply: 0% /);
+  match(lines[4]!, /applies: the use of the subscription could not be read/);
+  // A key would answer for another account than the one the jobs use.
+  const seen: NodeJS.ProcessEnv[] = [];
+  const run = (status: number | null, stdout: string | null) => ((_: string, __: string[], options: { env: NodeJS.ProcessEnv }) => (seen.push(options.env), { status, stdout })) as unknown as typeof spawnSync;
+  const environment = { PATH: "", ANTHROPIC_API_KEY: "k" };
+  deepStrictEqual([subscriptionUse("claude", environment, run(0, report(...whole))), subscriptionUse("claude", environment, run(1, report(...whole))), subscriptionUse("claude", environment, run(null, null))], [1, null, null]);
+  deepStrictEqual(seen.map((env) => env["ANTHROPIC_API_KEY"]), [undefined, undefined, undefined]);
+});
+
 test("revisions are limited by day, and for CI alone until a member says something", () => {
   const now = new Date("2026-12-24T10:00:00Z");
   const revision = (commit: string, startedUtc: string, remarks: string[] = []) => ({ commit, remarks, startedUtc, made: commit, outcome: "pushed" as const, reason: null });
@@ -479,11 +506,19 @@ test("revisions are limited by day, and for CI alone until a member says somethi
     abilityId: "ability-1", loopId: "l", thread: "wf-1", signature: "s", startedUtc: old, endedUtc: null, title: "T", outcome: "proposed", reason: null, pullRequest: "u", commit: "head", revisions,
   });
   const pull = { number: 1, url: "u", state: "OPEN" as const, branch: "b", headCommit: "head", base: "main", body: "", mergeable: "MERGEABLE" as const };
-  const due = (revisions: Ability["revisions"], remarks: string[] = [], gate: GateState = "failed") => objectionTo({ remarks: () => remarks.map((id) => ({ id, body: id })), gate: () => gate, failures: () => "" }, ability(revisions), pull, now) !== null;
+  const due = (revisions: Ability["revisions"], remarks: string[] = [], gate: GateState = "failed", isLimited = () => true) => objectionTo({ remarks: () => remarks.map((id) => ({ id, body: id })), gate: () => gate, failures: () => "" }, ability(revisions), pull, now, isLimited) !== null;
   deepStrictEqual([due([]), due([], [], "pending"), due([], ["x"], "pending"), due([], [], "passed")], [true, false, false, false]);
   const four = ["a", "b", "c", "d"].map((commit) => revision(commit, old));
   deepStrictEqual([due(four.slice(1)), due(four), due(four, ["x"]), due([...four, revision("e", old, ["x"])], ["x"]), due([...four, revision("e", old, ["x"]), ...four], ["x"]), due([revision("e", old, ["x"])], ["y"], "passed")], [true, false, true, true, false, true]);
-  equal(due(["a", "b", "c"].map((commit) => revision(commit, "2026-12-24T09:00:00Z")), ["x"]), false);
+  const today = ["a", "b", "c"].map((commit) => revision(commit, "2026-12-24T09:00:00Z"));
+  let asked = 0;
+  const hasRoom = () => (asked++, false);
+  deepStrictEqual([due(today, ["x"]), due(today, ["x"], "failed", hasRoom), asked], [false, true, 1]);
+  // Nothing to answer, or a day with fewer: the subscription is not asked.
+  deepStrictEqual([due(today, [], "passed", hasRoom), due(today.slice(1), ["x"], "failed", hasRoom), asked], [false, true, 1]);
+  // What the machine ends again and again for the same commit rests until the next day, whatever room there is.
+  const blocked = (commit: string, startedUtc = "2026-12-24T09:00:00Z") => ({ ...revision(commit, startedUtc), made: null, outcome: "blocked" as const });
+  deepStrictEqual([Array(3).fill(blocked("head")), Array(3).fill(blocked("head", old)), Array(3).fill(blocked("a")), [blocked("head"), blocked("head")]].map((past) => due(past, ["x"], "failed", hasRoom)), [false, true, true, true]);
   equal(failureText("one\n##[error]two\n##[error]three\nafter"), "one\n##[error]two\n##[error]three");
   equal(failureText("one\ntwo"), "one\ntwo");
   equal(failureText("\u001b[31;1mred\u001b[0m\u001b[K \u001b[?25lplain"), "red plain");

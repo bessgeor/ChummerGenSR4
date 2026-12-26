@@ -92,6 +92,7 @@ export function recordAbility(selfFolder: string, ability: Ability): void {
   writeDocument(historyPath(selfFolder), HistorySchema.parse({ schemaVersion: 1, abilities: [...others, ability] }));
 }
 
+/** Applies only while the subscription has little room (see `subscription-use.ts`). */
 export const abilitiesPerDay = 3;
 /** How often the same gap is worked on within a week. */
 export const triesPerGap = 3;
@@ -102,9 +103,9 @@ const isTry = (item: Ability) => item.title !== "" || (item.outcome !== "blocked
 
 /**
  * Why no ability is worked on for the gap now, or null. One try follows a thread, so that the loop does its other work in
- * between; with nothing else to do (`isIdle`) the next try follows at once.
+ * between; with nothing else to do (`isIdle`) the next try follows at once. `isLimited` is asked once a day's tries are used up.
  */
-export function notDue(history: readonly Ability[], gap: Gap, now: Date, isIdle: boolean): string | null {
+export function notDue(history: readonly Ability[], gap: Gap, now: Date, isIdle: boolean, isLimited: () => boolean): string | null {
   const since = (milliseconds: number) => history.filter((item) => now.getTime() - Date.parse(item.startedUtc) < milliseconds);
   const open = history.find((item) => item.outcome === "proposed" || item.outcome === "waiting");
   if (open !== undefined) return `the ability ${open.abilityId} is ${open.outcome}`;
@@ -115,5 +116,5 @@ export function notDue(history: readonly Ability[], gap: Gap, now: Date, isIdle:
   if (enough !== undefined) return `the cases can reach what is left: ${enough.reason ?? enough.abilityId}`;
   if (same.length >= triesPerGap) return `${same.length} tries within a week did not change what is out of reach`;
   const recent = since(day).filter(isTry);
-  return recent.length >= abilitiesPerDay ? `${recent.length} abilities were worked on within a day` : null;
+  return recent.length >= abilitiesPerDay && isLimited() ? `${recent.length} abilities were worked on within a day` : null;
 }

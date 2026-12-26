@@ -18,9 +18,10 @@ import { checkRepair, processNode } from "../self/self-checks.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
 import { abilityWork, developAbility } from "../self/develop-ability.js";
 import { repairAfter } from "../self/self-repair.js";
+import { hasDailyLimit, subscriptionUse } from "../self/subscription-use.js";
 import { textOf } from "../self/self-work.js";
 import { isExpected } from "../publication/merge-once-passed.js";
-import { processBranchGit, type BranchGit } from "../git/branch-git.js";
+import { processBranchGit } from "../git/branch-git.js";
 import { Worktrees } from "../git/worktrees.js";
 import { newThreadId } from "../graph/run-workflow.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
@@ -57,7 +58,7 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
     const threadFolder = workflowPaths(repositoryRoot).threadFolder;
     return { checkpointer, steps: hostLoopSteps(loopId, {
       paths, workflow, threadFolder, evalContext: evals.context, gh: processGh(repositoryRoot), now, log,
-      ...(lookedAt === null ? {} : { handOver: handOver(repositoryRoot, evals.context.branchGit, threadFolder, () => readLoopDocument(paths.document(loopId)).options.pullRequests === true && lookedAt, now, log) }),
+      ...(lookedAt === null ? {} : { handOver: handOver(repositoryRoot, evals.context, threadFolder, () => readLoopDocument(paths.document(loopId)).options.pullRequests === true && lookedAt, now, log) }),
     }), close };
   } catch (error) {
     close();
@@ -69,12 +70,12 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
  * Asks between two threads whether the supervisor has work on the program; a GitHub that does not answer is asked after the
  * next thread. `lookedAt` is the thread it looked at last, or false for a loop that publishes nothing.
  */
-function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread: string) => string, lookedAt: () => string | false, now: () => Date, log: (line: string) => void) {
+function handOver(repositoryRoot: string, context: EvalContext, threadFolder: (thread: string) => string, lookedAt: () => string | false, now: () => Date, log: (line: string) => void) {
   return (thread: string): string | null => {
     const done = lookedAt();
     if (done === false || done === thread) return null;
     try {
-      return abilityWork(gitHubHost(git, processGh(repositoryRoot)), selfFolderOf(repositoryRoot), threadFolder(thread), thread, now());
+      return abilityWork(gitHubHost(context.branchGit, processGh(repositoryRoot)), selfFolderOf(repositoryRoot), threadFolder(thread), thread, now(), limitOf(context, log));
     } catch (error) {
       if (!isExpected(error)) throw error;
       log(`The loop's proposals and coverage could not be looked at: ${error.message}`);
@@ -82,6 +83,9 @@ function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread:
     }
   };
 }
+
+/** Whether the daily limits of the loop's own tries apply now, by the subscription the CLI of its jobs is signed in to. */
+const limitOf = (context: EvalContext, log: (line: string) => void) => () => hasDailyLimit(() => subscriptionUse(context.agentSettings().executables.claude, process.env), log);
 
 const selfFolderOf = (repositoryRoot: string) => join(repositoryRoot, "out", "self");
 
@@ -124,7 +128,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
       (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
     develop: (request) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
-      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot),
+      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited: limitOf(context, log),
       ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
     }, request)),
   });

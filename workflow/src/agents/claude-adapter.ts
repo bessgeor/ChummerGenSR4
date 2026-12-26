@@ -15,7 +15,7 @@ export const claudeTools = ["Read", "Grep", "Glob"] as const;
 export const claudeWritableTools = [...claudeTools, "Edit", "Write"] as const;
 
 /** Variables that would bill a job to an API key or another cloud account instead of the subscription. */
-const billingVariables = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
+export const billingVariables = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
 
 export function claudeArguments<T>(job: AgentJob<T>): string[] {
   const args = ["-p", "--output-format", "stream-json", "--verbose",
