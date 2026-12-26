@@ -3104,6 +3104,91 @@
       "admittedUtc": "2026-12-24T11:11:37.549Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmselectquality-chkmetagenetic-checkedchanged-892a8791",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectquality-chkmetagenetic-checkedchanged-892a8791",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "pa"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstQualities",
+          "item": "High Pain Tolerance (Rating 2) [Positive]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "click",
+          "control": "chkMetagenetic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-metagenetic-only"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "9266e1014f5fc4e7039c8cbcfa1ebd7d2aa9c6f02e11ac5afa3b82475cb3bbb2",
+      "target": "frmSelectQuality#chkMetagenetic_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.chkMetagenetic.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmSelectQuality#chkMetagenetic_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmselectweapon-cmdok-click-50d52623",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -6584,6 +6669,92 @@
       "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
+      "case": "build-hacker4boegspriet@frmcreate-nudarmorrating-valuechanged-39cd996d",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-nudarmorrating-valuechanged-39cd996d",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Chemical Protection (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudArmorRating",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-rating-3"
+        },
+        {
+          "type": "setValue",
+          "control": "nudArmorRating",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-mod-rating-2"
+        }
+      ],
+      "actionsSha256": "77ad39f7d8e0c6eba4ee578ef796eece7dd68bb50b6b7fd8f901e3bfeb557500",
+      "target": "frmCreate#nudArmorRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudArmorRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmCreate#nudArmorRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
       "case": "build-hacker4boegspriet@frmcreate-tabstreetgear-tablifestyle-51e8209a",
       "fixtureCase": "build-hacker4boegspriet",
       "mode": "build",
@@ -9663,6 +9834,110 @@
       "admittedUtc": "2026-12-24T09:04:00.837Z"
     },
     {
+      "case": "build-rigger@frmcreate-chkvehicleblackmarketdiscount-checkedc-43bda0a4",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-chkvehicleblackmarketdiscount-checkedc-43bda0a4",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "BP:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-discount-off"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-discount-on"
+        }
+      ],
+      "actionsSha256": "aad5536435fc132a24b007a9119819c1d3bed4e70f07617cde8e8a661f48df78",
+      "target": "frmCreate#chkVehicleBlackMarketDiscount_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.chkVehicleBlackMarketDiscount"
+        ],
+        "interactions": [
+          "frmCreate.chkVehicleBlackMarketDiscount.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmCreate#chkVehicleBlackMarketDiscount_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cmdaddexoticskill-click-d847caee",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -10507,6 +10782,88 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-nudvehiclerating-valuechanged-b55b6464",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-nudvehiclerating-valuechanged-b55b6464",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Clearsight (Rating 4) (Hacked)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVehicleRating",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-rating-three"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVehicleRating",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-rating-two"
+        }
+      ],
+      "actionsSha256": "c3527a28882f049a98e2da1f21c2e9f6f14e1195240ed4b90d0873c636961961",
+      "target": "frmCreate#nudVehicleRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudVehicleRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmCreate#nudVehicleRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
     },
     {
       "case": "build-rigger@frmcreate-tabotherinfo-69d97714",
@@ -14920,6 +15277,108 @@
       "admittedUtc": "2026-12-25T15:19:49.039Z"
     },
     {
+      "case": "build-rigger@frmselectvehicle-nudusedvehiclediscount-valuecha-0d1f252f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehicle-nudusedvehiclediscount-valuecha-0d1f252f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Dodge Scoot (Scooter)"
+        },
+        {
+          "type": "click",
+          "control": "chkUsedVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Discount:"
+        },
+        {
+          "type": "capture",
+          "name": "used-vehicle-discount-20"
+        },
+        {
+          "type": "setValue",
+          "control": "nudUsedVehicleDiscount",
+          "value": "35"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "used-vehicle-discount-35"
+        },
+        {
+          "type": "setValue",
+          "control": "nudUsedVehicleDiscount",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "used-vehicle-discount-50"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "67fd4a9201bb096dbfa6bb5a62f2491d214a295df6acc6df4f6aa748814f7823",
+      "target": "frmSelectVehicle#nudUsedVehicleDiscount_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicle.nudUsedVehicleDiscount.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmSelectVehicle#nudUsedVehicleDiscount_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
       "case": "build-rigger@frmselectvehicle-txtsearch-textchanged-f0770102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -18167,6 +18626,96 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:57:10.502Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-tsmartialartsnotes-click-caef464b",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-notes"
+        }
+      ],
+      "actionsSha256": "20d55af0b28c0da20919350d580229751ed093b2884577ad294f6b635718c7fc",
+      "target": "frmCreate#tsMartialArtsNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsMartialArtsNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmCreate#tsMartialArtsNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
     },
     {
       "case": "build-technotest@frmcreate-tsweaponname-click-77b45b25",
@@ -23684,6 +24233,95 @@
         ]
       },
       "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmselectnumber-cmdok-click-a586b9a3",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectnumber-cmdok-click-a586b9a3",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "27 Snuff"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-stack-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearSplitQty"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter the number of items to place in the new stack."
+        },
+        {
+          "type": "setValue",
+          "control": "nudNumber",
+          "value": "5"
+        },
+        {
+          "type": "capture",
+          "name": "select-number"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-stack-split"
+        }
+      ],
+      "actionsSha256": "df7859fd2caf805475ead35871c5539815e24d1df9cd5c774fe69c8645b2ca1e",
+      "target": "frmSelectNumber#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectNumber.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T085433Z-42d91df8",
+        "runId": "20261226T091916Z-09f4b744",
+        "records": [
+          "disc-wf-20261226T085433Z-42d91df8/rank/1",
+          "disc-wf-20261226T085433Z-42d91df8/frmSelectNumber#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T09:27:09.967Z"
     },
     {
       "case": "career-Skull Carver - career@frmselectspellcategory-646e153b",
