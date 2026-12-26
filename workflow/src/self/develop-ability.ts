@@ -45,13 +45,26 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
 };
 
 /** The loop, between two of its threads, or with nothing else left to do (`isIdle`). */
-export type AbilityRequest = { readonly loopId: string; /** The thread that ended last. */ readonly thread: string; readonly isIdle: boolean };
+export type AbilityRequest = {
+  readonly loopId: string;
+  /** The thread that ended last. */
+  readonly thread: string;
+  readonly isIdle: boolean;
+  /**
+   * `beside`: a thread runs meanwhile, so the checkout stays as it is, and a merged or newer program is left for later.
+   * `takeIn`: only that is done, since the rest is done beside the threads, perhaps just now.
+   */
+  readonly only?: "beside" | "takeIn";
+};
 
-/** Why the loop should let its supervisor look at its abilities before the next thread, or null. */
-export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean): string | null {
+/** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. */
+export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
   const proposed = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
   if (proposed.length > 0) {
-    const open = new Map(host.list().filter((item) => item.state === "OPEN").map((item) => [item.url, item]));
+    const pulls = host.list();
+    // Its program is taken in between two threads.
+    if (isBeside && proposed.some((item) => pulls.some((pull) => pull.url === item.pullRequest && pull.state === "MERGED"))) return null;
+    const open = new Map(pulls.filter((item) => item.state === "OPEN").map((item) => [item.url, item]));
     const settled = proposed.find((item) => !open.has(item.pullRequest ?? ""));
     if (settled !== undefined) return `the proposal ${settled.pullRequest} was merged or closed`;
     for (const ability of readAbilities(selfFolder).filter((item) => item.outcome === "proposed")) {
@@ -188,6 +201,7 @@ class AbilityWork {
  */
 export async function developAbility(dependencies: AbilityDependencies, request: AbilityRequest): Promise<RepairResult> {
   const { host, selfFolder, now, log, signal, names, settings, git } = dependencies;
+  const isBeside = request.only === "beside";
   let ability: Ability | null = null;
   const record = (change: Partial<Ability>) => {
     ability = { ...ability!, ...change };
@@ -269,14 +283,15 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       await push(evidence, commit);
     } catch (error) {
       if (signal?.aborted === true) throw error;
-      write({ outcome: error instanceof Ended && !error.isCutShort ? "nothing" : "blocked", reason: (error as Error).message });
+      const isCutShort = !(error instanceof Ended) || error.isCutShort;
+      write({ outcome: isCutShort ? "blocked" : "nothing", reason: (error as Error).message });
       log(`Ability ${abilityId}: its proposal was not revised, ${(error as Error).message}`);
-      if (isExpected(error)) return { ...waits(pull.url), isUnknown: true };
+      if (isCutShort) return { ...waits(pull.url), isCutShort, ...(isExpected(error) ? { isUnknown: true } : {}) };
     }
     return waits(pull.url);
   };
   try {
-    for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
+    if (request.only !== "takeIn") for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
     const gap = readGap(dependencies.threadFolder(request.thread), request.thread);
     const fetched = () => {
       const branch = host.defaultBranch();
@@ -294,12 +309,21 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     const open = [
       ...settleProposals(host, readRepairs(selfFolder), now, settle((item) => recordRepair(selfFolder, item))), ...settleProposals(host, readAbilities(selfFolder), now, settle((item) => recordAbility(selfFolder, item))),
     ];
+    const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, isCutShort: true });
+    if (merges.length > 0 && isBeside) return later("a proposal was merged");
     if (merges.length > 0) {
       const { branch, base, blocker } = fetched();
       if (blocker !== null) return { goOn: false, reason: `a merged proposal cannot be taken in: ${blocker}` };
       const result = dependencies.bringsProgram(base) ? takeIn(branch, base) : { goOn: true, reason: "the merged proposal is in the program already" };
       for (const write of merges) write();
       return result;
+    }
+    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
+    if (request.only === "takeIn") {
+      const goesOn = { goOn: false, reason: "its work on the program goes on beside the next thread" };
+      if (due() !== null) return goesOn;
+      const { branch, base, blocker } = fetched();
+      return blocker === null && dependencies.bringsProgram(base) ? takeIn(branch, base) : goesOn;
     }
     const approved = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
     if (approved !== undefined) {
@@ -311,7 +335,6 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       else return await publish(JSON.parse(text) as AbilityEvidence, approved.commit!, host.defaultBranch());
       ability = null;
     }
-    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
     for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "proposed")) {
       const pull = host.list().find((other) => other.url === item.pullRequest);
       const objection = pull === undefined ? null : objectionTo(host, item, pull, now(), dependencies.isLimited);
@@ -320,8 +343,12 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     if (open.length > 0) return waits(open.at(-1)!.pullRequest!);
     const reason = due();
     if (gap === null || reason !== null) return { goOn: false, reason: reason! };
-    const { branch, base, blocker } = fetched();
-    if (blocker === null && dependencies.bringsProgram(base)) return takeIn(branch, base);
+    const { branch, base, blocker: found } = fetched();
+    const bringsProgram = dependencies.bringsProgram(base);
+    if (bringsProgram && isBeside) return later(`${branch} holds a newer program`);
+    // What a thread is doing in the checkout is no obstacle to work that leaves it alone.
+    const blocker = isBeside ? null : found;
+    if (blocker === null && bringsProgram) return takeIn(branch, base);
     for (;;) {
       const reason = due();
       if (reason !== null) return { goOn: false, reason };
@@ -369,6 +396,6 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       ...readRepairs(selfFolder).filter((item) => item.outcome === "proposed").map((item) => item.pullRequest ?? item.repairId),
       ...readAbilities(selfFolder).filter((item) => item.outcome === "proposed" || item.outcome === "waiting").map((item) => item.pullRequest ?? item.abilityId),
     ].at(-1) : undefined;
-    return { goOn: false, reason, ...(open === undefined ? {} : { waitsFor: open, isUnknown: true }) };
+    return { goOn: false, reason, isCutShort: true, ...(open === undefined ? {} : { waitsFor: open, isUnknown: true }) };
   }
 }

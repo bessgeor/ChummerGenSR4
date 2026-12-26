@@ -10,13 +10,20 @@ import { SetupError } from "./setup-error.js";
  * with `held`.
  */
 export function acquireExclusiveLock(lock: string, held: string, waitMilliseconds = 0): () => void {
+  const release = tryExclusiveLock(lock, waitMilliseconds);
+  if (release === null) throw new SetupError(`${held}: another process holds ${lock}.`);
+  return release;
+}
+
+/** The same, or null when the lock is held. */
+export function tryExclusiveLock(lock: string, waitMilliseconds = 0): (() => void) | null {
   mkdirSync(dirname(lock), { recursive: true });
   const database = new Database(lock, { timeout: waitMilliseconds });
   try {
     database.exec("BEGIN EXCLUSIVE");
   } catch (error) {
     database.close();
-    if ((error as { code?: string }).code === "SQLITE_BUSY") throw new SetupError(`${held}: another process holds ${lock}.`);
+    if ((error as { code?: string }).code === "SQLITE_BUSY") return null;
     throw error;
   }
   return () => {

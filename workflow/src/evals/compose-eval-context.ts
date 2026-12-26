@@ -1,10 +1,11 @@
 // The evaluation context composed on this machine: the store, git, the agents and the tuning threads' checkpointer.
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import { processMemoryGate } from "../host/memory-gate.js";
+import { SharedSlots } from "../host/shared-slots.js";
 import { agentRunners } from "../agents/agent-runners.js";
 import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
@@ -43,7 +44,7 @@ export function composeEvalContext(repositoryRoot: string, log: (line: string) =
       }
       return checkpointer;
     },
-    agents: agentRunners(process.env, processMemoryGate(loadProfile(process.env).memory, log)), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log),
+    agents: agentRunners(process.env, processMemoryGate(loadProfile(process.env).memory, log), new SharedSlots(join(paths.workflowFolder, "model-slots"), "model")), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log),
     createScratchFolder,
     scenarioCapture: hostScenarioCapture(repositoryRoot, () => loadProfile(process.env), process.env, log),
     captureSettings: (args) => captureSettingsOf(args, loadProfile(process.env), process.env, repositoryRoot),

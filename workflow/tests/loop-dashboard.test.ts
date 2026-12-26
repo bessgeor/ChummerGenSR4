@@ -73,15 +73,15 @@ test("the supervisor's dashboard runs before each process of the loop and is ren
   const calls: string[] = [];
   let goOn = false;
   const work = async () => ({ goOn, reason: "r" });
-  const dependencies = withDashboard({ run: async () => { calls.push("run"); return { exitStatus: 0, log: [], loopId: null }; }, repair: work, develop: work } as unknown as SupervisorDependencies, {
+  const dependencies = withDashboard({ run: async (_: unknown, onLoop?: (loopId: string) => void) => { calls.push("run"); onLoop?.("loop-1"); return { exitStatus: 0, log: [], loopId: null }; }, repair: work, develop: work } as unknown as SupervisorDependencies, {
     start: () => void calls.push("start"), stop: () => calls.push("stop") > 0,
   });
-  await dependencies.run([]);
+  await dependencies.run([], (loopId) => calls.push(loopId));
   await dependencies.develop({ loopId: "loop-1", thread: "wf-1", isIdle: false });
   goOn = true;
   await dependencies.develop({ loopId: "loop-1", thread: "wf-1", isIdle: false });
   await dependencies.repair({ loopId: "loop-1", exitStatus: 3, log: [] });
-  deepStrictEqual(calls, ["start", "run", "stop", "stop"]);
+  deepStrictEqual(calls, ["start", "run", "loop-1", "stop", "stop"]);
 });
 
 test("two processes open a new store at the same moment", async () => {

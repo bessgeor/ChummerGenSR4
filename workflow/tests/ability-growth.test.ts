@@ -18,7 +18,7 @@ import { readTrial } from "../src/self/ability-prompts.js";
 import { judgeTrial } from "../src/self/ability-trial.js";
 import { littleRoom, subscriptionUse, weeklyUse } from "../src/self/subscription-use.js";
 import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
-import { abilityWork, developAbility, type AbilityDependencies } from "../src/self/develop-ability.js";
+import { abilityWork, developAbility, type AbilityDependencies, type AbilityRequest } from "../src/self/develop-ability.js";
 import type { checkRepair } from "../src/self/self-checks.js";
 import { guardRepair } from "../src/self/self-scope.js";
 import { weakenedTests } from "../src/self/weakened-tests.js";
@@ -135,7 +135,7 @@ function harness(script: Script = {}) {
   const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock), dependencies.isLimited);
   return {
     ...repository, fake, dependencies, history, checks, cases, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
-    develop: (request: { thread?: string; isIdle?: boolean } = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
+    develop: (request: Partial<AbilityRequest> = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
   };
 }
 
@@ -578,4 +578,33 @@ test("a job or a machine that fails uses up no comment and ends no waiting loop,
   loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1");
   loop.plain("push", "-q", "origin", `${loop.plain("commit-tree", "FETCH_HEAD^{tree}", "-p", "FETCH_HEAD", "-m", "Theirs")}:refs/heads/loop-proposal/ability-1`);
   equal(loop.why(), null);
+});
+
+test("beside a thread an ability is built without touching the checkout, and a merged or newer program waits until the thread ended", async () => {
+  const loop = harness();
+  // What a thread stages meanwhile is no obstacle, and stays.
+  writeFileSync(join(loop.folder, "staged.txt"), "a thread's\n");
+  loop.plain("add", "staged.txt");
+  const state = () => [loop.plain("rev-parse", "HEAD"), loop.plain("status", "--porcelain")];
+  const before = state();
+  const { waitsFor } = await loop.develop({ only: "beside" });
+  deepStrictEqual([waitsFor, loop.history(), state()], [loop.pulls[0]!.url, [["ability-1", "proposed"]], before]);
+  loop.plain("reset", "-q", "staged.txt");
+  loop.pulls[0] = { ...loop.pulls[0]!, state: "MERGED" };
+  loop.plain("fetch", "-q", "origin", "loop-proposal/ability-1");
+  loop.plain("push", "-q", "origin", `FETCH_HEAD:${loop.dependencies.host.defaultBranch()}`);
+  equal(abilityWork(loop.dependencies.host, loop.dependencies.selfFolder, loop.dependencies.threadFolder("wf-1"), "wf-1", loop.dependencies.now(), () => false, true), null);
+  const later = await loop.develop({ only: "beside" });
+  deepStrictEqual([later.goOn, later.isCutShort, loop.history(), existsSync(join(loop.folder, tool))], [false, true, [["ability-1", "proposed"]], false]);
+  const taken = await loop.develop({ only: "takeIn" });
+  deepStrictEqual([taken.goOn, loop.history(), existsSync(join(loop.folder, tool))], [true, [["ability-1", "merged"]], true]);
+});
+
+test("what runs beside a thread is not taken for interrupted, and a killed one is", async () => {
+  const loop = harness();
+  recordAbility(loop.dependencies.selfFolder, { abilityId: "ability-0", loopId: "loop-1", thread: "wf-0", signature: "s", startedUtc: "2026-12-24T09:00:00Z", endedUtc: null, title: "Turn", outcome: "running", reason: null, pullRequest: null, commit: null });
+  equal((await loop.develop({ only: "takeIn" })).goOn, false);
+  deepStrictEqual(loop.history(), [["ability-0", "running"]]);
+  await loop.develop({ only: "beside" });
+  deepStrictEqual(loop.history(), [["ability-0", "blocked"], ["ability-1", "proposed"]]);
 });
