@@ -9366,6 +9366,66 @@
     {
       "path": "../fixtures/characters/technomancer_optional.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkincludedinweapon-checkedchanged-79983d27",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Smartgun System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-not-included"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-included-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
       "scenario": "frmcreate-cmddeletemartialart-click-985e5f68",
       "actions": [
         {
@@ -10167,6 +10227,64 @@
         {
           "type": "capture",
           "name": "complex-form-rating-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-nudcyberwarerating-valuechanged-e30dab8c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Adrenaline Pump (Rating 1)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-1"
+        },
+        {
+          "type": "setValue",
+          "control": "nudCyberwareRating",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-2"
+        },
+        {
+          "type": "setValue",
+          "control": "nudCyberwareRating",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "pump-rating-3"
         }
       ]
     },
@@ -15715,6 +15833,67 @@
     {
       "path": "../fixtures/characters/mage_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabmagician-58fb0822",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Quickening"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Quickening Test"
+        },
+        {
+          "type": "capture",
+          "name": "quickening-improvement"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quicken-spell-button"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tseditlifestyle-click-9ca5d1e7",
       "actions": [
         {
@@ -17352,6 +17531,70 @@
     {
       "path": "../fixtures/characters/technomancer_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkincludedinweapon-checkedchanged-3f3a8c05",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Smartgun System"
+        },
+        {
+          "type": "waitFor",
+          "label": "Part of base Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "included-cleared"
+        },
+        {
+          "type": "click",
+          "control": "chkIncludedInWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "included-restored"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
       "actions": [
         {
@@ -17768,6 +18011,66 @@
         {
           "type": "capture",
           "name": "fire-single-shot"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdgearmergeqty-click-f8bf2c13",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Fingernail Data Storage"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdGearMergeQty"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cannot-merge-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-message"
         }
       ]
     },
@@ -18772,6 +19075,94 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tsgearbuttonaddaccessory-click-6bd3c0d2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Fingernail Data Storage"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Medkit Supplies [Biotech]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "frmreload-a80fac78",
       "actions": [
         {
@@ -18867,6 +19258,85 @@
         {
           "type": "capture",
           "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-lstaccessory-selectedin-f6430958",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Bipod"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-bipod"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Gas-Vent 2 System"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-gas-vent"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
         }
       ]
     },
@@ -22001,6 +22471,59 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-tseditadvancedlifestyle-click-09f43216",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Edit Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Total LP:"
+        },
+        {
+          "type": "capture",
+          "name": "edit-advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-tssafehouse-click-e08f091d",
       "actions": [
         {
@@ -23765,6 +24288,75 @@
         {
           "type": "capture",
           "name": "weapon-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmselectweapon-nudmarkup-valuechanged-82de89a9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Katana"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "10"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-after-markup"
         },
         {
           "type": "click",

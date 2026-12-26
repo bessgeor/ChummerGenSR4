@@ -348,6 +348,13 @@
           "attemptedUtc": "2026-12-25T01:38:37.700Z"
         }
       ],
+      "frmCareer#chkIncludedInWeapon_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmCareer#chkInitiationGroup_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -929,6 +936,13 @@
           "attemptedUtc": "2026-12-24T05:30:36.130Z"
         }
       ],
+      "frmCareer#cmdGearMergeQty_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmCareer#cmdGearMoveToVehicle_Click": [
         {
           "outcome": "failed-plan",
@@ -1298,6 +1312,13 @@
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
         }
       ],
+      "frmCareer#cmdRollWeapon_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmCareer#cmdSwapQuality_Click": [
         {
           "outcome": "failed-plan",
@@ -1595,6 +1616,13 @@
           "attemptedUtc": "2026-12-24T19:37:00.760Z"
         }
       ],
+      "frmCareer#tsEditAdvancedLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmCareer#tsEditLifestyle_Click": [
         {
           "outcome": "admitted",
@@ -1607,6 +1635,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T152548Z-55cf7c2e",
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#tsGearButtonAddAccessory_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
         }
       ],
       "frmCareer#tsGearName_Click": [
@@ -1868,6 +1903,13 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer/tabMagician": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmCareer/tabMartialArts": [
         {
           "outcome": "failed-plan",
@@ -1985,6 +2027,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T001555Z-f09055d2",
           "attemptedUtc": "2026-12-25T01:38:37.700Z"
+        }
+      ],
+      "frmCreate#chkIncludedInWeapon_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
         }
       ],
       "frmCreate#chkInitiationGroup_CheckedChanged": [
@@ -2342,6 +2391,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T111721Z-83fa13cc",
           "attemptedUtc": "2026-12-24T19:37:00.760Z"
+        }
+      ],
+      "frmCreate#nudCyberwareRating_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
         }
       ],
       "frmCreate#nudEDG_ValueChanged": [
@@ -3989,11 +4045,25 @@
           "attemptedUtc": "2026-12-25T01:38:37.700Z"
         }
       ],
+      "frmSelectWeapon#nudMarkup_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
       "frmSelectWeapon#txtSearch_TextChanged": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T141222Z-34671274",
           "attemptedUtc": "2026-12-25T14:44:23.248Z"
+        }
+      ],
+      "frmSelectWeaponAccessory#lstAccessory_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T051423Z-d09e8c70",
+          "attemptedUtc": "2026-12-26T05:50:17.990Z"
         }
       ],
       "frmSelectWeaponAccessory/-": [
