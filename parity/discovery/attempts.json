@@ -1312,11 +1312,39 @@
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
+      "frmCareer#cmsAmmoFullBurst_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
+      "frmCareer#cmsAmmoLongBurst_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
+      "frmCareer#cmsAmmoShortBurst_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
       "frmCareer#cmsAmmoSingleShot_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T152548Z-55cf7c2e",
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
+        }
+      ],
+      "frmCareer#cmsAmmoSuppressiveFire_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
       "frmCareer#nudComplexFormRating_ValueChanged": [
@@ -1546,6 +1574,13 @@
           "attemptedUtc": "2026-12-25T16:37:08.316Z"
         }
       ],
+      "frmCareer#tsCyberwareAddGear_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
       "frmCareer#tsCyberwareNotes_Click": [
         {
           "outcome": "admitted",
@@ -1630,6 +1665,13 @@
           "attemptedUtc": "2026-12-24T06:34:23.127Z"
         }
       ],
+      "frmCareer#tsWeaponAddUnderbarrel_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
       "frmCareer#tsWeaponName_Click": [
         {
           "outcome": "admitted",
@@ -1642,6 +1684,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T072805Z-87f3c5e4",
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
+        }
+      ],
+      "frmCareer#tsWeaponSell_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
       "frmCareer#txtAge_TextChanged": [
@@ -1922,6 +1971,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T083713Z-ade54ff8",
           "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmCreate#chkGearHomeNode_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
       "frmCreate#chkIncludedInArmor_CheckedChanged": [
@@ -3875,6 +3931,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T194250Z-e04347ca",
           "attemptedUtc": "2026-12-24T20:12:09.493Z"
+        }
+      ],
+      "frmSelectVehicleMod#chkFreeItem_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
+      "frmSelectVehicleMod#lstMod_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T043032Z-dd85dabc",
+          "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
       "frmSelectVehicleMod/-": [
