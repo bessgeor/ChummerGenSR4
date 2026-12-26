@@ -24,6 +24,7 @@ import { GoalService } from "./goal/goal-service.js";
 import { buildWorkflowGraph } from "./graph/workflow-graph.js";
 import { runWorkflow, threadProgress, type RunDependencies, type RunRequest, type ThreadProgress } from "./graph/run-workflow.js";
 import { HostSteps } from "./host-steps.js";
+import { SharedSlots } from "./host/shared-slots.js";
 import { CpuPool, defaultCpuPoolSize } from "./host/cpu-pool.js";
 import { processMemoryGate } from "./host/memory-gate.js";
 import { ProcessHostRunner } from "./host/host-runner.js";
@@ -91,7 +92,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     new CompareStep({ paths, host, store: stepStore, log, now, changedInputs }), stepStore, now, createScratchFolder);
 
   // Diagnosis and repair share the model pools and the count of quota waits.
-  const agents = agentRunners(process.env, memory);
+  const agents = agentRunners(process.env, memory, new SharedSlots(join(paths.workflowFolder, "model-slots"), "model"));
   const quota = new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log);
   const diagnosis = new DiagnosisService({
     repositoryRoot, threadFolder: paths.threadFolder, agents, quota,

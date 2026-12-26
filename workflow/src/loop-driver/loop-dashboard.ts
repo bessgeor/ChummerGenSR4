@@ -59,9 +59,9 @@ export function withDashboard(dependencies: SupervisorDependencies, dashboard: P
   };
   return {
     ...dependencies, repair: renewed(dependencies.repair), develop: renewed(dependencies.develop),
-    run: (args) => {
+    run: (...run) => {
       dashboard.start();
-      return dependencies.run(args);
+      return dependencies.run(...run);
     },
   };
 }

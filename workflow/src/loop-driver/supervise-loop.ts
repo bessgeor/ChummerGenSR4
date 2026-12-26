@@ -5,6 +5,7 @@ import { SetupError } from "../host/setup-error.js";
 import { signatureOf, type LoopFailure } from "../self/failure.js";
 import type { AbilityRequest } from "../self/develop-ability.js";
 import type { RepairResult } from "../self/self-repair.js";
+import type { BesideRound } from "./beside-round.js";
 import type { LoopDocument } from "./loop-document.js";
 import { handOverStatus } from "./run-loop.js";
 
@@ -24,15 +25,19 @@ const loopLine = /^(?:Resuming loop|Loop) (loop-[\w.-]+?)(?=[:\s])/;
 const failures: readonly (number | null)[] = [2, 3, 134];
 
 /** Runs `npm run loop` with the arguments in a process of its own, whose output it passes on. */
-export function processLoop(script: string, folder: string, write: (text: string) => void): (args: readonly string[]) => Promise<LoopRun> {
-  return (args) =>
+export function processLoop(script: string, folder: string, write: (text: string) => void): (args: readonly string[], onLoop?: (loopId: string) => void) => Promise<LoopRun> {
+  return (args, onLoop) =>
     new Promise((resolve, reject) => {
       // Ctrl+C reaches the child through the console; it stops its steps and ends by itself.
       const child = spawn(process.execPath, ["--import", "tsx", script, ...args], { cwd: folder, stdio: ["inherit", "pipe", "pipe"], windowsHide: false });
       let lines: string[] = [];
       let loopId: string | null = null;
       const keep = (added: readonly string[]) => {
-        for (const line of added) loopId = loopLine.exec(line)?.[1] ?? loopId;
+        for (const line of added) {
+          const named = loopLine.exec(line)?.[1] ?? loopId;
+          if (named !== null && loopId === null) onLoop?.(named);
+          loopId = named;
+        }
         lines = [...lines, ...added].slice(-keptLines);
       };
       // Each stream keeps its own open line, so neither cuts a line of the other.
@@ -53,12 +58,15 @@ export function processLoop(script: string, folder: string, write: (text: string
 }
 
 export type SupervisorDependencies = {
-  readonly run: (args: readonly string[]) => Promise<LoopRun>;
+  /** Runs the loop; `onLoop` learns its ID once it runs. */
+  readonly run: (args: readonly string[], onLoop?: (loopId: string) => void) => Promise<LoopRun>;
   readonly readLoop: (loopId: string) => LoopDocument | null;
   readonly stopRequested: (loopId: string) => boolean;
   readonly repair: (failure: LoopFailure) => Promise<RepairResult>;
   /** Works on an ability the loop lacks, between two threads or when it has nothing else to do. */
   readonly develop: (request: AbilityRequest) => Promise<RepairResult>;
+  /** Does that work beside the threads while it may. */
+  readonly beside?: BesideRound;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly log: (line: string) => void;
   readonly signal?: AbortSignal;
@@ -92,14 +100,27 @@ const toleratedFailures = 3;
  * ends as it does without a supervisor, with its exit status.
  */
 export async function superviseLoop(args: readonly string[], dependencies: SupervisorDependencies): Promise<number> {
-  const { log } = dependencies;
+  let last: string | null = null;
+  try {
+    return await supervised(args, dependencies, (loopId) => (last = loopId));
+  } finally {
+    await dependencies.beside?.end(last !== null && dependencies.stopRequested(last));
+  }
+}
+
+async function supervised(args: readonly string[], dependencies: SupervisorDependencies, onLoop: (loopId: string) => void): Promise<number> {
+  const { log, beside } = dependencies;
   const isInterrupted = () => dependencies.signal?.aborted === true;
   let next = args;
   let lookedAt = "none";
   /** The failures after which the loop went on in spite of an open proposal, for each proposal. */
   const wentOn = new Map<string, Set<string>>();
   for (;;) {
-    const { exitStatus, log: lines, loopId } = await dependencies.run([...next, handsOverOption, lookedAt]);
+    const { exitStatus, log: lines, loopId } = await dependencies.run([...next, handsOverOption, lookedAt], (started) => {
+      onLoop(started);
+      beside?.watch(started);
+    });
+    beside?.unwatch();
     const status = exitStatus ?? setupErrorStatus;
     const document = loopId === null ? null : dependencies.readLoop(loopId);
     const isIdle = exitStatus === 0 && document?.status === "converged" && document.options.pullRequests === true;
@@ -118,9 +139,18 @@ export async function superviseLoop(args: readonly string[], dependencies: Super
     // Between two threads the loop itself ends for a stop request, once it is resumed.
     if (!isBetween && dependencies.stopRequested(loopId)) return end("it was asked to stop");
     const thread = document.iterations.at(-1)?.thread ?? null;
+    // With nothing else to do, the loop waits for what still runs beside it.
+    if (isIdle && beside?.isBusy === true) {
+      log(`Loop ${loopId}: waits for the work beside its threads.`);
+      await beside.ended();
+      if (isInterrupted()) return end("it was interrupted");
+      if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
+    }
+    // What may run beside the threads does not hold up the next one.
+    const isBeside = isBetween && beside?.mayRun(loopId) === true;
     const failure: LoopFailure = { loopId, exitStatus: status, log: lines };
     const look = () => (isIdle || isBetween
-      ? thread === null ? Promise.resolve({ goOn: false, reason: "it ran no thread" }) : dependencies.develop({ loopId, thread, isIdle })
+      ? thread === null ? Promise.resolve({ goOn: false, reason: "it ran no thread" }) : dependencies.develop({ loopId, thread, isIdle, ...(isBeside ? { only: "takeIn" as const } : {}) })
       : dependencies.repair(failure)).catch((error: unknown): RepairResult => {
       if (isInterrupted()) throw error;
       return { goOn: false, reason: (error as Error).message };
@@ -128,7 +158,7 @@ export async function superviseLoop(args: readonly string[], dependencies: Super
     let result: RepairResult = await look();
     if (isBetween) {
       log(`Loop ${loopId}: ${result.reason}.`);
-      lookedAt = result.goOn ? "none" : thread ?? "none";
+      lookedAt = result.goOn && !isBeside ? "none" : thread ?? "none";
     } else {
       const { waitsFor } = result;
       const before = wentOn.get(waitsFor ?? "") ?? new Set();

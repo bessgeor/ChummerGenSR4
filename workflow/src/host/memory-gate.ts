@@ -97,6 +97,11 @@ export class MemoryGate {
     return this.minFreeMegabytes <= 0 || this.freeMegabytes() >= this.minFreeMegabytes;
   }
 
+  /** Why work that can as well start later does not start now, or null. */
+  shortage(): string | null {
+    return this.waiting === 0 && this.enough() ? null : `${this.freeMegabytes()} MB of memory are free, and new work needs ${this.minFreeMegabytes} MB`;
+  }
+
   /** Waits until `label` may start; a stop of its run ends the wait with a setup error, also while it waits behind others. */
   async wait(label: string, options: MemoryWait = {}): Promise<void> {
     const stopped = () => new SetupError(`${label}: not started because the run was stopped while it waited for memory.`);

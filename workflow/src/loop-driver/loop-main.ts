@@ -12,12 +12,14 @@ import { composeEvalContext } from "../evals/compose-eval-context.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { interruptSignal } from "../host/interrupt-signal.js";
+import { processMemoryGate } from "../host/memory-gate.js";
 import { SetupError } from "../host/setup-error.js";
+import { readControl } from "../loop/loop-control.js";
 import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
 import { checkRepair, processNode } from "../self/self-checks.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
-import { abilityWork, developAbility } from "../self/develop-ability.js";
+import { abilityWork, developAbility, type AbilityRequest } from "../self/develop-ability.js";
 import { repairAfter } from "../self/self-repair.js";
 import { littleRoom, subscriptionUse } from "../self/subscription-use.js";
 import { textOf } from "../self/self-work.js";
@@ -32,6 +34,7 @@ import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboar
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
+import { BesideRound, pausesWithLoop } from "./beside-round.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
 
@@ -103,7 +106,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   restoreSetAside(processBranchGit(repositoryRoot), repositoryRoot, backup);
   const readLoop = (loopId: string) => (existsSync(paths.document(loopId)) ? readLoopDocument(paths.document(loopId)) : null);
   /** What a change of the program works with. */
-  const programOf = (context: EvalContext, loopId: string, thread: string | undefined) => {
+  const programOf = (context: EvalContext, loopId: string, thread: string | undefined, signal: AbortSignal) => {
     const git = context.branchGit;
     const folders = [paths.folder(loopId), ...(thread === undefined ? [] : [context.paths.threadFolder(thread)])].filter((folder) => existsSync(folder));
     return {
@@ -116,25 +119,44 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       sleep: (milliseconds: number) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, loopId), signal,
     };
   };
-  /** Composed after the loop's process ended, and closed before the next one opens the same databases. */
-  const withProgram = async <T>(loopId: string, thread: string | undefined, use: (program: ReturnType<typeof programOf>, context: EvalContext) => Promise<T>): Promise<T> => {
-    const { context, close } = composeEvalContext(repositoryRoot, log, signal);
+  /** Composed for one piece of work. Beside a thread, both processes have the store open, which waits for the other's writes. */
+  const withProgram = async <T>(loopId: string, thread: string | undefined, use: (program: ReturnType<typeof programOf>, context: EvalContext) => Promise<T>, ends = signal): Promise<T> => {
+    const { context, close } = composeEvalContext(repositoryRoot, log, ends);
     try {
-      return await use(programOf(context, loopId, thread), context);
+      return await use(programOf(context, loopId, thread, ends), context);
     } finally {
       close();
     }
   };
+  const memory = () => processMemoryGate(loadProfile(process.env).memory, log);
+  /** What pauses with the loop beside a thread, whose own work needs the memory, too. */
+  const besideThread = (loopId: string, program: ReturnType<typeof programOf>) => pausesWithLoop(paths.folder(loopId), program.stopRequested, async (...run) => {
+    await memory().wait("check beside the thread", { signal: program.signal });
+    return program.node(...run);
+  }, program.signal);
+  const develop = (request: AbilityRequest, ends: AbortSignal) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
+    ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
+    ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
+    ...(request.only === "beside" ? besideThread(request.loopId, program) : {}),
+  }, request), ends);
+  const threadFolder = workflowPaths(repositoryRoot).threadFolder;
+  const beside = new BesideRound({
+    readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
+    due: (loopId, thread) => {
+      if (readControl(paths.folder(loopId)).paused) return null;
+      return abilityWork(gitHubHost(processBranchGit(repositoryRoot), processGh(repositoryRoot)), selfFolder, threadFolder(thread), thread, now(), isLimited, true);
+    },
+    heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
+    develop: (request, ending) => develop(request, AbortSignal.any([signal, ending])),
+  });
   const dependencies: SupervisorDependencies = {
+    beside,
     run: processLoop(fileURLToPath(import.meta.url), repositoryRoot, (text) => process.stdout.write(text)),
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
       (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
-    develop: (request) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
-      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
-      ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
-    }, request)),
+    develop: (request) => develop(request, signal),
   };
   return superviseLoop(args, dashboard === null ? dependencies : withDashboard(dependencies, dashboard));
 }

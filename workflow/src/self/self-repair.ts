@@ -46,6 +46,8 @@ export type RepairResult = {
   readonly waitsFor?: string;
   /** What it waits for could not be looked at, such as while the network is down. */
   readonly isUnknown?: boolean;
+  /** Something besides the work kept it from its end, so another try is only worth it after a while. */
+  readonly isCutShort?: boolean;
 };
 
 /**

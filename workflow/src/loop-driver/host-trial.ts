@@ -1,6 +1,7 @@
 // The trial of a new ability on this machine: a changed capture tool drives both real apps, and its window tests run, on the desktop lanes of the loop.
 import { spawn, type ChildProcess } from "node:child_process";
-import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { childEnvironment } from "../agents/child-environment.js";
 import { ProcessGoalHost } from "../goal/goal-host.js";
 import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
@@ -97,12 +98,33 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
       clearInterval(stops);
     }
   };
-  return {
+  /** The built app of each ability's folder. */
+  const candidates = new Map<string, string>();
+  /** Builds the app of a source tree for trials of its own, since a thread may build the loop's meanwhile. No ability changes the app, so one build does for all its trials. */
+  const candidateOf = async (loopId: string, tree: string, folder: string): Promise<string | { readonly problem: string; readonly isLate: boolean }> => {
+    const output = join(folder, "candidate");
+    const built = candidates.get(output);
+    if (built !== undefined) return built;
+    mkdirSync(output, { recursive: true });
+    const log = join(output, "build.log");
+    const status = await onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source: tree, output, log, signal: stop }));
+    if (typeof status !== "number") return status;
+    if (status !== 0) throw new SetupError(`the app for the trial could not be built (exit ${status}, ${log})`);
+    const executable = join(output, "bin", "ChummerGenSR4.exe");
+    candidates.set(output, executable);
+    return executable;
+  };
+  const trialWith = (candidateExecutable: string, { loopId, tree, caseFile, caseName }: Parameters<TrialRun>[0]) =>
     // Both sides live: the cache holds nothing of a changed tool, and is not to.
-    runTrial: ({ loopId, tree, caseFile, caseName }) => onLanes(loopId, true, (host, options, stop) => runCaptureRunner({
+    onLanes(loopId, true, (host, options, stop) => runCaptureRunner({
       paths: { ...paths, captureTools: join(tree, "parity", "src", "Parity.Capture", "bin", "Release", "net10.0-windows") }, host, createScratchFolder,
-      options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", signal: stop,
-    })),
+      options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", candidateExecutable, signal: stop,
+    }));
+  return {
+    runTrial: async (request) => {
+      const candidate = await candidateOf(request.loopId, request.tree, dirname(request.caseFile));
+      return typeof candidate === "string" ? trialWith(candidate, request) : candidate;
+    },
     runWindowTests: ({ loopId, tree, folder, classes }) => onLanes(loopId, false, async (host, _, stop) => {
       const goalHost = new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder));
       const outcome = await goalHost.test({

@@ -23,6 +23,8 @@ export type SelfWorkDependencies = GoalJobDependencies & {
   readonly node: RunNode;
   readonly check: typeof checkRepair;
   readonly signal?: AbortSignal;
+  /** Waits while no further job may start; a setup error when none may start any more. */
+  readonly beforeJob?: () => Promise<void>;
 };
 
 type SelfRequest<T> = Pick<GoalJobRequest<T>, "kind" | "source" | "prompt" | "schema" | "validate" | "collect"> & { readonly context?: Readonly<Record<string, string>> };
@@ -74,6 +76,7 @@ export class SelfWork {
 
   private async ask<T>(request: SelfRequest<T>) {
     const { dependencies, input } = this;
+    await dependencies.beforeJob?.();
     const result = await runGoalJob<T>(dependencies, dependencies.store, {
       ...request, threadId: input.id, options: { agents: dependencies.settings }, subject: input.subject, work: { kind: "self-repair", promptVersion: input.promptVersion },
       logFolder: join(input.folder, "logs"), context: { ...input.context, ...request.context }, readable: input.readable,
