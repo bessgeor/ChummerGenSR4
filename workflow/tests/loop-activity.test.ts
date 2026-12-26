@@ -313,7 +313,7 @@ test("a discovery thread the loop runs gets a line per task, with its target as 
 
 test("a loop's tuning gets a line per task of the tuning graph, and loop.json lists the threads and the tuning in order with their reasons", async () => {
   // A tuning due after the first thread activates a configuration, so a second thread starts; the second tuning is not due.
-  const { context } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const root = scratch("workflow-loop-activity-");
   const run = workflowOn(root, ["desktop"], ["a"]);
   const status = await loopOn(run, startOf([]),

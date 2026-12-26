@@ -23,17 +23,18 @@ const AutoTuningSettingsSchema = z.strictObject({
   candidates: z.number().int().min(1).max(3),
   /** What its cycles measure; the job kind's first metric when absent. */
   metric: z.enum(metrics).optional(),
-  /** The least pairs of test items a candidate is activated on, and then only when their mean did not fall; the cycle's rules alone when absent. */
+  /** The least pairs of test items a candidate is activated on, and then only on a clear gain; the cycle's rules alone when absent. */
   minPairs: z.number().int().positive().optional(),
 });
 export type AutoTuningSettings = z.infer<typeof AutoTuningSettingsSchema>;
 
-export const autoTuningDefaults: AutoTuningSettings = { every: 12, dataset: "auto-hypothesis", minPass: 0.5, candidates: 1 };
+export const autoTuningDefaults: AutoTuningSettings = { every: 12, dataset: "auto-hypothesis", minPass: 0.5, candidates: 1, minPairs: 8 };
 
 export function resolveAutoTuning(profile: Profile["autoTuning"]): AutoTuningSettings {
   return {
     every: profile?.every ?? autoTuningDefaults.every, dataset: profile?.dataset ?? autoTuningDefaults.dataset,
     minPass: profile?.minPass ?? autoTuningDefaults.minPass, candidates: profile?.candidates ?? autoTuningDefaults.candidates,
+    ...(autoTuningDefaults.minPairs === undefined ? {} : { minPairs: autoTuningDefaults.minPairs }),
   };
 }
 
