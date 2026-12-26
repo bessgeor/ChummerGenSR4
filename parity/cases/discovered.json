@@ -570,6 +570,62 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmselectpower-cmdokadd-click-d65ddc8d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Combat Sense"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-power-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-power-reopened"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "powercontrol-cf02d3c2",
       "actions": [
         {
@@ -4616,6 +4672,144 @@
     {
       "path": "../fixtures/characters/mage_karma_optional.chum",
       "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-trenegativequalities-ac4ad19d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Negative Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "treNegativeQualities",
+          "item": "Black Hole (Rating 1) [-2LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-first"
+        },
+        {
+          "type": "selectItem",
+          "control": "treNegativeQualities",
+          "item": "Corporate Owned [-3LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-second"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectcyberware-chktransgenic-checkedchanged-80d583bb",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Grade:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Muscle Toner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "chkTransgenic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "transgenic-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkTransgenic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "transgenic-unchecked"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
       "scenario": "frmselectmetamagic-88ddfd53",
       "actions": [
         {
@@ -4662,6 +4856,79 @@
         {
           "type": "capture",
           "name": "select-metamagic"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-lstmetamagic-selectedindexcha-2634c96f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Flexible Signature"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-flexible-signature"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Shielding"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-shielding"
         },
         {
           "type": "click",
@@ -6583,6 +6850,72 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-trepositivequalities-dbdb103e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePositiveQualities",
+          "item": "Commercial Zone [1LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "positive-quality-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePositiveQualities",
+          "item": "Free Access [1LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "second-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectarmor-cmdok-click-f53c9abb",
       "actions": [
         {
@@ -6890,6 +7223,88 @@
         {
           "type": "capture",
           "name": "exotic-skill-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectgear-nudrating-valuechanged-ffb51413",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Fake SIN"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-initial"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-four"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-six"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page-after-cancel"
         }
       ]
     },
@@ -8501,6 +8916,67 @@
       ]
     },
     {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectprogram-cmdokadd-click-90031cab",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Analyze"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Analyze"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-reopened"
+        }
+      ]
+    },
+    {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
       "scenario": "frmcreate-cbostream-selectedindexchanged-0b73d645",
@@ -9917,6 +10393,80 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmselectprogram-treprograms-afterselect-bf9c5b91",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-search"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Black Hammer"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-black-hammer"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Blackout"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-blackout"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmselectprogramoption-4856a0db",
       "actions": [
         {
@@ -9956,6 +10506,56 @@
         {
           "type": "capture",
           "name": "complex-forms-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectprogramoption-cmdok-click-be106716",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Ergonomic"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-added"
         }
       ]
     },

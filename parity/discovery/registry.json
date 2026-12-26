@@ -833,6 +833,86 @@
       "admittedUtc": "2026-12-24T08:32:58.483Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmselectpower-cmdokadd-click-d65ddc8d",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmselectpower-cmdokadd-click-d65ddc8d",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Combat Sense"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-power-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-power-reopened"
+        }
+      ],
+      "actionsSha256": "117fcb953cf490abb5e80cae02dab9ef7756a38e3bb03aaf34f678735f49eccb",
+      "target": "frmSelectPower#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectPower.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectPower#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-cf02d3c2",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -7546,6 +7626,192 @@
       "admittedUtc": "2026-12-25T14:06:23.000Z"
     },
     {
+      "case": "build-mage_karma_optional@frmselectadvancedlifestyle-trenegativequalities-ac4ad19d",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-trenegativequalities-ac4ad19d",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Negative Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "treNegativeQualities",
+          "item": "Black Hole (Rating 1) [-2LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-first"
+        },
+        {
+          "type": "selectItem",
+          "control": "treNegativeQualities",
+          "item": "Corporate Owned [-3LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-second"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after-cancel"
+        }
+      ],
+      "actionsSha256": "5ff036d0382330ece7949058b89112b5ca1e6946ad413c81712e3eec6201acd4",
+      "target": "frmSelectAdvancedLifestyle#treNegativeQualities_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.treNegativeQualities.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectAdvancedLifestyle#treNegativeQualities_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmselectcyberware-chktransgenic-checkedchanged-80d583bb",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectcyberware-chktransgenic-checkedchanged-80d583bb",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Grade:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Muscle Toner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "chkTransgenic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "transgenic-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkTransgenic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "transgenic-unchecked"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "37fdc80be8c1ed3a540a92a52194e66232d59717b30f1d11eb55065b3d3aaefd",
+      "target": "frmSelectCyberware#chkTransgenic_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCyberware.chkTransgenic.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectCyberware#chkTransgenic_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
       "case": "build-mage_karma_optional@frmselectmetamagic-88ddfd53",
       "fixtureCase": "build-mage_karma_optional",
       "mode": "build",
@@ -7659,6 +7925,103 @@
         ]
       },
       "admittedUtc": "2026-12-25T12:40:35.605Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmselectmetamagic-lstmetamagic-selectedindexcha-2634c96f",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-lstmetamagic-selectedindexcha-2634c96f",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Flexible Signature"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-flexible-signature"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Shielding"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-shielding"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ],
+      "actionsSha256": "f437822f306370afcd350f5c37fa749ab672495907e139e9495bdc0723c80216",
+      "target": "frmSelectMetamagic#lstMetamagic_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMetamagic.lstMetamagic.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectMetamagic#lstMetamagic_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
     },
     {
       "case": "build-mage_karma_optional@frmselectspell-cmdok-click-881a7ffd",
@@ -10816,6 +11179,96 @@
       "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
+      "case": "build-rigger@frmselectadvancedlifestyle-trepositivequalities-dbdb103e",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectadvancedlifestyle-trepositivequalities-dbdb103e",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle",
+          "item": "Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePositiveQualities",
+          "item": "Commercial Zone [1LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "positive-quality-selected"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePositiveQualities",
+          "item": "Free Access [1LP]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "second-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-cancelled"
+        }
+      ],
+      "actionsSha256": "959d00cff2f289980a1d5dbb71e22544cb39fd5f0c1381bd8fdc34f661ecfbe1",
+      "target": "frmSelectAdvancedLifestyle#trePositiveQualities_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectAdvancedLifestyle.trePositiveQualities.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectAdvancedLifestyle#trePositiveQualities_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
       "case": "build-rigger@frmselectarmor-cmdok-click-f53c9abb",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -11271,6 +11724,112 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "build-rigger@frmselectgear-nudrating-valuechanged-ffb51413",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectgear-nudrating-valuechanged-ffb51413",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Fake SIN"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-initial"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-four"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-rating-six"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "39833575216e3a1eb93647e433a58003be1378c0db3483b21ee9005c5d35d8de",
+      "target": "frmSelectGear#nudRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.nudRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectGear#nudRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
     },
     {
       "case": "build-rigger@frmselectgear-txtsearch-textchanged-5fc082fd",
@@ -13541,6 +14100,91 @@
       "admittedUtc": "2026-12-25T17:31:57.725Z"
     },
     {
+      "case": "build-technomancer_optional@frmselectprogram-cmdokadd-click-90031cab",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectprogram-cmdokadd-click-90031cab",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Analyze"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Analyze"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-reopened"
+        }
+      ],
+      "actionsSha256": "004ea30b73259ce58caa2713b24de92a09af664c4517b904007d245a585d89ac",
+      "target": "frmSelectProgram#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectProgram.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectProgram#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -15637,6 +16281,104 @@
       "admittedUtc": "2026-12-24T21:00:32.200Z"
     },
     {
+      "case": "build-technotest@frmselectprogram-treprograms-afterselect-bf9c5b91",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectprogram-treprograms-afterselect-bf9c5b91",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-search"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Black Hammer"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-black-hammer"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePrograms",
+          "item": "Blackout"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-blackout"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-after-cancel"
+        }
+      ],
+      "actionsSha256": "bf7c57b0a554e505f141cb67e9c42461177db1bbb6f0bbc1c5580c86ea1ce3c3",
+      "target": "frmSelectProgram#trePrograms_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectProgram.trePrograms.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectProgram#trePrograms_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
       "case": "build-technotest@frmselectprogramoption-4856a0db",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -15713,6 +16455,80 @@
         ]
       },
       "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
+      "case": "build-technotest@frmselectprogramoption-cmdok-click-be106716",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectprogramoption-cmdok-click-be106716",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Ergonomic"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-added"
+        }
+      ],
+      "actionsSha256": "2f0b15d4b5b6408a9cb72e729161bbae8945e8d0e328040370791da4a6a7e39e",
+      "target": "frmSelectProgramOption#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectProgramOption.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T012021Z-b45d23e2",
+        "runId": "20261226T014628Z-e440449d",
+        "records": [
+          "disc-wf-20261226T012021Z-b45d23e2/rank/1",
+          "disc-wf-20261226T012021Z-b45d23e2/frmSelectProgramOption#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T01:54:06.569Z"
     },
     {
       "case": "build-technotest@frmselectvehicle-chkusedvehicle-checkedchanged-3db07e64",
