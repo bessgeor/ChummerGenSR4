@@ -5,6 +5,7 @@ import { hostname, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { composeWorkflow } from "../compose-workflow.js";
 import { fixtureCaseFile } from "../cases/case-plan.js";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
@@ -18,6 +19,7 @@ import { checkRepair, processNode } from "../self/self-checks.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
 import { abilityWork, developAbility } from "../self/develop-ability.js";
 import { repairAfter } from "../self/self-repair.js";
+import { littleRoom, subscriptionUse } from "../self/subscription-use.js";
 import { textOf } from "../self/self-work.js";
 import { isExpected } from "../publication/merge-once-passed.js";
 import { processBranchGit, type BranchGit } from "../git/branch-git.js";
@@ -71,11 +73,12 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
  * next thread. `lookedAt` is the thread it looked at last, or false for a loop that publishes nothing.
  */
 function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread: string) => string, lookedAt: () => string | false, now: () => Date, log: (line: string) => void) {
+  const isLimited = roomOf(now, log);
   return (thread: string): string | null => {
     const done = lookedAt();
     if (done === false || done === thread) return null;
     try {
-      return abilityWork(gitHubHost(git, processGh(repositoryRoot)), selfFolderOf(repositoryRoot), threadFolder(thread), thread, now());
+      return abilityWork(gitHubHost(git, processGh(repositoryRoot)), selfFolderOf(repositoryRoot), threadFolder(thread), thread, now(), isLimited);
     } catch (error) {
       if (!isExpected(error)) throw error;
       log(`The loop's proposals and coverage could not be looked at: ${error.message}`);
@@ -83,6 +86,9 @@ function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread:
     }
   };
 }
+
+/** Whether the subscription that the CLI of the loop's jobs is signed in to has little room. */
+const roomOf = (now: () => Date, log: (line: string) => void) => littleRoom(() => subscriptionUse(resolveAgentSettings(loadProfile(process.env).agents, process.env).executables.claude, process.env), now, log);
 
 const selfFolderOf = (repositoryRoot: string) => join(repositoryRoot, "out", "self");
 
@@ -92,6 +98,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   const now = () => new Date();
   const signal = interruptSignal(log);
   const selfFolder = selfFolderOf(repositoryRoot);
+  const isLimited = roomOf(now, log);
   const backup = join(selfFolder, "set-aside");
   restoreSetAside(processBranchGit(repositoryRoot), repositoryRoot, backup);
   const readLoop = (loopId: string) => (existsSync(paths.document(loopId)) ? readLoopDocument(paths.document(loopId)) : null);
@@ -125,7 +132,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
       (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
     develop: (request) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
-      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot),
+      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
       ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
     }, request)),
   };
