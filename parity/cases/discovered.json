@@ -4406,6 +4406,83 @@
     {
       "path": "../fixtures/characters/hacker4boegspriet.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmddeletegear-click-21790935",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Respirator (Rating 6)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Head"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "location-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudarmorrating-valuechanged-39cd996d",
       "actions": [
         {
@@ -7807,6 +7884,83 @@
         {
           "type": "capture",
           "name": "create-spell-modifier-14"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-ee157d1d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "capture",
+          "name": "detection-modifiers"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier9"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "modifier-9-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier10"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "modifier-10-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier11"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "modifier-11-checked"
         }
       ]
     },
@@ -11432,6 +11586,66 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkarmorequipped-checkedchanged-f252015c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkArmorEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-unequipped"
+        },
+        {
+          "type": "click",
+          "control": "chkArmorEquipped"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-equipped-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmcreate-chkweaponaccessoryinstalled-checkedcha-e894dadc",
       "actions": [
         {
@@ -14278,6 +14492,108 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmddeleteweapon-click-9099f3b9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeaponLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Hidden Cache"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Hidden Cache"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-location-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-weapon-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdgearincreaseqty-click-167cf2a8",
       "actions": [
         {
@@ -17053,6 +17369,104 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-1f274df6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Stun"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Long stun track"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "8"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-track-18"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM16"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-16-filled"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM17"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-17-filled"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM18"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-18-filled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdaddarmor-click-c8e979fe",
       "actions": [
         {
@@ -17414,6 +17828,83 @@
         {
           "type": "capture",
           "name": "gear-after-stack"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletegear-click-d988cf05",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Take on the run"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-location-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Plasteel Restraints"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-prompt"
         }
       ]
     },
@@ -19792,6 +20283,74 @@
         {
           "type": "capture",
           "name": "contact-renamed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkvehiclecm-checkedchanged-1a46dd2f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "GMC Bulldog Step-Van (Van)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Condition Monitor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM11"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-damage-11"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM15"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-damage-15"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM16"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-damage-16"
         }
       ]
     },
@@ -22838,6 +23397,73 @@
         {
           "type": "capture",
           "name": "physical-cm-18"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-51ea1dec",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM10"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-10"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM11"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-11"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "physical-12"
         }
       ]
     },
