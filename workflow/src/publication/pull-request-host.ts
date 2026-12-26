@@ -76,9 +76,19 @@ const keptLogCharacters = 10_000;
 
 /** What a failed job's log says up to its last error, which the cleaning up follows, without times and colours. */
 export function failureText(log: string): string {
-  const lines = log.split(/\r?\n/).map((line) => line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\u001b\[[\d;]*m/g, ""));
+  const lines = log.split(/\r?\n/).map((line) => line.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, ""));
   const at = lines.map((line) => line.startsWith("##[error]")).lastIndexOf(true);
   return lines.slice(0, at < 0 ? lines.length : at + 1).slice(-keptLogLines).join("\n").slice(-keptLogCharacters);
+}
+
+/** A job's log. gh 2.102 refuses text with colours unless a flag allows it, and an older gh knows no such flag and prints it. */
+function jobLog(gh: Gh, path: string): string {
+  try {
+    return gh(["api", path, "--allow-escape-sequences"]);
+  } catch (error) {
+    if (!(error instanceof SetupError) || !error.message.includes("unknown flag")) throw error;
+    return gh(["api", path]);
+  }
 }
 
 function toPullRequest(value: z.infer<typeof PullRequestSchema>): PullRequest {
@@ -136,7 +146,7 @@ export function gitHubHost(git: BranchGit, gh: Gh): PullRequestHost {
     },
     failures: (commit) => CheckRunsSchema.parse(checkRuns(commit)).check_runs
       .filter((run) => run.app?.slug === "github-actions" && run.name !== "gate" && /^(?:failure|timed_out|cancelled)$/.test(run.conclusion ?? "")).slice(0, 3)
-      .map((run) => `${run.name} (${run.conclusion}):\n${failureText(gh(["api", `repos/${repository().nameWithOwner}/actions/jobs/${run.id}/logs`]))}`).join("\n\n"),
+      .map((run) => `${run.name} (${run.conclusion}):\n${failureText(jobLog(gh, `repos/${repository().nameWithOwner}/actions/jobs/${run.id}/logs`))}`).join("\n\n"),
     gate: (commit) => gateState(checkRuns(commit)),
     merge: (number, headCommit) => {
       const { branch } = view(number);

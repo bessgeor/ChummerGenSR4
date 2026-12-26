@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, match, ok } from "node:assert/strict";
+import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -405,6 +405,23 @@ test("revisions are limited by day, and for CI alone until a member says somethi
   equal(due(["a", "b", "c"].map((commit) => revision(commit, "2026-12-24T09:00:00Z")), ["x"]), false);
   equal(failureText("one\n##[error]two\n##[error]three\nafter"), "one\n##[error]two\n##[error]three");
   equal(failureText("one\ntwo"), "one\ntwo");
+  equal(failureText("\u001b[31;1mred\u001b[0m\u001b[K \u001b[?25lplain"), "red plain");
+});
+
+test("a log with colours is read, also by a gh that knows no flag for them, and another failure of gh is one", () => {
+  const calls: (readonly string[])[] = [];
+  const host = (refusal: string) => gitHubHost(() => "origin", (args) => {
+    if (args[0] === "repo") return JSON.stringify({ nameWithOwner: "o/r", defaultBranchRef: { name: "main" } });
+    if (!args[1]!.endsWith("/logs")) return JSON.stringify({ check_runs: [{ id: 7, name: "dotnet", status: "completed", conclusion: "failure", app: { slug: "github-actions" } }] });
+    calls.push(args.slice(2));
+    if (args.includes("--allow-escape-sequences") && refusal !== "") throw new SetupError(refusal);
+    return "\u001b[31mNo tooltip\u001b[0m\n##[error]Failed";
+  });
+  const said = "dotnet (failure):\nNo tooltip\n##[error]Failed";
+  equal(host("").failures("c"), said);
+  equal(host("gh api failed: unknown flag: --allow-escape-sequences").failures("c"), said);
+  deepStrictEqual(calls, [["--allow-escape-sequences"], ["--allow-escape-sequences"], []]);
+  throws(() => host("gh api failed: HTTP 410").failures("c"), /HTTP 410/);
 });
 
 test("a job or a machine that fails uses up no comment and ends no waiting loop, and a person's push after it is left alone", async () => {
