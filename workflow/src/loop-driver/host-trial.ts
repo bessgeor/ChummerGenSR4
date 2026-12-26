@@ -108,7 +108,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
       const outcome = await goalHost.test({
         label: "ability window tests", source: tree, project: windowTests, desktop: true, folder, signal: stop, filter: classes.map((name) => `FullyQualifiedName~Parity.Hosted.Tests.${name}.`).join("|"),
       });
-      return { problem: outcome.passed ? null : `${outcome.stage === "build" ? "They do not build:\n" : ""}${outcome.failures.join("\n")}` };
+      return { ...(outcome.passed || outcome.names === undefined ? {} : { failed: outcome.names }), problem: outcome.passed ? null : `${outcome.stage === "build" ? "They do not build:\n" : ""}${outcome.failures.join("\n")}` };
     }),
   };
 }

@@ -40,6 +40,9 @@ export function objectionTo(host: Pick<PullRequestHost, "remarks" | "gate" | "fa
   }
   const remarks = host.remarks(pull.number);
   const unanswered = remarks.filter((remark) => !seen.has(remark.id));
+  // Told to a revision of this commit that was not pushed: whoever goes on from it, and reviews that, has to know them.
+  const pushed = new Set(ended.filter((item) => item.outcome === "pushed").flatMap((item) => item.remarks));
+  const told = remarks.filter((remark) => seen.has(remark.id) && !pushed.has(remark.id));
   const isRefused = gate === "failed" && forCi < revisionsForCi && !ended.some((item) => item.commit === pull.headCommit && item.outcome === "nothing");
   if (unanswered.length === 0 && !isRefused) return null;
   return {
@@ -48,6 +51,7 @@ export function objectionTo(host: Pick<PullRequestHost, "remarks" | "gate" | "fa
     text: () => {
       const failures = gate === "failed" ? host.failures(pull.headCommit) : "";
       return [
+        ...told.map((remark) => `A member of the repository wrote under the pull request, which an earlier revision was told that was not pushed:\n${remark.body}`),
         ...unanswered.map((remark) => `A member of the repository wrote under the pull request:\n${remark.body}`),
         ...(failures === "" ? [] : [`CI refused the pull request. The ends of the logs of the jobs that failed:\n${failures}`]),
       ].join("\n\n");

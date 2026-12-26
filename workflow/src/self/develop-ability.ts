@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { basename, join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
-import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
+import { isAncestor, isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
 import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap, type Revision } from "./ability-history.js";
 import {
@@ -17,15 +17,17 @@ import { inTree } from "./self-checks.js";
 import { settleProposals, waitForOthers } from "./self-publication.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
 import { isContract, newHostedTest } from "./self-scope.js";
-import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.js";
+import { Ended, SelfWork, textOf, workBranch, type SelfWorkDependencies } from "./self-work.js";
 
 const maximumRounds = 6;
+/** How often window tests that fail on this machine send a change back. After that CI, whose screen nobody uses, has to settle it. */
+const maximumWindowFailures = 2;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
 export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
 
 /** A run of the window tests in `classes`, built from the source tree, on the desktop lane: null or what failed. An error is the machine's, not theirs. */
-export type WindowTestRun = (request: { readonly loopId: string; readonly tree: string; /** For its logs and results. */ readonly folder: string; readonly classes: readonly string[] }) => Promise<{ readonly problem: string | null; readonly isLate?: boolean }>;
+export type WindowTestRun = (request: { readonly loopId: string; readonly tree: string; /** For its logs and results. */ readonly folder: string; readonly classes: readonly string[] }) => Promise<{ readonly problem: string | null; /** The names of the tests that failed; without them the tests did not build or took too long. */ readonly failed?: readonly string[]; readonly isLate?: boolean }>;
 
 export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & CheckoutDependencies & {
   /** `out/self/`. */
@@ -73,6 +75,8 @@ class AbilityWork {
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
   private ranWindowTests = false;
+  private failedWindowTests: readonly string[] = [];
+  private windowFailures = 0;
 
   constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, private readonly base: string, private readonly loopId: string, private readonly gap: Gap | null, folder = join(dependencies.selfFolder, id)) {
     this.folder = folder;
@@ -95,16 +99,16 @@ class AbilityWork {
   }
 
   /** Builds the ability, or revises the change `from` for what speaks against it. */
-  async build(plan: AbilityPlan, from: { readonly tip: string; readonly objection: string } | null = null) {
+  async build(plan: AbilityPlan, from: { readonly tip: string; readonly left: { readonly tip: string; readonly why: string } | null; readonly objection: string } | null = null) {
     const names = this.cases.map((item) => item.name);
     const { output, ...made } = await this.work.change<AbilityChange>({
       reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds,
-      ...(from === null ? {} : { from: { tip: from.tip, feedback: { source: "its open pull request", text: from.objection } } }),
+      ...(from === null ? {} : { from: { tip: from.tip, ...(from.left === null ? {} : { left: from.left.tip }), feedback: { source: "its open pull request", text: `${from.objection}${from.left === null ? "" : `\n\nYour working folder holds the change as an earlier revision left it, which was not pushed: ${from.left.why}`}` } } }),
       dev: (paths, feedback) => abilityDevPrompt(paths, this.readable, plan, names, feedback), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });
-    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, ranWindowTests: this.ranWindowTests };
+    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, ranWindowTests: this.ranWindowTests, failedWindowTests: this.failedWindowTests };
   }
 
   private tree<T>(name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -155,14 +159,19 @@ class AbilityWork {
     return this.tree(name, commit, (tree) => runWindowTests({ loopId: this.loopId, tree, folder: join(this.folder, `${name}-results`), classes: added.map((path) => basename(path, ".cs")) }));
   }
 
-  /** Why the trial does not pass with the change, or passes without it, or a window test fails; or null. */
+  /** Why the trial does not pass with the change, or passes without it, or a window test fails for the first times; or null. */
   private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
     const result = await this.tryWith(`trial-${round}`, tip, trial);
     if (result.problem !== null) return result.problem;
     this.differing = result.differing;
     const failed = await this.windowTests(`windows-${round}`, tip);
     this.ranWindowTests = failed !== null;
-    if (failed !== null && failed.problem !== null) return `The trial passes, but the window tests of the change fail on this machine:\n${failed.problem}`;
+    this.failedWindowTests = failed?.failed ?? [];
+    if (failed !== null && failed.problem !== null) {
+      const isSettledByCi = this.failedWindowTests.length > 0 && (++this.windowFailures > maximumWindowFailures || round === maximumRounds);
+      if (!isSettledByCi) return `The trial passes, but the window tests of the change fail on this machine:\n${failed.problem}`;
+      this.dependencies.log(`Ability ${this.id}: its window tests still fail on this machine, which CI has to settle.`);
+    }
     const without = await this.tryWith(`trial-${round}-unchanged`, this.base, trial);
     if (without.isUnclear === true) throw new SetupError(`the trial could not be compared with the unchanged tool: ${without.problem}`);
     return without.problem === null ? "The trial also passes with the unchanged capture tool, so it does not show the ability." : null;
@@ -201,6 +210,13 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
   const models = [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model }));
   const sameModel = writes!.provider === reviews!.provider && writes!.model === reviews!.model ? "the profile gives self-dev and self-review the same model" : null;
+  /** What the last revision wrote on top of the proposal's commit and did not push, or null. */
+  const leftWork = (item: Ability): { readonly tip: string; readonly why: string } | null => {
+    const reasons = (item.revisions ?? []).filter((past) => past.commit === item.commit).map((past) => past.reason ?? "it was interrupted");
+    const why = [...new Set(reasons)].join("\nand then: ");
+    const tip = git(["for-each-ref", "--format=%(objectname)", `refs/heads/${workBranch(item.abilityId)}`]).trim();
+    return tip !== "" && tip !== item.commit && isAncestor(git, item.commit!, tip) ? { tip, why } : null;
+  };
   /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
   const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
     const { abilityId } = item;
@@ -234,14 +250,15 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       log(`Ability ${abilityId}: revising it for ${objection.what}.`);
       const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
       const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
-      // Only a hint for the developer: a lane that fails does not end the revision.
-      const here = await work.windowTests("windows-before", item.commit).catch((error: unknown) => {
+      const left = leftWork(item);
+      // Only a hint for the developer: a lane that fails does not end the revision. What was left was perhaps not approved, so it does not run.
+      const here = left !== null ? null : await work.windowTests("windows-before", item.commit).catch((error: unknown) => {
         if (signal?.aborted === true || dependencies.stopRequested() || !(error instanceof SetupError)) throw error;
         log(`Ability ${abilityId}: its window tests could not run on this machine, ${error.message}`);
         return null;
       });
       if (here !== null && here.isLate !== true) said += `\n\nThe window tests of the proposal, run on this PC just now: ${here.problem === null ? "each passes here, at least in one of three runs." : `some fail here, too:\n${here.problem}`}`;
-      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, objection: said });
+      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, left, objection: said });
       const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
       const commit = commitRevision(git, evidence, item.commit, tip);
       writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));

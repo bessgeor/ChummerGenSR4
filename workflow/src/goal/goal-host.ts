@@ -41,6 +41,8 @@ export type TestOutcome =
       readonly passed: false;
       readonly stage: "build" | "tests";
       readonly failures: readonly string[];
+      /** The names alone of the tests that failed; none for a build. */
+      readonly names?: readonly string[];
     };
 
 /** The host work of a goal's steps. */
@@ -263,6 +265,7 @@ export class ProcessGoalHost implements GoalHost {
     return {
       passed: false,
       stage: "tests",
+      names: shown.map(([test]) => test),
       failures: [
         ...shown
           .slice(0, shownFailures)

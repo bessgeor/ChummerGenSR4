@@ -42,7 +42,7 @@ export type SelfTask<C extends GoalChange> = {
   readonly validate: (output: C) => readonly string[];
   readonly rounds: number;
   /** A change that is revised, and what speaks against it. */
-  readonly from?: { readonly tip: string; readonly feedback: Feedback };
+  readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: string; readonly feedback: Feedback };
   readonly dev: (paths: SelfPaths, feedback: Feedback | null) => string;
   readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
@@ -64,6 +64,9 @@ export type SelfWorkInput = {
   readonly readable: readonly string[];
   readonly context: Readonly<Record<string, string>>;
 };
+
+/** The branch the developer of a change works on; it stays with what was written last. */
+export const workBranch = (id: string) => `workflow/${id}/self`;
 
 /** A change of the program by its own jobs: a plan, a change with its test, the program's rules, a review and the checks. */
 export class SelfWork {
@@ -112,12 +115,13 @@ export class SelfWork {
     const { id, base, folder } = this.input;
     const reviews: ReviewOutput[] = [];
     const revised = task.from;
-    let tip = revised?.tip ?? base;
+    let tip = revised?.left ?? revised?.tip ?? base;
+    if (revised?.left !== undefined) tip = this.withoutFiles(tip, outsideScope(commitPatch(worktrees, base, tip, join(folder, "left")), task.reach));
     let feedback: Feedback | null = revised?.feedback ?? null;
     for (let round = 1; round <= task.rounds; round++) {
       const from = tip;
       const written = await this.ask<C>({
-        kind: "self-dev", source: { commit: from, branch: `workflow/${id}/self` }, schema: task.schema, validate: task.validate,
+        kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
         prompt: (paths) => task.dev(paths, feedback),
         collect: (source) => {
           // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.

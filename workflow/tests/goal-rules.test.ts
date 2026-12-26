@@ -355,7 +355,7 @@ test("tests pass only in a run that is clean from start to end", async () => {
   const hung = await testRuns("hang", "hang");
   match(JSON.stringify(hung.outcome), /"B: did not finish: it crashed or was stopped after 15min"/);
   const both = await testRuns(["A", "B"], ["A"]);
-  deepStrictEqual(both.outcome, { passed: false, stage: "tests", failures: ["A: no message"] });
+  deepStrictEqual(both.outcome, { passed: false, stage: "tests", names: ["A"], failures: ["A: no message"] });
 });
 
 test("an added line that names a folder of the machine is found however it is written", () => {
