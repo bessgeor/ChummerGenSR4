@@ -35,13 +35,16 @@ export function trialPauses(loopFolder: string, lanes: readonly LaneDefinition[]
   return { ...pauses, paused: () => (readControl(loopFolder).paused ? new Set(lanes.map((lane) => lane.name)) : pauses.paused()) };
 }
 
-/** What runs on the lanes of a loop: `use` gets a host whose processes have no key and end in time, and tells what came of them. */
-type OnLanes = <T>(loopId: string, use: (host: ProcessHostRunner, options: RunOptions, signal: AbortSignal) => Promise<T>) => Promise<T | { readonly problem: string; readonly isLate: boolean }>;
+/**
+ * What runs on the lanes of a loop: `use` gets a host whose processes have no key and end in time, and tells what came of
+ * them. With `isBlamed` an error once a process ran is the changed code's doing, and otherwise only a process that took too long.
+ */
+type OnLanes = <T>(loopId: string, isBlamed: boolean, use: (host: ProcessHostRunner, options: RunOptions, signal: AbortSignal) => Promise<T>) => Promise<T | { readonly problem: string; readonly isLate: boolean }>;
 
 /** Runs trials and window tests under a loop's options, on its lanes. A stop request ends the wait for a lane; what the changed code does wrong is the result. */
 export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOptions: readonly string[], log: (line: string) => void, signal: AbortSignal): { readonly runTrial: TrialRun; readonly runWindowTests: WindowTestRun } {
   const paths = workflowPaths(repositoryRoot);
-  const onLanes: OnLanes = async (loopId, use) => {
+  const onLanes: OnLanes = async (loopId, isBlamed, use) => {
     const command = parseLoopArguments([...loopOptions]);
     if (command.kind !== "start") throw new SetupError(`Loop ${loopId} records options that start no loop.`);
     const profile = loadProfile(process.env);
@@ -78,10 +81,16 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
         process.stdout.write(text);
       }, start,
     );
+    // Asked before each process, too: a free lane would be taken before the next look.
+    const run = host.run.bind(host);
+    host.run = (command) => {
+      if (stopRequested(loops, loopId)) ended.abort();
+      return run(command);
+    };
     try {
       return await use(host, resolveRunOptions(command.arguments, profile, process.env, repositoryRoot), AbortSignal.any([signal, ended.signal]));
     } catch (error) {
-      if (signal.aborted || !isStarted || (ended.signal.aborted && !isLate) || !(error instanceof SetupError)) throw error;
+      if (signal.aborted || !isStarted || (ended.signal.aborted && !isLate) || (!isBlamed && !isLate) || !(error instanceof SetupError)) throw error;
       return { problem: `${isLate ? `It did not end within ${timeoutMilliseconds / 60_000} minutes.` : error.message}\n${output}`, isLate };
     } finally {
       for (const timer of processes.values()) clearTimeout(timer);
@@ -90,11 +99,11 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
   };
   return {
     // Both sides live: the cache holds nothing of a changed tool, and is not to.
-    runTrial: ({ loopId, tree, caseFile, caseName }) => onLanes(loopId, (host, options, stop) => runCaptureRunner({
+    runTrial: ({ loopId, tree, caseFile, caseName }) => onLanes(loopId, true, (host, options, stop) => runCaptureRunner({
       paths: { ...paths, captureTools: join(tree, "parity", "src", "Parity.Capture", "bin", "Release", "net10.0-windows") }, host, createScratchFolder,
       options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", signal: stop,
     })),
-    runWindowTests: ({ loopId, tree, folder, classes }) => onLanes(loopId, async (host, _, stop) => {
+    runWindowTests: ({ loopId, tree, folder, classes }) => onLanes(loopId, false, async (host, _, stop) => {
       const goalHost = new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder));
       const outcome = await goalHost.test({
         label: "ability window tests", source: tree, project: windowTests, desktop: true, folder, signal: stop, filter: classes.map((name) => `FullyQualifiedName~Parity.Hosted.Tests.${name}.`).join("|"),

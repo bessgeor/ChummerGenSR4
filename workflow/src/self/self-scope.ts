@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { parsePatch } from "../evals/benchmark.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import type { Patch } from "../repair/patch.js";
@@ -142,6 +142,12 @@ export function guardRepair(patch: Patch, names: readonly string[], reach: Reach
     for (const { path } of patch.files.filter((file) => file.change === "modified" && adjustableTest.test(file.path))) {
       broken.push(...(layout === null ? [`${path}: its cases could not be compared`] : weakenedTests(path, sideOf(layout, "before", path), sideOf(layout, "after", path))));
     }
+  }
+  for (const file of texts.filter(({ path }) => newHostedTest.test(path))) {
+    // The loop runs the class its file names; tests of another would be left out unnoticed.
+    const text = file.hunks.flatMap((hunk) => hunk.added).join("\n");
+    const classes = [...text.matchAll(/\bclass\s+(\w+)/g)].map((match) => match[1]).filter((name) => name!.endsWith("Tests"));
+    if (classes.join() !== basename(file.path, ".cs") || !/^namespace Parity\.Hosted\.Tests\b(?!\.)/m.test(text)) broken.push(`${file.path}: its one test class is ${basename(file.path, ".cs")} in the namespace Parity.Hosted.Tests`);
   }
   const added = texts.flatMap((file) => file.hunks.flatMap((hunk) => hunk.added.map((line) => [file.path, line] as const)));
   return [...broken, ...added.flatMap(([path, line]) => brokenLine(path, line, names) ?? [])];

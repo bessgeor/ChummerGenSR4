@@ -278,7 +278,11 @@ test("an ability reaches the contracts and the tests that deny it, but no goal, 
     deepStrictEqual(guard([...good, file(path)]), [], path);
     ok(guard([...good, file(path)], "proposal").length > 0, path);
   }
-  deepStrictEqual(guard([...good, file("parity/tests/Parity.Hosted.Tests/TwistTests.cs", "added")]), []);
+  const hosted = "parity/tests/Parity.Hosted.Tests/TwistTests.cs";
+  deepStrictEqual(guard([...good, file(hosted, "added")]), []);
+  const windowed = (text: string) => guardRepair(patch([...good, file(hosted, "added")], `diff --git a/${hosted} b/${hosted}\n--- /dev/null\n+++ b/${hosted}\n@@ -0,0 +1,3 @@\n${text.replace(/^/gm, "+")}\n`), [], "ability", folder);
+  deepStrictEqual(windowed("namespace Parity.Hosted.Tests;\ninternal class Knob;\npublic sealed class TwistTests"), []);
+  for (const text of ["namespace Parity.Tests;\nclass TwistTests", "namespace Parity.Hosted.Tests;\nclass KnobTests", "namespace Parity.Hosted.Tests;\nclass TwistTests\nclass KnobTests"]) match(windowed(text).join(), /its one test class is TwistTests/);
   for (const given of [
     file("workflow/goals/coverage.json"), file(".github/workflows/ci.yml"), file("workflow/tests/known-differences.test.ts"), file("workflow/tests/ability-growth.test.ts"), file("workflow/tests/self-repair.test.ts"),
     file("workflow/tests/tuning-publication.test.ts"), file("workflow/tests/fix-evidence.test.ts"), file("parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs"), file(oldTest, "deleted"), file(schema, "deleted"), file("contracts/scripts/generate.mjs"),
@@ -363,15 +367,24 @@ test("a proposal CI refuses is revised with what CI said, as a further commit of
 });
 
 test("window tests of the change run on this machine before it is proposed, and a revision is told first how they end", async () => {
-  const windowed = { ...change, [windowTest]: "public sealed class TwistWindowTests { }\n" };
+  const windowed = { ...change, [windowTest]: "namespace Parity.Hosted.Tests;\npublic sealed class TwistWindowTests { }\n" };
   const loop = harness({ gate: () => "failed", log: "No tooltip showed.\n##[error]1\n", rounds: [windowed, { [tool]: "class Twist { int a; }\n" }, { [tool]: "class Twist { int b; }\n" }], windows: ["A_twist: no knob", null] });
   await loop.develop();
   deepStrictEqual([loop.windows, loop.pulls.length], [[["TwistWindowTests"], ["TwistWindowTests"]], 1]);
   match(devPrompts(loop)[1]!, /window tests of the change fail on this machine:\nA_twist: no knob/);
   ok(loop.pulls[0]!.body.includes("The window tests it adds passed on that desktop, too."));
   await loop.develop();
-  match(devPrompts(loop)[2]!, /No tooltip showed[\s\S]+run on this PC just now: all pass/);
+  match(devPrompts(loop)[2]!, /No tooltip showed[\s\S]+run on this PC just now: each passes here/);
   equal(loop.windows.length, 4);
+  const broken = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [windowed, { [tool]: "class Twist { int a; }\n" }] });
+  await broken.develop();
+  let runs = 0;
+  const run = broken.dependencies.runWindowTests;
+  await developAbility({ ...broken.dependencies, runWindowTests: async (request) => {
+    if (runs++ === 0) throw new SetupError("the lane's lock cannot be read");
+    return run(request);
+  } }, { loopId: "loop-1", thread: "wf-1", isIdle: true });
+  deepStrictEqual([readAbilities(broken.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), devPrompts(broken).at(-1)!.includes("run on this PC just now")], [["pushed"], false]);
   const without = harness();
   await without.develop();
   deepStrictEqual([without.windows, without.pulls[0]!.body.includes("window tests")], [[], false]);
