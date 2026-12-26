@@ -22,6 +22,24 @@ function toItem(row: Row): Item {
   };
 }
 
+const switchAttempts = 100;
+
+/**
+ * SQLite waits for no other process when two switch a new database at once (the loop and its dashboard do), so the switch is
+ * tried again for some seconds.
+ */
+function useWriteAheadLog(database: Database.Database): void {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      database.pragma("journal_mode = WAL");
+      return;
+    } catch (error) {
+      if ((error as { code?: string }).code !== "SQLITE_BUSY" || attempt === switchAttempts) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+}
+
 /**
  * A LangGraph store over SQLite for long-lived workflow knowledge. It supports get, put (and delete with a null
  * value) and namespace-prefix search with limit and offset; filters, semantic queries and namespace listing are
@@ -34,7 +52,7 @@ export class SqliteStore extends BaseStore {
     super();
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     this.db = new Database(path);
-    this.db.pragma("journal_mode = WAL");
+    useWriteAheadLog(this.db);
     this.db.pragma("busy_timeout = 5000");
     this.db.exec(`CREATE TABLE IF NOT EXISTS items (
       namespace TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,

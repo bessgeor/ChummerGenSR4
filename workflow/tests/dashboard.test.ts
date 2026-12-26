@@ -1,8 +1,12 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { Annotation, END, Send, START, StateGraph } from "@langchain/langgraph";
 import { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { noLabels, putRecord, type EvalRecord } from "../src/evals/eval-record.js";
@@ -15,6 +19,7 @@ import { markRunning } from "../src/dashboard/drawing.js";
 import { graphSources } from "../src/dashboard/graph-sources.js";
 import { GraphReader, type GraphSource } from "../src/dashboard/graphs.js";
 import { FileCache } from "../src/dashboard/file-cache.js";
+import { servesDashboard } from "../src/dashboard/listen.js";
 import { recordReader, statRecord } from "../src/dashboard/record-cache.js";
 import { acquireExclusiveLock, exclusivelyLocked } from "../src/host/exclusive-lock.js";
 import {
@@ -332,7 +337,7 @@ test("rejections per cluster and widenings before rejection count each repair tr
 
 test("the goal's steps count once whatever jobs they took, by what became of them", () => {
   const goal = (outcome: "promoted" | "rejected") => ({
-    goal: "plain-model", outcome, stage: null, reason: null, usesBefore: 9, usesAfter: 4, rounds: 1, labelledUtc: "2026-10-25T10:00:00.000Z",
+    goal: "plain-model", outcome, stage: null, reason: null, usesBefore: 9, usesAfter: 4, rounds: 1, executionFailure: false, labelledUtc: "2026-10-25T10:00:00.000Z",
   });
   const job = (thread: string, step: string, kind: "goal-plan" | "goal-dev", outcome: "promoted" | "rejected") => record({
     recordId: `${thread}/${step}/${kind}`, jobKind: kind, threadId: thread, subject: { kind: "goal-step", id: step }, durationMs: 4 * minute,
@@ -659,4 +664,15 @@ test("LangGraph draws each stage subgraph of the workflow inside its drawing", a
   match(drawing, new RegExp(`\\t${drawnIds(["diagnose"], "hypothesize")[0]}\\(hypothesize\\)`));
   // LangGraph draws a stage of a single node as that node.
   match(drawing, /\t__start__ --> start;/);
+});
+
+test("the real dashboard serves its page beside a loop and ends when the loop's channel closes", async () => {
+  const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("../src/dashboard/dashboard-main.ts", import.meta.url)), "--port", "0"], { stdio: ["ignore", "pipe", "inherit", "ipc"] });
+  const exit = once(child, "exit");
+  const [line] = await once(createInterface(child.stdout!), "line") as [string];
+  const address = /^Loop dashboard: http:\/\/127\.0\.0\.1:(\d+)\/ \(ends with the loop\)$/.exec(line);
+  ok(address !== null, line);
+  equal(await servesDashboard(Number(address[1])), true);
+  child.disconnect();
+  deepStrictEqual(await exit, [0, null]);
 });

@@ -74,7 +74,10 @@ const GoalLabelSchema = z.strictObject({
   outcome: z.enum(["promoted", "rejected"]), stage: z.enum(goalStages).nullable(), reason: z.string().nullable(),
   /** The forbidden uses in the compiled model before the step and after it; null when it was never built. */
   usesBefore: z.number().int().nonnegative(), usesAfter: z.number().int().nonnegative().nullable(),
-  rounds: z.number().int().nonnegative(), labelledUtc: z.string(),
+  rounds: z.number().int().nonnegative(),
+  /** The step ended because its captures failed to run: nothing is known about its change. False in a label stored before it was kept. */
+  executionFailure: z.boolean().default(false),
+  labelledUtc: z.string(),
 });
 
 /** The labels of a record, each from its own source; only hindsight and review verdicts are gold. */
