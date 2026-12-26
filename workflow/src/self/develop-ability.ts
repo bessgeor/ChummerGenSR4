@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
@@ -114,10 +114,11 @@ class AbilityWork {
       const ran = await node(folder, contractsGenerator);
       if (!ran.passed) return { problem: `The contracts could not be generated from the schemas:\n${ran.output}` };
       // The working tree has the C# with the line ends its attributes ask for; git holds a line feed, and the loop's git reads no attributes.
-      worktrees.stage(folder, ["contracts/generated"]);
-      for (const path of worktrees.stagedAgainst(folder, tip, ["contracts/generated"])) {
-        const text = textOf(join(folder, path));
-        if (text?.includes("\r\n") === true) writeFileSync(join(folder, path), text.replaceAll("\r\n", "\n"));
+      // Every file, as the change a revision starts from may hold some with other line ends, which are then no difference.
+      const generated = join(folder, "contracts", "generated");
+      for (const path of readdirSync(generated, { recursive: true, encoding: "utf8" }).map((name) => join(generated, name)).filter((name) => statSync(name).isFile())) {
+        const text = readFileSync(path, "utf8");
+        if (text.includes("\r\n")) writeFileSync(path, text.replaceAll("\r\n", "\n"));
       }
       return worktrees.stage(folder, ["contracts/generated"]) ? { tip: worktrees.commitStaged(folder, `Generate the contracts of ${this.id}\n`) } : { tip };
     });
