@@ -1,0 +1,107 @@
+import { join } from "node:path";
+import { sha256Text } from "../steps/fingerprint.js";
+import { writeDocument } from "../steps/write-document.js";
+import type { GoalFile } from "./goal-file.js";
+import {
+  auditPrompt,
+  challengePrompt,
+  developPrompt,
+  goalPromptVersion,
+  goalReviewPrompt,
+  planPrompt,
+  type GoalJobPaths,
+  type PlanBrief,
+} from "./goal-prompts.js";
+import type { GoalPlan } from "./goal-schemas.js";
+import type { GoalStep } from "./goal-state.js";
+import type { ModelAssessment } from "./model-assessment.js";
+
+/** What a goal's job is asked: all its prompt is made of, besides the files of its context. */
+export type GoalQuestion =
+  | { readonly kind: "goal-plan"; readonly brief: PlanBrief }
+  | { readonly kind: "goal-challenge"; readonly brief: PlanBrief; readonly plan: GoalPlan }
+  | {
+      readonly kind: "goal-dev";
+      readonly goal: GoalFile;
+      readonly assessment: ModelAssessment;
+      readonly step: GoalStep;
+    }
+  | {
+      readonly kind: "goal-review";
+      readonly goal: GoalFile;
+      readonly before: ModelAssessment;
+      readonly step: GoalStep;
+    }
+  | {
+      readonly kind: "goal-audit";
+      readonly goal: GoalFile;
+      readonly assessment: ModelAssessment;
+      readonly longFiles: readonly string[];
+    };
+
+/** The files of a job's context folder, by name. */
+export type GoalContext = Readonly<Record<string, string>>;
+
+/** The prompt of a goal's job; the running job and one asked again later get it from here. */
+export function goalPrompt(
+  asked: GoalQuestion,
+  context: GoalContext,
+  paths: GoalJobPaths,
+): string {
+  switch (asked.kind) {
+    case "goal-plan":
+      return planPrompt(asked.brief, paths);
+    case "goal-challenge":
+      return challengePrompt(asked.brief, asked.plan, paths);
+    case "goal-dev":
+      return developPrompt(asked.goal, asked.assessment, asked.step, paths);
+    case "goal-review": {
+      const { goal, before, step } = asked;
+      return goalReviewPrompt({ goal, before, step, diff: context["change.diff"]! }, paths);
+    }
+    case "goal-audit":
+      return auditPrompt(asked.goal, asked.assessment, asked.longFiles, paths);
+  }
+}
+
+/**
+ * What a goal's job saw, kept in the thread's folder so that the job can be asked again after its
+ * step ended. The source is the commit, which the step's branch keeps.
+ */
+export type GoalJobInput = {
+  readonly schemaVersion: 1;
+  readonly recordId: string;
+  readonly promptVersion: string;
+  readonly commit: string;
+  readonly asked: GoalQuestion;
+  readonly context: GoalContext;
+  /** The SHA-256 of the prompt with `source` and `context` as its folders. */
+  readonly promptSha256: string;
+};
+
+/** The folders a kept prompt is hashed with, since a job's own ones are new each time. */
+export const keptPaths: GoalJobPaths = { source: "source", context: "context" };
+
+/** Where a job's input is kept, below the `goal` folder of its thread. */
+export function goalJobInputPath(folder: string, threadId: string, recordId: string): string {
+  const name = recordId.slice(threadId.length + 1).replaceAll("/", "-");
+  return join(folder, "jobs", `${name}.json`);
+}
+
+export function keepGoalJobInput(
+  path: string,
+  recordId: string,
+  commit: string,
+  asked: GoalQuestion,
+  context: GoalContext,
+): void {
+  writeDocument(path, {
+    schemaVersion: 1,
+    recordId,
+    promptVersion: goalPromptVersion,
+    commit,
+    asked,
+    context,
+    promptSha256: sha256Text(goalPrompt(asked, context, keptPaths)),
+  } satisfies GoalJobInput);
+}

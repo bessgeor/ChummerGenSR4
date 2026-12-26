@@ -25,6 +25,11 @@ export const GoalHistoryEntrySchema = z.strictObject({
   outcome: z.enum(["promoted", "rejected"]),
   stage: z.enum(goalStages).nullable(),
   reason: z.string().nullable(),
+  /**
+   * The step ended because its captures failed to run: nothing is known about its change. Absent
+   * in an entry stored before it was kept.
+   */
+  executionFailure: z.boolean().optional(),
   usesBefore: z.number().int().nonnegative(),
   usesAfter: z.number().int().nonnegative().nullable(),
   changedLines: z.number().int().nonnegative().nullable(),
@@ -116,14 +121,18 @@ const tooLarge = new Set([
 
 /**
  * The size of the next task: one rung down after a rejection of the change, one up after two
- * promotions in a row.
+ * promotions in a row. A step whose captures failed to run says nothing about size.
  */
 export function tunedSize(
-  history: readonly Pick<GoalHistoryEntry, "outcome" | "stage" | "rounds">[],
+  history: readonly Pick<
+    GoalHistoryEntry,
+    "outcome" | "stage" | "rounds" | "executionFailure"
+  >[],
 ): number {
   let rung: number = firstRung;
   let promotions = 0;
-  for (const { outcome, stage, rounds } of history) {
+  for (const { outcome, stage, rounds, executionFailure } of history) {
+    if (executionFailure === true) continue;
     if (outcome === "promoted") {
       promotions++;
       if (promotions % 2 === 0) rung = Math.min(rung + 1, sizeLadder.length - 1);

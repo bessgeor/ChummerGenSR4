@@ -8,10 +8,17 @@ import { Worktrees } from "../src/git/worktrees.js";
 import { CoverageGoalSchema, type CoverageGoal } from "../src/coverage/coverage-goal.js";
 import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
-import { goalHistory } from "../src/goal/goal-history.js";
+import { goalHistory, tunedSize } from "../src/goal/goal-history.js";
+import {
+  goalJobInputPath,
+  goalPrompt,
+  keptPaths,
+  type GoalJobInput,
+} from "../src/goal/goal-job-input.js";
 import type { GoalDocument } from "../src/goal/goal-report.js";
 import type { GoalOutcome } from "../src/loop/outcome.js";
 import type { GoalOptions } from "../src/options/run-options.js";
+import { sha256Text } from "../src/steps/fingerprint.js";
 import { repository, scratch } from "./diagnosis-fixtures.js";
 import {
   diagnosisHarness,
@@ -177,6 +184,37 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   equal(existsSync(join(run.root, "threads", run.threadId(), "goal", "goal-1", "source")), false);
 });
 
+test("what every job of a goal saw is kept, and its prompt can be made again from it", async () => {
+  const run = goalHarness({
+    replies: {
+      "goal-dev": (call, attempt) =>
+        changed({ "Core/XmlManager.cs": `class Manager${attempt} { /* netstandard */ }\r\n` })(call),
+      "goal-review": (_, attempt) => ({
+        answer: attempt === 1 ? revise("Name it better.") : { ...revise(), verdict: "approve" },
+      }),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const records = (await listRecords(run.store)).filter((item) => item.jobKind.startsWith("goal-"));
+  equal(records.length, 7);
+  const folder = join(run.root, "threads", run.threadId(), "goal");
+  for (const { recordId, jobKind } of records) {
+    const path = goalJobInputPath(folder, run.threadId(), recordId);
+    const kept = JSON.parse(readFileSync(path, "utf8")) as GoalJobInput;
+    deepStrictEqual([kept.recordId, kept.asked.kind], [recordId, jobKind]);
+    equal(sha256Text(goalPrompt(kept.asked, kept.context, keptPaths)), kept.promptSha256);
+    // The job's source is still there although its step ended.
+    equal(git(run.sources, "cat-file", "-t", kept.commit).trim(), "commit");
+  }
+  // The second review saw the change as it was then, with the first one's findings.
+  const second = records.filter((item) => item.jobKind === "goal-review").at(-1)!;
+  const path = goalJobInputPath(folder, run.threadId(), second.recordId);
+  const { asked, context } = JSON.parse(readFileSync(path, "utf8")) as GoalJobInput;
+  const prompt = goalPrompt(asked, context, keptPaths);
+  match(prompt, /Name it better\./);
+  ok(prompt.includes(context["change.diff"]!));
+});
+
 test("what a check finds goes back to the developer, who gets the reasons, and the change is checked again", async () => {
   let builds = 0;
   const good = "class Manager { /* netstandard */ }\r\n";
@@ -322,6 +360,10 @@ test("characters that cannot be saved because of the desktop end the step as an 
   deepStrictEqual(run.goalHost!.saves, ["goal goal-1 saves", "goal goal-1 saves again"]);
   const [step] = run.goal().steps;
   deepStrictEqual([step!.stage, step!.executionFailure], ["saves", true]);
+  // Its jobs are not blamed for it, and the next task stays as large.
+  const labels = (await listRecords(run.store)).flatMap((record) => record.labels.goal ?? []);
+  deepStrictEqual([...new Set(labels.map((label) => label.executionFailure))], [true]);
+  equal(tunedSize(await goalHistory(run.store, "plain-model")), 1600);
 });
 
 test("a usage limit waits and repeats only the job it stopped, with what the job left", async () => {
