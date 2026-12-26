@@ -121,6 +121,8 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
         public void SaveReload() => owner.Calls.Add("saveReload");
 
+        public void Hover(string control) => Act($"hover:{control}", control);
+
         private void Act(string call, string control)
         {
             owner.Calls.Add(call);

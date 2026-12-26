@@ -16,6 +16,7 @@ export const ScenarioActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("contextMenu"), control: z.string().min(1), item: z.string().min(1) }),
   z.strictObject({ type: z.literal("answerMessageBox"), button: z.enum(messageBoxButtons) }),
   z.strictObject({ type: z.literal("saveReload") }),
+  z.strictObject({ type: z.literal("hover"), control: z.string().min(1) }),
 ]);
 export type ScenarioAction = z.infer<typeof ScenarioActionSchema>;
 
@@ -35,8 +36,11 @@ export const RegistryEntrySchema = z.strictObject({
   target: z.string().min(1),
   /** The source inventory's hash the proofs hold for. */
   sourceSha256: sha256,
-  /** Control IDs (`<Class>.<control>`), binding IDs and prompt proof IDs (`<binding>#<prompt>`) its run proved, unobserved, unexercised or unproved before. */
-  proofs: z.strictObject({ controls: z.array(z.string().min(1)), interactions: z.array(z.string().min(1)) }),
+  /**
+   * Control IDs (`<Class>.<control>`), binding IDs and prompt proof IDs (`<binding>#<prompt>`) its run proved, unobserved,
+   * unexercised or unproved before; and apart from them the tooltips it showed first, absent when it showed none.
+   */
+  proofs: z.strictObject({ controls: z.array(z.string().min(1)), interactions: z.array(z.string().min(1)), tooltips: z.array(z.string().min(1)).optional() }),
   visual: z.strictObject({ outcome: z.enum(["clear", "finding"]), differing: z.array(z.string().min(1)) }),
   provenance: z.strictObject({ thread: z.string().min(1), runId: z.string().min(1), records: z.array(z.string().min(1)).min(1) }),
   admittedUtc: z.string().min(1),

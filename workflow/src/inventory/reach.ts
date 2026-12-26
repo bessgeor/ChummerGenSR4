@@ -25,6 +25,14 @@ export function menusOf(control: InventoryControl): string[] {
   return [...new Set([...(control.contextMenu === null ? [] : [control.contextMenu]), ...control.nodeMenus])];
 }
 
+/**
+ * The inventory's name of the tooltip a `hover` on a control shows: the control's, or for a tree view, on whose selected node
+ * the pointer rests, `<tree>.nodes`.
+ */
+export function hoveredTooltip(control: Pick<InventoryControl, "name" | "formsType">): string {
+  return control.formsType === "TreeView" ? `${control.name}.nodes` : control.name;
+}
+
 /** A WinForms text as UI Automation names it: `&` marks an accelerator and `&&` is a literal ampersand. */
 export function withoutAccelerators(text: string): string {
   return text.replace(/&(&?)/g, "$1");

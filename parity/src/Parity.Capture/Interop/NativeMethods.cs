@@ -204,6 +204,22 @@ internal static class NativeMethods
     public static extern bool GetCursorPos(out PointStruct point);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr WindowFromPoint(PointStruct point);
+
+    /// <summary>What <see cref="GetWindowRgn"/> returns for a window without a region.</summary>
+    public const int RegionError = 0;
+
+    [DllImport("user32.dll")]
+    public static extern int GetWindowRgn(IntPtr handle, IntPtr region);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DeleteObject(IntPtr handle);
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool IsHungAppWindow(IntPtr handle);
 

@@ -124,7 +124,7 @@ export async function captureYield(input: YieldCapture): Promise<CapturedYield> 
   const files = frozenBaselineFiles(datasetFolders(input.datasetFolder).baseline(item.baseline));
   const { proofs } = proveScenarios({
     runFolder, inventory: readDocument(files.inventory, SourceInventorySchema), scope: readScope(files.scope), baseline: readDocument(files.manifest, CoverageManifestSchema),
-    provedControls: new Set(item.proved.controls), provedInteractions: new Set(item.proved.interactions),
+    provedControls: new Set(item.proved.controls), provedInteractions: new Set(item.proved.interactions), provedTooltips: new Set(item.proved.tooltips ?? []),
     scenarios: [{ name: planned!.name, mode: fixture.mode, captures: plan.actions.filter((action) => action.type === "capture").map((action) => action.name!) }],
   });
   const proof = proofs[0]!;

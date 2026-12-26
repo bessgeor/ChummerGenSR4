@@ -190,7 +190,7 @@ export class DiscoveryService {
     const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
     const proved = provedFor(registry, manifest.sourceSha256);
     const targetInput = { baselineThread: options.from, inventory: baseline.inventory, manifest };
-    const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions });
+    const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions, provedTooltips: proved.tooltips });
     // The baseline's targets that the registry's proofs for this source leave nothing of, which the targets document drops.
     const coveredTargets = computeTargets({ ...targetInput, provedControls: new Set(), provedInteractions: new Set() }).targets
       .filter((target) => isCovered(target, proved)).map((target) => target.id);

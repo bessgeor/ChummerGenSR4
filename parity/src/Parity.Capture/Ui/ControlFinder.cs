@@ -9,7 +9,13 @@ internal sealed class ControlFinder
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
     /// <summary>The first element named <paramref name="control"/> under the window that is on screen and enabled, waiting up to <see cref="Timeout"/>.</summary>
-    public AutomationElement Find(Func<IntPtr> window, string control)
+    public AutomationElement Find(Func<IntPtr> window, string control) => FindEach(window, control).First();
+
+    /// <summary>
+    /// Every element named <paramref name="control"/> under the window that is on screen and enabled, in the order UI
+    /// Automation reports them, waiting up to <see cref="Timeout"/> for the first one.
+    /// </summary>
+    public IEnumerable<AutomationElement> FindEach(Func<IntPtr> window, string control)
     {
         Condition condition = new PropertyCondition(AutomationElement.AutomationIdProperty, control);
         Stopwatch timer = Stopwatch.StartNew();
@@ -17,12 +23,19 @@ internal sealed class ControlFinder
         do
         {
             handle = window();
+            bool found = false;
             foreach (AutomationElement match in AutomationElement.FromHandle(handle).FindAll(TreeScope.Descendants, condition))
             {
                 if (IsUsable(match))
                 {
-                    return match;
+                    found = true;
+                    yield return match;
                 }
+            }
+
+            if (found)
+            {
+                yield break;
             }
 
             Thread.Sleep(100);

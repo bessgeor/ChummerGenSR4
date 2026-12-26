@@ -33,6 +33,12 @@ internal interface IAppSession : IDisposable
     /// <summary>Saves the character with the app's Save command, closes the app and opens the saved file in a new process.</summary>
     void SaveReload();
 
+    /// <summary>
+    /// Rests the pointer on a control of the active window, for a tree view on its selected node, until its tooltip shows;
+    /// fails when none does. The next capture shows the tooltip, and any other action but a wait takes the pointer back.
+    /// </summary>
+    void Hover(string control);
+
     Bitmap Capture();
 
     /// <summary>Moves the focus as a capture does, without taking one; the app can open a window when a control loses it.</summary>

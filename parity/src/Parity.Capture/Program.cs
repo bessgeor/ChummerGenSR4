@@ -42,6 +42,9 @@ internal static class Program
         services.AddSingleton<LabelWaiter>();
         services.AddSingleton<WindowCapturer>();
         services.AddSingleton<PointerParker>();
+        services.AddSingleton<IHoverPointer>(provider => provider.GetRequiredService<PointerParker>());
+        services.AddSingleton<IHoverWindows, Win32HoverWindows>();
+        services.AddSingleton<HoverActions>();
         services.AddSingleton<IPointerRest, PointerRest>();
         services.AddSingleton<TextCursor>();
         services.AddSingleton<KeyboardCues>();
