@@ -12196,6 +12196,68 @@
     {
       "path": "../fixtures/characters/technotest.chum",
       "mode": "build",
+      "scenario": "frmcreate-tsvehicleaddcyberware-click-57636d56",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Walker Mode"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Cyberware Plugin"
+        },
+        {
+          "type": "waitFor",
+          "label": "Capacity:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Cyberarm Gyromount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-plugin"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
       "scenario": "frmcreate-tsweaponname-click-77b45b25",
       "actions": [
         {
@@ -19529,6 +19591,197 @@
         {
           "type": "capture",
           "name": "shortened-burst"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammolongburst-click-58ad676e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "mounted-weapon"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "after-long-burst"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammosuppressivefire-click-7af78c24",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "capture",
+          "name": "mounted-weapon-loaded"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Suppressive Fire (20 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Full Burst (10 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mounted-weapon-empty"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Suppressive Fire (20 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "out-of-ammo"
         }
       ]
     },

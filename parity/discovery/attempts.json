@@ -292,6 +292,13 @@
           "attemptedUtc": "2026-11-30T02:09:15.660Z"
         }
       ],
+      "frmCareer#cboVehicleWeaponAmmo_SelectedIndexChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
+        }
+      ],
       "frmCareer#cboWeaponAmmo_SelectedIndexChanged": [
         {
           "outcome": "failed-plan",
@@ -318,6 +325,13 @@
           "outcome": "failed-plan",
           "thread": "disc-20261130T004320Z-0d5c9210",
           "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        }
+      ],
+      "frmCareer#chkCritterPowerCount_CheckedChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer#chkGearEquipped_CheckedChanged": [
@@ -481,6 +495,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T001003Z-b7bb38c7",
           "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        }
+      ],
+      "frmCareer#cmdAddCritterPower_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer#cmdAddCyberware_Click": [
@@ -793,6 +814,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T104008Z-a88cc130",
           "attemptedUtc": "2026-12-23T11:05:57.100Z"
+        }
+      ],
+      "frmCareer#cmdDeleteCritterPower_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer#cmdDeleteCyberware_Click": [
@@ -1431,6 +1459,20 @@
           "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
+      "frmCareer#cmsVehicleAmmoFullBurst_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
+        }
+      ],
+      "frmCareer#cmsVehicleAmmoLongBurst_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
+        }
+      ],
       "frmCareer#cmsVehicleAmmoShortBurst_Click": [
         {
           "outcome": "failed-plan",
@@ -1443,6 +1485,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T055520Z-cf6004bc",
           "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
+      "frmCareer#cmsVehicleAmmoSuppressiveFire_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer#nudComplexFormRating_ValueChanged": [
@@ -1513,6 +1562,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T015423Z-90c543f6",
           "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#treCritterPowers_AfterSelect": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer#treCyberware_AfterSelect": [
@@ -1992,6 +2048,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T053416Z-f895c47b",
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
+        }
+      ],
+      "frmCareer/tabCritter": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCareer/tabImprovements": [
@@ -2902,6 +2965,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T053416Z-f895c47b",
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
+        }
+      ],
+      "frmCreate#tsVehicleAddCyberware_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T093238Z-68d15e63",
+          "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
       "frmCreate#tsVehicleAddMod_Click": [
