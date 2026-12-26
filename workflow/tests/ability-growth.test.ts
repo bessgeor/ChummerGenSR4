@@ -57,12 +57,14 @@ type Script = {
   /** What the trial comes to with the unchanged tool. */
   readonly gate?: (commit: string) => GateState;
   readonly log?: string;
+  /** The generated contract as the default branch has it. */
+  readonly generated?: string;
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
 function harness(script: Script = {}) {
   const repository = publishingRepository({
-    [oldTest]: "[Fact]\nAssert.True(a);\n", [schema]: "{}\n", [generated]: "old\n", "workflow/src/evals/grader.ts": "old\n",
+    [oldTest]: "[Fact]\nAssert.True(a);\n", [schema]: "{}\n", [generated]: script.generated ?? "old\n", "workflow/src/evals/grader.ts": "old\n",
   }, { gate: script.gate ?? (() => "pending"), log: script.log ?? "" });
   const root = scratch("workflow-ability-");
   const threadFolder = (thread: string) => join(root, thread);
@@ -349,6 +351,12 @@ test("a proposal CI refuses is revised with what CI said, as a further commit of
   match(loop.fake.calls.at(-1)!.prompt, /WHAT WAS SAID AGAINST IT[\s\S]+No tooltip showed[\s\S]+WHAT CHANGED SINCE[\s\S]+class Twist \{ \}/);
   ok(loop.pulls[0]!.body.includes(`- For CI refused ${first.slice(0, 7)}.`));
   deepStrictEqual([loop.why(), loop.calls.includes("pr merge")], [null, false]);
+});
+
+test("generated contracts that differ in their line ends alone get git's", async () => {
+  const loop = harness({ generated: 'from { "twist": 1 }\r\n' });
+  await loop.develop();
+  equal(loop.git(["show", `${headOf(loop)}:${generated}`]), 'from { "twist": 1 }\n');
 });
 
 test("a member's comment is answered once, a stranger's never, and a proposal somebody else changed is left alone", async () => {
