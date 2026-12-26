@@ -4029,6 +4029,82 @@
       "admittedUtc": "2026-11-30T01:54:12.322Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-chkvehicleweaponaccessoryinstalled-che-f780e99c",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-chkvehicleweaponaccessoryinstalled-che-f780e99c",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Anti-Theft"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-not-installed"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-installed-again"
+        }
+      ],
+      "actionsSha256": "2b6e35777fa935b47e26ffb1485bf44f46b458f8ff120667f1053a053e6d33d6",
+      "target": "frmCreate#chkVehicleWeaponAccessoryInstalled_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.chkVehicleWeaponAccessoryInstalled.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmCreate#chkVehicleWeaponAccessoryInstalled_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cmdaddarmorbundle-click-ab37a5b4",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -5645,6 +5721,123 @@
       "admittedUtc": "2026-12-24T09:04:00.837Z"
     },
     {
+      "case": "build-facemage_Sam@frmselectgear-chkdoityourself-checkedchanged-ed11c7c5",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectgear-chkdoityourself-checkedchanged-ed11c7c5",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Commlink Upgrade"
+        },
+        {
+          "type": "waitFor",
+          "label": "Do It Yourself"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Response 3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-upgrade"
+        },
+        {
+          "type": "click",
+          "control": "chkDoItYourself"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "do-it-yourself-on"
+        },
+        {
+          "type": "click",
+          "control": "chkDoItYourself"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "do-it-yourself-off"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "4b03adbfd2128b7efda4a787e8e61e1431d67ff006cc889a29b89289180566ae",
+      "target": "frmSelectGear#chkDoItYourself_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectGear.lblGearSignal",
+          "frmSelectGear.lblGearResponse",
+          "frmSelectGear.chkDoItYourself"
+        ],
+        "interactions": [
+          "frmSelectGear.chkDoItYourself.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmSelectGear#chkDoItYourself_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
       "case": "build-facemage_Sam@frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -5942,6 +6135,92 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:17:21.386Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselectvehiclemod-cmdok-click-50278185",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectvehiclemod-cmdok-click-50278185",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Emotitoy Rating 6 (Nonmobile)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rigger Adaptation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-added"
+        }
+      ],
+      "actionsSha256": "a1d499390e641790b83c265ff8ce81aea4ada7758badbf170db6ffc63aa9fcc8",
+      "target": "frmSelectVehicleMod#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicleMod.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmSelectVehicleMod#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
       "case": "build-facemage_Sam@skillcontrol-ef9d2872",
@@ -7725,6 +8004,101 @@
         ]
       },
       "admittedUtc": "2026-12-25T14:06:23.000Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-cmdimproveinitiation-click-a975597b",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-cmdimproveinitiation-click-a975597b",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-start"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-grade-at-magic"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "initiation-grade-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-prompt"
+        }
+      ],
+      "actionsSha256": "776ef379a3f62cc73a22436568c9cfc5c812cbb1ddd79549f36dcbf81db569fc",
+      "target": "frmCreate#cmdImproveInitiation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdImproveInitiation.Click#Message_CannotIncreaseInitiateGrade"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmCreate#cmdImproveInitiation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
       "case": "build-mage_karma_optional@frmcreate-cmdreduceinitiation-click-8444f6d3",
@@ -11294,6 +11668,91 @@
         ]
       },
       "admittedUtc": "2026-12-23T12:44:36.280Z"
+    },
+    {
+      "case": "build-rigger@frmcreatespell-nudnumberofeffects-valuechanged-80fa179f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreatespell-nudnumberofeffects-valuechanged-80fa179f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-one-effect"
+        },
+        {
+          "type": "setValue",
+          "control": "nudNumberOfEffects",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-three-effects"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ],
+      "actionsSha256": "83555bed8102126054294f980132e381e70aa676826ef420032c2fdb8a931a25",
+      "target": "frmCreateSpell#nudNumberOfEffects_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.nudNumberOfEffects.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmCreateSpell#nudNumberOfEffects_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
       "case": "build-rigger@frmselectadvancedlifestyle-cbocomforts-selectedi-26032f0a",
@@ -15494,6 +15953,174 @@
         ]
       },
       "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
+      "case": "build-technomancer_optional@frmselectweaponaccessory-cmdok-click-b562fed3",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectweaponaccessory-cmdok-click-b562fed3",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Concealable Holster"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-added"
+        }
+      ],
+      "actionsSha256": "b29b4f7290cd57e0a01e62a99135876bf44469ebb0e590ef00393d1377869b02",
+      "target": "frmSelectWeaponAccessory#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeaponAccessory.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmSelectWeaponAccessory#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
+      "case": "build-technomancer_optional@frmselectweaponaccessory-cmdokadd-click-11b6ac23",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectweaponaccessory-cmdokadd-click-11b6ac23",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Laser Sight"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-add-more"
+        }
+      ],
+      "actionsSha256": "95e89af9f2875807b7ea14f43de44723476e0a08b49d82dd081aee6ae40e22d6",
+      "target": "frmSelectWeaponAccessory#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeaponAccessory.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmSelectWeaponAccessory#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
@@ -26841,6 +27468,90 @@
       "admittedUtc": "2026-11-30T02:58:57.472Z"
     },
     {
+      "case": "career-rigger_career@frmcareer-cmdweaponmovetovehicle-click-36d54063",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdweaponmovetovehicle-click-36d54063",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Unarmed Attack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-move-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-message"
+        }
+      ],
+      "actionsSha256": "e255c815efb5d4a9bdd2db6e58ed3c4014ae3d25ba741385ca8999a8cfef9cfc",
+      "target": "frmCareer#cmdWeaponMoveToVehicle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdWeaponMoveToVehicle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmCareer#cmdWeaponMoveToVehicle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
       "case": "career-rigger_career@frmcareer-trearmor-afterselect-739d23bb",
       "fixtureCase": "career-rigger_career",
       "mode": "career",
@@ -28162,6 +28873,106 @@
         ]
       },
       "admittedUtc": "2026-12-26T01:14:40.991Z"
+    },
+    {
+      "case": "career-technomancer_optional_career@frmselectweaponaccessory-chkfreeitem-checkedchan-a3d6e028",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-chkfreeitem-checkedchan-a3d6e028",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Imaging Scope"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-priced"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "ca13173e97580034ed4b005abd2fff1df7374669201ff3c7ced480f926c428df",
+      "target": "frmSelectWeaponAccessory#chkFreeItem_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectWeaponAccessory.lblMount"
+        ],
+        "interactions": [
+          "frmSelectWeaponAccessory.chkFreeItem.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+        "runId": "20261226T071958Z-b09baf50",
+        "records": [
+          "disc-wf-20261226T065329Z-ef2d0a64/rank/1",
+          "disc-wf-20261226T065329Z-ef2d0a64/frmSelectWeaponAccessory#chkFreeItem_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
       "case": "career-technotest - career@frmcareer-cbocomplexformskill-selectedindexchang-59e375fe",

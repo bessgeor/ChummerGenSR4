@@ -2671,6 +2671,58 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkvehicleweaponaccessoryinstalled-che-f780e99c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Anti-Theft"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-not-installed"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleWeaponAccessoryInstalled"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-installed-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-cmdaddarmorbundle-click-ab37a5b4",
       "actions": [
         {
@@ -3595,6 +3647,95 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmselectgear-chkdoityourself-checkedchanged-ed11c7c5",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Commlink Upgrade"
+        },
+        {
+          "type": "waitFor",
+          "label": "Do It Yourself"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Response 3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "commlink-upgrade"
+        },
+        {
+          "type": "click",
+          "control": "chkDoItYourself"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "do-it-yourself-on"
+        },
+        {
+          "type": "click",
+          "control": "chkDoItYourself"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "do-it-yourself-off"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
       "actions": [
         {
@@ -3792,6 +3933,68 @@
         {
           "type": "capture",
           "name": "gear-location-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectvehiclemod-cmdok-click-50278185",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Emotitoy Rating 6 (Nonmobile)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rigger Adaptation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-added"
         }
       ]
     },
@@ -4773,6 +4976,77 @@
         {
           "type": "capture",
           "name": "metamagic-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_karma_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdimproveinitiation-click-a975597b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-start"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-grade-at-magic"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "initiation-grade-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-prompt"
         }
       ]
     },
@@ -7002,6 +7276,67 @@
         {
           "type": "capture",
           "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreatespell-nudnumberofeffects-valuechanged-80fa179f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-one-effect"
+        },
+        {
+          "type": "setValue",
+          "control": "nudNumberOfEffects",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-three-effects"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
         }
       ]
     },
@@ -9919,6 +10254,126 @@
         {
           "type": "capture",
           "name": "dialog-reopened"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectweaponaccessory-cmdok-click-b562fed3",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Concealable Holster"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
+      "scenario": "frmselectweaponaccessory-cmdokadd-click-11b6ac23",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Laser Sight"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-add-more"
         }
       ]
     },
@@ -17231,6 +17686,66 @@
     {
       "path": "../fixtures/characters/rigger_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdweaponmovetovehicle-click-36d54063",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Unarmed Attack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-move-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-trearmor-afterselect-739d23bb",
       "actions": [
         {
@@ -18101,6 +18616,80 @@
         {
           "type": "capture",
           "name": "complex-form-rating-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-chkfreeitem-checkedchan-a3d6e028",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares Predator IV"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Imaging Scope"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-priced"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
         }
       ]
     },
