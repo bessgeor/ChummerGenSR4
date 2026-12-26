@@ -1382,6 +1382,13 @@
           "attemptedUtc": "2026-12-26T08:49:00.516Z"
         }
       ],
+      "frmCareer#cmdRollVehicleWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
+        }
+      ],
       "frmCareer#cmdRollWeapon_Click": [
         {
           "outcome": "failed-plan",
@@ -1950,6 +1957,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T014620Z-63de6662",
           "attemptedUtc": "2026-12-25T02:43:52.950Z"
+        }
+      ],
+      "frmCareer#txtGroupNotes_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
         }
       ],
       "frmCareer#txtHair_TextChanged": [
@@ -3044,11 +3058,32 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "frmCreate#txtBackground_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
+        }
+      ],
       "frmCreate#txtCharacterName_TextChanged": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T014620Z-63de6662",
           "attemptedUtc": "2026-12-25T02:43:52.950Z"
+        }
+      ],
+      "frmCreate#txtConcept_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
+        }
+      ],
+      "frmCreate#txtDescription_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
         }
       ],
       "frmCreate#txtEyes_TextChanged": [
@@ -3065,6 +3100,13 @@
           "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
+      "frmCreate#txtGroupNotes_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
+        }
+      ],
       "frmCreate#txtHair_TextChanged": [
         {
           "outcome": "admitted",
@@ -3077,6 +3119,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T065741Z-10516798",
           "attemptedUtc": "2026-12-23T10:40:05.365Z"
+        }
+      ],
+      "frmCreate#txtNotes_TextChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
         }
       ],
       "frmCreate#txtPlayerName_TextChanged": [
@@ -3308,6 +3357,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmDiceRoller/-": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
         }
       ],
       "frmExpense#cmdOK_Click": [
@@ -3933,6 +3989,13 @@
           "attemptedUtc": "2026-12-24T20:12:09.493Z"
         }
       ],
+      "frmSelectMentorSpirit#cboCategory_SelectedIndexChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
+        }
+      ],
       "frmSelectMentorSpirit#cmdOK_Click": [
         {
           "outcome": "failed-plan",
@@ -4197,6 +4260,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmSelectSide#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T182539Z-9b346f90",
+          "attemptedUtc": "2026-12-26T18:57:10.784Z"
         }
       ],
       "frmSelectSide/-": [
