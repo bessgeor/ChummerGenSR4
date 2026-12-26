@@ -94,6 +94,8 @@ export function recordAbility(selfFolder: string, ability: Ability): void {
 
 /** Applies only while the subscription has little room (see `subscription-use.ts`). */
 export const abilitiesPerDay = 3;
+/** How often within a day the machine, a job or git may end a planned try before the next waits; this always applies. */
+export const blockedTriesPerDay = 3;
 /** How often the same gap is worked on within a week. */
 export const triesPerGap = 3;
 
@@ -116,5 +118,7 @@ export function notDue(history: readonly Ability[], gap: Gap, now: Date, isIdle:
   if (enough !== undefined) return `the cases can reach what is left: ${enough.reason ?? enough.abilityId}`;
   if (same.length >= triesPerGap) return `${same.length} tries within a week did not change what is out of reach`;
   const recent = since(day).filter(isTry);
+  const blocked = recent.filter((item) => item.outcome === "blocked");
+  if (blocked.length >= blockedTriesPerDay) return `${blocked.length} abilities were cut short within a day`;
   return recent.length >= abilitiesPerDay && isLimited() ? `${recent.length} abilities were worked on within a day` : null;
 }

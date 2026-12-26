@@ -8,7 +8,7 @@ The loop starts at most three tries for a missing ability and three revisions of
 
 - The daily limits apply only while more than 60% of a week of the Claude subscription is used, or when that cannot be read.
 - What stops a repetition stays: three tries a week for the same items, four revisions in a row for CI alone, and a comment after a revision that changed nothing.
-- New: three revisions of the same commit that the machine ended within a day end the revisions for that day.
+- New: after three planned tries, or three revisions of the same commit, that the machine ended within a day the next waits.
 
 ## Capabilities
 

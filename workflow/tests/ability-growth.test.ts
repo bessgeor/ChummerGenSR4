@@ -12,11 +12,11 @@ import { SetupError } from "../src/host/setup-error.js";
 import { failureText, gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { trialPauses } from "../src/loop-driver/host-trial.js";
 import { setPaused } from "../src/loop/loop-control.js";
-import { notDue, readAbilities, readGap, type Ability } from "../src/self/ability-history.js";
+import { notDue, readAbilities, readGap, recordAbility, type Ability } from "../src/self/ability-history.js";
 import { objectionTo } from "../src/self/ability-revision.js";
 import { readTrial } from "../src/self/ability-prompts.js";
 import { judgeTrial } from "../src/self/ability-trial.js";
-import { hasDailyLimit, subscriptionUse, weeklyUse } from "../src/self/subscription-use.js";
+import { littleRoom, subscriptionUse, weeklyUse } from "../src/self/subscription-use.js";
 import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
 import { abilityWork, developAbility, type AbilityDependencies } from "../src/self/develop-ability.js";
 import type { checkRepair } from "../src/self/self-checks.js";
@@ -132,7 +132,7 @@ function harness(script: Script = {}) {
     runFiles: () => ({ folders: [], loopJson: "{}" }), sleep: async (milliseconds) => void (clock += milliseconds), stopRequested: () => false,
   };
   const history = () => readAbilities(selfFolder).map((item) => [item.abilityId, item.outcome]);
-  const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock), () => true);
+  const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock), dependencies.isLimited);
   return {
     ...repository, fake, dependencies, history, checks, cases, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
     develop: (request: { thread?: string; isIdle?: boolean } = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
@@ -244,16 +244,30 @@ test("tries are limited by thread, gap and day", () => {
   });
   const today = { startedUtc: "2026-12-24T09:00:00Z", signature: "other" };
   for (const [history, isIdle, expected] of [
-    [[], false, null], [[ability("gave_up"), ability("merged")], false, null], [Array(3).fill(ability("gave_up")), false, /3 tries within a week/], [Array(3).fill(ability("gave_up", today)), false, /within a day/],
-    [Array(9).fill(ability("blocked", today)), false, null], [Array(3).fill(ability("blocked", { ...today, title: "Twist" })), false, /within a day/], [[ability("gave_up", { thread: "wf-9" })], false, /was looked at/], [[ability("gave_up", { thread: "wf-9" })], true, null],
+    [[], false, null], [[ability("gave_up"), ability("merged")], false, null], [Array(3).fill(ability("gave_up")), false, /3 tries within a week/], [Array(3).fill(ability("gave_up", today)), false, /worked on within a day/],
+    [Array(9).fill(ability("blocked", today)), false, null], [Array(3).fill(ability("blocked", { ...today, title: "Twist" })), false, /cut short within a day/], [[ability("gave_up", { thread: "wf-9" })], false, /was looked at/], [[ability("gave_up", { thread: "wf-9" })], true, null],
     [[ability("blocked", { thread: "wf-9" })], true, /was looked at/], [[ability("proposed")], true, /is proposed/],
   ] as const) {
     const reason = notDue(history, gap, now, isIdle, () => true);
     // With room in the subscription only the daily limit goes: the others stop a repetition.
     const withRoom = notDue(history, gap, now, isIdle, () => false);
-    equal(withRoom, expected !== null && expected.source === "within a day" ? null : reason);
+    equal(withRoom, expected !== null && expected.source.startsWith("worked on within a day") ? null : reason);
     if (expected === null) equal(reason, null);
     else match(reason!, expected);
+  }
+});
+
+test("past a day's tries, the loop hands over and builds an ability only with room in the subscription", async () => {
+  for (const isLimited of [true, false]) {
+    const loop = harness({ isLimited });
+    for (const abilityId of ["ability-a", "ability-b", "ability-c"]) {
+      recordAbility(loop.dependencies.selfFolder, {
+        abilityId, loopId: "loop-1", thread: "wf-0", signature: "other", startedUtc: "2026-12-24T09:00:00Z", endedUtc: "2026-12-24T09:10:00Z", title: "T", outcome: "gave_up", reason: null, pullRequest: null, commit: null,
+      });
+    }
+    equal(loop.why() === null, isLimited);
+    await loop.develop();
+    deepStrictEqual(loop.history().slice(3), isLimited ? [] : [["ability-1", "proposed"]]);
   }
 });
 
@@ -487,9 +501,19 @@ test("the highest weekly use of the subscription decides, and an unknown one kee
     `${JSON.stringify({ type: "assistant", usage_report: { rate_limits: null } })}\n`, "{", "",
   ].map(weeklyUse), [1, 61, 2, null, null, null, null, null, null]);
   const lines: string[] = [];
-  deepStrictEqual([0, 60, 61, 100, null].map((use) => hasDailyLimit(() => use, (line) => lines.push(line))), [false, false, true, true, true]);
-  match(lines[0]!, /does not apply: 0% /);
-  match(lines[4]!, /applies: the use of the subscription could not be read/);
+  let clock = 0;
+  const uses = [0, 60, 61, null];
+  let asked = 0;
+  const isLittle = littleRoom(() => uses[asked++]!, () => new Date(clock), (line) => lines.push(line));
+  const hours = uses.map(() => {
+    const answers = [isLittle(), (clock += 59 * 60_000, isLittle())];
+    clock += 60_000;
+    return answers;
+  });
+  // Asked once an hour, however often the loop looks.
+  deepStrictEqual([hours, asked], [[[false, false], [false, false], [true, true], [true, true]], 4]);
+  match(lines[0]!, /^0% .* do not apply/);
+  match(lines[3]!, /could not be read, so .* apply/);
   // A key would answer for another account than the one the jobs use.
   const seen: NodeJS.ProcessEnv[] = [];
   const run = (status: number | null, stdout: string | null) => ((_: string, __: string[], options: { env: NodeJS.ProcessEnv }) => (seen.push(options.env), { status, stdout })) as unknown as typeof spawnSync;

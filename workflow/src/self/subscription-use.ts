@@ -4,7 +4,7 @@ import { childEnvironment } from "../agents/child-environment.js";
 import { claudeNativeBesideShim, resolveExecutable } from "../agents/executable.js";
 import { z } from "zod";
 
-/** Above how many percent of a week of the subscription the daily limits of the loop's tries apply. A person's choice. */
+/** Above how many percent of a week the subscription has little room, so that the daily limits of the loop's tries apply. A person's choice. */
 export const limitedAbove = 60;
 
 const timeoutMilliseconds = 60_000;
@@ -41,10 +41,19 @@ export function subscriptionUse(executable: string, environment: NodeJS.ProcessE
   return status === 0 ? weeklyUse(stdout) : null;
 }
 
-/** Whether the daily limits of the loop's tries apply now: not while the subscription has room, but when its use is unknown. */
-export function hasDailyLimit(use: () => number | null, log: (line: string) => void): boolean {
-  const percent = use();
-  const applies = percent === null || percent > limitedAbove;
-  log(`The daily limit of the loop's own tries is reached and ${applies ? "applies" : "does not apply"}: ${percent === null ? "the use of the subscription could not be read" : `${percent}% of the week's subscription is used`}.`);
-  return applies;
+/** How long an answer counts: a loop that waits looks every ten minutes. */
+const freshMilliseconds = 60 * 60_000;
+
+/** Whether the subscription has little room this week, which an unknown use counts as; `use` is asked once an hour at most. */
+export function littleRoom(use: () => number | null, now: () => Date, log: (line: string) => void): () => boolean {
+  let last: { readonly isLittle: boolean; readonly at: number } | null = null;
+  return () => {
+    if (last !== null && now().getTime() - last.at < freshMilliseconds) return last.isLittle;
+    const percent = use();
+    const isLittle = percent === null || percent > limitedAbove;
+    log(percent === null ? "The use of the subscription could not be read, so the limits for little room apply."
+      : `${percent}% of the week's subscription is used, so the limits for little room ${isLittle ? "apply" : "do not apply"}.`);
+    last = { isLittle, at: now().getTime() };
+    return isLittle;
+  };
 }
