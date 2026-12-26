@@ -1354,6 +1354,13 @@
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
+      "frmCareer#cmdWeaponMoveToVehicle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
       "frmCareer#cmsAmmoFullBurst_Click": [
         {
           "outcome": "admitted",
@@ -2134,6 +2141,13 @@
           "attemptedUtc": "2026-12-25T12:40:35.605Z"
         }
       ],
+      "frmCreate#chkVehicleWeaponAccessoryInstalled_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
       "frmCreate#chkWeaponAccessoryInstalled_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -2426,6 +2440,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T034449Z-c70e4627",
           "attemptedUtc": "2026-12-24T04:19:21.487Z"
+        }
+      ],
+      "frmCreate#cmdImproveInitiation_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
         }
       ],
       "frmCreate#cmdReduceInitiation_Click": [
@@ -3100,6 +3121,13 @@
           "attemptedUtc": "2026-12-24T11:11:37.549Z"
         }
       ],
+      "frmCreateSpell#nudNumberOfEffects_ValueChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
       "frmCreateSpell/-": [
         {
           "outcome": "admitted",
@@ -3541,6 +3569,13 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmSelectGear#chkDoItYourself_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
       "frmSelectGear#chkFreeItem_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -3735,6 +3770,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T025047Z-742e76a4",
           "attemptedUtc": "2026-12-25T12:40:35.605Z"
+        }
+      ],
+      "frmSelectNexus#chkFreeItem_CheckedChanged": [
+        {
+          "outcome": "invalid-plan",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
         }
       ],
       "frmSelectNexus#cmdCancel_Click": [
@@ -4066,6 +4108,13 @@
           "attemptedUtc": "2026-12-26T05:08:19.710Z"
         }
       ],
+      "frmSelectVehicleMod#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
       "frmSelectVehicleMod#lstMod_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -4127,6 +4176,27 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T141222Z-34671274",
           "attemptedUtc": "2026-12-25T14:44:23.248Z"
+        }
+      ],
+      "frmSelectWeaponAccessory#chkFreeItem_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
+      "frmSelectWeaponAccessory#cmdOKAdd_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        }
+      ],
+      "frmSelectWeaponAccessory#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T065329Z-ef2d0a64",
+          "attemptedUtc": "2026-12-26T07:27:35.430Z"
         }
       ],
       "frmSelectWeaponAccessory#lstAccessory_SelectedIndexChanged": [
