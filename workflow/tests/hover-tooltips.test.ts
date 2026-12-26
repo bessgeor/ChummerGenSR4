@@ -280,13 +280,16 @@ test("a scenario and the registry count the tooltips it showed first apart from 
   };
   writeFileSync(join(folder, "results.json"), JSON.stringify(results));
   const baseline = buildCoverageManifest({ inventory: app, scope, scopePath: scope.path, plan: [], runs: [] });
-  const prove = (controls: readonly string[], tooltips: readonly string[]) => proveScenarios({
-    runFolder: folder, inventory: app, scope, baseline, scenarios: [{ name: caseName, mode: "build", captures: ["before", "after"] }],
+  const prove = (controls: readonly string[], tooltips: readonly string[], since = baseline) => proveScenarios({
+    runFolder: folder, inventory: app, scope, baseline: since, scenarios: [{ name: caseName, mode: "build", captures: ["before", "after"] }],
     provedControls: new Set(controls), provedInteractions: new Set(), provedTooltips: new Set(tooltips),
   }).proofs[0]!;
 
   const first = prove([], []);
   deepStrictEqual(first.proofs.tooltips, ["frmCreate.cmdAdd"]);
+  const older = { ...baseline };
+  delete older.tooltips;
+  deepStrictEqual(prove([], [], older).proofs.tooltips, ["frmCreate.cmdAdd"], "a baseline written before tooltips were listed");
   deepStrictEqual(first.proofs.interactions, []);
   const only = prove(first.proofs.controls, []);
   deepStrictEqual(only.proofs, { controls: [], interactions: [], tooltips: ["frmCreate.cmdAdd"] });

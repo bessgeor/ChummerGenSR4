@@ -151,8 +151,8 @@ internal sealed class ChummerSession(
     public void AnswerMessageBox(MessageBoxButtonRole button) => controls.AnswerMessageBox(LeftActing(), button);
 
     /// <summary>
-    /// Does what a capture does to the window before the pointer rests, so that no focus that moves and no cue that is
-    /// painted later closes the tooltip.
+    /// Does what a capture does to the window before the pointer rests, so that the tooltip is raised over the window as the
+    /// next capture shows it, and no focus that moves closes it before it is pictured.
     /// </summary>
     public void Hover(string control)
     {

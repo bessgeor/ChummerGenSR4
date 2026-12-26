@@ -65,8 +65,12 @@ internal sealed class FakeHoverDesktop : IHoverPointer, IHoverWindows
         ? [new TooltipWindow(2, TooltipBounds, TooltipText, "tooltips_class32")]
         : [];
 
+    /// <summary>Whether the tooltip goes away while it is pictured.</summary>
+    public bool ExpiresWhenPictured { get; set; }
+
     public Bitmap Picture(TooltipWindow tooltip)
     {
+        Expired |= ExpiresWhenPictured;
         Bitmap picture = new(tooltip.Bounds.Width, tooltip.Bounds.Height);
         using Graphics graphics = Graphics.FromImage(picture);
         graphics.Clear(Color.Red);

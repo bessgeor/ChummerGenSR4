@@ -1,13 +1,24 @@
 namespace Parity.Capture.Ui;
 
 /// <summary>
-/// Rests the pointer on a control of the active window until its tooltip shows, and draws the tooltip into a picture of
-/// that window. A hover that shows no tooltip fails as one that changed nothing, with the pointer back where it was.
+/// Rests the pointer on a control of the active window until its tooltip shows, and takes the tooltip's picture then.
+/// Windows and the app take a tooltip down again after some seconds, a tree's sooner than a balloon: a capture that finds
+/// it gone raises it once more. A hover that shows no tooltip fails as one that changed nothing, with the pointer back
+/// where it was.
 /// </summary>
 internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows, StillPicture still, TimeProvider time)
 {
     public static readonly TimeSpan TooltipTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>How long the resting pointer is given to raise a tooltip before it is brought there again.</summary>
+    public static readonly TimeSpan Attempt = TimeSpan.FromMilliseconds(1500);
     public static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// Between two moves onto the control. Short, so that all of them fit in the delay after which a tooltip shows and it
+    /// shows with the pointer where it comes to rest.
+    /// </summary>
+    public static readonly TimeSpan MovePause = TimeSpan.FromMilliseconds(50);
 
     public Action<TimeSpan> Sleep { get; init; } = Thread.Sleep;
 
@@ -33,102 +44,171 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
             Point point = new(area.Bounds.Left + area.Bounds.Width / 2, area.Bounds.Top + area.Bounds.Height / 2);
             if (visible.Contains(point) && windows.Reaches(area.Control, point))
             {
-                Hover hover = new(control, window, area.Control, point, spot, context.ProcessId, Node: area.Node);
-                return hover with { Tooltip = Raise(hover) };
+                (TooltipWindow tooltip, Bitmap picture) = Rest(control, area, point, spot, context.ProcessId);
+                return new Hover(control, window, area, point, spot, context.ProcessId, tooltip, picture);
             }
         }
 
-        throw NotReached(control);
-    }
-
-    /// <summary>Takes the pointer off the control and rests it there again, and returns the tooltip that shows then.</summary>
-    public TooltipWindow Raise(Hover hover)
-    {
-        pointer.MoveTo(hover.Spot);
-        // A tooltip still up from before would pass for this one.
-        if (!AwaitNoTooltip(hover.ProcessId))
-        {
-            throw new ActionFailedException(ActionFailureKind.Other, $"A tooltip stays up with the pointer away from '{hover.Control}'.");
-        }
-
-        // Again for a tooltip raised once more: something else can have come to the point since.
-        if (!windows.Reaches(hover.Target, hover.Point))
-        {
-            throw NotReached(hover.Control);
-        }
-
-        // Onto the point from beside it, so that the app sees the mouse move.
-        pointer.MoveTo(new Point(hover.Point.X - 1, hover.Point.Y));
-        pointer.MoveTo(hover.Point);
-        TooltipWindow? tooltip = Await(() =>
-        {
-            pointer.EnsureAt(hover.Point);
-            return Tooltips(hover.ProcessId).FirstOrDefault();
-        });
-        if (tooltip is null)
-        {
-            pointer.MoveTo(hover.Spot);
-            throw new ActionFailedException(
-                ActionFailureKind.NoChange, $"No tooltip showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{hover.Control}'.");
-        }
-
-        // A tree shows the name of a node it cuts off as a tooltip, which is none the app gave the node.
-        if (hover.Node is { } node && Plain(tooltip.Text) == Plain(node))
-        {
-            pointer.MoveTo(hover.Spot);
-            throw new ActionFailedException(
-                ActionFailureKind.NoChange,
-                $"The tooltip on '{hover.Control}' only repeats the name of its selected node: the node has no tooltip text.");
-        }
-
-        return tooltip;
-    }
-
-    /// <summary>
-    /// The picture of the hover's window with its tooltip drawn over it, once two pictures of the tooltip are equal; null
-    /// when the tooltip is not up before and after that.
-    /// </summary>
-    public (Bitmap Picture, TooltipWindow Tooltip)? Compose(Hover hover, Bitmap window, Rectangle bounds)
-    {
-        pointer.EnsureAt(hover.Point);
-        if (Up(hover) is not { } tooltip)
-        {
-            return null;
-        }
-
-        still.Wait(() => windows.Picture(tooltip), Sleep);
-        using Bitmap picture = windows.Picture(tooltip);
-        pointer.EnsureAt(hover.Point);
-        return Up(hover) == tooltip ? (TooltipPicture.Compose(window, bounds, picture, tooltip.Bounds.Location), tooltip) : null;
+        throw new ActionFailedException(
+            ActionFailureKind.Other,
+            $"The mouse does not reach the middle of '{control}' on the app's active window: it is outside it, scrolled out of its panel "
+            + "or covered. The pointer is not moved there.");
     }
 
     public void EnsureResting(Hover hover) => pointer.EnsureAt(hover.Point);
 
-    /// <summary>Moves the pointer back to where it rests between actions.</summary>
-    public void Leave(Hover hover) => pointer.MoveTo(hover.Spot);
+    /// <summary>
+    /// The hover with its tooltip up: as it is while the tooltip still shows, and else, as one that timed out or that the
+    /// capture closed, with the tooltip raised once more and pictured again. It is not raised when the mouse no longer
+    /// reaches the control, as what showed then would be another's.
+    /// </summary>
+    public Hover Renew(Hover hover)
+    {
+        if (windows.Tooltips(hover.ProcessId).Contains(hover.Tooltip))
+        {
+            return hover;
+        }
 
-    private TooltipWindow? Up(Hover hover) => Tooltips(hover.ProcessId).FirstOrDefault(tooltip => tooltip.Handle == hover.Tooltip!.Handle);
+        EnsureResting(hover);
+        if (!windows.Reaches(hover.Target, hover.Point))
+        {
+            throw new ActionFailedException(
+                ActionFailureKind.Other,
+                $"The tooltip of '{hover.Control}' closed and the mouse no longer reaches the control, so it is not raised again.");
+        }
 
-    /// <summary>The app's tooltips that say something.</summary>
-    private List<TooltipWindow> Tooltips(int processId) => [.. windows.Tooltips(processId).Where(tooltip => tooltip.Text.Length > 0)];
+        (TooltipWindow tooltip, Bitmap picture) = Rest(hover.Control, hover.Area, hover.Point, hover.Spot, hover.ProcessId);
+        hover.Picture.Dispose();
+        return hover with { Tooltip = tooltip, Picture = picture };
+    }
 
-    private bool AwaitNoTooltip(int processId) => Await(() => Tooltips(processId).Count == 0 ? true : (bool?)null) is not null;
+    /// <summary>Moves the pointer back to where it rests between actions and lets the tooltip's picture go.</summary>
+    public void Leave(Hover hover)
+    {
+        hover.Picture.Dispose();
+        pointer.MoveTo(hover.Spot);
+    }
+
+    /// <summary>
+    /// Brings the pointer from the spot onto the point and gives the tooltip that shows there, with its picture. A failure
+    /// leaves the pointer on the spot.
+    /// </summary>
+    private (TooltipWindow Tooltip, Bitmap Picture) Rest(string control, HoverArea area, Point point, Point spot, int processId)
+    {
+        pointer.MoveTo(spot);
+        try
+        {
+            TooltipWindow tooltip = Raise(control, area.Bounds, point, spot, processId);
+            // A tree shows the name of a node it cuts off as a tooltip, which is none the app gave the node.
+            if (area.Node is { } node && Plain(tooltip.Text) == Plain(node))
+            {
+                throw new ActionFailedException(
+                    ActionFailureKind.NoChange,
+                    $"The tooltip on '{control}' only repeats the name of its selected node: the node has no tooltip text.");
+            }
+
+            return (tooltip, Picture(control, tooltip, point, processId));
+        }
+        catch
+        {
+            pointer.MoveTo(spot);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The tooltip with a text that shows with the pointer on the point. The failure says whether no tooltip window showed
+    /// at all or one whose text could not be read, which never passes.
+    /// </summary>
+    private TooltipWindow Raise(string control, Rectangle area, Point point, Point spot, int processId)
+    {
+        // A tooltip still up from before would pass for this one.
+        if (!AwaitNoTooltip(processId))
+        {
+            throw new ActionFailedException(ActionFailureKind.Other, $"A tooltip stays up with the pointer away from '{control}'.");
+        }
+
+        // Windows without a text that are up already say nothing about what the control shows.
+        HashSet<IntPtr> before = [.. windows.Tooltips(processId).Select(tooltip => tooltip.Handle)];
+        bool unread = false;
+        long start = time.GetTimestamp();
+        while (true)
+        {
+            ComeToRest(point);
+            TooltipWindow? shown = Await(
+                () =>
+                {
+                    pointer.EnsureAt(point);
+                    IReadOnlyList<TooltipWindow> up = windows.Tooltips(processId);
+                    unread |= up.Any(tooltip => tooltip.Text.Length == 0 && !before.Contains(tooltip.Handle));
+                    return up.FirstOrDefault(tooltip => tooltip.Text.Length > 0);
+                },
+                Attempt);
+            if (shown is not null)
+            {
+                return shown;
+            }
+
+            if (time.GetElapsedTime(start) >= TooltipTimeout)
+            {
+                throw new ActionFailedException(
+                    ActionFailureKind.NoChange,
+                    unread
+                        ? $"A tooltip window showed with the pointer on '{control}', but its text could not be read."
+                        // The rectangle tells whether its middle can miss what has the tooltip, as a tree node's label.
+                        : $"No tooltip window showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{control}', in the middle of {area}.");
+            }
+
+            pointer.MoveTo(spot);
+        }
+    }
+
+    /// <summary>
+    /// Brings the pointer onto the point as a hand brings a mouse there: in several moves with a pause before each, so that
+    /// the app reads each one. Windows gives a window only the latest of the moves it has not read yet, and a tree view may
+    /// need a move over a node the pointer is already on before it shows that node's tooltip.
+    /// </summary>
+    private void ComeToRest(Point point)
+    {
+        for (int left = 2; left >= 0; left--)
+        {
+            Sleep(MovePause);
+            pointer.MoveTo(new Point(point.X - left, point.Y));
+        }
+    }
+
+    /// <summary>The tooltip's picture once two pictures of it are equal, as it fades in; it must still be up after that.</summary>
+    private Bitmap Picture(string control, TooltipWindow tooltip, Point point, int processId)
+    {
+        still.Wait(() => windows.Picture(tooltip), Sleep);
+        Bitmap picture = windows.Picture(tooltip);
+        try
+        {
+            pointer.EnsureAt(point);
+            return windows.Tooltips(processId).Contains(tooltip)
+                ? picture
+                : throw new ActionFailedException(ActionFailureKind.NoChange, $"The tooltip of '{control}' did not stay up for its picture.");
+        }
+        catch
+        {
+            picture.Dispose();
+            throw;
+        }
+    }
+
+    private bool AwaitNoTooltip(int processId) => Await(
+        () => windows.Tooltips(processId).All(tooltip => tooltip.Text.Length == 0) ? true : (bool?)null, TooltipTimeout) is not null;
 
     /// <summary>Without ampersands, which a tooltip may take for the mark of an accelerator and drop.</summary>
     private static string Plain(string text) => text.Replace("&", string.Empty, StringComparison.Ordinal).Trim();
 
-    private static ActionFailedException NotReached(string control) => new(
-        ActionFailureKind.Other,
-        $"The mouse does not reach the middle of '{control}' on the app's active window: it is outside it, scrolled out of its panel "
-        + "or covered. The pointer is not moved there.");
-
-    private T? Await<T>(Func<T?> found)
+    private T? Await<T>(Func<T?> found, TimeSpan timeout)
     {
         long start = time.GetTimestamp();
         while (true)
         {
             T? value = found();
-            if (value is not null || time.GetElapsedTime(start) >= TooltipTimeout)
+            if (value is not null || time.GetElapsedTime(start) >= timeout)
             {
                 return value;
             }
@@ -139,8 +219,12 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
 }
 
 /// <summary>
-/// A pointer resting on a control: on which window, on which control of it, where, where it goes back to, the tooltip
-/// that showed, and on a tree view the name of the node it rests on.
+/// A pointer resting on a control: on which window, on which area of which of its controls, where, where it goes back to,
+/// in which app process, and the tooltip that showed with the picture taken of it then.
 /// </summary>
 internal sealed record Hover(
-    string Control, IntPtr Window, IntPtr Target, Point Point, Point Spot, int ProcessId, TooltipWindow? Tooltip = null, string? Node = null);
+    string Control, IntPtr Window, HoverArea Area, Point Point, Point Spot, int ProcessId, TooltipWindow Tooltip, Bitmap Picture)
+{
+    /// <summary>The window of the hovered control.</summary>
+    public IntPtr Target => Area.Control;
+}

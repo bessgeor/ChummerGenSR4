@@ -100,7 +100,8 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
       return proved && before.prompts.get(id) === "unproved" && !input.provedInteractions.has(id) ? [id] : [];
     })));
     const tooltips = (manifest.tooltips ?? []).filter((tooltip) => tooltip.status === "shown" && tooltip.proofs.some((proof) => proof.case === scenario.name)
-      && before.tooltips.get(tooltip.name) === "unshown" && input.provedTooltips?.has(tooltip.name) !== true).map((tooltip) => tooltip.name);
+      // A manifest written before tooltips were listed has no status for them: none of them was shown.
+      && (before.tooltips.get(tooltip.name) ?? "unshown") === "unshown" && input.provedTooltips?.has(tooltip.name) !== true).map((tooltip) => tooltip.name);
     return {
       case: scenario.name, execution: "executed", failures: [], failedAction: null, visual,
       proofs: { controls, interactions: [...bindings, ...prompts], ...(tooltips.length > 0 ? { tooltips } : {}) },

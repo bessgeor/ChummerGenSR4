@@ -25,7 +25,7 @@ internal sealed class SessionHover(HoverActions actions)
 
     /// <summary>
     /// The picture <paramref name="take"/> gives of the active window, with the pending hover's tooltip drawn over it. A
-    /// tooltip that is gone by then, as one that timed out is, is raised once more.
+    /// tooltip that has closed by then is raised once more; one that does not come back fails the capture.
     /// </summary>
     public Bitmap Capture(Func<WindowPicture> take)
     {
@@ -35,36 +35,29 @@ internal sealed class SessionHover(HoverActions actions)
             return take().Picture;
         }
 
-        for (bool raised = false; ; raised = true)
+        actions.EnsureResting(hover);
+        WindowPicture taken = take();
+        using (taken.Picture)
         {
-            // Raising the tooltip again would hide that somebody moved the pointer.
-            actions.EnsureResting(hover);
-            WindowPicture taken = take();
-            using (taken.Picture)
-            {
-                if (taken.Window != hover.Window)
-                {
-                    Leave();
-                    throw new ActionFailedException(ActionFailureKind.NoChange, $"Another window became active after the pointer rested on '{hover.Control}'.");
-                }
-
-                if (actions.Compose(hover, taken.Picture, taken.Bounds) is { } composed)
-                {
-                    _pictured = composed.Tooltip;
-                    return composed.Picture;
-                }
-            }
-
-            if (raised)
+            if (taken.Window != hover.Window)
             {
                 Leave();
-                throw new ActionFailedException(ActionFailureKind.NoChange, $"The tooltip of '{hover.Control}' did not stay up for the capture.");
+                throw new ActionFailedException(ActionFailureKind.NoChange, $"Another window became active after the pointer rested on '{hover.Control}'.");
             }
 
-            // A raise that fails has taken the pointer back already, so the hover is gone with it.
-            _hover = null;
-            hover = hover with { Tooltip = actions.Raise(hover) };
+            try
+            {
+                hover = actions.Renew(hover);
+            }
+            catch (ActionFailedException)
+            {
+                Leave();
+                throw;
+            }
+
             _hover = hover;
+            _pictured = hover.Tooltip;
+            return TooltipPicture.Compose(taken.Picture, taken.Bounds, hover.Picture, hover.Tooltip.Bounds.Location);
         }
     }
 

@@ -30,13 +30,23 @@ public sealed class HoverTooltipTests
         Assert.Equal(text, described.Name);
     }
 
+    [Fact]
+    public void A_capture_taken_after_the_tree_has_taken_its_tooltip_down_shows_it_all_the_same()
+    {
+        (_, ArgbImage soon, _) = Run("treGear");
+        // Windows takes a tree's tooltip down after ten double-click times, which are 5 s by default.
+        (_, ArgbImage late, UiNode described) = Run("treGear", TimeSpan.FromSeconds(7));
+
+        Assert.True(Same(soon, late));
+        Assert.Equal("A commlink.", described.Name);
+    }
+
     [Theory]
-    [InlineData("lblPlain", false)]
+    [InlineData("lblPlain", nameof(ActionFailureKind.NoChange), "No tooltip window showed")]
     // UI Automation reports it on screen, but where it would be lies a label with a tooltip, which must not pass for its own.
-    [InlineData("lblGone", true)]
-    // Its selected node has no tooltip text, and a name the tree cuts off, which the tree itself may show as one.
-    [InlineData("treNarrow", false)]
-    public void A_control_without_a_tooltip_or_scrolled_out_of_its_panel_fails_with_the_pointer_back(string control, bool scrolledOut)
+    [InlineData("lblGone", nameof(ActionFailureKind.Other), "does not reach")]
+    public void A_control_without_a_tooltip_or_scrolled_out_of_its_panel_fails_with_the_pointer_back(
+        string control, string kind, string message)
     {
         using FormHost host = new(Build);
         host.Activate();
@@ -44,13 +54,43 @@ public sealed class HoverTooltipTests
         Point spot = pointer.Park(Geometry.GetVisibleBounds(host.Handle));
         SessionHover session = new(Actions(pointer));
 
-        Assert.Equal(
-            scrolledOut ? ActionFailureKind.Other : ActionFailureKind.NoChange, FormHost.KindOf(() => session.Start(host.Context, control, spot)));
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(host.Context, control, spot));
 
-        pointer.EnsureAt(spot);
+        Assert.Equal(kind, error.Kind.ToString());
+        Assert.Contains(message, error.Message);
+        Assert.Equal(spot, Cursor.Position);
+        Assert.Null(session.Resting);
     }
 
-    private static (ArgbImage Plain, ArgbImage Hovered, UiNode Tooltip) Run(string control)
+    /// <summary>
+    /// The selected node of the narrow tree has no tooltip text, and a name the tree cuts off and shows as a tooltip. The
+    /// failure must be that of this tooltip, not that none showed, which a tree that never shows one would give too.
+    /// </summary>
+    [Fact]
+    public void A_tree_that_only_shows_the_cut_off_name_of_its_selected_node_fails_as_no_change()
+    {
+        ActionFailedException error = Refused("treNarrow");
+
+        Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.Contains("only repeats the name", error.Message);
+    }
+
+    /// <summary>The failure of a hover on the control, after which the pointer is where it was parked.</summary>
+    private static ActionFailedException Refused(string control)
+    {
+        using FormHost host = new(Build);
+        host.Activate();
+        PointerParker pointer = new();
+        Point spot = pointer.Park(Geometry.GetVisibleBounds(host.Handle));
+        SessionHover session = new(Actions(pointer));
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(host.Context, control, spot));
+
+        pointer.EnsureAt(spot);
+        return error;
+    }
+
+    private static (ArgbImage Plain, ArgbImage Hovered, UiNode Tooltip) Run(string control, TimeSpan untilCapture = default)
     {
         using FormHost host = new(Build);
         host.Activate();
@@ -67,6 +107,7 @@ public sealed class HoverTooltipTests
 
         using Bitmap plain = Take().Picture;
         session.Start(host.Context, control, spot);
+        Thread.Sleep(untilCapture);
         using Bitmap hovered = session.Capture(Take);
         IReadOnlyList<UiNode> tree = session.Describe(new UiTreeReader().Read(host.Handle));
         session.LeaveCaptured();
@@ -96,10 +137,14 @@ public sealed class HoverTooltipTests
         form.Controls.Add(tipped);
         form.Controls.Add(tree);
         form.Controls.Add(new Label { Name = "lblPlain", Text = "Plain", AutoSize = true, Location = new Point(40, 340) });
-        // Wide enough that the middle of the node, which runs past its right edge, is still on it.
-        TreeView narrow = new() { Name = "treNarrow", Location = new Point(320, 260), Size = new Size(120, 80), ShowNodeToolTips = true, HideSelection = false };
+        // A WinForms tree shows the name of a node without tooltip text only when the node's right edge, in the tree's own
+        // coordinates, lies past the tree's, in its parent's: so the tree sits at the corner of a panel of its own, where
+        // both count from the same place. It is wide enough that the middle of the node is still on it.
+        TreeView narrow = new() { Name = "treNarrow", Size = new Size(120, 80), ShowNodeToolTips = true, HideSelection = false };
         narrow.SelectedNode = narrow.Nodes.Add("A commlink with a long name");
-        form.Controls.Add(narrow);
+        Panel holder = new() { Name = "panNarrow", Location = new Point(320, 260), Size = narrow.Size };
+        holder.Controls.Add(narrow);
+        form.Controls.Add(holder);
 
         Label behind = new() { Name = "lblBehind", Text = "Behind", Location = new Point(320, 90), Size = new Size(240, 30) };
         tips.SetToolTip(behind, "Behind the panel.");

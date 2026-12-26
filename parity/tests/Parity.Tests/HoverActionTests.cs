@@ -66,17 +66,35 @@ public sealed class HoverActionTests
 
         Assert.Equal(Middle, hover.Point);
         Assert.Equal(FakeHoverDesktop.Text, hover.Tooltip!.Text);
-        Assert.Equal([Spot, new Point(Middle.X - 1, Middle.Y), Middle], _desktop.Moves);
+        Assert.Equal([Spot, new Point(Middle.X - 2, Middle.Y), new Point(Middle.X - 1, Middle.Y), Middle], _desktop.Moves);
     }
 
     [Fact]
     public void A_control_without_a_tooltip_fails_as_no_change_with_the_pointer_back()
     {
         _desktop.HasTooltip = false;
+        SessionHover session = new(_actions);
 
-        ActionFailedException error = Assert.Throws<ActionFailedException>(() => _actions.Start(_context, "lblPlain", Spot));
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(_context, "lblPlain", Spot));
 
         Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.StartsWith("No tooltip window showed", error.Message);
+        Assert.Equal(Spot, _desktop.Position);
+        Assert.Equal(Spot, _desktop.Moves[^1]);
+        // It came to the control again before it gave up.
+        Assert.True(_desktop.Moves.Count(move => move == Middle) > 1);
+        Assert.Null(session.Resting);
+    }
+
+    [Fact]
+    public void A_tooltip_window_whose_text_cannot_be_read_fails_as_no_change_and_says_so()
+    {
+        _desktop.TooltipText = string.Empty;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => _actions.Start(_context, "treGear", Spot));
+
+        Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.Contains("text could not be read", error.Message);
         Assert.Equal(Spot, _desktop.Position);
     }
 
@@ -101,21 +119,6 @@ public sealed class HoverActionTests
         _desktop.TooltipText = text;
 
         ActionFailedException error = Assert.Throws<ActionFailedException>(() => _actions.Start(_context, "treGear", Spot));
-
-        Assert.Equal(ActionFailureKind.NoChange, error.Kind);
-        Assert.Equal(Spot, _desktop.Position);
-    }
-
-    [Fact]
-    public void A_tooltip_raised_again_that_only_repeats_the_nodes_name_fails_the_capture_as_no_change()
-    {
-        _desktop.Areas[0] = _desktop.Areas[0] with { Node = "Commlink" };
-        SessionHover session = new(_actions);
-        session.Start(_context, "treGear", Spot);
-        _desktop.Expired = true;
-        _desktop.TooltipText = "Commlink";
-
-        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
 
         Assert.Equal(ActionFailureKind.NoChange, error.Kind);
         Assert.Equal(Spot, _desktop.Position);
@@ -153,20 +156,6 @@ public sealed class HoverActionTests
 
         Assert.Equal((second, new Point(40, 65)), (hover.Target, hover.Point));
         Assert.DoesNotContain(Middle, _desktop.Moves);
-    }
-
-    [Fact]
-    public void A_tooltip_is_not_raised_again_once_another_window_lies_over_the_control()
-    {
-        SessionHover session = new(_actions);
-        session.Start(_context, "lblAttributes", Spot);
-        _desktop.Expired = true;
-        _desktop.WindowUnderPointer = FakeHoverDesktop.Control + 1;
-
-        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
-
-        Assert.Equal(ActionFailureKind.Other, error.Kind);
-        Assert.Equal(Spot, _desktop.Position);
     }
 
     [Fact]
@@ -231,15 +220,45 @@ public sealed class HoverActionTests
     }
 
     [Fact]
-    public void A_tooltip_that_timed_out_is_raised_once_more()
+    public void A_capture_shows_and_describes_the_tooltip_though_it_has_gone_by_then()
     {
         SessionHover session = new(_actions);
-        session.Start(_context, "lblAttributes", Spot);
+        session.Start(_context, "treGear", Spot);
         _desktop.Expired = true;
 
         using Bitmap picture = session.Capture(Take);
 
         Assert.Equal(Color.Red.ToArgb(), picture.GetPixel(55, 55).ToArgb());
+        Assert.Equal(FakeHoverDesktop.Text, session.Describe(Tree())[^1].Name);
+    }
+
+    [Fact]
+    public void A_tooltip_that_does_not_stay_up_for_its_picture_fails_as_no_change_with_the_pointer_back()
+    {
+        _desktop.ExpiresWhenPictured = true;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => _actions.Start(_context, "lblAttributes", Spot));
+
+        Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.Equal(Spot, _desktop.Position);
+    }
+
+    [Fact]
+    public void A_tooltip_that_timed_out_is_raised_once_more()
+    {
+        SessionHover session = new(_actions);
+        session.Start(_context, "lblAttributes", Spot);
+        int moves = _desktop.Moves.Count;
+        _desktop.Expired = true;
+
+        using Bitmap picture = session.Capture(Take);
+
+        Assert.Equal(Color.Red.ToArgb(), picture.GetPixel(55, 55).ToArgb());
+        Assert.Equal(Spot, _desktop.Moves[moves]);
+        Assert.Single(_desktop.Moves.Skip(moves), move => move == Middle);
+        Assert.Equal(Middle, _desktop.Position);
+        Assert.Equal(Middle, session.Resting);
+        Assert.Equal(FakeHoverDesktop.Text, session.Describe(Tree())[^1].Name);
     }
 
     [Fact]
@@ -252,7 +271,47 @@ public sealed class HoverActionTests
         ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
 
         Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.StartsWith("No tooltip window showed", error.Message);
         Assert.Equal(Spot, _desktop.Position);
+        Assert.Null(session.Resting);
+        Assert.Single(session.Describe(Tree()));
+    }
+
+    [Fact]
+    public void A_tooltip_raised_again_that_only_repeats_the_nodes_name_fails_the_capture_as_no_change()
+    {
+        _desktop.Areas[0] = _desktop.Areas[0] with { Node = "Commlink" };
+        SessionHover session = new(_actions);
+        session.Start(_context, "treGear", Spot);
+        _desktop.TooltipText = "Commlink";
+        _desktop.Expired = true;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
+
+        Assert.Equal(ActionFailureKind.NoChange, error.Kind);
+        Assert.Contains("only repeats the name", error.Message);
+        Assert.Equal(Spot, _desktop.Position);
+        Assert.Null(session.Resting);
+        Assert.Single(session.Describe(Tree()));
+    }
+
+    [Fact]
+    public void A_tooltip_is_not_raised_again_once_another_window_lies_over_the_control()
+    {
+        SessionHover session = new(_actions);
+        session.Start(_context, "lblAttributes", Spot);
+        int moves = _desktop.Moves.Count;
+        _desktop.Expired = true;
+        _desktop.WindowUnderPointer = FakeHoverDesktop.Control + 1;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
+
+        Assert.Equal(ActionFailureKind.Other, error.Kind);
+        Assert.Contains("not raised again", error.Message);
+        // The one move is the pointer going back.
+        Assert.Equal([Spot], _desktop.Moves.Skip(moves));
+        Assert.Equal(Spot, _desktop.Position);
+        Assert.Null(session.Resting);
     }
 
     [Fact]
@@ -260,10 +319,14 @@ public sealed class HoverActionTests
     {
         SessionHover session = new(_actions);
         session.Start(_context, "lblAttributes", Spot);
+        int moves = _desktop.Moves.Count;
+        _desktop.Expired = true;
         _desktop.Position = new Point(5, 5);
 
         Assert.Throws<PointerException>(() => session.Capture(Take));
-        Assert.Equal(3, _desktop.Moves.Count);
+        Assert.Equal(moves, _desktop.Moves.Count);
+        Assert.Equal(new Point(5, 5), _desktop.Position);
+        Assert.Single(session.Describe(Tree()));
     }
 
     private WindowPicture Take() => new(Filled(200, 100, Color.White), _desktop.Bounds, FakeHoverDesktop.Window);
