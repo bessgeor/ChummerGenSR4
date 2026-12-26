@@ -46,7 +46,7 @@ export async function dueTuning(fake: FakeAgents, root = scratch("workflow-auto-
   const records = await newHypothesisRecords(threads.store, new Set());
   const paths = { ...workflowPaths(root), threadFolder: (id: string) => join(threads.root, "threads", id) };
   const context = evalContext({
-    store: threads.store, paths, agents: () => fake, autoTuning: () => ({ ...resolveAutoTuning(undefined), every: records.length, minPass: 0.3 }), ...overrides,
+    store: threads.store, paths, agents: () => fake, autoTuning: () => ({ ...resolveAutoTuning(undefined), every: records.length, minPass: 0.3, minPairs: 1 }), ...overrides,
   });
   return { context, records };
 }

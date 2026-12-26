@@ -53,7 +53,7 @@ type Repository = ReturnType<typeof tuningRepository>;
 /** Agents for a cycle that activates its candidate; `during` runs once on the first hypothesis job of the holdout run. */
 function activating(during?: (call: JobCall) => void) {
   let ran = false;
-  return agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }, (call) => {
+  return agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }, (call) => {
     if (!ran && during !== undefined && call.prompt.includes("+tuned-") && call.prompt.includes(testCluster)) {
       ran = true;
       during(call);
@@ -239,7 +239,7 @@ test("a tuning stopped during its holdout run in a worktree resumes there and me
   const repo = tuningRepository();
   const controller = new AbortController();
   let stop = true;
-  const fake = agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }, (call) => {
+  const fake = agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }, (call) => {
     if (!stop || !call.prompt.includes("+tuned-") || !call.prompt.includes(testCluster)) return false;
     setTimeout(() => controller.abort(), 50);
     return true;
@@ -264,7 +264,7 @@ test("the tuning commands that change the tuning files in the checkout wait whil
   const repo = tuningRepository();
   const controller = new AbortController();
   let stop = true;
-  const fake = agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }, (call) => {
+  const fake = agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }, (call) => {
     if (!stop || !call.prompt.includes("+tuned-") || !call.prompt.includes(testCluster)) return false;
     setTimeout(() => controller.abort(), 50);
     return true;
@@ -333,7 +333,7 @@ test("activate and rollback run their guard holding the ledger's lock, and relea
 test("a stopped tuning whose worktree was removed meanwhile is a setup error, and writes nothing in its place", async () => {
   const repo = tuningRepository();
   const controller = new AbortController();
-  const fake = agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }, (call) => {
+  const fake = agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }, (call) => {
     if (!call.prompt.includes("+tuned-") || !call.prompt.includes(testCluster)) return false;
     setTimeout(() => controller.abort(), 50);
     return true;

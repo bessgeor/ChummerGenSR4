@@ -38,7 +38,7 @@ function checkDataset(dataset: Dataset, tuningIdValue: string, records: readonly
 }
 
 test("a due automatic tuning freezes the next version of its dataset, activates a better candidate and ends with exit status 0", async () => {
-  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   equal(await runEvalCommand(["tune", "auto"], context), 0, context.lines.join("\n"));
   const { state, entry, dataset, cycle } = finishedTuning(context.paths.evalsFolder);
   deepStrictEqual(state.counted, records);
@@ -93,7 +93,7 @@ test("an automatic tuning whose tune job fails ends failed with exit status 2", 
  */
 async function stoppedTuning(stop: (call: JobCall) => boolean) {
   const controller = new AbortController();
-  const fake = agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }, (call) => {
+  const fake = agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }, (call) => {
     if (!stop(call)) return false;
     setTimeout(() => controller.abort(), 50);
     return true;
@@ -125,7 +125,7 @@ async function nextNodes(path: string, tuningIdValue: string): Promise<string[]>
 
 /** Resumes the stopped tuning in a fresh process: new checkpointer, new agents. */
 async function resume(context: Awaited<ReturnType<typeof stoppedTuning>>["context"], path: string) {
-  const fake = agents([], "test", { "Cite the capture.": "all" });
+  const fake = agents([], "none", { "Cite the capture.": "all" });
   const saver = openCheckpointSaver(path);
   try {
     const resumed = { ...context, agents: () => fake, signal: new AbortController().signal, tuningCheckpointer: () => saver };
@@ -178,7 +178,7 @@ test("tune auto stopped during its holdout run resumes at its holdout node: free
 });
 
 test("tune cycle runs as a tuning thread under its cycle ID, from the baseline", async () => {
-  const fake = agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" });
+  const fake = agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" });
   const { context } = await dueTuning(fake);
   equal(await runEvalCommand(["tune", "auto"], context), 0, context.lines.join("\n"));
   const dataset = readAutoTuning(context.paths.evalsFolder).tunings[0]!.dataset!;
@@ -191,7 +191,7 @@ test("tune cycle runs as a tuning thread under its cycle ID, from the baseline",
 });
 
 test("a tuning whose freeze stopped after it put its version in place continues on that version", async () => {
-  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const evalsFolder = context.paths.evalsFolder;
   // As if tune auto had recorded the tuning and its version, frozen it and stopped before its checkpoint.
   const tuning = recordedTuning(context, records);
@@ -220,7 +220,7 @@ async function freezeAs(context: Awaited<ReturnType<typeof dueTuning>>["context"
 }
 
 test("a tuning whose recorded version another command froze meanwhile freezes the next version and does not run on the other's", async () => {
-  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const evalsFolder = context.paths.evalsFolder;
   const tuning = recordedTuning(context, records);
   const target = join(evalsFolder, "datasets", "auto-hypothesis", "v1");
@@ -261,7 +261,7 @@ test("tune cycle --resume refuses the cycle ID of an automatic tuning that has n
 });
 
 test("a tuning continued after the profile changed keeps the settings it started with", async () => {
-  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const tuning = recordedTuning(context, records);
   const changed = { ...context, autoTuning: () => ({ every: 1, dataset: "auto-other", minPass: 0.9, candidates: 3 }) };
   equal(await runEvalCommand(["tune", "auto"], changed), 0, context.lines.join("\n"));
@@ -296,7 +296,7 @@ test("an auto.json lock is held by one process at a time, also against the same 
 });
 
 test("an auto.json recorded before tunings kept their settings is read, and its tuning in progress continues with the profile's settings, which it then keeps", async () => {
-  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context, records } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const tuning = recordedTuning(context, records);
   const path = autoTuningPath(context.paths.evalsFolder);
   const old = JSON.parse(readFileSync(path, "utf8")) as { current: Record<string, unknown> };

@@ -12,6 +12,8 @@ import { readActiveFile, tuningFiles } from "../src/tuning/active-configuration.
 import { candidatesFolder, storeCandidate } from "../src/tuning/candidates.js";
 import { passesDevelopmentGate } from "../src/tuning/development.js";
 import { openHoldout, readLedger } from "../src/tuning/holdout.js";
+import { unclearGain } from "../src/tuning/activation.js";
+import { pairedStatistics } from "../src/evals/statistics.js";
 import { tuningId, type Tuning } from "../src/tuning/tuning.js";
 import { FakeAgents, hypothesisAnswer, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { tuningFixture } from "./tuning-eval-fixtures.js";
@@ -211,6 +213,22 @@ test("the development gate wants a better mean, or the same mean in less model t
     passesDevelopmentGate({ ...summary, meanDifference: 2.8e-17, modelTimeMeanDifferenceMs: 500 }),
     passesDevelopmentGate({ ...summary, meanDifference: -2.8e-17 }),
   ], [true, true, false, false, false, false, false, true]);
+});
+
+test("a gain is clear only above its own standard error: no change, a small rise among mixed answers and a fall are not", () => {
+  const of = (...differences: number[]) => {
+    const { mean, standardError } = pairedStatistics(differences);
+    return unclearGain({ meanDifference: mean, standardError });
+  };
+  const items = (better: number, worse: number, same: number) => [...Array<number>(better).fill(1), ...Array<number>(worse).fill(-1), ...Array<number>(same).fill(0)];
+  equal(of(...items(0, 0, 12)), "did not rise");
+  equal(of(...items(2, 2, 8)), "did not rise");
+  // The two scenario tunings of December 24: 8 to 11 and 7 to 9 of 12, with no item lost.
+  equal(of(...items(3, 0, 9)), null);
+  equal(of(...items(2, 0, 10)), null);
+  ok(of(...items(3, 2, 7))!.startsWith("rose by 0.08"));
+  ok(of(...items(1, 2, 9))!.startsWith("fell by 0.08"));
+  equal(of(...items(12, 0, 0)), null);
 });
 
 test("rollback to an entry without a certificate removes the job kind's certificate", async () => {
