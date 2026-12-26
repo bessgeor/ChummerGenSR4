@@ -14996,6 +14996,188 @@
       "admittedUtc": "2026-12-24T20:12:09.493Z"
     },
     {
+      "case": "build-rigger@frmselectvehiclemod-cmdokadd-click-72321607",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehiclemod-cmdokadd-click-72321607",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rigger Adaptation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-add-more"
+        }
+      ],
+      "actionsSha256": "1847da0479d57771f5fd2baebe01037e6f3236b8d0313bdbf6c68d1c73b7d566",
+      "target": "frmSelectVehicleMod#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicleMod.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmSelectVehicleMod#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
+      "case": "build-rigger@frmselectvehiclemod-nudrating-valuechanged-de65588f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectvehiclemod-nudrating-valuechanged-de65588f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor,"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMod",
+          "item": "Armor, Smart"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-rating-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "5"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-rating-after"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "f2fb077c2732e15aeba06c672c3d1b2b6c52a02db538d9a8e18108c02e58a3b1",
+      "target": "frmSelectVehicleMod#nudRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicleMod.nudRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmSelectVehicleMod#nudRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
       "case": "build-rigger@frmselectweapon-txtsearch-textchanged-c64c681b",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -23718,6 +23900,105 @@
       "admittedUtc": "2026-12-23T20:54:29.843Z"
     },
     {
+      "case": "career-Skull Carver - career@frmselectweaponaccessory-nudmarkup-valuechanged-f65b75a1",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmselectweaponaccessory-nudmarkup-valuechanged-f65b75a1",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstAccessory",
+          "item": "Laser Sight"
+        },
+        {
+          "type": "waitFor",
+          "label": "Mount:"
+        },
+        {
+          "type": "capture",
+          "name": "accessory-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "50"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "accessory-after-markup"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "0e541f37bbf6b707724a3092ebcb23e76887c1cf3b4fb5dbfd9afa0eb28a73d1",
+      "target": "frmSelectWeaponAccessory#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeaponAccessory.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmSelectWeaponAccessory#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmselectweaponcategory-966b720d",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -26360,6 +26641,125 @@
       "admittedUtc": "2026-11-30T07:03:57.316Z"
     },
     {
+      "case": "career-mage_optional_career@frmcareer-cmdrolldrain-click-1e821586",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdrolldrain-click-1e821586",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before-drain-roll"
+        },
+        {
+          "type": "click",
+          "control": "cmdRollDrain"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "drain-dice-roller"
+        }
+      ],
+      "actionsSha256": "58f618211e2b25469eb9d0520e00f6e0b9ceaad304112431aff92cc694f7765e",
+      "target": "frmCareer#cmdRollDrain_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdRollDrain.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmCareer#cmdRollDrain_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmcareer-cmdrollspell-click-bec209a4",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdrollspell-click-bec209a4",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdRollSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "spell-dice-roller"
+        }
+      ],
+      "actionsSha256": "3182e287781086deb2bb9af22596a6a8d8a90e6b9414f04185df2bbb79e2e31f",
+      "target": "frmCareer#cmdRollSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdRollSpell.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmCareer#cmdRollSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
       "case": "career-mage_optional_career@frmcareer-tabmagician-58fb0822",
       "fixtureCase": "career-mage_optional_career",
       "mode": "career",
@@ -28554,6 +28954,118 @@
         ]
       },
       "admittedUtc": "2026-12-26T05:08:19.710Z"
+    },
+    {
+      "case": "career-rigger_career@frmselectvehiclemod-nudmarkup-valuechanged-8037dac8",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmselectvehiclemod-nudmarkup-valuechanged-8037dac8",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "GridLink"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-before-markup"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "20"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-markup-20"
+        },
+        {
+          "type": "setValue",
+          "control": "nudMarkup",
+          "value": "100"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-markup-100"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after-cancel"
+        }
+      ],
+      "actionsSha256": "fec7867ca3856047bd86886ac4f08e0a69ae25c22ceda5840f7681d2fa0b9082",
+      "target": "frmSelectVehicleMod#nudMarkup_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectVehicleMod.nudMarkup.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmSelectVehicleMod#nudMarkup_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-cmdarmorbincrease-click-db90fbba",
@@ -37418,6 +37930,93 @@
       "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-tsmartialartsnotes-click-bd028a5b",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tsmartialartsnotes-click-bd028a5b",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Notes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-notes"
+        }
+      ],
+      "actionsSha256": "13925bd556c9cc5d23a12de48b7d9b25b68098faf1e224d5c2899e5138662952",
+      "target": "frmCareer#tsMartialArtsNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsMartialArts.Opening",
+          "frmCareer.tsMartialArtsNotes.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmCareer#tsMartialArtsNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-tssafehouse-click-e08f091d",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -39666,6 +40265,102 @@
         ]
       },
       "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectskillgroup-cmdcancel-click-91a8abaa",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectskillgroup-cmdcancel-click-91a8abaa",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skills in Group"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-skill-group"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose a Skill Group"
+        },
+        {
+          "type": "capture",
+          "name": "select-skill-group"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "capture",
+          "name": "skill-group-cancelled"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "b26e59760e87e8583dee334f35b2d9afbdda96dc43eb1f093831d5e3c2ed5896",
+      "target": "frmSelectSkillGroup#cmdCancel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectSkillGroup.cmdCancel.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T081620Z-c2144388",
+        "runId": "20261226T084113Z-4ddbde0c",
+        "records": [
+          "disc-wf-20261226T081620Z-c2144388/rank/1",
+          "disc-wf-20261226T081620Z-c2144388/frmSelectSkillGroup#cmdCancel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:49:00.516Z"
     },
     {
       "case": "career-Шпала - карьера@frmselectspell-881826df",
