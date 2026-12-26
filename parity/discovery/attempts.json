@@ -126,6 +126,13 @@
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
         }
       ],
+      "SkillControl#cmdBreakGroup_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
+        }
+      ],
       "SkillControl#cmdChangeSpec_Click": [
         {
           "outcome": "admitted",
@@ -283,6 +290,13 @@
           "outcome": "admitted",
           "thread": "disc-20261130T015423Z-90c543f6",
           "attemptedUtc": "2026-11-30T02:09:15.660Z"
+        }
+      ],
+      "frmCareer#cboWeaponAmmo_SelectedIndexChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
         }
       ],
       "frmCareer#chkActiveCommlink_CheckedChanged": [
@@ -2540,11 +2554,25 @@
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
         }
       ],
+      "frmCreate#tsEditAdvancedLifestyle_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
+        }
+      ],
       "frmCreate#tsEditLifestyle_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T170111Z-60f515e9",
           "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
+      "frmCreate#tsGearButtonAddAccessory_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
         }
       ],
       "frmCreate#tsGearName_Click": [
@@ -3576,6 +3604,13 @@
           "attemptedUtc": "2026-12-26T01:54:06.569Z"
         }
       ],
+      "frmSelectProgramOption#lstOptions_SelectedIndexChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
+        }
+      ],
       "frmSelectProgramOption/-": [
         {
           "outcome": "admitted",
@@ -3602,6 +3637,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T141222Z-34671274",
           "attemptedUtc": "2026-12-25T14:44:23.248Z"
+        }
+      ],
+      "frmSelectQuality#cmdOKAdd_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
         }
       ],
       "frmSelectQuality#cmdOK_Click": [
@@ -3639,6 +3681,13 @@
           "attemptedUtc": "2026-12-25T15:19:49.039Z"
         }
       ],
+      "frmSelectSkill#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
+        }
+      ],
       "frmSelectSkill/-": [
         {
           "outcome": "admitted",
@@ -3646,11 +3695,25 @@
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
         }
       ],
+      "frmSelectSkillCategory#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
+        }
+      ],
       "frmSelectSkillCategory/-": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261224T080238Z-db4ddfa7",
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
+        }
+      ],
+      "frmSelectSpell#cmdOKAdd_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
         }
       ],
       "frmSelectSpell#cmdOK_Click": [
@@ -3798,6 +3861,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T134546Z-db704dee",
           "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        }
+      ],
+      "frmSelectWeaponCategory#cmdOK_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T022317Z-36bd79a0",
+          "attemptedUtc": "2026-12-26T02:57:37.866Z"
         }
       ],
       "frmSelectWeaponCategory/-": [

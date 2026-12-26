@@ -3522,6 +3522,90 @@
       "admittedUtc": "2026-12-25T14:06:23.000Z"
     },
     {
+      "case": "build-ai_optional@skillcontrol-cmdbreakgroup-click-24e925ad",
+      "fixtureCase": "build-ai_optional",
+      "mode": "build",
+      "scenario": "skillcontrol-cmdbreakgroup-click-24e925ad",
+      "fixture": "../fixtures/characters/ai_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkillFilter",
+          "item": "Show Active Skills Rating > 0"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "grouped-skills"
+        },
+        {
+          "type": "click",
+          "control": "cmdBreakGroup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "break-group-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Active Skills"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "group-broken"
+        }
+      ],
+      "actionsSha256": "5790dd73f9a878e9a99396c0aef8ed9ae78d2d615a40b473c310d943223363f5",
+      "target": "SkillControl#cmdBreakGroup_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "SkillControl.cmdBreakGroup.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/SkillControl#cmdBreakGroup_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-cbotradition-selectedindexchanged-3545d7de",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -8105,6 +8189,83 @@
       "admittedUtc": "2026-12-25T15:19:49.039Z"
     },
     {
+      "case": "build-mage_karma_optional@frmselectspell-cmdokadd-click-e2877e5a",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectspell-cmdokadd-click-e2877e5a",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Descriptors:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Manabolt"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Manabolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-spell-manabolt"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "after-add-and-more"
+        }
+      ],
+      "actionsSha256": "6ec32344e8343d66fd089fd2594bb3650d736a0085c7e56cb89301b57d30a51b",
+      "target": "frmSelectSpell#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectSpell.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmSelectSpell#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
+    },
+    {
       "case": "build-rigger@frmcreate-cboskillfilter-selectedindexchanged-f45f5b80",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -9735,6 +9896,84 @@
         ]
       },
       "admittedUtc": "2026-12-24T06:00:46.240Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tseditadvancedlifestyle-click-2e6aa09a",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tseditadvancedlifestyle-click-2e6aa09a",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles",
+          "item": "Edit Advanced Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "edit-advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "c62f1e5b77e19f3d0f0696b5af2b75ff2d932bd922cbde5e5fa2b17fa3781479",
+      "target": "frmCreate#tsEditAdvancedLifestyle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmsAdvancedLifestyle.Opening",
+          "frmCreate.tsEditAdvancedLifestyle.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmCreate#tsEditAdvancedLifestyle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
     },
     {
       "case": "build-rigger@frmcreatespell-cborange-selectedindexchanged-a0641102",
@@ -16529,6 +16768,101 @@
         ]
       },
       "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
+      "case": "build-technotest@frmselectprogramoption-lstoptions-selectedindexc-7c3766d9",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectprogramoption-lstoptions-selectedindexc-7c3766d9",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Ergonomic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-option-ergonomic"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Targeting"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-option-targeting"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-after-cancel"
+        }
+      ],
+      "actionsSha256": "f58dd78139e4e7013ff6cd599ead85a7d313f65a3eef35f29a3da36cb3d99029",
+      "target": "frmSelectProgramOption#lstOptions_SelectedIndexChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectProgramOption.lstOptions.SelectedIndexChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmSelectProgramOption#lstOptions_SelectedIndexChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
     },
     {
       "case": "build-technotest@frmselectvehicle-chkusedvehicle-checkedchanged-3db07e64",
@@ -23515,6 +23849,305 @@
         ]
       },
       "admittedUtc": "2026-12-25T15:19:49.039Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmselectskill-cmdok-click-988225a7",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmselectskill-cmdok-click-988225a7",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skill"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Choose a Skill"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboSkill",
+          "item": "Perception"
+        },
+        {
+          "type": "capture",
+          "name": "select-skill"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "skill-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "0382e277d37c4ddec73443c79e30316cc45aa909aa2138d67feb04a584cf39c1",
+      "target": "frmSelectSkill#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectSkill.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmSelectSkill#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmselectskillcategory-cmdok-click-5b55b68b",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmselectskillcategory-cmdok-click-5b55b68b",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Skills in Category"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "improvement-skills-in-category"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select a Skill Category"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Physical Active"
+        },
+        {
+          "type": "capture",
+          "name": "select-skill-category"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "skill-category-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "bebe9f15a7ff78b667d0d826d2787dc6cff03ac495b0f69802d4c5b34a545ad3",
+      "target": "frmSelectSkillCategory#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectSkillCategory.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmSelectSkillCategory#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmselectweaponcategory-cmdok-click-aa9a74b9",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmselectweaponcategory-cmdok-click-aa9a74b9",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Weapon Category DV"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "create-improvement"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select a Weapon Category"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Clubs"
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-category"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-category-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "capture",
+          "name": "improvements-after-cancel"
+        }
+      ],
+      "actionsSha256": "0130bef797b73d893645bd7a03df1c7b389111062c5bbdb1320d7856d8972974",
+      "target": "frmSelectWeaponCategory#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeaponCategory.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T022317Z-36bd79a0",
+        "runId": "20261226T024941Z-e10132b3",
+        "records": [
+          "disc-wf-20261226T022317Z-36bd79a0/rank/1",
+          "disc-wf-20261226T022317Z-36bd79a0/frmSelectWeaponCategory#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T02:57:37.866Z"
     },
     {
       "case": "career-rigger_career@frmcareer-chkactivecommlink-checkedchanged-d2db434c",
