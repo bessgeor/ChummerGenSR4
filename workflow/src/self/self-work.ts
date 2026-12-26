@@ -116,6 +116,7 @@ export class SelfWork {
     const reviews: ReviewOutput[] = [];
     const revised = task.from;
     let tip = revised?.left ?? revised?.tip ?? base;
+    if (revised?.left !== undefined) tip = this.withoutFiles(tip, outsideScope(commitPatch(worktrees, base, tip, join(folder, "left")), task.reach));
     let feedback: Feedback | null = revised?.feedback ?? null;
     for (let round = 1; round <= task.rounds; round++) {
       const from = tip;

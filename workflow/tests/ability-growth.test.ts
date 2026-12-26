@@ -62,6 +62,8 @@ type Script = {
   readonly generated?: string;
   /** What each run of its window tests shows. */
   readonly windows?: readonly (string | null)[];
+  /** Whether they do not even build. */
+  readonly isUnbuilt?: boolean;
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
@@ -118,7 +120,8 @@ function harness(script: Script = {}) {
     runWindowTests: async ({ tree, classes }) => {
       ok(existsSync(join(tree, windowTest)));
       windows.push(classes);
-      return { problem: (script.windows ?? [null])[Math.min(windows.length, script.windows?.length ?? 1) - 1]! };
+      const problem = (script.windows ?? [null])[Math.min(windows.length, script.windows?.length ?? 1) - 1]!;
+      return { problem, ...(problem === null || script.isUnbuilt === true ? {} : { failed: [problem.split(":")[0]!] }) };
     },
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
     programDiffers: (commit) => programDiffers(repository.git, repository.folder, commit), bringsProgram: (commit) => bringsProgram(repository.git, commit),
@@ -392,24 +395,35 @@ test("window tests of the change run on this machine before it is proposed, and 
 
 test("window tests that keep failing on this machine send a change back twice, and then CI settles it", async () => {
   const windowed = { ...change, [windowTest]: "namespace Parity.Hosted.Tests;\npublic sealed class TwistWindowTests { }\n" };
-  const loop = harness({ rounds: [windowed, { [tool]: "class A { }\n" }, { [tool]: "class B { }\n" }], windows: ["A_twist: covered by another window"] });
+  const loop = harness({ rounds: [windowed, { [tool]: "class A { }\n" }, { [tool]: "class B { }\n" }], windows: ["A_twist: another window lay over it"] });
   await loop.develop();
   deepStrictEqual([loop.windows.length, loop.history()], [3, [["ability-1", "proposed"]]]);
-  match(loop.pulls[0]!.body, /\*\*Window tests it adds failed on that desktop\*\*[\s\S]+failed on the loop's machine[\s\S]+A_twist: covered/);
+  match(loop.pulls[0]!.body, /\*\*Window tests it adds failed on that desktop\*\*[\s\S]+failed on the loop's machine[\s\S]+A_twist/);
+  ok(!loop.pulls[0]!.body.includes("another window lay"), "a message may hold the title of a person's window");
+  const unbuilt = harness({ rounds: [windowed], windows: ["They do not build"], isUnbuilt: true });
+  await unbuilt.develop();
+  deepStrictEqual([unbuilt.windows.length, unbuilt.pulls.length], [6, 0]);
 });
 
 test("a revision goes on from what an earlier one left unpushed, and is told why", async () => {
   const loop = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [change, { [tool]: "class Kept { }\n" }], trials: [2, null, null, null, null, null, null, null, null, null, null, null, null, 2] });
   await loop.develop();
   const first = headOf(loop);
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree." }] };
   const result = await loop.develop();
   deepStrictEqual([readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), headOf(loop), loop.why()], [["nothing"], first, null], result.reason);
-  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Go on." }] };
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [...loop.pulls[0]!.comments!, { authorAssociation: "OWNER", body: "Go on." }] };
   await loop.develop();
   const second = headOf(loop);
   equal(loop.plain("rev-parse", `${second}^`), first);
-  match(devPrompts(loop).at(-1)!, /Go on\.[\s\S]+as an earlier revision left it[\s\S]+no change passed within 6 rounds/);
+  match(devPrompts(loop).at(-1)!, /Try a tree\.[\s\S]+Go on\.[\s\S]+as an earlier revision left it[\s\S]+no change passed within 6 rounds/);
+  const review = loop.fake.calls.at(-1)!.prompt;
+  ok(review.includes("Try a tree.") && !review.includes("Your working folder holds"));
   equal(loop.plain("show", `${second}:${tool}`), "class Kept { }");
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [...loop.pulls[0]!.comments!, { authorAssociation: "OWNER", body: "More." }] };
+  loop.pass(2 * 86_400_000);
+  await loop.develop();
+  ok(devPrompts(loop).at(-1)!.includes("More.") && !/as an earlier revision left it|Try a tree\./.test(devPrompts(loop).at(-1)!), "a pushed revision leaves nothing");
 });
 
 test("generated contracts that differ in their line ends alone get git's", async () => {

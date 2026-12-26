@@ -6,7 +6,7 @@ The third revision of pull request 143 passed its trial in both real apps and al
 
 ## What Changes
 
-- Window tests that fail on the loop's machine send a change back twice. After that it is pushed, the pull request names what failed, and CI settles it.
+- Window tests that fail on the loop's machine send a change back at most twice. After that it is pushed, the pull request names them, and CI settles it.
 - A revision goes on from what the last one left unpushed, and is told why that was not pushed.
 
 ## Capabilities
