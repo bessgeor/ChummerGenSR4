@@ -390,6 +390,28 @@ test("window tests of the change run on this machine before it is proposed, and 
   deepStrictEqual([without.windows, without.pulls[0]!.body.includes("window tests")], [[], false]);
 });
 
+test("window tests that keep failing on this machine send a change back twice, and then CI settles it", async () => {
+  const windowed = { ...change, [windowTest]: "namespace Parity.Hosted.Tests;\npublic sealed class TwistWindowTests { }\n" };
+  const loop = harness({ rounds: [windowed, { [tool]: "class A { }\n" }, { [tool]: "class B { }\n" }], windows: ["A_twist: covered by another window"] });
+  await loop.develop();
+  deepStrictEqual([loop.windows.length, loop.history()], [3, [["ability-1", "proposed"]]]);
+  match(loop.pulls[0]!.body, /\*\*Window tests it adds failed on that desktop\*\*[\s\S]+failed on the loop's machine[\s\S]+A_twist: covered/);
+});
+
+test("a revision goes on from what an earlier one left unpushed, and is told why", async () => {
+  const loop = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [change, { [tool]: "class Kept { }\n" }], trials: [2, null, null, null, null, null, null, null, null, null, null, null, null, 2] });
+  await loop.develop();
+  const first = headOf(loop);
+  const result = await loop.develop();
+  deepStrictEqual([readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), headOf(loop), loop.why()], [["nothing"], first, null], result.reason);
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Go on." }] };
+  await loop.develop();
+  const second = headOf(loop);
+  equal(loop.plain("rev-parse", `${second}^`), first);
+  match(devPrompts(loop).at(-1)!, /Go on\.[\s\S]+as an earlier revision left it[\s\S]+no change passed within 6 rounds/);
+  equal(loop.plain("show", `${second}:${tool}`), "class Kept { }");
+});
+
 test("generated contracts that differ in their line ends alone get git's", async () => {
   const loop = harness({ generated: 'from { "twist": 1 }\r\n' });
   await loop.develop();

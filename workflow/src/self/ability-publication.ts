@@ -22,6 +22,8 @@ export type AbilityEvidence = {
   readonly differing: readonly string[];
   /** Whether window tests of the change ran on the loop's machine, too. */
   readonly ranWindowTests?: boolean;
+  /** What still failed of them there. */
+  readonly windowProblem?: string | null;
   /** What each revision of the open pull request was made for. */
   readonly revised?: readonly string[];
 };
@@ -44,11 +46,12 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "", "## Verification", "",
     `- The new tests (${tests.map((path) => `\`${path}\``).join(", ")}) pass with this change and not without it.`,
     "- The changed capture tool ran the trial below on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it. The unchanged tool does not pass the trial, which for a new kind of action says only that it does not know it.",
-    ...(evidence.ranWindowTests === true ? ["- The window tests it adds passed on that desktop, too."] : []),
+    ...(evidence.ranWindowTests === true ? [evidence.windowProblem == null ? "- The window tests it adds passed on that desktop, too." : "- **Window tests it adds failed on that desktop**, as below. CI has to settle whether that is the change's fault or the desktop's, such as another window over the test's."] : []),
     differing.length === 0 ? "- Both apps looked the same in that trial." : `- In that trial the two apps differ in ${differing.map((name) => `\`${name}\``).join(", ")}: a real difference, or something the comparison has to settle.`,
     `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,
     "- CI's job `proposal` checks the changed files and the new tests again, apart from the loop, and the known differences run with all of CI's other tests.",
     "", "## Trial", "", shown(evidence.trial, names),
+    ...(evidence.windowProblem == null ? [] : ["", "## Window tests that failed on the loop's machine", "", shown(evidence.windowProblem, names)]),
     "", "## Before merging", "",
     "- The trial shows the ability, and not only what another action of it does.",
     "- It acts only on the app under test and leaves the desktop as it was.", "- An action that did nothing fails, and only what a matching comparison shows counts as covered.",
