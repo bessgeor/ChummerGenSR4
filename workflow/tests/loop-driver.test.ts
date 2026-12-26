@@ -844,7 +844,7 @@ test("a thread's summary reads its outcome.json: its fixed and merged clusters, 
 
 test("on this machine's steps, threads start through the composed workflow with a given ID and the automatic tuning runs in process", async () => {
   // A tuning due with the records of two diagnosed threads, whose candidate is activated; the second tuning is not due.
-  const { context } = await dueTuning(agents([proposal("Cite the capture.")], "test", { "Cite the capture.": "all" }));
+  const { context } = await dueTuning(agents([proposal("Cite the capture.")], "none", { "Cite the capture.": "all" }));
   const root = scratch("workflow-loop-");
   const paths = loopPaths(root);
   const threadFolder = (threadId: string) => join(root, "threads", threadId);
