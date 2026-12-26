@@ -2358,6 +2358,230 @@
       "admittedUtc": "2026-12-25T16:37:08.316Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-txtbackground-textchanged-00c9873b",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-txtbackground-textchanged-00c9873b",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Background:"
+        },
+        {
+          "type": "capture",
+          "name": "background-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtBackground",
+          "value": "Runner"
+        },
+        {
+          "type": "waitFor",
+          "label": "Background:"
+        },
+        {
+          "type": "capture",
+          "name": "background-after"
+        }
+      ],
+      "actionsSha256": "c9ac85b9f925dade04c3c0d41955766f7a22822356fc49287750efb1faedc5e1",
+      "target": "frmCreate#txtBackground_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtBackground.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCreate#txtBackground_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-txtconcept-textchanged-a2747847",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-txtconcept-textchanged-a2747847",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Concept:"
+        },
+        {
+          "type": "capture",
+          "name": "concept-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtConcept",
+          "value": "Mercenary"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "concept-after"
+        }
+      ],
+      "actionsSha256": "64625bbf3085dc59cb56fa595463222c306c34553b7fc789b11f16f438e10654",
+      "target": "frmCreate#txtConcept_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtConcept.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCreate#txtConcept_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-txtdescription-textchanged-4d668206",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-txtdescription-textchanged-4d668206",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtDescription",
+          "value": "Tall"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "character-info-description"
+        }
+      ],
+      "actionsSha256": "53cc4001d948698b558ad9fc7294a93ce42da93203dbc0a6e31093851449aa05",
+      "target": "frmCreate#txtDescription_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtDescription.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCreate#txtDescription_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmcreate-txtnotes-textchanged-8ff10830",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-txtnotes-textchanged-8ff10830",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "notes-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtNotes",
+          "value": "Test"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "notes-after"
+        }
+      ],
+      "actionsSha256": "3347ce4c4f7bd0ed7c5bd98144136d16d5571e37c84fa8675d00247aa2ffba63",
+      "target": "frmCreate#txtNotes_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtNotes.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCreate#txtNotes_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmnotes-d182d433",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -8706,6 +8930,62 @@
         ]
       },
       "admittedUtc": "2026-12-25T14:06:23.000Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmcreate-txtgroupnotes-textchanged-9a7f79cf",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmcreate-txtgroupnotes-textchanged-9a7f79cf",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupNotes",
+          "value": "Meets monthly"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "group-notes-changed"
+        }
+      ],
+      "actionsSha256": "58416d1dad5afbc8d058e9e8236ccbeb1321dc571133ee5b479c510102948a1c",
+      "target": "frmCreate#txtGroupNotes_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtGroupNotes.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCreate#txtGroupNotes_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
     },
     {
       "case": "build-mage_karma_optional@frmselectadvancedlifestyle-trenegativequalities-ac4ad19d",
@@ -23664,6 +23944,62 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-txtgroupnotes-textchanged-bbf3ca9a",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-txtgroupnotes-textchanged-bbf3ca9a",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before-notes"
+        },
+        {
+          "type": "setValue",
+          "control": "txtGroupNotes",
+          "value": "Meets monthly"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-notes"
+        }
+      ],
+      "actionsSha256": "75a0ca65495d2f9aca9af247ca684df7596283f24fdcda7e9f014bc13d91395b",
+      "target": "frmCareer#txtGroupNotes_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtGroupNotes.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCareer#txtGroupNotes_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmselectarmormod-chkfreeitem-checkedchanged-4b400c4f",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -30073,6 +30409,61 @@
         ]
       },
       "admittedUtc": "2026-12-26T06:34:24.815Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmdrollvehicleweapon-click-a1f42ef9",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdrollvehicleweapon-click-a1f42ef9",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-roll-button"
+        },
+        {
+          "type": "click",
+          "control": "cmdRollVehicleWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-dice-roller"
+        }
+      ],
+      "actionsSha256": "09f770b28b3afbc5e0f2c2caeebbf602196a496bf0ec4b51b5cf295ac92ee661",
+      "target": "frmCareer#cmdRollVehicleWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdRollVehicleWeapon.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmCareer#cmdRollVehicleWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-cmsammoshortburst-click-a4b9a797",
@@ -41022,6 +41413,99 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectside-cmdok-click-9320b849",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectside-cmdok-click-9320b849",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Obvious Hand"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "select-side"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-added"
+        }
+      ],
+      "actionsSha256": "0d097517a3a12e74de266d20468b78283b62cd58c8bbc074a91cf89a66073318",
+      "target": "frmSelectSide#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectSide.lblDescription",
+          "frmSelectSide.cmdOK",
+          "frmSelectSide.cboSide"
+        ],
+        "interactions": [
+          "frmSelectCyberware.cmdOK.Click",
+          "frmSelectSide.cmdOK.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T182539Z-9b346f90",
+        "runId": "20261226T184923Z-926eebf5",
+        "records": [
+          "disc-wf-20261226T182539Z-9b346f90/rank/1",
+          "disc-wf-20261226T182539Z-9b346f90/frmSelectSide#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T18:57:10.784Z"
     },
     {
       "case": "career-Шпала - карьера@frmselectskill-b4892544",
