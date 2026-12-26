@@ -26,10 +26,11 @@ import { newThreadId } from "../graph/run-workflow.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
+import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboard.js";
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
-import { handsOverOption, processLoop, selfRepairOption, superviseLoop } from "./supervise-loop.js";
+import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
 
 // An unexpected error must not end with Node's status 1.
@@ -86,7 +87,7 @@ function handOver(repositoryRoot: string, git: BranchGit, threadFolder: (thread:
 const selfFolderOf = (repositoryRoot: string) => join(repositoryRoot, "out", "self");
 
 /** Runs the loop with `args` in a process of its own, repairs the program after a failure and builds abilities it lacks. */
-function supervise(repositoryRoot: string, args: readonly string[], log: (line: string) => void): Promise<number> {
+function supervise(repositoryRoot: string, args: readonly string[], log: (line: string) => void, dashboard: LoopDashboard | null): Promise<number> {
   const paths = loopPaths(repositoryRoot);
   const now = () => new Date();
   const signal = interruptSignal(log);
@@ -117,7 +118,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       close();
     }
   };
-  return superviseLoop(args, {
+  const dependencies: SupervisorDependencies = {
     run: processLoop(fileURLToPath(import.meta.url), repositoryRoot, (text) => process.stdout.write(text)),
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
@@ -127,7 +128,8 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot),
       ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
     }, request)),
-  });
+  };
+  return superviseLoop(args, dashboard === null ? dependencies : withDashboard(dependencies, dashboard));
 }
 
 /** The command line without what the supervisor adds to it. */
@@ -136,20 +138,36 @@ function withoutHandsOver(given: readonly string[]): { readonly given: readonly 
   return at < 0 ? { given, lookedAt: null } : { given: given.filter((_, index) => index !== at && index !== at + 1), lookedAt: given[at + 1] ?? null };
 }
 
+/** Ends the dashboard with the loop: the command returns, and nothing of it stays. */
+async function endingWith(dashboard: LoopDashboard | null, log: (line: string) => void, loop: Promise<number>): Promise<number> {
+  try {
+    return await loop;
+  } finally {
+    if (dashboard?.stop() === true) log("The dashboard ends with the loop; `npm run dashboard` shows it again.");
+  }
+}
+
 async function main(): Promise<number> {
   const log = (line: string) => console.log(line);
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   let command;
   let profile;
   let lookedAt: string | null = null;
+  let dashboard: LoopDashboard | null = null;
   try {
     const { given, lookedAt: thread } = withoutHandsOver(process.argv.slice(2));
     lookedAt = thread;
-    const args = given.filter((option) => option !== selfRepairOption);
+    const args = given.filter((option) => option !== selfRepairOption && option !== noDashboardOption);
     command = parseLoopArguments(args);
-    if (args.length < given.length && command.kind !== "help") {
+    const runs = command.kind === "start" || command.kind === "resume";
+    if (given.includes(noDashboardOption) && !runs && command.kind !== "help") throw new SetupError(`${noDashboardOption} goes with a start or --resume.`);
+    // The process a supervisor runs the loop in leaves it to the supervisor, which also outlives the loop's failures.
+    if (runs && thread === null && !given.includes(noDashboardOption)) {
+      dashboard = new LoopDashboard(fileURLToPath(new URL("../dashboard/dashboard-main.ts", import.meta.url)), repositoryRoot, log);
+    }
+    if (given.includes(selfRepairOption) && command.kind !== "help") {
       if (command.kind !== "resume" && !(command.kind === "start" && command.pullRequests)) throw new SetupError(`${selfRepairOption} goes with --pull-requests or --resume.`);
-      return await supervise(repositoryRoot, args, log);
+      return await endingWith(dashboard, log, supervise(repositoryRoot, args, log, dashboard));
     }
     if (command.kind === "help") {
       log(loopUsage);
@@ -166,10 +184,11 @@ async function main(): Promise<number> {
 
   const now = () => new Date();
   const signal = interruptSignal(log);
-  return runLoop(command, {
+  dashboard?.start();
+  return endingWith(dashboard, log, runLoop(command, {
     paths: loopPaths(repositoryRoot), compose: (loopId) => composeLoop(repositoryRoot, profile, loopId, now, log, signal, lookedAt), now, log, signal, newLoopId,
     lanes: laneDefinitions(profile.lanes).map((lane) => lane.name),
-  });
+  }));
 }
 
 process.exitCode = await main().catch((error: unknown) => {
