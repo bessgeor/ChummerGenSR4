@@ -40,6 +40,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T023154Z-6024066f",
           "attemptedUtc": "2026-11-30T02:43:55.775Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "PetControl#cmdDelete_Click": [
@@ -220,6 +225,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261130T061022Z-0ada9bf9",
           "attemptedUtc": "2026-11-30T07:03:57.316Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "SpiritControl#nudForce_ValueChanged": [
@@ -381,6 +391,11 @@
           "outcome": "admitted",
           "thread": "disc-20261130T054205Z-d1e857fe",
           "attemptedUtc": "2026-11-30T05:53:43.348Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmCareer#chkJoinGroup_CheckedChanged": [
@@ -425,6 +440,11 @@
           "outcome": "admitted",
           "thread": "disc-20261130T011432Z-f9fd58b0",
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmCareer#chkStunCM_CheckedChanged": [
@@ -2405,6 +2425,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T010012Z-e6ba89eb",
           "attemptedUtc": "2026-11-30T01:14:17.221Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmCreate#cmdAddPower_Click": [
@@ -3273,6 +3298,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-wf-20261223T124441Z-eed28ea4",
           "attemptedUtc": "2026-12-23T13:10:00.784Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmCreateImprovement/-": [
@@ -3357,6 +3387,27 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T121724Z-721f8eb2",
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
+        }
+      ],
+      "frmDiceRoller#cboMethod_SelectedIndexChanged": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
+        }
+      ],
+      "frmDiceRoller#cmdReroll_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
+        }
+      ],
+      "frmDiceRoller#cmdRollDice_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmDiceRoller/-": [
@@ -3651,6 +3702,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T083713Z-ade54ff8",
           "attemptedUtc": "2026-12-24T09:04:00.837Z"
+        }
+      ],
+      "frmSelectContactConnection#cmdChangeColour_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T190335Z-2e1d5901",
+          "attemptedUtc": "2026-12-26T19:38:10.587Z"
         }
       ],
       "frmSelectContactConnection#cmdOK_Click": [
