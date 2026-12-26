@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
 import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
@@ -16,13 +16,16 @@ import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
 import { settleProposals, waitForOthers } from "./self-publication.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
-import { isContract } from "./self-scope.js";
+import { isContract, newHostedTest } from "./self-scope.js";
 import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.js";
 
 const maximumRounds = 6;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
 export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
+
+/** A run of the window tests in `classes`, built from the source tree, on the desktop lane: null or what failed. An error is the machine's, not theirs. */
+export type WindowTestRun = (request: { readonly loopId: string; readonly tree: string; /** For its logs and results. */ readonly folder: string; readonly classes: readonly string[] }) => Promise<{ readonly problem: string | null; readonly isLate?: boolean }>;
 
 export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & CheckoutDependencies & {
   /** `out/self/`. */
@@ -34,6 +37,7 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
   /** What the jobs may read of the loop and its thread, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
   readonly runTrial: TrialRun;
+  readonly runWindowTests: WindowTestRun;
 };
 
 /** The loop, between two of its threads, or with nothing else left to do (`isIdle`). */
@@ -68,6 +72,7 @@ class AbilityWork {
   private readonly readable: readonly string[];
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
+  private ranWindowTests = false;
 
   constructor(private readonly dependencies: AbilityDependencies, private readonly id: string, private readonly base: string, private readonly loopId: string, private readonly gap: Gap | null, folder = join(dependencies.selfFolder, id)) {
     this.folder = folder;
@@ -99,7 +104,7 @@ class AbilityWork {
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });
-    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing };
+    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, ranWindowTests: this.ranWindowTests };
   }
 
   private tree<T>(name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -141,11 +146,23 @@ class AbilityWork {
     });
   }
 
-  /** Why the trial does not pass with the change, or passes without it, or null. */
+  /** What failed of the window tests a commit adds, on this machine; a null problem when they pass, and null without any. */
+  async windowTests(name: string, commit: string): Promise<Awaited<ReturnType<WindowTestRun>> | null> {
+    const { git, runWindowTests, log } = this.dependencies;
+    const added = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", this.base, commit, "--"]).split("\0").filter((path) => newHostedTest.test(path));
+    if (added.length === 0) return null;
+    log(`Ability ${this.id}: its window tests on this machine.`);
+    return this.tree(name, commit, (tree) => runWindowTests({ loopId: this.loopId, tree, folder: join(this.folder, `${name}-results`), classes: added.map((path) => basename(path, ".cs")) }));
+  }
+
+  /** Why the trial does not pass with the change, or passes without it, or a window test fails; or null. */
   private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
     const result = await this.tryWith(`trial-${round}`, tip, trial);
     if (result.problem !== null) return result.problem;
     this.differing = result.differing;
+    const failed = await this.windowTests(`windows-${round}`, tip);
+    this.ranWindowTests = failed !== null;
+    if (failed !== null && failed.problem !== null) return `The trial passes, but the window tests of the change fail on this machine:\n${failed.problem}`;
     const without = await this.tryWith(`trial-${round}-unchanged`, this.base, trial);
     if (without.isUnclear === true) throw new SetupError(`the trial could not be compared with the unchanged tool: ${without.problem}`);
     return without.problem === null ? "The trial also passes with the unchanged capture tool, so it does not show the ability." : null;
@@ -212,11 +229,18 @@ export async function developAbility(dependencies: AbilityDependencies, request:
         return waits(pull.url);
       }
       if (sameModel !== null) throw new SetupError(sameModel);
-      const said = objection.text();
+      let said = objection.text();
       if (said === "") throw new Ended("gave_up", "CI names no job that failed");
       log(`Ability ${abilityId}: revising it for ${objection.what}.`);
       const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
       const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
+      // Only a hint for the developer: a lane that fails does not end the revision.
+      const here = await work.windowTests("windows-before", item.commit).catch((error: unknown) => {
+        if (signal?.aborted === true || dependencies.stopRequested() || !(error instanceof SetupError)) throw error;
+        log(`Ability ${abilityId}: its window tests could not run on this machine, ${error.message}`);
+        return null;
+      });
+      if (here !== null && here.isLate !== true) said += `\n\nThe window tests of the proposal, run on this PC just now: ${here.problem === null ? "each passes here, at least in one of three runs." : `some fail here, too:\n${here.problem}`}`;
       const { tip, ...result } = await work.build(before.plan, { tip: item.commit, objection: said });
       const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
       const commit = commitRevision(git, evidence, item.commit, tip);

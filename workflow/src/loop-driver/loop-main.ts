@@ -26,7 +26,7 @@ import { newThreadId } from "../graph/run-workflow.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
-import { hostTrial } from "./host-trial.js";
+import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop } from "./supervise-loop.js";
@@ -125,7 +125,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
     develop: (request) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
       ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot),
-      runTrial: hostTrial(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
+      ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, signal),
     }, request)),
   });
 }

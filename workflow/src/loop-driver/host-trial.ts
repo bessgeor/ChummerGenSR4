@@ -1,7 +1,8 @@
-// The trial of a new ability on this machine: a changed capture tool drives both real apps on the desktop lanes of the loop.
-import { spawn } from "node:child_process";
+// The trial of a new ability on this machine: a changed capture tool drives both real apps, and its window tests run, on the desktop lanes of the loop.
+import { spawn, type ChildProcess } from "node:child_process";
 import { join } from "node:path";
 import { childEnvironment } from "../agents/child-environment.js";
+import { ProcessGoalHost } from "../goal/goal-host.js";
 import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { processMemoryGate } from "../host/memory-gate.js";
@@ -13,14 +14,17 @@ import { laneDefinitions, type LaneDefinition } from "../lanes/lane-settings.js"
 import { startAgentWithRider } from "../lanes/rider-dispatch.js";
 import { readControl } from "../loop/loop-control.js";
 import { loadProfile, localDataFolder } from "../options/profile.js";
-import { resolveRunOptions } from "../options/run-options.js";
+import { resolveRunOptions, type RunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
-import type { TrialRun } from "../self/develop-ability.js";
+import type { TrialRun, WindowTestRun } from "../self/develop-ability.js";
+import { hostAttemptBuild } from "../repair/attempt-host.js";
 import { secrets } from "../self/self-checks.js";
 import { runCaptureRunner } from "../steps/capture-step.js";
+import { hostLevelCapture } from "../widening/level-capture.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import { stopRequested, type LoopPaths } from "./loop-document.js";
 
+const windowTests = "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj";
 const timeoutMilliseconds = 20 * 60_000;
 const stopPollMilliseconds = 5_000;
 const keptCharacters = 6_000;
@@ -31,27 +35,44 @@ export function trialPauses(loopFolder: string, lanes: readonly LaneDefinition[]
   return { ...pauses, paused: () => (readControl(loopFolder).paused ? new Set(lanes.map((lane) => lane.name)) : pauses.paused()) };
 }
 
-/** Runs trials under a loop's options, on its lanes. A stop request ends the wait for a lane; what the changed tool does wrong is the trial's result. */
-export function hostTrial(repositoryRoot: string, loops: LoopPaths, loopOptions: readonly string[], log: (line: string) => void, signal: AbortSignal): TrialRun {
-  return async ({ loopId, tree, caseFile, caseName }) => {
+/**
+ * What runs on the lanes of a loop: `use` gets a host whose processes have no key and end in time, and tells what came of
+ * them. With `isBlamed` an error once a process ran is the changed code's doing, and otherwise only a process that took too long.
+ */
+type OnLanes = <T>(loopId: string, isBlamed: boolean, use: (host: ProcessHostRunner, options: RunOptions, signal: AbortSignal) => Promise<T>) => Promise<T | { readonly problem: string; readonly isLate: boolean }>;
+
+/** Runs trials and window tests under a loop's options, on its lanes. A stop request ends the wait for a lane; what the changed code does wrong is the result. */
+export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOptions: readonly string[], log: (line: string) => void, signal: AbortSignal): { readonly runTrial: TrialRun; readonly runWindowTests: WindowTestRun } {
+  const paths = workflowPaths(repositoryRoot);
+  const onLanes: OnLanes = async (loopId, isBlamed, use) => {
     const command = parseLoopArguments([...loopOptions]);
     if (command.kind !== "start") throw new SetupError(`Loop ${loopId} records options that start no loop.`);
     const profile = loadProfile(process.env);
-    const paths = workflowPaths(repositoryRoot);
-    // Only here is the changed tool started without keys and ended in time; an agent on another machine does neither.
+    // Only here is the changed code started without keys and ended in time; an agent on another machine does neither.
     const lanes = laneDefinitions(profile.lanes).filter((lane) => lane.kind === "local");
     if (lanes.length === 0) throw new SetupError("The profile declares no local desktop lane for a trial.");
     if (stopRequested(loops, loopId)) throw new SetupError("The loop was asked to stop before the trial.");
     const ended = new AbortController();
+    const processes = new Map<ChildProcess, NodeJS.Timeout>();
     let output = "";
-    let timer: NodeJS.Timeout | undefined;
-    // The changed tool gets no key, and only so much time once it runs.
+    let [isStarted, isLate] = [false, false];
+    // The changed code gets no key, and each of its processes only so much time once it runs. No build server outlives a build.
     const start = ((program: string, args: readonly string[], options: object) => {
-      timer = setTimeout(() => ended.abort(), timeoutMilliseconds);
-      return spawn(program, [...args], { ...options, env: childEnvironment(process.env, secrets) });
+      const child = spawn(program, [...args], { ...options, env: childEnvironment(process.env, secrets, { MSBUILDDISABLENODEREUSE: "1", UseSharedCompilation: "false" }) });
+      isStarted = true;
+      processes.set(child, setTimeout(() => {
+        isLate = true;
+        ended.abort();
+      }, timeoutMilliseconds));
+      const forget = () => {
+        clearTimeout(processes.get(child));
+        processes.delete(child);
+      };
+      child.once("close", forget).once("error", forget);
+      return child;
     }) as typeof spawn;
     const stops = setInterval(() => {
-      if (timer === undefined && stopRequested(loops, loopId)) ended.abort();
+      if (processes.size === 0 && stopRequested(loops, loopId)) ended.abort();
     }, stopPollMilliseconds);
     const host = new ProcessHostRunner(
       repositoryRoot, hostLanePool(lanes, localDataFolder(process.env), log, startAgentWithRider, trialPauses(loops.folder(loopId), lanes, log)),
@@ -60,20 +81,34 @@ export function hostTrial(repositoryRoot: string, loops: LoopPaths, loopOptions:
         process.stdout.write(text);
       }, start,
     );
-    // Both sides live: the cache holds nothing of a changed tool, and is not to.
-    const options = { ...resolveRunOptions(command.arguments, profile, process.env, repositoryRoot), caseFile, cases: [], captures: [], canonicalCache: null };
+    // Asked before each process, too: a free lane would be taken before the next look.
+    const run = host.run.bind(host);
+    host.run = (command) => {
+      if (stopRequested(loops, loopId)) ended.abort();
+      return run(command);
+    };
     try {
-      return await runCaptureRunner({
-        paths: { ...paths, captureTools: join(tree, "parity", "src", "Parity.Capture", "bin", "Release", "net10.0-windows") }, host, createScratchFolder, options,
-        selection: { cases: [caseName], captures: null }, subject: "ability trial", signal: AbortSignal.any([signal, ended.signal]),
-      });
+      return await use(host, resolveRunOptions(command.arguments, profile, process.env, repositoryRoot), AbortSignal.any([signal, ended.signal]));
     } catch (error) {
-      if (signal.aborted || timer === undefined || !(error instanceof SetupError)) throw error;
-      const isLate = ended.signal.aborted;
-      return { problem: `${isLate ? `The capture tool did not end within ${timeoutMilliseconds / 60_000} minutes.` : error.message}\n${output}`, isLate };
+      if (signal.aborted || !isStarted || (ended.signal.aborted && !isLate) || (!isBlamed && !isLate) || !(error instanceof SetupError)) throw error;
+      return { problem: `${isLate ? `It did not end within ${timeoutMilliseconds / 60_000} minutes.` : error.message}\n${output}`, isLate };
     } finally {
-      clearTimeout(timer);
+      for (const timer of processes.values()) clearTimeout(timer);
       clearInterval(stops);
     }
+  };
+  return {
+    // Both sides live: the cache holds nothing of a changed tool, and is not to.
+    runTrial: ({ loopId, tree, caseFile, caseName }) => onLanes(loopId, true, (host, options, stop) => runCaptureRunner({
+      paths: { ...paths, captureTools: join(tree, "parity", "src", "Parity.Capture", "bin", "Release", "net10.0-windows") }, host, createScratchFolder,
+      options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", signal: stop,
+    })),
+    runWindowTests: ({ loopId, tree, folder, classes }) => onLanes(loopId, false, async (host, _, stop) => {
+      const goalHost = new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder));
+      const outcome = await goalHost.test({
+        label: "ability window tests", source: tree, project: windowTests, desktop: true, folder, signal: stop, filter: classes.map((name) => `FullyQualifiedName~Parity.Hosted.Tests.${name}.`).join("|"),
+      });
+      return { problem: outcome.passed ? null : `${outcome.stage === "build" ? "They do not build:\n" : ""}${outcome.failures.join("\n")}` };
+    }),
   };
 }
