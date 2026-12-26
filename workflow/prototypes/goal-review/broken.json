@@ -1,0 +1,82 @@
+[
+ {
+  "step": "culture",
+  "file": "Core/Improvement.cs",
+  "line": 1104,
+  "op": "drop the last argument",
+  "before": "decimal decValue = Convert.ToDecimal(Convert.ToString(nav.Evaluate(xprValue), _objCultureInfo), _objCultureInfo);",
+  "after": "decimal decValue = Convert.ToDecimal(Convert.ToString(nav.Evaluate(xprValue)), _objCultureInfo);",
+  "changed": "\t\t\t\tdecimal decValue = Convert.ToDecimal(Convert.ToString(nav.Evaluate(xprValue)), _objCultureInfo);\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_fractional_value_is_the_same_where_the_decimal_separator_is_a_comma(strCulture: \"ru-RU\")",
+   "A_fractional_value_is_the_same_where_the_decimal_separator_is_a_comma(strCulture: \"de-DE\")"
+  ]
+ },
+ {
+  "step": "nodes",
+  "file": "Core/UnshownTreeNode.cs",
+  "line": 25,
+  "op": "drop the statement",
+  "before": "_strText = value;",
+  "after": ";",
+  "changed": "\t\t\t\t;\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_node_keeps_what_an_item_fills_it_with"
+  ]
+ },
+ {
+  "step": "nodes",
+  "file": "Core/UnshownTreeNode.cs",
+  "line": 65,
+  "op": "true to false",
+  "before": "_blnGrayText = true;",
+  "after": "_blnGrayText = false;",
+  "changed": "\t\t\t_blnGrayText = false;\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_node_keeps_what_an_item_fills_it_with"
+  ]
+ },
+ {
+  "step": "nodes",
+  "file": "Core/UnshownTreeNode.cs",
+  "line": 80,
+  "op": "== to !=",
+  "before": "if (objNode == null)",
+  "after": "if (objNode != null)",
+  "changed": "\t\t\tif (objNode != null)\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_node_of_another_kind_is_not_added",
+   "A_node_keeps_what_an_item_fills_it_with"
+  ]
+ },
+ {
+  "step": "nodes",
+  "file": "Core/UnshownTreeNode.cs",
+  "line": 82,
+  "op": "drop the statement",
+  "before": "_lstChildren.Add(objNode);",
+  "after": ";",
+  "changed": "\t\t\t;\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_node_keeps_what_an_item_fills_it_with"
+  ]
+ },
+ {
+  "step": "nodes",
+  "file": "Core/UnshownTreeNode.cs",
+  "line": 96,
+  "op": "++ to --",
+  "before": "_intExpansions++;",
+  "after": "_intExpansions--;",
+  "changed": "\t\t\t_intExpansions--;\r",
+  "verdict": "confirmed",
+  "failed": [
+   "A_node_keeps_what_an_item_fills_it_with"
+  ]
+ }
+]

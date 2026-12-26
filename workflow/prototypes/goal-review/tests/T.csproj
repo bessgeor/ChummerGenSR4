@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><RootNamespace>Parity.Tests</RootNamespace><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>$(NoWarn);CS8603;NU1701</NoWarn><RollForward>Major</RollForward></PropertyGroup>
+<ItemGroup><PackageReference Include="xunit.v3" Version="3.2.2" /></ItemGroup>
+<ItemGroup><ProjectReference Include="../check/Core/Core.csproj" SkipGetTargetFrameworkProperties="true" /></ItemGroup>
+<ItemGroup><Compile Include="nothing" />
+<Compile Include="../check/parity/tests/Parity.Tests/EquipmentTests.cs;../check/parity/tests/Parity.Tests/ImprovementManagerTests.cs;../check/parity/tests/Parity.Tests/UniqueModelsTests.cs;../check/parity/tests/Parity.Tests/WeaponsAndVehiclesTests.cs;../check/parity/tests/Parity.Tests/UnshownTreeNodeTests.cs;../check/parity/tests/Parity.Tests/ApplicationHostTests.cs;../check/parity/tests/Parity.Tests/Fakes/Test*.cs;../check/parity/tests/Parity.Tests/Fakes/OtherWeapon.cs"/>
+<Using Include="Xunit" /></ItemGroup></Project>
