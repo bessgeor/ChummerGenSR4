@@ -40,6 +40,8 @@ export type GoalJobRequest<T> = {
   readonly context: Readonly<Record<string, string>>;
   readonly readable?: readonly string[];
   readonly prompt: (paths: GoalJobPaths) => string;
+  /** Called with the ID of the job's record before the job starts. */
+  readonly keep?: (recordId: string) => void;
   readonly schema: z.ZodType<T>;
   readonly validate: (output: T) => readonly string[];
   /**
@@ -119,6 +121,7 @@ export async function runGoalJob<T>(
     const guard = new WorktreeGuard(worktrees);
     guard.record(paths.source);
     const prompt = request.prompt(paths);
+    request.keep?.(recordId);
     log(
       `${label}: running on ${choice.provider} (${choice.model ?? "default model"}, effort ` +
         `${choice.effort}).`,

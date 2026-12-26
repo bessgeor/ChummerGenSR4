@@ -83,6 +83,7 @@ export class GoalStepEnd extends GoalStepBase {
     const concludedUtc = this.dependencies.now().toISOString();
     const stage = step.rejection?.stage ?? null;
     const reason = step.rejection?.reason ?? null;
+    const executionFailure = step.rejection?.executionFailure ?? false;
     const usesBefore = goal.assessment!.uses;
     const usesAfter = step.after?.uses ?? null;
     const models: StepModels = { plan: null, challenge: null, develop: null, review: null };
@@ -101,6 +102,7 @@ export class GoalStepEnd extends GoalStepBase {
           usesBefore,
           usesAfter,
           rounds: step.rounds,
+          executionFailure,
           labelledUtc: concludedUtc,
         },
       });
@@ -115,6 +117,7 @@ export class GoalStepEnd extends GoalStepBase {
       outcome,
       stage,
       reason,
+      executionFailure,
       usesBefore,
       usesAfter,
       changedLines: step.change === null ? null : step.change.added + step.change.removed,

@@ -6,12 +6,12 @@ import { ReviewOutputSchema, validateReview } from "../repair/review.js";
 import { goalHistory, mayPrepare } from "./goal-history.js";
 import { runGoalJob, type GoalJobRequest } from "./goal-jobs.js";
 import {
-  challengePrompt,
-  developPrompt,
-  goalReviewPrompt,
-  planPrompt,
-  type PlanBrief,
-} from "./goal-prompts.js";
+  goalJobInputPath,
+  goalPrompt,
+  keepGoalJobInput,
+  type GoalQuestion,
+} from "./goal-job-input.js";
+import type { PlanBrief } from "./goal-prompts.js";
 import { GoalChangeSchema, GoalPlanSchema, validateChange, validatePlan } from "./goal-schemas.js";
 import type { GoalInput } from "./goal-service.js";
 import type { GoalFeedback, GoalState } from "./goal-state.js";
@@ -36,12 +36,19 @@ export class GoalStepJobs extends GoalStepBase {
   private async ask<T>(
     input: GoalInput,
     store: BaseStore,
-    request: Omit<GoalJobRequest<T>, "threadId" | "options" | "subject" | "logFolder" | "signal">,
+    request: Omit<
+      GoalJobRequest<T>,
+      "kind" | "threadId" | "options" | "subject" | "logFolder" | "signal" | "prompt" | "keep"
+    > & { readonly asked: GoalQuestion },
     again: boolean,
   ): Promise<Asked<T>> {
     let work = this.work(input);
     const { options, threadId } = input;
     const { quota, now } = this.dependencies;
+    const { asked, ...rest } = request;
+    const { context, source } = rest;
+    const { kind } = asked;
+    const folder = dirname(work.step.folder);
     if (work.step.spentMs >= work.settings.stepMinutes * 60_000) {
       return {
         kind: "state",
@@ -55,11 +62,21 @@ export class GoalStepJobs extends GoalStepBase {
     let reason = "";
     for (let round = 0; round < (again ? 2 : 1); round++) {
       const result = await runGoalJob<T>(this.dependencies, store, {
-        ...request,
+        ...rest,
+        kind,
+        prompt: (paths) => goalPrompt(asked, context, paths),
+        keep: (recordId) =>
+          keepGoalJobInput(
+            goalJobInputPath(folder, threadId, recordId),
+            recordId,
+            source.commit,
+            asked,
+            context,
+          ),
         threadId,
         options,
         subject: work.step.id,
-        logFolder: join(dirname(work.step.folder), "logs"),
+        logFolder: join(folder, "logs"),
         ...(input.signal === undefined ? {} : { signal: input.signal }),
       });
       work = {
@@ -73,8 +90,8 @@ export class GoalStepJobs extends GoalStepBase {
       };
       if (result.status === "quota") {
         const waiting = {
-          job: request.kind,
-          provider: options.agents.jobs[request.kind].provider,
+          job: kind,
+          provider: options.agents.jobs[kind].provider,
           since: now().toISOString(),
           processId: quota.processId,
           message: result.reason,
@@ -118,10 +135,9 @@ export class GoalStepJobs extends GoalStepBase {
       input,
       store,
       {
-        kind: "goal-plan",
+        asked: { kind: "goal-plan", brief },
         source: { commit: this.work(input).step.start, branch: null },
         context: this.modelContext(input.goal),
-        prompt: (paths) => planPrompt(brief, paths),
         schema: GoalPlanSchema,
         validate: (plan) => validatePlan(plan, brief.goal, brief.cases, brief.mayPrepare),
       },
@@ -143,10 +159,9 @@ export class GoalStepJobs extends GoalStepBase {
       input,
       store,
       {
-        kind: "goal-challenge",
+        asked: { kind: "goal-challenge", brief, plan: step.plan! },
         source: { commit: step.start, branch: null },
         context: this.modelContext(input.goal),
-        prompt: (paths) => challengePrompt(brief, step.plan!, paths),
         schema: ReviewOutputSchema,
         validate: validateReview,
       },
@@ -183,11 +198,15 @@ export class GoalStepJobs extends GoalStepBase {
       input,
       store,
       {
-        kind: "goal-dev",
+        asked: {
+          kind: "goal-dev",
+          goal: input.goal.goal,
+          assessment: input.goal.assessment!,
+          step,
+        },
         source: { commit: from, branch: threadBranches.goalStep(input.threadId, step.id) },
         context: this.modelContext(input.goal),
         readable: step.feedback?.folders ?? [],
-        prompt: (paths) => developPrompt(input.goal.goal, input.goal.assessment!, step, paths),
         schema: GoalChangeSchema,
         validate: validateChange,
         collect: (folder, output) => {
@@ -260,15 +279,13 @@ export class GoalStepJobs extends GoalStepBase {
       input,
       store,
       {
-        kind: "goal-review",
+        asked: { kind: "goal-review", goal: goal.goal, before: goal.assessment!, step },
         source: { commit: step.tip!, branch: null },
         context: {
           ...this.modelContext(goal),
           "change.diff": diff,
           "model-after.json": readFileSync(step.after!.report, "utf8"),
         },
-        prompt: (paths) =>
-          goalReviewPrompt({ goal: goal.goal, before: goal.assessment!, step, diff }, paths),
         schema: ReviewOutputSchema,
         validate: validateReview,
       },

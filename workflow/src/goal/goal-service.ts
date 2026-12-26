@@ -23,7 +23,12 @@ import { acceptedCommit } from "../widening/widening-service.js";
 import { goalHistory, mayPrepare, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
 import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
-import { auditPrompt } from "./goal-prompts.js";
+import {
+  goalJobInputPath,
+  goalPrompt,
+  keepGoalJobInput,
+  type GoalQuestion,
+} from "./goal-job-input.js";
 import { goalDocument } from "./goal-report.js";
 import type { GoalPhase, GoalState, GoalStep } from "./goal-state.js";
 import { testBaseline } from "./goal-tests.js";
@@ -351,6 +356,13 @@ export class GoalService {
       }))
       .filter((file) => file.lines > goal.goal.preferences.maximumFileLines)
       .map((file) => `${file.path}: ${file.lines} lines`);
+    const asked: GoalQuestion = {
+      kind: "goal-audit",
+      goal: goal.goal,
+      assessment,
+      longFiles: long,
+    };
+    const context = { "model.json": readFileSync(assessment.report, "utf8") };
     const result = await runGoalJob(this.dependencies, store, {
       kind: "goal-audit",
       threadId,
@@ -358,8 +370,16 @@ export class GoalService {
       subject: "goal",
       logFolder: join(this.folder(threadId), "logs"),
       source: { commit: assessment.commit, branch: null },
-      context: { "model.json": readFileSync(assessment.report, "utf8") },
-      prompt: (paths) => auditPrompt(goal.goal, assessment, long, paths),
+      context,
+      prompt: (paths) => goalPrompt(asked, context, paths),
+      keep: (recordId) =>
+        keepGoalJobInput(
+          goalJobInputPath(this.folder(threadId), threadId, recordId),
+          recordId,
+          assessment.commit,
+          asked,
+          context,
+        ),
       schema: ReviewOutputSchema,
       validate: validateReview,
       ...(signal === undefined ? {} : { signal }),
