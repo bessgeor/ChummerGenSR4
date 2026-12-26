@@ -5471,6 +5471,202 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmcreate-chkcyberwareblackmarketdiscount-checke-6beb4562",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Enhanced Protein Exchange, Qualia"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "click",
+          "control": "chkCyberwareBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "discount-on"
+        },
+        {
+          "type": "click",
+          "control": "chkCyberwareBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "discount-off"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-chkgearblackmarketdiscount-checkedchan-41a4bdf4",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Electronics"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Neural Amplifiers, Limbic (Rating 3)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Black Market Discount (10%)"
+        },
+        {
+          "type": "capture",
+          "name": "gear-discount-off"
+        },
+        {
+          "type": "click",
+          "control": "chkGearBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-discount-on"
+        },
+        {
+          "type": "click",
+          "control": "chkGearBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-discount-off-again"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmcreate-chkgearequipped-checkedchanged-c266ee4f",
       "actions": [
         {
@@ -9759,6 +9955,92 @@
         {
           "type": "capture",
           "name": "technomancer-stream-default"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-chkarmorblackmarketdiscount-checkedcha-51c5f774",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Full-Body Suit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-discount-off"
+        },
+        {
+          "type": "click",
+          "control": "chkArmorBlackMarketDiscount"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-discount-on"
         }
       ]
     },
@@ -15348,6 +15630,106 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdvehiclegearreduceqty-click-15ec660d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Minidrone Sensor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdVehicleGearReduceQty"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "reduce-qty-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-reduced"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdvehiclemovetoinventory-click-f5996e49",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Small Drone Sensor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdVehicleMoveToInventory"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-moved"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcharactertabs-selection-455ce0c2",
       "actions": [
         {
@@ -17286,6 +17668,95 @@
     {
       "path": "../fixtures/characters/rigger_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdreloadvehicleweapon-click-5bd3b5aa",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadVehicleWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "reload-out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "after-reload"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmsammoshortburst-click-a4b9a797",
       "actions": [
         {
@@ -18646,6 +19117,75 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammosingleshot-click-d0ed22d7",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-out-of-ammo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "after-single-shot"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcommon-90fdc560",
       "actions": [
         {
@@ -19157,6 +19697,98 @@
         {
           "type": "capture",
           "name": "gear-page-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tsvehicleaddcyberware-click-51e931ae",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "drone-rack-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Cyberware Plugin"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "plugin-not-allowed"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Mechanical Arm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mechanical-arm-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Cyberware Plugin"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Enhanced Agility"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-nuyen"
         }
       ]
     },

@@ -1305,6 +1305,13 @@
           "attemptedUtc": "2026-12-24T04:19:21.487Z"
         }
       ],
+      "frmCareer#cmdReloadVehicleWeapon_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
       "frmCareer#cmdReloadWeapon_Click": [
         {
           "outcome": "admitted",
@@ -1324,6 +1331,20 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261225T173917Z-f49f465a",
           "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        }
+      ],
+      "frmCareer#cmdVehicleGearReduceQty_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
+      "frmCareer#cmdVehicleMoveToInventory_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
         }
       ],
       "frmCareer#cmdWeaponBuyAmmo_Click": [
@@ -1366,6 +1387,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T043032Z-dd85dabc",
           "attemptedUtc": "2026-12-26T05:08:19.710Z"
+        }
+      ],
+      "frmCareer#cmsVehicleAmmoShortBurst_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
+      "frmCareer#cmsVehicleAmmoSingleShot_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
         }
       ],
       "frmCareer#nudComplexFormRating_ValueChanged": [
@@ -1658,11 +1693,25 @@
           "attemptedUtc": "2026-12-26T01:14:40.991Z"
         }
       ],
+      "frmCareer#tsMartialArtsAddAdvantage_Click": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
       "frmCareer#tsSafehouse_Click": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T170111Z-60f515e9",
           "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        }
+      ],
+      "frmCareer#tsVehicleAddCyberware_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
         }
       ],
       "frmCareer#tsVehicleAddMod_Click": [
@@ -1987,6 +2036,13 @@
           "attemptedUtc": "2026-12-24T05:30:36.130Z"
         }
       ],
+      "frmCreate#chkArmorBlackMarketDiscount_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
       "frmCreate#chkArmorEquipped_CheckedChanged": [
         {
           "outcome": "invalid-plan",
@@ -2006,6 +2062,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T072805Z-87f3c5e4",
           "attemptedUtc": "2026-12-24T07:57:10.502Z"
+        }
+      ],
+      "frmCreate#chkCyberwareBlackMarketDiscount_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
+        }
+      ],
+      "frmCreate#chkGearBlackMarketDiscount_CheckedChanged": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261226T055520Z-cf6004bc",
+          "attemptedUtc": "2026-12-26T06:34:24.815Z"
         }
       ],
       "frmCreate#chkGearEquipped_CheckedChanged": [
