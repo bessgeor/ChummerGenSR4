@@ -8838,6 +8838,194 @@
       "admittedUtc": "2026-12-25T12:40:35.605Z"
     },
     {
+      "case": "build-mage_karma_optional@frmselectmetamagic-chklimitlist-checkedchanged-cd044625",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-chklimitlist-checkedchanged-cd044625",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Show only Metamagics I can take"
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-limited"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-all"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-limited-again"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ],
+      "actionsSha256": "60f2dda60589ac87d81908f0cc86b9e8638f40d3d9a938530644cadbed627c98",
+      "target": "frmSelectMetamagic#chkLimitList_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMetamagic.chkLimitList.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmSelectMetamagic#chkLimitList_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
+      "case": "build-mage_karma_optional@frmselectmetamagic-cmdokadd-click-d19da9e4",
+      "fixtureCase": "build-mage_karma_optional",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-cmdokadd-click-d19da9e4",
+      "fixture": "../fixtures/characters/mage_karma_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Anchoring"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-requirement"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ],
+      "actionsSha256": "b401aa2bd065dbd21b4acd469856a8fb60aa0e3877a9e4b2b12dbe7192140a2a",
+      "target": "frmSelectMetamagic#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMetamagic.cmdOKAdd.Click",
+          "frmSelectMetamagic.cmdOKAdd.Click#Message_SelectMetamagic_MetamagicRequirement + …"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmSelectMetamagic#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
       "case": "build-mage_karma_optional@frmselectmetamagic-lstmetamagic-selectedindexcha-2634c96f",
       "fixtureCase": "build-mage_karma_optional",
       "mode": "build",
@@ -10246,6 +10434,79 @@
         ]
       },
       "admittedUtc": "2026-12-23T13:45:42.019Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-nudvehiclegearqty-valuechanged-11b78661",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-nudvehiclegearqty-valuechanged-11b78661",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Vehicle Sensor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Gear Qty:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-selected"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVehicleGearQty",
+          "value": "2"
+        },
+        {
+          "type": "waitFor",
+          "label": "Gear Qty:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-qty-changed"
+        }
+      ],
+      "actionsSha256": "9c2bbedf77916afc8a45219027a2bcb1110819228e5b26fbb1013a6c71190be4",
+      "target": "frmCreate#nudVehicleGearQty_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudVehicleGearQty.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmCreate#nudVehicleGearQty_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
     },
     {
       "case": "build-rigger@frmcreate-tabotherinfo-69d97714",
@@ -15870,6 +16131,103 @@
       "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
+      "case": "build-technomancer_optional@frmselectmetamagic-cmdok-click-59a38c55",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmselectmetamagic-cmdok-click-59a38c55",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Mesh Reality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "echo-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "echo-requirement"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after-cancel"
+        }
+      ],
+      "actionsSha256": "7044243ae3148abc4e5211b1ba3fdd1fd0507cb1b60c46a766c9db0d565cd685",
+      "target": "frmSelectMetamagic#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMetamagic.cmdOK.Click",
+          "frmSelectMetamagic.cmdOK.Click#Message_SelectMetamagic_EchoRequirement + …"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmSelectMetamagic#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
       "case": "build-technomancer_optional@frmselectprogram-cmdokadd-click-90031cab",
       "fixtureCase": "build-technomancer_optional",
       "mode": "build",
@@ -18759,6 +19117,88 @@
         ]
       },
       "admittedUtc": "2026-12-26T01:54:06.569Z"
+    },
+    {
+      "case": "build-technotest@frmselectprogramoption-cmdokadd-click-7641abd8",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectprogramoption-cmdokadd-click-7641abd8",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth (Rating 5)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Optimization"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "program-option-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "program-option-added"
+        }
+      ],
+      "actionsSha256": "4ce14cf4a359f5186f1bf90174c143b2d426c1a169f529c8c93b52145af4e60d",
+      "target": "frmSelectProgramOption#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectProgramOption.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmSelectProgramOption#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
     },
     {
       "case": "build-technotest@frmselectprogramoption-lstoptions-selectedindexc-7c3766d9",
@@ -31415,6 +31855,116 @@
       "admittedUtc": "2026-12-26T06:34:24.815Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-tsvehiclesell-click-1b3aa6e1",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-tsvehiclesell-click-1b3aa6e1",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Walker Mode"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "included-mod-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteVehicle",
+          "item": "Sell Item"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "sell-included-mod-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteVehicle",
+          "item": "Sell Item"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "sell-vehicle-weapon-prompt"
+        }
+      ],
+      "actionsSha256": "a6193c9136974e1c06dd9959a8f62b13c28d4119c857be93c953a670d1e15fd8",
+      "target": "frmCareer#tsVehicleSell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsDeleteVehicle.Opening",
+          "frmCareer.tsVehicleSell.Click",
+          "frmCareer.tsVehicleSell.Click#Message_CannotRemoveGearWeaponVehicle",
+          "frmCareer.tsVehicleSell.Click#Message_CannotRemoveVehicleMod"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmCareer#tsVehicleSell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
       "case": "career-technotest - career@frmreload-a80fac78",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -35531,6 +36081,116 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:19:21.487Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdquickenspell-click-577febdd",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdquickenspell-click-577febdd",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Quickening"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Quickening"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Quicken Spell"
+        },
+        {
+          "type": "capture",
+          "name": "quicken-spell-button"
+        },
+        {
+          "type": "click",
+          "control": "cmdQuickenSpell"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quicken-karma-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "quicken-cancelled"
+        }
+      ],
+      "actionsSha256": "fbedcdba793178a42ff5c912536cfc54aec47bbeefacea96a4c6b5e076b66749",
+      "target": "frmCareer#cmdQuickenSpell_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdQuickenSpell.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261226T073412Z-a92060ea",
+        "runId": "20261226T080245Z-c9128dbe",
+        "records": [
+          "disc-wf-20261226T073412Z-a92060ea/rank/1",
+          "disc-wf-20261226T073412Z-a92060ea/frmCareer#cmdQuickenSpell_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-26T08:10:20.036Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
