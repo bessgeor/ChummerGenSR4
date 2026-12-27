@@ -1,0 +1,10 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { readGoal } from "./src/goal/goal-file.js";
+import { goalSha256 } from "./src/goal/met-goal.js";
+const [root, atLeast] = [process.argv[2]!, Number(process.argv[3])];
+const goal = readGoal(".", "character-model");
+const trial = { ...goal, name: "trial", after: undefined, measure: { ...goal.measure, root, targetFramework: ".NETFramework" }, quickTests: { atLeast, exceptions: [] } };
+const text = JSON.parse(JSON.stringify(trial));
+writeFileSync("workflow/goals/trial.json", JSON.stringify(text));
+mkdirSync("workflow/goals/met", { recursive: true });
+writeFileSync("workflow/goals/met/trial.json", JSON.stringify({ schemaVersion: 1, goal: "trial", goalSha256: goalSha256(readGoal(".", "trial")), thread: "wf", metUtc: "2026-12-27T00:00:00Z" }));

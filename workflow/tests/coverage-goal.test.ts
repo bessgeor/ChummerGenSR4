@@ -51,7 +51,7 @@ const goal: CoverageGoal = CoverageGoalSchema.parse({
   schemaVersion: 2,
   name: "coverage",
   title: "Compare everything",
-  statements: [{ says: "Cases compare the app.", proof: "measure" }],
+  statements: [{ says: "Cases compare the app.", proof: "measure", kept: "measure" }],
   step: "discover",
   targetsPerThread: 10,
   notes: [],

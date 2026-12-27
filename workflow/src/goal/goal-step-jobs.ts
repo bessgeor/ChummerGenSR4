@@ -127,6 +127,7 @@ export class GoalStepJobs extends GoalStepBase {
       history,
       sizeLimit: step.sizeLimit,
       mayPrepare: mayPrepare(history),
+      ...(goal.quickTests == null ? {} : { quickTests: goal.quickTests }),
       keptTests: (step.keptTests ?? []).map((test) => test.name),
       cases: this.dependencies.allCases(options.caseFile).map((item) => item.name),
       earlier:
