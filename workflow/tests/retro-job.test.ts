@@ -69,7 +69,8 @@ function writeLog(paths: WorkflowPaths, path: string, text = "{}\n"): string {
 /** A machine with the code a retro may read. */
 function retroHost(agents: FakeAgents) {
   const host = evalContext({ agents: () => agents });
-  mkdirSync(join(host.paths.repositoryRoot, "workflow", "src"), { recursive: true });
+  for (const part of ["workflow", "parity"])
+    mkdirSync(join(host.paths.repositoryRoot, part, "src"), { recursive: true });
   return host;
 }
 
@@ -218,6 +219,8 @@ test("a retro gets the runs with their logs and stores its findings and its reco
   match(files.get("runs.jsonl")!, /"work":\{"outcome":"gave_up","reason":"no way"\}/);
   match(files.get("runs/r1/log-1.jsonl")!, /^y{4000} \[1000 characters cut\]/);
   ok(files.has("runs/r1/after-1-self-dev/record.json"));
+  const code = ["workflow", "parity"].map((part) => join(host.paths.harnessRoot, part, "src"));
+  deepStrictEqual(agents.calls[0]!.workspace.readOnly, code);
   const [stored] = await listRecords(host.store);
   deepStrictEqual(
     [stored!.jobKind, stored!.subject, stored!.recordId],
@@ -263,6 +266,7 @@ test("a trial sees nothing of later and later retros ignore it", async () => {
   deepStrictEqual([result.retro.trial, Object.keys(result.retro.runs)], [true, ["r1"]]);
   match(files.get("runs.jsonl")!, /"after":\[\],"work":null/);
   ok(agents.calls[0]!.prompt.includes(`is in ${sourceFolder}.`));
+  deepStrictEqual(agents.calls[0]!.workspace.readOnly, [sourceFolder]);
   equal((await listRecords(host.store))[0]!.agent.model, model);
   const counts = runCounts(records, () => true, host.now()).find(
     ({ jobKind }) => jobKind === "self-review",
