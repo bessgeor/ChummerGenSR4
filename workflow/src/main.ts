@@ -1,13 +1,12 @@
 // Command line of the parity workflow: `npm start -- <options>` runs or resumes a thread of the graph
 // build → capture → compare → triage → inventory → discovery or diagnosis → repair → widening and exits with 0, 1, 2 or 3 (see --help).
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { composeWorkflow } from "./compose-workflow.js";
 import { setupErrorStatus } from "./graph/run-workflow.js";
 import { interruptSignal } from "./host/interrupt-signal.js";
 import { SetupError } from "./host/setup-error.js";
 import { parseArguments, usage } from "./options/arguments.js";
 import { loadProfile } from "./options/profile.js";
+import { projectRoot } from "./project-root.js";
 
 // An unexpected error must not end with Node's status 1, which would read as visual differences.
 process.on("uncaughtException", (error) => {
@@ -17,7 +16,7 @@ process.on("uncaughtException", (error) => {
 
 async function main(): Promise<number> {
   const log = (line: string) => console.log(line);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const repositoryRoot = projectRoot;
   let command;
   let profile;
   try {

@@ -2,7 +2,7 @@
 // until nothing changes, and exits with 0, 2 or 3 (see --help).
 import { existsSync } from "node:fs";
 import { hostname, userInfo } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { resolveAgentSettings } from "../agents/agent-settings.js";
@@ -17,9 +17,11 @@ import { setupErrorStatus } from "../graph/run-workflow.js";
 import { interruptSignal } from "../host/interrupt-signal.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { SetupError } from "../host/setup-error.js";
+import { harnessRoot } from "../harness-root.js";
 import { readControl } from "../loop/loop-control.js";
 import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
+import { isOwnProject, projectRoot } from "../project-root.js";
 import { checkRepair, processNode } from "../self/self-checks.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../self/checkout-update.js";
 import { abilityWork, developAbility, type AbilityRequest } from "../self/develop-ability.js";
@@ -159,7 +161,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   });
   const dependencies: SupervisorDependencies = {
     beside,
-    run: processLoop(fileURLToPath(import.meta.url), repositoryRoot, (text) => process.stdout.write(text)),
+    run: processLoop(fileURLToPath(import.meta.url), harnessRoot, (text) => process.stdout.write(text)),
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
@@ -186,7 +188,7 @@ async function endingWith(dashboard: LoopDashboard | null, log: (line: string) =
 
 async function main(): Promise<number> {
   const log = (line: string) => console.log(line);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repositoryRoot = projectRoot;
   let command;
   let profile;
   let lookedAt: string | null = null;
@@ -200,10 +202,12 @@ async function main(): Promise<number> {
     if (given.includes(noDashboardOption) && !runs && command.kind !== "help") throw new SetupError(`${noDashboardOption} goes with a start or --resume.`);
     // The process a supervisor runs the loop in leaves it to the supervisor, which also outlives the loop's failures.
     if (runs && thread === null && !given.includes(noDashboardOption)) {
-      dashboard = new LoopDashboard(fileURLToPath(new URL("../dashboard/dashboard-main.ts", import.meta.url)), repositoryRoot, log);
+      dashboard = new LoopDashboard(fileURLToPath(new URL("../dashboard/dashboard-main.ts", import.meta.url)), harnessRoot, log);
     }
     if (given.includes(selfRepairOption) && command.kind !== "help") {
       if (command.kind !== "resume" && !(command.kind === "start" && command.pullRequests)) throw new SetupError(`${selfRepairOption} goes with --pull-requests or --resume.`);
+      // Its changes of the harness would go to the project's repository.
+      if (!isOwnProject(repositoryRoot)) throw new SetupError(`${selfRepairOption} works only while the harness and the project are one folder.`);
       return await endingWith(dashboard, log, supervise(repositoryRoot, args, log, dashboard));
     }
     if (command.kind === "help") {

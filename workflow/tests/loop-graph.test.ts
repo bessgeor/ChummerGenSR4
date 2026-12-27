@@ -55,7 +55,7 @@ function harness(options: Options = {}) {
   const agents = new FakeAgents((call, attempt) => {
     if (call.kind !== "repair") return { answer: call.kind === "challenge" ? challengeAnswer() : hypothesisAnswer() };
     // The narrow check runs after the model job, so the job sets what it will observe.
-    repairHost!.checkBehaviour = options.check?.(call.cluster, attempt) ?? {};
+    repairHost!.clusterChecks.set(call.cluster, options.check?.(call.cluster, attempt) ?? {});
     return repair(call, attempt);
   }, options.poolSize);
   return diagnosisHarness({

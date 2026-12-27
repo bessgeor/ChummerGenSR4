@@ -1,20 +1,19 @@
 // Composition root of `npm run review`: serves the review page on 127.0.0.1 until Ctrl+C.
 import { mkdirSync } from "node:fs";
 import { userInfo } from "node:os";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { readBenchmark } from "../evals/benchmark.js";
 import { CommandOptions } from "../evals/command-options.js";
 import { defaultQueueOptions } from "../evals/review-queue.js";
 import { SetupError } from "../host/setup-error.js";
 import { workflowPaths } from "../paths.js";
+import { projectRoot } from "../project-root.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { createReviewServer } from "./review-server.js";
 
 async function main(): Promise<number> {
   const options = CommandOptions.parse("review", process.argv.slice(2), ["port", "seed", "per-stratum"]);
   const port = options.number("port", 4317, 0, 65_535, true);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repositoryRoot = projectRoot;
   const paths = workflowPaths(repositoryRoot);
   mkdirSync(paths.workflowFolder, { recursive: true });
   const store = new SqliteStore(paths.store);
