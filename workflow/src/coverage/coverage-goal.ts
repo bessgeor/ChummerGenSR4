@@ -3,8 +3,7 @@ import { CoverageGoalSchema, readGoalFile, type CoverageGoal } from "../goal/goa
 import { heldRecord, metPath } from "../goal/met-goal.js";
 import type { CoverageMeasure, Items } from "./coverage-measure.js";
 
-/** Whether an item is one of those named. */
-export function matcher(named: Items): (name: string) => boolean {
+function matcher(named: Items): (name: string) => boolean {
   if (typeof named !== "string") {
     const names = new Set(named);
     return (name) => names.has(name);

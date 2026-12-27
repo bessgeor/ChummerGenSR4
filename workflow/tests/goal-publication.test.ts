@@ -11,7 +11,7 @@ import { gitHubHost, type GateState } from "../src/publication/pull-request-host
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
 
-const statements: GoalFile["statements"] = [{ says: "The model is clean.", proof: "measure", kept: "measure" }];
+const statements: GoalFile["statements"] = [{ says: "The model is clean.", proof: "measure" }];
 const approved = { date: "2026-12-27", pullRequest: 1 };
 
 function goalFile(name: string, extra: Partial<GoalFile> = {}): GoalFile {

@@ -4,12 +4,6 @@ import { readDocument } from "../steps/read-document.js";
 import type { GoalFile, SourceGoal } from "./goal-file.js";
 import { GoalRecordSchema, goalRecordPath, goalSha256, readGoals } from "./met-goal.js";
 import { assessReport, remaining, type ClosureReport } from "./model-assessment.js";
-import {
-  areEnough,
-  describeQuickTests,
-  untestedLines,
-  type QuickTests,
-} from "./quick-tests.js";
 
 /** The goals the repository records as met, and what is wrong with a record. */
 export type Guarded = {
@@ -66,40 +60,16 @@ export function brokenGoal(goal: SourceGoal, report: ClosureReport): string | nu
   ].join("\n");
 }
 
-/** What later changes took from the quick tests that keep the met goal, or null when nothing. */
-export function lostQuickTests(goal: SourceGoal, tests: QuickTests | null): string | null {
-  if (areEnough(goal, tests) || tests === null) return null;
-  return [
-    `The goal ${goal.name} was met and is kept by quick tests, and with this change ` +
-      `${describeQuickTests(goal, tests)}. No quick test runs:`,
-    ...untestedLines(tests),
-  ].join("\n");
-}
-
-/** How a build is measured for a goal; the quick tests are null for one they do not keep. */
-export type GuardMeasures = {
-  readonly closure: (goal: SourceGoal) => ClosureReport;
-  /** A string says why they show nothing, such as a test that fails. */
-  readonly quickTests: (goal: SourceGoal) => Promise<QuickTests | string | null>;
-};
-
-/** What the records and a build break. */
-export async function checkGuarded(
+/** What the records and a build break; `closure` measures the build for a goal. */
+export function checkGuarded(
   repositoryRoot: string,
-  measures: GuardMeasures,
-): Promise<{ readonly kept: readonly string[]; readonly problems: readonly string[] }> {
+  closure: (goal: SourceGoal) => ClosureReport,
+): { readonly kept: readonly string[]; readonly problems: readonly string[] } {
   const { goals, problems } = readGuarded(repositoryRoot);
-  const kept: string[] = [];
-  const broken: string[] = [...problems];
-  for (const goal of goals) {
-    if (goal.step !== "develop") continue;
-    const tests = await measures.quickTests(goal);
-    const found = [
-      brokenGoal(goal, measures.closure(goal)),
-      typeof tests === "string" ? tests : lostQuickTests(goal, tests),
-    ].filter((item) => item !== null);
-    if (found.length === 0) kept.push(goal.name);
-    broken.push(...found);
-  }
-  return { kept, problems: broken };
+  const source = goals.filter((goal) => goal.step === "develop");
+  const checked = source.map((goal) => ({ goal, broken: brokenGoal(goal, closure(goal)) }));
+  return {
+    kept: checked.filter(({ broken }) => broken === null).map(({ goal }) => goal.name),
+    problems: [...problems, ...checked.flatMap(({ broken }) => (broken === null ? [] : [broken]))],
+  };
 }

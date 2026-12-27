@@ -5,7 +5,6 @@ import type { ReviewOutput } from "../repair/review.js";
 import type { GoalFile, SourceGoal } from "./goal-file.js";
 import type { StepModels } from "./goal-history.js";
 import type { GoalPlan, PlannedTest } from "./goal-schemas.js";
-import type { QuickTests } from "./quick-tests.js";
 import type { TestCounts } from "./goal-tests.js";
 import type { ModelAssessment } from "./model-assessment.js";
 import type { StyleReport } from "./style-report.js";
@@ -80,8 +79,6 @@ export type GoalStep = {
   readonly changedTests?: readonly string[];
   /** How many tests of each project ran on the change. */
   readonly testCounts: TestCounts;
-  /** What the quick tests run with the change; absent when they do not keep the goal. */
-  readonly quickTests?: QuickTests | null;
   /** The records of the step's jobs, and the last one of the developer. */
   readonly records: readonly string[];
   readonly devRecord: string | null;
@@ -151,8 +148,6 @@ export type GoalState<Goal extends GoalFile = SourceGoal> = {
   readonly steps: readonly GoalStepSummary[];
   /** How many tests ran on the accepted source; null until the thread's first step. */
   readonly testBaseline: TestCounts | null;
-  /** What quick tests run of the accepted source, when they keep the goal; absent until known. */
-  readonly quickTests?: QuickTests | null;
   /** The tests that the accepted steps toward the goal named; absent in an older thread. */
   readonly plannedTests?: readonly PlannedTest[];
   /**

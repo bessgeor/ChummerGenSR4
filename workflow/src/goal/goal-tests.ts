@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { acceptedCommit } from "../widening/widening-service.js";
 import type { GoalDependencies, GoalInput } from "./goal-service.js";
 import type { PlannedTest } from "./goal-schemas.js";
-import { describeQuickTests, measureQuickTests } from "./quick-tests.js";
 import type { GoalFeedback, GoalState } from "./goal-state.js";
 
 /** How many tests of each test project ran, by the project's path. */
@@ -132,22 +131,12 @@ export async function testBaseline(
       for (const [project, names] of Object.entries(tested.names))
         gone.push(...missingTests(planned, project, names).map((name) => `${project} ${name}`));
     }
-    const { goal, signal } = input;
-    const quickTests = await measureQuickTests(host, goal.goal, {
-      label: "goal baseline",
-      source,
-      app: join(input.accepted.build!, "bin"),
-      folder: join(folder, "tests"),
-      ...(signal === undefined ? {} : { signal }),
-    });
-    if (quickTests !== null)
-      log(`Goal ${goal.goal.name}: ${describeQuickTests(goal.goal, quickTests)}.`);
     if (gone.length > 0) log(`Planned tests that somebody took away since: ${gone.join(", ")}.`);
     const plannedTests = planned.filter((test) => {
       const isGoals = counts[test.project] !== undefined;
       return isGoals && !gone.includes(`${test.project} ${test.name}`);
     });
-    return { ...input.goal, testBaseline: counts, quickTests, plannedTests, next: "assess" };
+    return { ...input.goal, testBaseline: counts, plannedTests, next: "assess" };
   } finally {
     worktrees.remove(source);
   }
