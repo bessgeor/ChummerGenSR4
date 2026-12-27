@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { inAreas, type GoalFile } from "./goal-file.js";
+import { inAreas, type SourceGoal } from "./goal-file.js";
 import { unsafePath } from "../repair/repair-schemas.js";
 
 /** The planner's answer: the next task toward the goal, or why it knows none. */
@@ -36,7 +36,7 @@ export const maximumTitleLength = 72;
 /** The errors of a plan, given what it was told; empty when it may be used. */
 export function validatePlan(
   plan: GoalPlan,
-  goal: GoalFile,
+  goal: SourceGoal,
   cases: readonly string[],
   mayPrepare: boolean,
 ): string[] {

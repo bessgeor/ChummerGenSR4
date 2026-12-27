@@ -8,13 +8,12 @@ import type { PlannedCase } from "../src/cases/case-plan.js";
 import {
   coverageFolder,
   coverageGoalSha256,
-  CoverageGoalSchema,
   Exceptions,
   readCoverageGoal,
   wasCompared,
   wasMet,
-  type CoverageGoal,
 } from "../src/coverage/coverage-goal.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
 import type { ComparisonReport, CoverageReport } from "../src/coverage/coverage-report.js";
 import {
   CoverageService,
@@ -47,36 +46,41 @@ import {
 const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const goal: CoverageGoal = CoverageGoalSchema.parse({
-  schemaVersion: 1,
+  schemaVersion: 2,
   name: "coverage",
   title: "Compare everything",
-  objective: "Cases compare the app.",
-  library: "Core.dll",
-  measuredOn: "original",
-  counts: {
-    controls: "shown",
-    actions: "done",
-    messages: "shown",
-    tooltips: "shown",
-    methods: "ran",
-    properties: "used",
-    characters: "saved",
-  },
-  handsOver: "The build is compared first.",
-  atLeast: {
-    controls: 0,
-    actions: 50,
-    messages: 0,
-    tooltips: 0,
-    methods: 50,
-    properties: 50,
-    characters: 100,
-  },
+  statements: [{ says: "Cases compare the app.", proof: "measure" }],
+  step: "discover",
   targetsPerThread: 10,
-  exceptions: [
-    { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
-  ],
-  blindSpots: ["Printing is not compared."],
+  notes: [],
+  approved: { date: "2026-12-27", pullRequest: 1 },
+  measure: {
+    tool: "coverage",
+    library: "Core.dll",
+    measuredOn: "original",
+    counts: {
+      controls: "shown",
+      actions: "done",
+      messages: "shown",
+      tooltips: "shown",
+      methods: "ran",
+      properties: "used",
+      characters: "saved",
+    },
+    atLeast: {
+      controls: 0,
+      actions: 50,
+      messages: 0,
+      tooltips: 0,
+      methods: 50,
+      properties: 50,
+      characters: 100,
+    },
+    exceptions: [
+      { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
+    ],
+    blindSpots: ["Printing is not compared."],
+  },
 });
 
 const methodList = {
@@ -356,7 +360,7 @@ test("on the original alone the cases count for the screens they show, the actio
     { measure: "controls", reason: "a tool for developers", items: ["frmMain.mnuFile"] },
     { measure: "methods", reason: "a tool for developers", items: ["Chummer.Gear.Print()"] },
   ]);
-  deepStrictEqual(report.blindSpots, goal.blindSpots);
+  deepStrictEqual(report.blindSpots, goal.measure.blindSpots);
 
   // The thread's captures say it all: only the test characters are saved, and no build runs.
   deepStrictEqual([labels(run), run.instrumented], [["coverage saves"], []]);
@@ -528,7 +532,7 @@ test("an action whose own capture differs is not covered by a later screen that 
   const actions = (matches: boolean) =>
     screenCoverage({
       inventory: app,
-      goal,
+      goal: goal.measure,
       manifest: read("coverage-manifest.json") as CoverageManifest,
       compared: compared(matches),
     }).actions.uncovered.includes("frmCreate.cmdAdd.Click");
@@ -569,7 +573,7 @@ test("a message the discovery does not aim at is out of reach, one of a left out
   equal(measured("^nothing$", older).tooltips.uncovered.length, app.classes.length);
 
   // A thread that began before the goal's format changed is measured with the goal as it is now.
-  const { exceptions: _, ...before } = goal;
+  const { measure: _, ...before } = goal;
   const { goal: name, measures } = await run.measure({ goal: before as CoverageGoal });
   deepStrictEqual([name, measures.messages.total], [goal.name, 4]);
 });
@@ -587,7 +591,10 @@ test("a goal stays met when the source changes, and not when the goal does", asy
   equal(wasMet(run.folder, goal), false);
   await run.measure();
   equal(wasMet(run.folder, goal), true);
-  equal(wasMet(run.folder, { ...goal, atLeast: { ...goal.atLeast, controls: 99 } }), false);
+  equal(wasMet(run.folder, {
+    ...goal,
+    measure: { ...goal.measure, atLeast: { ...goal.measure.atLeast, controls: 99 } },
+  }), false);
 });
 
 test("the notes are read by the case in the app's command line, over every start of the app", async () => {
@@ -611,13 +618,13 @@ test("the notes are read by the case in the app's command line, over every start
 });
 
 test("the goal asks for everything but what a person agreed to leave out, which the source has", () => {
-  const real = readCoverageGoal(goalsFolder(checkout), "coverage");
-  deepStrictEqual([...new Set(Object.values(real.atLeast))], [100]);
+  const real = readCoverageGoal(checkout, "coverage");
+  deepStrictEqual([...new Set(Object.values(real.measure.atLeast))], [100]);
   const source = buildSourceInventory(
     checkout,
     compiledSourcePaths(checkout, processGit(checkout)),
   );
-  const left = { controls: new Exceptions(real, "controls"), actions: new Exceptions(real, "actions") };
+  const left = { controls: new Exceptions(real.measure, "controls"), actions: new Exceptions(real.measure, "actions") };
   for (const item of source.classes) {
     for (const control of item.controls) left.controls.take(`${item.name}.${control.name}`);
     for (const interaction of item.interactions) left.actions.take(interaction.id);
@@ -627,12 +634,12 @@ test("the goal asks for everything but what a person agreed to leave out, which 
   deepStrictEqual([...left.actions.found.values()].map((items) => items.length), [7, 3, 1]);
   // Only the menus' separators are put off; everything else stays out.
   deepStrictEqual(
-    real.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
+    real.measure.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
     [...left.controls.found.values()].at(-1)!.sort(),
   );
   // Members are named one by one, so that a new one is never left out with them.
   for (const measure of ["methods", "properties"] as const) {
-    const named = real.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
+    const named = real.measure.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
     ok(named.length === 1 && Array.isArray(named[0]) && new Set(named[0]).size === named[0].length);
   }
 });

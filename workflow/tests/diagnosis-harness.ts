@@ -322,7 +322,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   }
   const goal = goalHost === null ? null : new GoalService({
     repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), host: goalHost, capturedApp: join(root, "candidate"),
-    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(goalsFolder(sourceRepository), name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
+    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(sourceRepository, name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
     agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
     createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
   });

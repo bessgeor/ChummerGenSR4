@@ -2,7 +2,7 @@ import type { CoverageOutcome } from "../coverage/coverage-report.js";
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { GoalStage } from "../evals/eval-record.js";
 import type { ReviewOutput } from "../repair/review.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import type { StepModels } from "./goal-history.js";
 import type { GoalPlan } from "./goal-schemas.js";
 import type { TestCounts } from "./goal-tests.js";
@@ -119,7 +119,7 @@ export type GoalStatus = "working" | "met" | "unmet";
 
 /** Where a thread's work on its goal stands; checkpointed with the thread. */
 export type GoalState = {
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly status: GoalStatus;
   readonly reason: string | null;
   readonly next: GoalPhase;

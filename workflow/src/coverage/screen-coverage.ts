@@ -11,7 +11,8 @@ import type {
   InventoryInteraction,
   SourceInventory,
 } from "../inventory/source-inventory-document.js";
-import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
+import { Exceptions } from "./coverage-goal.js";
+import type { CoverageMeasure } from "./coverage-measure.js";
 
 /** One capture of a case: where it stands among the case's actions, and whether it matched. */
 export type ComparedCapture = {
@@ -25,7 +26,7 @@ export type ScreenCoverageInput = {
   readonly manifest: CoverageManifest;
   /** The captures of each case, compared with the original app. */
   readonly compared: ReadonlyMap<string, readonly ComparedCapture[]>;
-  readonly goal: Pick<CoverageGoal, "exceptions">;
+  readonly goal: Pick<CoverageMeasure, "exceptions">;
 };
 
 type OutOfReach = {

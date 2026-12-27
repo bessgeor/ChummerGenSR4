@@ -9,14 +9,14 @@ import type { AttemptBuild } from "../repair/attempt-host.js";
 import { fingerprintFiles } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import { ClosureReportSchema, type ClosureReport } from "./model-assessment.js";
 
 export type ClosureRequest = {
   readonly label: string;
   /** The built app's folder, with the goal's library in it. */
   readonly app: string;
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly output: string;
   readonly signal?: AbortSignal;
 };
@@ -193,7 +193,7 @@ export class ProcessGoalHost implements GoalHost {
   }
 
   async closure(request: ClosureRequest): Promise<ClosureReport | string> {
-    const { model } = request.goal;
+    const model = request.goal.measure;
     const assembly = join(request.app, model.assembly);
     if (!existsSync(assembly)) return `the build has no ${model.assembly}`;
     rmSync(request.output, { force: true });

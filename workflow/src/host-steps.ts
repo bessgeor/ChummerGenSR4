@@ -3,7 +3,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "./cases/case-plan.js";
 import type { InventoryInput, TriageInput, WorkflowSteps } from "./graph/workflow-graph.js";
 import type { TriageSummary } from "./graph/workflow-state.js";
-import type { CoverageGoal } from "./coverage/coverage-goal.js";
+import { CoverageGoalSchema, currentGoal, type CoverageGoal } from "./goal/goal-file.js";
 import { placeOriginal, type InstrumentHost } from "./coverage/original-app.js";
 import type { HostRunner } from "./host/host-runner.js";
 import type { ScratchFolder } from "./host/scratch-folder.js";
@@ -75,7 +75,7 @@ export class HostSteps implements WorkflowSteps {
   /** A thread that only covers captures the original beside a copy of it that notes its methods, and no build. */
   private placeOriginal(goal: CoverageGoal, signal?: AbortSignal): Promise<void> {
     if (this.instrument === undefined) throw new SetupError("Only a workflow thread can cover for a goal.");
-    return placeOriginal(this.paths, this.host, this.instrument, goal.library, signal);
+    return placeOriginal(this.paths, this.host, this.instrument, currentGoal(this.paths.repositoryRoot, goal, CoverageGoalSchema).measure.library, signal);
   }
 
   private async buildTools(signal: AbortSignal | undefined): Promise<void> {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 
 /** The report of `Parity.ModelClosure`. */
 export const ClosureReportSchema = z.object({
@@ -55,7 +55,7 @@ export type ModelAssessment = {
 };
 
 export function assessReport(
-  goal: GoalFile,
+  goal: SourceGoal,
   commit: string,
   report: ClosureReport,
   path: string,
@@ -67,7 +67,7 @@ export function assessReport(
     uses: report.findings.length,
     types: report.types.length,
     targetFramework: report.targetFramework,
-    onTarget: report.targetFramework.startsWith(goal.model.targetFramework),
+    onTarget: report.targetFramework.startsWith(goal.measure.targetFramework),
     byType: [...counts]
       .map(([type, uses]) => ({ type, uses }))
       .sort((left, right) => right.uses - left.uses || (left.type < right.type ? -1 : 1)),

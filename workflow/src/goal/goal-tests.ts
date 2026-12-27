@@ -30,7 +30,7 @@ export async function runGoalTests(
   const failed = (...lines: string[]) => ({
     failed: { source: "tests" as const, text: lines.join("\n"), folders: [] },
   });
-  for (const { project } of input.goal.goal.tests.filter((item) => item.desktop === desktop)) {
+  for (const { project } of input.goal.goal.acceptance.tests.filter((item) => item.desktop === desktop)) {
     const outcome = await host.test({
       label,
       source,

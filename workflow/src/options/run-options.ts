@@ -5,8 +5,13 @@ import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
 import { workflowPaths } from "../paths.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Arguments, NodeName } from "./arguments.js";
-import { coverageFolder, readCoverageGoal, wasCompared, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
-import { goalsFolder, readGoal, type GoalFile } from "../goal/goal-file.js";
+import {
+  coverageFolder,
+  readCoverageGoal,
+  wasCompared,
+  wasMet,
+} from "../coverage/coverage-goal.js";
+import { readGoal, type CoverageGoal, type SourceGoal } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
 import { localDataFolder, type Environment, type Profile } from "./profile.js";
@@ -55,7 +60,7 @@ export type RunOptions = {
 };
 
 export type GoalOptions = {
-  readonly file: GoalFile;
+  readonly file: SourceGoal;
   /**
    * The coverage goal that must be met first; null when the goal names none or an earlier thread met it. A thread that has
    * one only covers: it runs the original app alone and fixes nothing.
@@ -140,9 +145,9 @@ function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<
 }
 
 /** What a goal waits for: the coverage goal it names, then a build like the original in the cases of that goal. */
-function due(goal: GoalFile, repositoryRoot: string): Pick<GoalOptions, "coverage" | "comparison"> {
+function due(goal: SourceGoal, repositoryRoot: string): Pick<GoalOptions, "coverage" | "comparison"> {
   if (goal.after === undefined) return { coverage: null, comparison: null };
-  const named = readCoverageGoal(goalsFolder(repositoryRoot), goal.after);
+  const named = readCoverageGoal(repositoryRoot, goal.after);
   const folder = coverageFolder(workflowPaths(repositoryRoot).workflowFolder);
   if (!wasMet(folder, named)) return { coverage: named, comparison: null };
   return { coverage: null, comparison: wasCompared(folder, named) ? null : named };
