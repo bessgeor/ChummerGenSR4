@@ -12,7 +12,7 @@ internal static class AppUnderTest
     public static string FileName { get; } = Adapter.GetProperty("executable").GetString()!;
 
     public static OriginalApp Original { get; } = new(
-        Path.Combine(RepositoryPaths.Root, Adapter.GetProperty("originalFolder").GetString()!, FileName),
+        Path.Combine(RepositoryPaths.Project, Adapter.GetProperty("originalFolder").GetString()!, FileName),
         Adapter.GetProperty("originalSha256").GetString()!,
         Names(Adapter.GetProperty("supportFiles")));
 
@@ -21,11 +21,14 @@ internal static class AppUnderTest
         Names(Adapter.GetProperty("registryOptions").GetProperty("ignored")));
 
     /// <summary>The runner's options that say what the app is.</summary>
-    public static IReadOnlyList<string> Options { get; } =
+    public static IReadOnlyList<string> Options { get; } = OptionsFor(Original);
+
+    /// <summary>The same options for another original.</summary>
+    public static IReadOnlyList<string> OptionsFor(OriginalApp original) =>
     [
-        "--canonical-exe", Original.Executable,
-        "--canonical-sha256", Original.Sha256,
-        "--support-files", string.Join(',', Original.SupportFiles),
+        "--canonical-exe", original.Executable,
+        "--canonical-sha256", original.Sha256,
+        "--support-files", string.Join(',', original.SupportFiles),
         "--app-registry-key", Registry.Key,
         "--app-registry-ignored", string.Join(',', Registry.NotOptions),
     ];
@@ -34,7 +37,7 @@ internal static class AppUnderTest
 
     private static JsonElement Read()
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "workflow", "adapter.json")));
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Project, "workflow", "adapter.json")));
         return document.RootElement.Clone();
     }
 }

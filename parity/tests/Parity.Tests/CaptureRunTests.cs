@@ -28,7 +28,7 @@ public sealed class CaptureRunTests
     [Fact]
     public void Options_say_what_the_app_under_test_is()
     {
-        CaptureOptions options = new CaptureOptionsParser().Parse(["--repo-root", RepositoryPaths.Root, .. AppUnderTest.Options]);
+        CaptureOptions options = new CaptureOptionsParser().Parse(["--repo-root", RepositoryPaths.Project, .. AppUnderTest.Options]);
 
         Assert.Equal(AppUnderTest.Original.Executable, options.Original().Executable);
         Assert.Equal(AppUnderTest.Original.Sha256, options.Original().Sha256);
@@ -48,11 +48,12 @@ public sealed class CaptureRunTests
         string runs = Directory.CreateTempSubdirectory("parity-runs-").FullName;
         try
         {
-            List<string> options = [.. AppUnderTest.Options];
+            using SampleProject project = new();
+            List<string> options = [.. project.Options];
             options.RemoveRange(options.IndexOf(missing), 2);
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
-            int exitCode = services.GetRequiredService<CaptureRun>().Execute(["--repo-root", RepositoryPaths.Root, "--runs-dir", runs, .. options]);
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute(["--runs-dir", runs, .. options]);
 
             Assert.Equal(3, exitCode);
             Assert.Empty(Directory.GetFileSystemEntries(runs));
@@ -98,12 +99,13 @@ public sealed class CaptureRunTests
         string runs = Directory.CreateTempSubdirectory("parity-runs-").FullName;
         try
         {
+            using SampleProject project = new();
             string runFolderFile = Path.Combine(runs, "run-folder.txt");
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
             // A missing candidate stops the run after its folder exists, before any app starts.
             int exitCode = services.GetRequiredService<CaptureRun>().Execute(
-                [.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--run-folder-file", runFolderFile, "--candidate-exe", Path.Combine(runs, "missing.exe")]);
+                [.. project.Options, "--runs-dir", runs, "--run-folder-file", runFolderFile, "--candidate-exe", Path.Combine(runs, "missing.exe")]);
 
             Assert.Equal(3, exitCode);
             string runFolder = File.ReadAllText(runFolderFile);
@@ -122,10 +124,11 @@ public sealed class CaptureRunTests
         string runs = Directory.CreateTempSubdirectory("parity-environment-").FullName;
         try
         {
+            using SampleProject project = new();
             string file = Path.Combine(runs, "environment.txt");
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
-            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--environment-fingerprint-file", file]);
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. project.Options, "--runs-dir", runs, "--environment-fingerprint-file", file]);
 
             Assert.Equal(0, exitCode);
             string fingerprint = File.ReadAllText(file).Trim();
@@ -167,9 +170,10 @@ public sealed class CaptureRunTests
         string file = Path.GetTempFileName();
         try
         {
+            using SampleProject project = new();
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
-            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", file]);
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. project.Options, "--runs-dir", file]);
 
             Assert.Equal(3, exitCode);
         }

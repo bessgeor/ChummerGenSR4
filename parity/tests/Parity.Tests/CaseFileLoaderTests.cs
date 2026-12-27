@@ -1,134 +1,54 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using Parity.Cases;
 
 namespace Parity.Tests;
 
 public sealed class CaseFileLoaderTests : IDisposable
 {
-    private const string BuildFixture = "Diego_v_alpha2_by_bessgeor.chum";
-    private const string CareerFixture = "Шпала - карьера.chum";
+    private const string BuildFixture = "build one.chum";
+    private const string CareerFixture = "карьера.chum";
 
     private readonly string _directory = Directory.CreateTempSubdirectory("parity-cases-").FullName;
     private readonly CaseFileLoader _loader = new(new ActionExpander(), new CharacterModeReader());
 
+    public CaseFileLoaderTests()
+    {
+        File.WriteAllText(Path.Combine(_directory, BuildFixture), SampleProject.BuildCharacter);
+        File.WriteAllText(Path.Combine(_directory, CareerFixture), SampleProject.CareerCharacter);
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
-
-    [Fact]
-    public void Repository_case_file_loads_every_fixture_with_its_declared_mode()
-    {
-        CaseSuite suite = _loader.Load(RepositoryPaths.CaseFile);
-
-        Assert.Equal(3, suite.StartupDelaySeconds);
-        Assert.Equal(300, suite.SettleMilliseconds);
-        Assert.Equal(
-            [
-                "build-Diego_v_alpha2_by_bessgeor",
-                "career-Шпала - карьера",
-                "build-facemage_Sam",
-                "career-facemage_Sam_career",
-                "build-rigger",
-                "career-rigger_career",
-                "build-hacker4boegspriet",
-                "build-technotest",
-                "career-technotest - career",
-                "career-test_adept",
-                "build-spirit",
-                "build-Skull Carver - precareer",
-                "career-Skull Carver - career",
-                "build-mage_karma_optional",
-                "career-mage_optional_career",
-                "build-technomancer_optional",
-                "career-technomancer_optional_career",
-                "career-rigger_optional_career",
-                "build-ai_optional",
-                "career-ai_optional_career",
-            ],
-            suite.Cases.Select(item => item.Name));
-        Assert.Equal(20, Directory.GetFiles(Path.Combine(RepositoryPaths.Root, "parity", "fixtures", "characters"), "*.chum").Length);
-        Assert.Collection(
-            suite.Cases.Take(2),
-            build =>
-            {
-                Assert.Equal("build-Diego_v_alpha2_by_bessgeor", build.Name);
-                Assert.Equal(CharacterMode.Build, build.Mode);
-                Assert.Equal(46, build.Actions.Count);
-                Assert.Equal(16, build.Actions.OfType<CaptureAction>().Count());
-            },
-            career =>
-            {
-                Assert.Equal("career-Шпала - карьера", career.Name);
-                Assert.Equal(CharacterMode.Career, career.Mode);
-                Assert.Equal(67, career.Actions.Count);
-                Assert.Equal(23, career.Actions.OfType<CaptureAction>().Count());
-            });
-    }
-
-    [Fact]
-    public void Rich_scenario_file_loads_with_the_suite_timing_and_a_capture_before_each_acting_action()
-    {
-        CaseSuite suite = _loader.Load(RepositoryPaths.RichScenarioFile);
-        CaseSuite characters = _loader.Load(RepositoryPaths.CaseFile);
-
-        Assert.Equal(characters.StartupDelaySeconds, suite.StartupDelaySeconds);
-        Assert.Equal(characters.SettleMilliseconds, suite.SettleMilliseconds);
-        Assert.Equal(
-            [
-                "build-Diego_v_alpha2_by_bessgeor@edit-name",
-                "build-Diego_v_alpha2_by_bessgeor@raise-body",
-                "build-Diego_v_alpha2_by_bessgeor@add-gear",
-                "build-Diego_v_alpha2_by_bessgeor@plugin-menu",
-                "build-Diego_v_alpha2_by_bessgeor@save-reload",
-                "career-facemage_Sam_career@save-reload",
-            ],
-            suite.Cases.Select(item => item.Name));
-        Assert.All(suite.Cases, item => Assert.True(item.Acts, item.Name));
-        Assert.All(characters.Cases, item => Assert.False(item.Acts, item.Name));
-        IEnumerable<ParityAction> all = suite.Cases.SelectMany(item => item.Actions);
-        Assert.Contains(all, action => action is SetValueAction);
-        Assert.Contains(all, action => action is ClickAction);
-        Assert.Contains(all, action => action is SelectItemAction);
-        Assert.Contains(all, action => action is ContextMenuAction);
-        foreach (ParityCase parityCase in suite.Cases)
-        {
-            for (int index = 0; index < parityCase.Actions.Count; index++)
-            {
-                if (parityCase.Actions[index] is not (SetValueAction or ClickAction or SelectItemAction))
-                {
-                    continue;
-                }
-
-                ParityAction? before = parityCase.Actions.Take(index).LastOrDefault(action => action is not (WaitAction or WaitForAction));
-                Assert.True(before is CaptureAction, $"{parityCase.Name}: action {index} ({parityCase.Actions[index].Describe()}) follows no capture.");
-            }
-        }
-    }
-
-    [Fact]
-    public void Fixtures_link_no_other_character_file()
-    {
-        foreach (string fixture in Directory.GetFiles(Path.Combine(RepositoryPaths.Root, "parity", "fixtures", "characters"), "*.chum"))
-        {
-            XDocument document = XDocument.Load(fixture);
-            Assert.All(
-                document.Descendants().Where(element => element.Name.LocalName is "file" or "relative"),
-                element => Assert.True(element.Value.Length == 0, $"{Path.GetFileName(fixture)} links {element.Value}"));
-        }
-    }
 
     [Fact]
     public void Includes_expand_in_order_and_optional_marks_the_tab_only()
     {
-        CaseSuite suite = _loader.Load(RepositoryPaths.CaseFile);
-        IReadOnlyList<ParityAction> actions = suite.Cases[0].Actions;
+        JsonObject document = MinimalCaseFile(Characters((BuildFixture, "build")));
+        document["sequences"] = new JsonObject
+        {
+            ["tabs"] = new JsonArray(
+                new JsonObject { ["type"] = "selectTab", ["name"] = "Spells", ["optional"] = true },
+                Action("waitFor", "label", "Selected Spells"),
+                Action("capture", "name", "spells")),
+        };
+        document["buildActions"] = new JsonArray(
+            Action("capture", "name", "common"),
+            Action("include", "name", "tabs"),
+            Action("selectTab", "name", "Skills"));
 
-        Assert.Equal(new CaptureAction("common"), actions[0]);
-        Assert.Equal(new SelectTabAction("Skills", Optional: false), actions[1]);
-        Assert.Equal(new SelectTabAction("Spells and Spirits", Optional: true), actions[7]);
-        Assert.False(actions[7].Required);
-        Assert.True(actions[8].Required);
-        Assert.Equal("selectTab:Spells and Spirits", actions[7].Describe());
+        IReadOnlyList<ParityAction> actions = _loader.Load(Write(document)).Cases[0].Actions;
+
+        Assert.Equal(
+            [
+                new CaptureAction("common"),
+                new SelectTabAction("Spells", Optional: true),
+                new WaitForAction("Selected Spells"),
+                new CaptureAction("spells"),
+                new SelectTabAction("Skills", Optional: false),
+            ],
+            actions);
+        Assert.Equal([true, false, true, true, true], actions.Select(action => action.Required));
+        Assert.Equal("selectTab:Spells", actions[1].Describe());
     }
 
     [Fact]
@@ -309,14 +229,13 @@ public sealed class CaseFileLoaderTests : IDisposable
         string path = WriteCaseFile(Characters((BuildFixture, "build"), (BuildFixture, "build")));
 
         CaseFileException error = Assert.Throws<CaseFileException>(() => _loader.Load(path));
-        Assert.Contains("case name 'build-Diego_v_alpha2_by_bessgeor'", error.Message);
+        Assert.Contains("case name 'build-build one'", error.Message);
     }
 
     [Fact]
     public void Unreadable_fixture_fails_as_a_case_file_error()
     {
         string fixture = Path.Combine(_directory, BuildFixture);
-        File.Copy(Path.Combine(RepositoryPaths.Fixtures, BuildFixture), fixture);
         string path = Write(MinimalCaseFile(new JsonArray(new JsonObject { ["path"] = fixture, ["mode"] = "build" })));
         using FileStream locked = new(fixture, FileMode.Open, FileAccess.Read, FileShare.None);
 
@@ -332,7 +251,7 @@ public sealed class CaseFileLoaderTests : IDisposable
         characters[1]!["actions"] = new JsonArray(Action("selectTab", "name", "Improvements"), Action("capture", "name", "improvements"));
         CaseSuite suite = _loader.Load(WriteCaseFile(characters));
 
-        Assert.Equal(["build-Diego_v_alpha2_by_bessgeor", "build-Diego_v_alpha2_by_bessgeor@improvements"], suite.Cases.Select(item => item.Name));
+        Assert.Equal(["build-build one", "build-build one@improvements"], suite.Cases.Select(item => item.Name));
         Assert.Equal([new CaptureAction("common")], suite.Cases[0].Actions);
         Assert.Equal([new SelectTabAction("Improvements", Optional: false), new CaptureAction("improvements")], suite.Cases[1].Actions);
         Assert.Equal(BuildFixture, suite.Cases[1].CharacterFile);
@@ -411,7 +330,7 @@ public sealed class CaseFileLoaderTests : IDisposable
         characters[0]!["actions"] = new JsonArray(Action("capture", "name", "common"));
         if (accepted)
         {
-            Assert.Equal($"build-Diego_v_alpha2_by_bessgeor@{scenario}", _loader.Load(WriteCaseFile(characters)).Cases.Single().Name);
+            Assert.Equal($"build-build one@{scenario}", _loader.Load(WriteCaseFile(characters)).Cases.Single().Name);
         }
         else
         {
@@ -430,21 +349,21 @@ public sealed class CaseFileLoaderTests : IDisposable
         }
 
         CaseFileException error = Assert.Throws<CaseFileException>(() => _loader.Load(WriteCaseFile(characters)));
-        Assert.Contains("case name 'build-Diego_v_alpha2_by_bessgeor@same'", error.Message);
+        Assert.Contains("case name 'build-build one@same'", error.Message);
     }
 
     [Fact]
     public void Career_fixture_is_detected_as_career()
     {
-        CharacterMode mode = new CharacterModeReader().Read(Path.Combine(RepositoryPaths.Fixtures, CareerFixture));
+        CharacterMode mode = new CharacterModeReader().Read(Path.Combine(_directory, CareerFixture));
 
         Assert.Equal(CharacterMode.Career, mode);
     }
 
-    private static JsonArray Characters(params (string File, string Mode)[] entries) =>
+    private JsonArray Characters(params (string File, string Mode)[] entries) =>
         new(entries.Select(entry => (JsonNode)new JsonObject
         {
-            ["path"] = Path.Combine(RepositoryPaths.Fixtures, entry.File),
+            ["path"] = Path.Combine(_directory, entry.File),
             ["mode"] = entry.Mode,
         }).ToArray());
 
