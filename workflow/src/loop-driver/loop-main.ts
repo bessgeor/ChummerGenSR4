@@ -37,7 +37,8 @@ import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboar
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
-import { aheadWork } from "./host-ahead.js";
+import { aheadWork, guarded } from "./host-ahead.js";
+import { retroBeside, retroWork } from "./host-retro.js";
 import { BesideRound, pausesWithLoop, sleepUnlessStopped } from "./beside-round.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
@@ -146,13 +147,16 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
     ...(request.only === "beside" ? besideThread(request.loopId, program) : {}),
   }, request), ends);
+  const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (jobKind, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
+    ...context, quota: program.quota, agents: guarded(context.agents, besideThread(loopId, program).beforeJob),
+  }, jobKind), AbortSignal.any([signal, ending])));
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
     due: (loopId, thread) => {
       if (readControl(paths.folder(loopId)).paused) return null;
       const ability = abilityWork(programIn(selfFolder).host, selfFolder, threadFolder(thread), thread, now(), isLimited, true);
-      if (ability === null) return aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
+      if (ability === null) return retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
       return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside" }, AbortSignal.any([signal, ending])) };
     },
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
