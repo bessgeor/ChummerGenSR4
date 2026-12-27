@@ -231,6 +231,17 @@ export class Worktrees {
     return this.git(["rev-parse", `${commit}^{tree}`]).trim();
   }
 
+  /** A commit of a tree on a parent, on no branch. */
+  commitTree(tree: string, parent: string, message: string): string {
+    return this.git(["commit-tree", tree, "-p", parent, "-F", "-"], { input: message }).trim();
+  }
+
+  /** Writes `paths` of `commit` into the worktree, and removes those it does not have; the index stays as it is. */
+  place(folder: string, commit: string, paths: readonly string[]): void {
+    if (paths.length === 0) return;
+    this.git(["--literal-pathspecs", "restore", `--source=${commit}`, "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"], { worktree: folder, input: paths.join("\0") });
+  }
+
   /** Makes a worktree's files and index those of `tree`, without a commit. */
   take(folder: string, tree: string): void {
     this.git(["read-tree", "--reset", "-u", tree], { worktree: folder });
