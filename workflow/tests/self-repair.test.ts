@@ -255,7 +255,7 @@ test("the jobs are told what lines are refused, and each example is", async () =
   for (const [loop, isProposal] of [[repair, false], [given, true]] as const) {
     await loop.repair();
     const { prompt } = loop.fake.calls.find((call) => call.kind === "self-dev")!;
-    deepStrictEqual([prompt.includes("import.meta  process.env"), prompt.includes("ModuleInitializer")], [true, isProposal]);
+    deepStrictEqual([prompt.includes(refusedExamples.script.join("  ")), prompt.includes("ModuleInitializer")], [true, isProposal]);
   }
 });
 
