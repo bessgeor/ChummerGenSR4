@@ -6,4 +6,4 @@
 - [x] 1.4 Start it beside the loop's threads, and take a merged one in between two threads. Evidence: `build-tool`, `beside-round` and `ability-growth` tests pass.
 - [x] 1.5 Show it in `npm run retro -- findings` and the dashboard. Evidence: `dashboard.test.ts` passes.
 - [x] 1.6 Update `AGENTS.md` and write `verification.md`. Evidence: `npm run openspec:validate` passes.
-- [ ] 1.7 Archive the change. Evidence: `npm run openspec:validate` passes after it.
+- [x] 1.7 Archive the change. Evidence: `npm run openspec:validate` passes after it.
