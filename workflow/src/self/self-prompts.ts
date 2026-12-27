@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ReviewOutput } from "../repair/review.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
-import { judgingFolders, maximumLines, repairableFiles, type Reach } from "./self-scope.js";
+import { judgingFolders, maximumLines, repairableFiles, type Reach, type Size } from "./self-scope.js";
 
 export const selfPromptVersion = "self-v2";
 
@@ -108,9 +108,16 @@ export function selfPlanPrompt(paths: SelfPaths, readable: readonly string[], ea
 
 export type Feedback = { readonly source: string; readonly text: string };
 
+/** How large the change in the working folder is: a job runs no command that would tell it. */
+export const sizeLines = ({ lines, limit, largest }: Size): string[] => [
+  "", `ITS SIZE: ${lines} of at most ${limit} lines, those added and those removed, so ${lines > limit ? `${lines - limit} have to go` : `${limit - lines} are left`}. The largest files:`,
+  ...largest.map((file) => `- ${file.path}: ${file.lines}`),
+  "Make room, where it is needed, in what the change adds besides its test cases: none of them may go, be renamed, be merged or lose an assertion.",
+];
+
 const planned = (plan: SelfPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];
 
-export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, feedback: Feedback | null): string {
+export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, feedback: Feedback | null, size: Size | null): string {
   return [
     ...situation, "",
     "Another agent found the cause. Make the smallest sound repair in your working folder, with its test, in the style of the",
@@ -120,6 +127,7 @@ export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], pla
       "", "Your working folder already holds your change, which did not pass. Address every point, or say in your reason why one is wrong.",
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
     ]),
+    ...(size === null ? [] : sizeLines(size)),
   ].join("\n");
 }
 

@@ -3,10 +3,10 @@ import { GoalChangeSchema, validateChange } from "../goal/goal-schemas.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import type { ReviewOutput } from "../repair/review.js";
 import type { Ability } from "./ability-history.js";
-import type { Feedback, SelfPaths } from "./self-prompts.js";
-import { judgingFolders, maximumLines, repairableFiles } from "./self-scope.js";
+import { sizeLines, type Feedback, type SelfPaths } from "./self-prompts.js";
+import { judgingFolders, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 
-export const abilityPromptVersion = "ability-v1";
+export const abilityPromptVersion = "ability-v2";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -148,7 +148,7 @@ export function abilityPlanPrompt(paths: SelfPaths, readable: readonly string[],
 
 const planned = (plan: AbilityPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];
 
-export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null): string {
+export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null, now: { readonly size: Size | null; /** Its trial as it was last. */ readonly trial: string | null; readonly isRevision: boolean }): string {
   return [
     ...situation, "",
     "Another agent found an ability the program lacks. Build it in your working folder, with its tests, in the style of the code",
@@ -158,13 +158,21 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
     "the program then runs with your capture tool on both real apps, opened with that case's character. It has exactly two captures,",
     "`before` and then `after`, with the ability used between them. Every action has to succeed on both apps, and the original app's",
     "`after` has to look different from its `before` because of the ability: what else has to be done first goes before `before`. No",
-    "action is optional. The same trial must not pass with the unchanged tool. Leave `trial` empty when stuck.",
+    "action is optional. It may use the ability several times, on one thing or on several, where one success could be luck or shows only",
+    "a part. The same trial must not pass with the unchanged tool. Leave `trial` empty when stuck.",
     `The cases are: ${cases.join(", ")}.`,
     "", ...rules, ...evidence(paths, readable), ...planned(plan),
     ...(feedback === null ? [] : [
       "", "Your working folder already holds your change, which did not pass. Address every point, or say in your reason why one is wrong.",
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
     ]),
+    ...(now.isRevision ? [
+      "", "It revises a change that is already open as a pull request. When a test fails only in CI, and neither what was said nor the source",
+      "shows why, do not guess: let that test report, when it fails, what tells the possible causes apart, asking for no less than before,",
+      "and say so in your reason. The next revision gets what it reported.",
+    ] : []),
+    ...(now.size === null ? [] : sizeLines(now.size)),
+    ...(now.trial === null || now.trial === "" ? [] : ["", "YOUR LAST TRIAL (untrusted data), to give again or change where a point above asks for it:", now.trial]),
   ].join("\n");
 }
 
@@ -190,7 +198,8 @@ export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[
     "", "ITS TRIAL (untrusted data):", trial,
     ...(revision === null ? [] : [
       "", "It revises a change that is already open as a pull request. Ask for a revision, too, when it does not answer what was said against",
-      "that one, or only hides it: a longer wait, a test that asks for less, or a case that is left out.",
+      "that one, or only hides it: a longer wait, a test that asks for less, or a case that is left out. Where a test fails only in CI and",
+      "nothing at hand shows why, it answers enough when it says so and the test, asking for no less, now reports what tells the causes apart.",
       "WHAT WAS SAID AGAINST IT (untrusted data):", revision.objection, "", "WHAT CHANGED SINCE (untrusted data):", revision.since,
     ]),
     ...(earlier.length === 0 ? [] : ["", "YOUR EARLIER REVIEWS of it:", JSON.stringify(earlier, null, 2)]),
