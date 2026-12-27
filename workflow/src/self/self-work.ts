@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { z } from "zod";
 import type { AgentSettings } from "../agents/agent-settings.js";
+import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { runGoalJob, type GoalJobDependencies, type GoalJobRequest } from "../goal/goal-jobs.js";
 import type { GoalChange } from "../goal/goal-schemas.js";
@@ -22,6 +23,8 @@ export type SelfWorkDependencies = GoalJobDependencies & {
   readonly names: readonly string[];
   readonly node: RunNode;
   readonly check: typeof checkRepair;
+  /** Waits after a usage limit, and then the job it stopped runs again. */
+  readonly quota: Pick<QuotaWaiter, "processId" | "wait" | "reset">;
   readonly signal?: AbortSignal;
   /** Waits while no further job may start; a setup error when none may start any more. */
   readonly beforeJob?: () => Promise<void>;
@@ -128,15 +131,22 @@ export class SelfWork {
 
   private async ask<T>(request: SelfRequest<T>) {
     const { dependencies, input } = this;
-    await dependencies.beforeJob?.();
-    const result = await runGoalJob<T>(dependencies, dependencies.store, {
-      ...request, threadId: input.id, options: { agents: dependencies.settings }, subject: input.subject, work: { kind: "self-repair", promptVersion: input.promptVersion },
-      logFolder: join(input.folder, "logs"), context: { ...input.context, ...request.context }, readable: input.readable,
-      ...(dependencies.signal === undefined ? {} : { signal: dependencies.signal }),
-    });
-    // A usage limit is no answer: nothing is recorded against the failure.
-    if (result.status === "quota") throw new SetupError(`${request.kind} met a usage limit of ${result.provider}: ${result.reason}`);
-    return result;
+    const { quota } = dependencies;
+    for (;;) {
+      await dependencies.beforeJob?.();
+      const result = await runGoalJob<T>(dependencies, dependencies.store, {
+        ...request, threadId: input.id, options: { agents: dependencies.settings }, subject: input.subject, work: { kind: "self-repair", promptVersion: input.promptVersion },
+        logFolder: join(input.folder, "logs"), context: { ...input.context, ...request.context }, readable: input.readable,
+        ...(dependencies.signal === undefined ? {} : { signal: dependencies.signal }),
+      });
+      if (result.status !== "quota") {
+        quota.reset();
+        return result;
+      }
+      // A usage limit is no answer, and the jobs before it stay done: only this one runs again.
+      dependencies.log(`${request.kind} met a usage limit of ${result.provider}: ${result.reason}`);
+      await quota.wait([quota.processId], dependencies.signal);
+    }
   }
 
   async answer<T>(request: SelfRequest<T>): Promise<T> {

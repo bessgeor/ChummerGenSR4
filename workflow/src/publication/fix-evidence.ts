@@ -72,7 +72,7 @@ export async function readFixEvidence(threadFolder: string, clusterId: string, m
   const variant = diagnosis?.hypotheses.find((item) => item.hypothesis?.recordId === attempt.hypothesisRecord);
   if (diagnosis !== undefined && variant?.hypothesis == null) throw new SetupError(`The thread's diagnosis.json has no hypothesis ${attempt.hypothesisRecord}.`);
   const reviews = only(readDocument(join(threadFolder, "repair.json"), RepairSchema).clusters, clusterId, "repair.json").records
-    .filter((record) => record.startsWith(`${attempt.recordId}/review-`));
+    .filter((record) => /^\/review-\d+$/.test(record.startsWith(attempt.recordId) ? record.slice(attempt.recordId.length) : ""));
   const models: { step: string; model: string | null }[] = [
     ...(variant?.hypothesis == null ? [] : [{ step: "Found the cause", model: variant.hypothesis.model }]),
     ...(variant?.challenge == null ? [] : [{ step: "Challenged it", model: variant.challenge.model }]),

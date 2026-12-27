@@ -1,3 +1,4 @@
+import type { Sleep } from "../diagnosis/quota-waiter.js";
 import { delay } from "../host/desktop-lane.js";
 import { SetupError } from "../host/setup-error.js";
 import { readControl } from "../loop/loop-control.js";
@@ -126,6 +127,16 @@ export function jobsPauseWithLoop(loopFolder: string, stopRequested: () => boole
   return async () => {
     await unpaused();
     if (stopRequested()) throw new SetupError("the loop was asked to stop");
+  };
+}
+
+/** The sleep of a wait for a usage limit in work on the program: a stop request ends it, and the work with it. */
+export function sleepUnlessStopped(stopRequested: () => boolean, pollMilliseconds = pausePollMilliseconds): Sleep {
+  return async (milliseconds, signal) => {
+    for (let left = milliseconds; left > 0; left -= pollMilliseconds) {
+      if (stopRequested()) throw new SetupError("the loop was asked to stop");
+      await delay(Math.min(left, pollMilliseconds), signal);
+    }
   };
 }
 

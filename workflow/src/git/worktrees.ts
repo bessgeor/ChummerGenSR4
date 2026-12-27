@@ -159,6 +159,18 @@ export class Worktrees {
     return this.head(folder);
   }
 
+  /** A commit of what the worktree holds, on its HEAD; its branch stays where it is. */
+  snapshot(folder: string, message: string): string {
+    this.git(["add", "--all"], { worktree: folder });
+    const tree = this.git(["write-tree"], { worktree: folder }).trim();
+    return this.git(["commit-tree", tree, "-p", this.head(folder), "-F", "-"], { worktree: folder, input: message }).trim();
+  }
+
+  /** Makes `branch` name `commit`, so that git's cleaning keeps it. */
+  point(branch: string, commit: string): void {
+    this.git(["update-ref", `refs/heads/${branch}`, commit]);
+  }
+
   /** Commits every change of the worktree; null when nothing changed. */
   commitAll(folder: string, message: string): string | null {
     return this.stage(folder) ? this.commitStaged(folder, message) : null;

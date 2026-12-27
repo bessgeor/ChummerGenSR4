@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import type { AgentRunners } from "../agents/agent-runners.js";
@@ -19,6 +19,7 @@ import { goalName } from "../options/goal-name.js";
 import { maximumTries, triesOf, usesFixChanges, type RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptDeadline } from "./attempt-deadline.js";
+import { AttemptProgress } from "./attempt-progress.js";
 import { attemptFolder, tryFolderName, writeArchive, type AttemptDocument, type TryDocument, type TrySummary } from "./attempt-archive.js";
 import { checkNarrowly, type AttemptBuild, type CheckRow, type NarrowCheck } from "./attempt-host.js";
 import type { AttemptSummary, CheckExecution, ClusterRepair, EarlierAttempt, RepairStatus, RepairUpdate } from "./cluster-repair.js";
@@ -75,6 +76,9 @@ type Ending = {
   readonly stage: RepairStage | null;
   readonly reason: string | null;
 };
+
+/** What the jobs of a repair attempt share, with those that finished. */
+type RepairJobs = AttemptJobs & { readonly progress: AttemptProgress };
 
 type FinishedJobs = Extract<JobsOutcome, { kind: "finished" }>;
 
@@ -165,10 +169,17 @@ function recordIds(outcome: JobsOutcome): string[] {
   return outcome.kind === "quota" ? [...outcome.records] : outcome.records.map((record) => record.recordId);
 }
 
-/** The model time of a try's finished jobs; a usage limit's own job is not charged. */
-function chargedOf(outcome: JobsOutcome): number {
-  return outcome.kind === "quota" ? outcome.chargedMs : outcome.records.reduce((sum, record) => sum + record.durationMs, 0);
+/** `ids` with those of `more` they lack: an attempt that went on after a usage limit has some of its records listed. */
+function joinIds(ids: readonly string[], more: readonly string[]): string[] {
+  return [...new Set([...ids, ...more])];
 }
+
+const attemptPrefix = "workflow-repair-";
+const subtaskPrefix = "workflow-subtask-";
+
+/** Whether a folder is the worktree of a repair job, which a killed run may have left with the job's branch. */
+const isJobSource = (folder: string) =>
+  basename(folder) === "source" && [attemptPrefix, subtaskPrefix].some((prefix) => basename(dirname(folder)).startsWith(prefix));
 
 /** The records an attempt may hold under its record ID: its own or its plan's, its subtasks', and each try's with its subtasks'. */
 function attemptRecordIds(recordId: string): string[] {
@@ -245,16 +256,19 @@ export class RepairService {
     if (hypotheses.some((item) => item.diagnosis.hypothesis?.output.explanation == null)) throw new Error(`${label}: the cluster has no hypothesis to repair from.`);
     const budgetMs = options.agents.runBudgetMinutes * 60_000;
     const budgetSpent = () => this.spentMs(input.threadId, input.spentMs) >= budgetMs;
-    if (budgetSpent()) return this.budgetExhausted(label, clusterId, options.agents.runBudgetMinutes);
+    const kept = repair.parked ?? null;
+    // An attempt that goes on ends by what its finished jobs gave, also when no further one may start.
+    if (budgetSpent() && (kept?.records.length ?? 0) === 0) return this.budgetExhausted(label, clusterId, options.agents.runBudgetMinutes);
     const manifest = readSealedManifest(input.diagnosis);
     const threadFolder = this.dependencies.threadFolder(input.threadId);
-    const { recordId, attempt, unlisted } = await nextAttemptRecord(store, `${input.threadId}/${clusterId}/repair`, repair.records);
+    const { recordId, attempt, unlisted } = kept !== null ? { ...kept, unlisted: [] } : await nextAttemptRecord(store, `${input.threadId}/${clusterId}/repair`, repair.records);
     const before = [...repair.records, ...unlisted];
     // One deadline for the attempt: it starts with the first model job and bounds every try, whenever its job got its place.
-    const deadline = new AttemptDeadline(settings.deadlineMinutes * 60_000, this.dependencies.now);
+    const deadline = new AttemptDeadline(settings.deadlineMinutes * 60_000, this.dependencies.now, kept?.usedMs);
     const source = this.sourceCommit(input.threadId, input.diagnosis);
-    const jobs: AttemptJobs = {
-      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, goal: goalName(options), choice,
+    const progress = await AttemptProgress.from(store, kept);
+    const jobs: RepairJobs = {
+      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, goal: goalName(options), choice, progress,
       now: this.dependencies.now, budgetSpent, charge: (milliseconds) => this.charge(input.threadId, input.spentMs, milliseconds),
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };
@@ -273,7 +287,7 @@ export class RepairService {
     try {
       for (const { tryNumber, hypothesis } of plan) {
         const brief = this.brief(input, hypothesis.diagnosis, manifest, earlier);
-        const scratch = this.dependencies.createScratchFolder("workflow-repair-");
+        const scratch = this.dependencies.createScratchFolder(attemptPrefix);
         const name = several ? `-try-${tryNumber}` : "";
         tries.push({
           tryNumber, hypothesis, scratch, workspace: workspaceIn(scratch, clusterId), label: several ? `${label} try ${tryNumber}` : label,
@@ -287,6 +301,7 @@ export class RepairService {
       }
       this.dependencies.log(`${label}: running ${several ? `${plan.length} tries side by side (hypotheses ${plan.map((item) => item.hypothesis.variant).join(", ")}), each ` : ""}`
         + `${planned ? "a plan and its subtasks " : ""}on ${choice.provider} (${choice.model ?? "default model"}, effort ${choice.effort}), deadline ${settings.deadlineMinutes} min.`);
+      if (kept !== null) this.dependencies.log(`${label}: attempt ${attempt} goes on after a usage limit; ${kept.records.length} of its jobs finished before it.`);
       // Each try goes on to its commit, guard, build and narrow check as soon as its own jobs end; a usage limit anywhere stops the tries not yet judged.
       let usageLimit = false;
       const runs = await settled(tries.map(async (item) => {
@@ -301,15 +316,22 @@ export class RepairService {
       const outcomes = runs.map((run) => run.outcome);
       const parked = outcomes.find((outcome) => outcome.kind === "quota");
       if (parked !== undefined && parked.kind === "quota") {
-        // A usage limit in any try parks the whole attempt; the jobs the tries finished are charged.
+        // A usage limit in any try parks the whole attempt, which goes on from the jobs that finished; those are charged.
+        for (const { recordId: id, branch } of tries) {
+          const change = progress.change(id);
+          if (change?.commit != null) this.dependencies.worktrees.point(branch, change.commit);
+        }
         this.dependencies.log(`${label}: ${parked.failure.kind}: ${parked.failure.message}`);
         const waiting: QuotaWaitMark = { job: "repair", provider: choice.provider, since: this.dependencies.now().toISOString(), processId: this.dependencies.quota.processId, message: parked.failure.message };
-        return { update: { clusterId, waiting, records: [...before, ...outcomes.flatMap(recordIds)] }, chargedMs: outcomes.reduce((sum, outcome) => sum + chargedOf(outcome), 0) };
+        return {
+          update: { clusterId, waiting, parked: progress.parked({ attempt, recordId }, (time) => deadline.usedUntil(time)), records: joinIds(before, outcomes.flatMap(recordIds)) },
+          chargedMs: progress.chargedMs,
+        };
       }
       if (outcomes.every((outcome) => outcome.kind === "not-started" && outcome.records.length === 0)) return this.budgetExhausted(label, clusterId, options.agents.runBudgetMinutes);
       if (outcomes.some((outcome) => outcome.kind === "finished" && outcome.failure === null)) this.dependencies.quota.reset();
       const judged = runs.map((run) => run.judged!);
-      return await this.conclude(input, store, judged, { attempt, label, folder: attemptFolder(threadFolder, clusterId, attempt), before, several });
+      return await this.conclude(input, store, judged, { attempt, label, folder: attemptFolder(threadFolder, clusterId, attempt), before, several, chargedMs: progress.chargedMs });
     } catch (error) {
       failing = true;
       throw error;
@@ -338,17 +360,22 @@ export class RepairService {
   }
 
   /** A try's model jobs: one repair job, or with fix changes a plan and its subtasks, in the try's own worktree. */
-  private runJobs(item: Try, jobs: AttemptJobs, manifest: ContextManifest, contextFolder: string, source: string, deadline: AttemptDeadline, planned: boolean,
+  private runJobs(item: Try, jobs: RepairJobs, manifest: ContextManifest, contextFolder: string, source: string, deadline: AttemptDeadline, planned: boolean,
     review: ReviewSettings | null): Promise<JobsOutcome> {
+    const { worktrees } = this.dependencies;
+    const checkout = (folder: string, branch: string) => {
+      worktrees.removeLeft(branch, isJobSource);
+      worktrees.add(folder, branch, source);
+    };
     if (planned) {
       return new PlannedAttempt({
-        label: item.label, jobs, recordId: item.recordId, brief: item.brief, manifest, workspace: item.workspace, contextFolder, logFile: item.logFile, deadline,
-        git: { worktrees: this.dependencies.worktrees, source, branch: item.branch, subtaskBranch: item.subtaskBranch },
+        label: item.label, jobs, recordId: item.recordId, brief: item.brief, manifest, workspace: item.workspace, contextFolder, checkout, logFile: item.logFile, deadline,
+        git: { worktrees, source, branch: item.branch, subtaskBranch: item.subtaskBranch },
         createScratchFolder: this.dependencies.createScratchFolder, log: this.dependencies.log,
       }).run();
     }
-    return this.singleJob(item.label, jobs, item.recordId, item.brief, item.workspace, contextFolder, (folder) => this.dependencies.worktrees.add(folder, item.branch, source),
-      item.logFile, deadline, new WorktreeGuard(this.dependencies.worktrees), review);
+    return this.singleJob(item.label, jobs, item.recordId, item.brief, item.workspace, contextFolder, (folder) => checkout(folder, item.branch),
+      item.logFile, deadline, new WorktreeGuard(worktrees), review);
   }
 
   /** A try once its jobs ended without a usage limit: its commit, judged by the guard, the build and the narrow check, and its document. */
@@ -389,7 +416,7 @@ export class RepairService {
 
   /** Selects the best passed try, archives the attempt with every try, labels each try's records and makes the cluster's update. */
   private async conclude(input: RepairInput, store: BaseStore, tries: readonly FinishedTry[],
-    attempt: { readonly attempt: number; readonly label: string; readonly folder: string; readonly before: readonly string[]; readonly several: boolean }): Promise<RepairStep> {
+    attempt: { readonly attempt: number; readonly label: string; readonly folder: string; readonly before: readonly string[]; readonly several: boolean; readonly chargedMs: number }): Promise<RepairStep> {
     const { clusterId } = input.repair;
     const selected = selectTry(tries);
     const failed = tries.filter((item) => item.finished.failure !== null && item.finished.failure.kind !== "timeout");
@@ -438,8 +465,8 @@ export class RepairService {
     };
     const records = tries.flatMap((item) => item.finished.records);
     return {
-      update: { clusterId, status, attempt: summary, records: [...attempt.before, ...records.map((record) => record.recordId)] },
-      chargedMs: records.reduce((sum, record) => sum + record.durationMs, 0),
+      update: { clusterId, status, attempt: summary, parked: null, records: joinIds(attempt.before, records.map((record) => record.recordId)) },
+      chargedMs: attempt.chargedMs,
     };
   }
 
@@ -447,9 +474,10 @@ export class RepairService {
    * The change of a try in a thread without fix changes, in the try's writable worktree: the repair job, then up to
    * `review.rounds` reviews before the build, each answered by a revision when it asks for one. A review that fails, or
    * that the deadline or budget does not let start, leaves the change as it is, since the build and the narrow check still
-   * judge it. A revision that fails fails the try.
+   * judge it. A revision that fails fails the try. What the last developer's job left is kept, so that a try stopped by a
+   * usage limit goes on from it.
    */
-  private async singleJob(label: string, jobs: AttemptJobs, recordId: string, brief: RepairBrief, workspace: AttemptWorkspace,
+  private async singleJob(label: string, jobs: RepairJobs, recordId: string, brief: RepairBrief, workspace: AttemptWorkspace,
     contextFolder: string, checkout: (folder: string) => void, logFiles: (suffix: string) => string, deadline: AttemptDeadline, guard: WorktreeGuard,
     review: ReviewSettings | null): Promise<JobsOutcome> {
     const paths = { sourceFolder: workspace.source, contextFolder: workspace.context };
@@ -470,6 +498,19 @@ export class RepairService {
       failure = ran.result.failure;
       return failure.kind === "quota_exhausted" ? null : ran.result;
     };
+    const { progress } = jobs;
+    const { worktrees } = this.dependencies;
+    const stage = () => {
+      stageWorkspace(workspace, contextFolder, (folder) => {
+        checkout(folder);
+        guard.record(folder);
+      });
+    };
+    const kept = progress.change(recordId);
+    if (kept?.commit != null) {
+      stage();
+      worktrees.restore(workspace.source, kept.commit);
+    }
     const rounds = ({ reviews }: ChangeWork): ReviewRound[] => reviews.map((item, index) => ({ round: index + 1, review: item }));
     const bench: Bench<ChangeWork> = {
       develop: async (work) => {
@@ -482,15 +523,12 @@ export class RepairService {
           schema: RepairOutputSchema, validate: validateRepair, workspace: { folder: workspace.source, readOnly: [workspace.context], writable: true },
           logFile: logFiles(round === 0 ? "" : `-revision-${round}`),
           stage: () => {
-            if (round > 0) return;
-            stageWorkspace(workspace, contextFolder, (folder) => {
-              checkout(folder);
-              guard.record(folder);
-            });
+            if (round === 0) stage();
             deadline.start();
           },
         }));
         if (result === null) return { kind: "held" };
+        progress.keep(recordId, { start: worktrees.head(workspace.source), commit: worktrees.snapshot(workspace.source, `What ${label} left after round ${round + 1}\n`) });
         if (!result.ok) return { kind: "failed", work, reason: result.failure.message };
         const { output } = result;
         const made = output.outcome === "patched";
@@ -498,19 +536,19 @@ export class RepairService {
         else {
           if (!made) this.dependencies.log(`${label}: revision ${round} made no patch (${output.reason.slice(0, 200)}); the change goes to the build as it was.`);
           // The answer names every file the change touches against the try's source, whatever the revision listed.
-          answer = { ...(made ? output : answer), files: this.dependencies.worktrees.stagedNames(workspace.source, review!.source) };
+          answer = { ...(made ? output : answer), files: worktrees.stagedNames(workspace.source, review!.source) };
         }
         // Whether the source changed is the patch guard's to say, after the last round.
         return { kind: "answered", work, answer: { made, moved: true, changed: true, reason: output.reason, summary: output.summary } };
       },
       review: async (work) => {
         const { rounds: round } = work;
-        const diff = this.dependencies.worktrees.stagedDiff(workspace.source, review!.source);
+        const diff = worktrees.stagedDiff(workspace.source, review!.source);
         const ran = await runRecordedJob<ReviewOutput>(jobs, {
           ...shared, timeoutMinutes, kind: "review", choice: review!.choice, label: `${label} review ${round}`, recordId: `${recordId}/review-${round}`,
           promptVersion: sizedPromptVersion(reviewPromptVersion, brief.manifest), prompt: reviewPrompt(brief, paths, diff, round, review!.rounds, rounds(work)),
           schema: ReviewOutputSchema, validate: validateReview, workspace: { folder: workspace.source, readOnly: [workspace.context] },
-          logFile: logFiles(`-review-${round}`), stage: () => undefined,
+          logFile: logFiles(`-review-${round}`), stage: () => deadline.start(),
         });
         const result = ended(ran);
         if (result === null) return { kind: "held" };
@@ -537,7 +575,7 @@ export class RepairService {
     }
     const stopped = failure as AgentFailure | null;
     if (stopped?.kind === "quota_exhausted") {
-      return { kind: "quota", failure: stopped, records: records.map((item) => item.recordId), chargedMs: records.slice(0, -1).reduce((sum, item) => sum + item.durationMs, 0) };
+      return { kind: "quota", failure: stopped, records: records.map((item) => item.recordId) };
     }
     return { kind: "finished", answer: stopped === null ? answer : null, failure: stopped, rejection: null, records, started: new Date(records[0]!.startedUtc), planned: null };
   }

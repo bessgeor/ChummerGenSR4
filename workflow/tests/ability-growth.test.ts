@@ -7,6 +7,7 @@ import { InMemoryStore } from "@langchain/langgraph";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
+import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { failureText, gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
@@ -105,7 +106,7 @@ function harness(script: Script = {}) {
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: AbilityDependencies = {
-    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, now: () => new Date(clock), log: (line) => repository.lines.push(line),
+    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), isLimited: () => script.isLimited ?? true, repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
     names: ["DESKTOP-1"], host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
     node: async (folder, args) => {
