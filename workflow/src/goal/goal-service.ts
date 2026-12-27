@@ -39,7 +39,7 @@ import {
   type GoalQuestion,
 } from "./goal-job-input.js";
 import { goalDocument } from "./goal-report.js";
-import type { GoalPhase, GoalState, GoalStep } from "./goal-state.js";
+import { newStep, type GoalPhase, type GoalState } from "./goal-state.js";
 import { testBaseline } from "./goal-tests.js";
 import { GoalStepEnd } from "./goal-step-end.js";
 import { GoalStepJobs } from "./goal-step-jobs.js";
@@ -372,32 +372,14 @@ export class GoalService {
     const history = await goalHistory(store, goal.goal.name);
     const number = goal.steps.length + 1;
     const id = `goal-${number}`;
-    const step: GoalStep = {
+    const step = newStep({
       number,
       id,
       folder: join(this.folder(input.threadId), id),
-      plan: null,
-      challenges: [],
       sizeLimit: tunedSize(history),
       keptTests: goal.plannedTests ?? [],
       start: acceptedCommit(input.accepted),
-      tip: null,
-      unchecked: false,
-      rounds: 0,
-      summary: null,
-      reply: null,
-      feedback: null,
-      reviews: [],
-      after: null,
-      change: null,
-      style: null,
-      testCounts: {},
-      records: [],
-      devRecord: null,
-      savesRun: null,
-      spentMs: 0,
-      rejection: null,
-    };
+    });
     this.dependencies.log(
       `Goal ${goal.goal.name}: step ${number} of at most ${settings.steps}, about ` +
         `${step.sizeLimit} lines` +

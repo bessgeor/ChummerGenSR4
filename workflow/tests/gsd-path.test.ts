@@ -77,13 +77,26 @@ test("a script sees no key, no outside review and no home of the user", () => {
     folders,
     "user",
   );
-  deepEqual(environment, {
+  const { GIT_CONFIG_COUNT, ...others } = environment;
+  equal(GIT_CONFIG_COUNT, "4");
+  const shown = Object.entries(others).filter(([name]) => !/^GIT_(?:ATTR|CONFIG_[KV])/.test(name));
+  deepEqual(Object.fromEntries(shown), {
     Path: "programs", GSD_PATH_BASH: "bash", HOME: folders.home, USERPROFILE: folders.home,
     GSD_PATH_WORKTREE_ROOT: folders.worktrees, GIT_CONFIG_GLOBAL: join("user", ".gitconfig"),
     PYTHONUTF8: "1",
   });
   const own = gsdPathEnvironment({ GIT_CONFIG_GLOBAL: "mine" }, folders, "user");
   equal(own["GIT_CONFIG_GLOBAL"], "mine");
+});
+
+test("git changes no line end in what the scripts take in", () => {
+  const project = repository("line-ends");
+  const env = gsdPathEnvironment(process.env, folders);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: project, env });
+  git("config", "core.autocrlf", "true");
+  writeFileSync(join(project, "new.cs"), "one\r\ntwo\r\n");
+  git("add", "new.cs");
+  equal(git("cat-file", "blob", ":new.cs").toString("utf8"), "one\r\ntwo\r\n");
 });
 
 test("the user's own settings for GSD Path do not count", async () => {
@@ -133,7 +146,12 @@ test("a script that cannot start or is stopped is a setup error", async () => {
 });
 
 test("the loop cannot change how the engine is run", () => {
-  const files = ["workflow/src/engine/gsd-path.ts", "workflow/tests/gsd-path.test.ts"];
+  const files = [
+    ...["gsd-path", "task-desk", "task-command", "task-work"].map(
+      (name) => `workflow/src/engine/${name}.ts`,
+    ),
+    ...["", "-desk", "-rounds"].map((name) => `workflow/tests/gsd-path${name}.test.ts`),
+  ];
   const file = {
     change: "modified", before: null, after: null, added: 1, removed: 0, binary: false,
   } as const;
