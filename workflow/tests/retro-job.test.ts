@@ -252,7 +252,8 @@ test("the next retro takes only new runs and those that had not ended", async ()
 test("a trial sees nothing of later and later retros ignore it", async () => {
   const { files, agents } = watchedAgents(() => ({ answer: nothing }));
   const host = retroHost(agents);
-  hasAbility(host.paths, 1, {});
+  // Its pull request is still open, so its runs do not count for a retro today.
+  hasAbility(host.paths, 1, { outcome: "proposed" });
   const records = [job("self-review/1", 0), job("self-review/2", 9)];
   const sourceFolder = scratch("workflow-old-");
   const model = "claude-opus-5-6";

@@ -99,7 +99,8 @@ function lookBack(host: RetroHost, request: RetroRequest) {
   const retros = readRetros(host.paths).filter(
     (retro) => before === null || retro.endedUtc < before,
   );
-  const ends = recordedEnds(host.paths);
+  // A trial of the past takes what followed until then, though the work may still go on today.
+  const ends = before === null ? recordedEnds(host.paths) : () => true;
   const counts = runCounts(records, ends, host.now()).find((found) => found.jobKind === jobKind)!;
   const isNew = before === null ? newRuns(counts, retros) : counts.counted;
   const visible = records.filter(maySee);

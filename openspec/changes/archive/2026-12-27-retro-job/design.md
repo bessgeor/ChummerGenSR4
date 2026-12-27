@@ -10,7 +10,7 @@
 - **The program checks what it can.** A finding that names a run the table does not have, or an exit the job kind does not have, makes the answer invalid. Whether a finding is true is for the exits to test.
 - **What a new job kind leads to must be stated.** `followedBy` lists the jobs after each kind, and the code does not compile while one is missing.
 - **The next retro starts where the last one ended.** `retro.json` keeps the time of the last run it took and the runs that had not ended, since those finish their course later.
-- **Trials leave no trace.** A retro with another model, a time limit or other code is marked, and neither counts nor later retros use it. With a time limit it sees no job, outcome or retro from after that time.
+- **Trials leave no trace.** A retro with another model, a time limit or other code is marked, and neither counts nor later retros use it. With a time limit it sees no job, outcome or retro from after that time, and takes runs whose work still goes on.
 - **Existing tools.** Inspect Scout (MIT) reads agent logs with a model, but needs Python and an API key, and it reads one log at a time without what followed. It is the first to try if this job misses what logs show.
 - **The model is the one for hypotheses,** the strongest of the harness's roles, as few retros run. A trial compares it with the reviewers' model.
 
