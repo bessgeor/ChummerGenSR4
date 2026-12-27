@@ -20,7 +20,6 @@ jobs:
       - run: (Get-FileHash bin/ChummerGenSR4.exe).Hash
       - run: New-Item -ItemType Directory -Force out | Out-Null; powershell -File workflow/prototypes/dialog.ps1
         continue-on-error: true
-      - run: node --import tsx workflow/prototypes/declared-ways.ts
       - run: Get-ChildItem out/runs -Recurse -Include summary.json,coverage.json | ForEach-Object { $_.FullName; Get-Content $_ -TotalCount 80 }
         if: always()
       - uses: actions/upload-artifact@v4
