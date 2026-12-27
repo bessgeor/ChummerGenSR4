@@ -15,6 +15,7 @@ context: |
 rules:
   proposal:
     - State which area the change touches (the Chummer app, its tooling, or only process and docs) and what evidence will show it works.
+    - "Between the title and the first section, write one line of its own: `Origin: explicit` when a person asked for the change, also through an agent, or `Origin: evolution` when the harness decided it itself. Every commit of the change ends with the same choice as a trailer: `Change-Origin: explicit` or `Change-Origin: evolution`."
   specs:
     - Specify failure behavior explicitly. No requirement may let a failed step be reported as success, skipped silently, or replaced by a placeholder result.
     - When a run drives the UI, keep execution outcomes (did every action run) separate from visual outcomes (does the UI look as expected) in requirements and scenarios.

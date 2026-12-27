@@ -8,7 +8,7 @@ import { processBranchGit } from "../src/git/branch-git.js";
 import { threadBranches, threadSource } from "../src/git/thread-source.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { SetupError } from "../src/host/setup-error.js";
-import { AcceptedBranch, promote, type Promotion } from "../src/widening/accepted-branch.js";
+import { AcceptedBranch, promote, type Promotion, goalMessage } from "../src/widening/accepted-branch.js";
 import { staleFiles } from "../src/widening/widening-service.js";
 import { repository, scratch, write } from "./diagnosis-fixtures.js";
 
@@ -175,7 +175,7 @@ test("the first promotion commits the widened worktree on the source commit and 
   equal(git(run.repo, "log", "--format=%s", "accepted/wf-4"), "Fix discrepancy d-1\nSource captured by thread wf-4\ninitial");
   equal(git(run.repo, "diff", "--name-only", run.source, fix), "Chummer/frmCreate.cs");
   equal(run.branch.repairRecord(fix), "wf-4/d-1/repair/1");
-  ok(git(run.repo, "log", "-1", "--format=%B", fix).includes("Fixed d-1.\n\nWorkflow-Thread: wf-4\nDiscrepancy: d-1\nRepair-Record: wf-4/d-1/repair/1"));
+  ok(git(run.repo, "log", "-1", "--format=%B", fix).includes("Fixed d-1.\n\nWorkflow-Thread: wf-4\nDiscrepancy: d-1\nRepair-Record: wf-4/d-1/repair/1\nChange-Origin: evolution"));
 
   // Resumed after the branch moved: the same commit, nothing new.
   equal(promote(run.promotion("d-1", worktree, null)), fix);
@@ -292,4 +292,8 @@ test("an attempt that adds a file where the accepted commit has a folder, or a f
   deepStrictEqual(staleFiles(run.worktrees, asFolder, fileFirst), ["Chummer/New.cs/Nested.cs"]);
   const folderFirst = committed({ ...run.promotion("d-3", run.widened("d-3", run.source, { "Chummer/New.cs/Nested.cs": "nested" }), null), branch: new AcceptedBranch(run.branchGit, "wf-10b") });
   deepStrictEqual(staleFiles(run.worktrees, asFile, folderFirst), ["Chummer/New.cs"]);
+});
+test("the commit of a step toward a goal says that the harness decided it", () => {
+  const message = goalMessage({ thread: "wf-1", cluster: "s-1", record: "wf-1/s-1/repair/1" }, "Moved it.", { name: "g", title: "Move it" });
+  ok(message.endsWith("\n\nWorkflow-Thread: wf-1\nGoal: g\nGoal-Step: s-1\nRepair-Record: wf-1/s-1/repair/1\nChange-Origin: evolution\n"), message);
 });

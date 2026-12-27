@@ -103,6 +103,7 @@ test("an automatic tuning on folders inside the repository activates in a worktr
   equal(repo.run("rev-parse", `${entry.commit}^`), moved);
   notEqual(moved, before);
   equal(trailer(repo, entry.commit!, "Tuning-Cycle"), cycleId);
+  equal(trailer(repo, entry.commit!, "Change-Origin"), "evolution");
   equal(repo.run("log", "-1", "--format=%s", entry.commit!), "Tune hypothesis: activated");
   deepStrictEqual(repo.run("diff-tree", "-r", "--name-only", "--no-commit-id", `${entry.commit}^`, entry.commit!).split("\n"),
     ["workflow/evals/certificates/hypothesis.json", "workflow/evals/tuning/active/hypothesis.json", "workflow/evals/tuning/holdout.json"]);
