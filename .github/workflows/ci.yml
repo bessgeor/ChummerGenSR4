@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # While a pull request has this label, nothing is planned and gate passes. The push to master after the merge is planned
+  # While a pull request has this label, nothing is planned and gate passes once the changes say their origin. The push to master after the merge is planned
   # from the last passing commit, so it runs what was skipped.
   SKIP_CI: ${{ contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
 
@@ -45,7 +45,7 @@ jobs:
         id: skip
         if: env.SKIP_CI == 'true'
         run: |
-          echo "::warning::This pull request has the label skip-ci: nothing is tested and gate passes. Remove the label to run CI."
+          echo "::warning::This pull request has the label skip-ci: nothing is tested. Remove the label to run CI."
           echo 'plan={"typecheck":false,"contracts":false,"specs":false,"lines":false,"dotnet":false,"shards":[]}' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.SKIP_CI != 'true'
@@ -248,8 +248,29 @@ jobs:
           KIND: ${{ startsWith(github.head_ref, 'loop-proposal/ability-') && 'ability' || '' }}
         run: node --import tsx workflow/src/self/check-proposal.ts HEAD "$HEAD" ${KIND:+"$KIND"}
 
+  origin: # also with the label skip-ci: a commit cannot say it after the merge
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Every change says who decided it
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+          BRANCH: ${{ github.head_ref }}
+        run: node ci/change-origin.mjs --head "$HEAD" --known "origin/$BASE" --known "origin/$DEFAULT" --branch "$BRANCH"
+
   gate: # also reports the coverage, so that the report needs no machine of its own
-    needs: [plan, typecheck, contracts, specs, lines, workflow, dotnet, proposal]
+    needs: [plan, typecheck, contracts, specs, lines, workflow, dotnet, proposal, origin]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -298,4 +319,5 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           PROPOSAL: ${{ startsWith(github.head_ref, 'loop-proposal/') }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
         run: node ci/gate.mjs

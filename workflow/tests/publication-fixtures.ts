@@ -61,6 +61,9 @@ export function publishingRepository(files: Record<string, string>, options: { g
     number: pull.number, url: pull.url, state: pull.state, headRefName: pull.branch, headRefOid: pull.state === "OPEN" && pull.fork !== true ? plain("ls-remote", origin, `refs/heads/${pull.branch}`).split("\t")[0] : pull.headCommit,
     baseRefName: pull.base, body: pull.body, mergeable: pull.mergeable, isCrossRepository: pull.fork === true,
   });
+  /** What `ci/change-origin.mjs` asks of every commit the harness pushes. */
+  const saysOrigin = (branch: string) =>
+    equal(plain("log", "-1", "--format=%(trailers:key=Change-Origin,valueonly)", plain("ls-remote", origin, `refs/heads/${branch}`).split("\t")[0]!), "evolution", branch);
   const gh = (args: readonly string[], input?: string): string => {
     const value = (name: string) => args[args.indexOf(name) + 1]!;
     calls.push(args.slice(0, 2).join(" "));
@@ -75,6 +78,7 @@ export function publishingRepository(files: Record<string, string>, options: { g
     equal(value("--repo"), "o/r");
     if (args[1] === "list") return JSON.stringify([...pulls].reverse().map(json));
     if (args[1] === "create") {
+      saysOrigin(value("--head"));
       const number = pulls.length + 1;
       pulls.push({ number, url: `https://example.test/o/r/pull/${number}`, state: "OPEN", branch: value("--head"), base: value("--base"), headCommit: "", body: input!, mergeable: "MERGEABLE", title: value("--title") });
       return `https://example.test/o/r/pull/${number}\n`;
@@ -84,6 +88,7 @@ export function publishingRepository(files: Record<string, string>, options: { g
     if (args[1] === "view" && value("--json") === "reviews,comments") return JSON.stringify({ reviews: [], comments: (pull.comments ?? []).map((comment) => ({ id: comment.body, ...comment })) });
     if (args[1] === "view") return JSON.stringify(json(pull));
     if (args[1] === "edit") {
+      saysOrigin(pull.branch);
       pulls[index] = { ...pull, title: value("--title"), body: input! };
       return "";
     }
