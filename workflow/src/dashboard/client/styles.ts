@@ -24,7 +24,7 @@ p{margin:0;max-width:68ch}
 .muted{color:var(--muted)} .small{font-size:.82rem} .mono{font-family:var(--mono);font-size:.88em}
 code{font-family:var(--mono);font-size:.86em}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.cols>*{min-width:0}
+.cols>*{min-width:0;align-content:start}
 .box{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
 .scroll{overflow-x:auto}
 pre.mermaid{margin:0;background:transparent}
@@ -93,6 +93,8 @@ select{font:inherit;background:var(--surface);color:var(--fg);border:1px solid v
 .drawing svg{max-width:none}
 /* LangGraph draws the start node without a fill, so its label takes the page's color. */
 .drawing .first .nodeLabel,.drawing .first .label{color:var(--fg)!important}
+.finding{display:grid;gap:4px;border-top:1px solid var(--rule);padding-top:8px}
+.finding ul{margin:0;padding-left:1.1rem}
 .grid.wide{grid-template-columns:1fr}
 .error{color:var(--warn)}
 `;

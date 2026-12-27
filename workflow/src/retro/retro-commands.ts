@@ -3,13 +3,13 @@ import { join, resolve } from "node:path";
 import { jobKinds, type JobKind } from "../agents/agent-job.js";
 import { CommandOptions } from "../evals/command-options.js";
 import type { EvalRecord } from "../evals/eval-record.js";
-import { retroNumbers, type HarnessSettings } from "../harness-settings.js";
+import type { HarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { costLines, costReport } from "./costs.js";
-import { newRuns } from "./retro-history.js";
+import { nextRetroOf } from "./retro-history.js";
 import type { RetroRequest, RetroResult } from "./retro-job.js";
 import type { RetroDocument } from "./retro-schemas.js";
-import { nextRetroAt, runCounts, type RunCounts } from "./run-counts.js";
+import { runCounts, type RunCounts } from "./run-counts.js";
 import type { RunEnds } from "./run-ends.js";
 import type { RunGoals } from "./run-goals.js";
 
@@ -58,8 +58,7 @@ function countsLine(
 ): string {
   const { jobKind, all, cutShort, earlier, open, counted } = counts;
   if (all === 0) return `${jobKind}: no runs`;
-  const last = counted.length - newRuns(counts, retros).length;
-  const at = nextRetroAt(retroNumbers(settings, jobKind), last);
+  const at = nextRetroOf(counts, settings, retros);
   const left = [
     ...(open.length > 0 ? [`${open.length} not ended`] : []),
     ...(cutShort > 0 ? [`${cutShort} cut short`] : []),
