@@ -831,6 +831,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T073945Z-677eb54a",
           "attemptedUtc": "2026-12-27T08:37:11.278Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#cmdAddPet_Click": [
@@ -1848,6 +1853,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T073945Z-677eb54a",
           "attemptedUtc": "2026-12-27T08:37:11.278Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#cmsAmmoShortBurst_Click": [
@@ -1888,6 +1898,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T093238Z-68d15e63",
           "attemptedUtc": "2026-12-26T18:19:46.583Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#cmsVehicleAmmoShortBurst_Click": [
@@ -2083,6 +2098,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T042300Z-fa6503c2",
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
+        },
+        {
+          "outcome": "abstained",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#tsAddArmorMod_Click": [
@@ -2090,6 +2110,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T042300Z-fa6503c2",
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
+        },
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#tsAddComplexFormOption_Click": [
@@ -2222,6 +2247,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T051423Z-d09e8c70",
           "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        },
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#tsGearName_Click": [
@@ -2304,6 +2334,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T060424Z-5d230beb",
           "attemptedUtc": "2026-12-24T06:34:23.127Z"
+        },
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#tsWeaponAddModification_Click": [
@@ -2311,6 +2346,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T060424Z-5d230beb",
           "attemptedUtc": "2026-12-24T06:34:23.127Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCareer#tsWeaponAddUnderbarrel_Click": [
@@ -3450,6 +3490,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T170111Z-60f515e9",
           "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmCreate#tsAdvancedLifestyle_Click": [
@@ -5269,6 +5314,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261223T134546Z-db704dee",
           "attemptedUtc": "2026-12-23T20:54:29.843Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+          "attemptedUtc": "2026-12-27T15:13:25.818Z"
         }
       ],
       "frmSelectWeaponCategory#cmdOK_Click": [
