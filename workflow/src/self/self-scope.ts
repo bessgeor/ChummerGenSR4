@@ -59,18 +59,22 @@ export const isContract = (path: string) => contract.test(path) || generated.tes
 /** The tests an ability may adjust: not the known differences, nor those of the adapter, of the two roots, of the settings, of this folder, of the supervisor and of publishing. */
 const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|(?:harness|project)-root\.|harness-settings\.|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
 
+/** The OpenSpec change of a proposal or an ability: new files in a folder of its own. The specs themselves and other changes are out of reach. */
+const recordFile = /^openspec\/changes\/((?:proposal|ability)-[a-z0-9-]+)\/(?:\.openspec\.yaml|(?:proposal|design|tasks|verification)\.md|specs\/[a-z0-9-]+\/spec\.md)$/;
+const isRecord = ({ path }: { readonly path: string }) => recordFile.test(path);
+
 export function isChangedTest(file: Patch["files"][number]): boolean {
   return file.change === "modified" && adjustableTest.test(file.path) && /(?:\.test\.ts|Tests\.cs)$/.test(file.path);
 }
 
-/** The most lines a change may add and remove, without generated ones. */
+/** The most lines a change may add and remove, without generated ones and its OpenSpec change. */
 export const maximumLines = { repair: 400, proposal: 900, ability: 3000 } as const;
 
 /** How many lines a change adds and removes, as its limit counts them, how many it may, and its largest files. */
 export type Size = { readonly lines: number; readonly limit: number; readonly largest: readonly { readonly path: string; readonly lines: number }[] };
 
 export function sizeOf(patch: Patch, reach: Reach): Size {
-  const counted = patch.files.filter((file) => reach !== "ability" || !generated.test(file.path)).map((file) => ({ path: file.path, lines: file.added + file.removed }));
+  const counted = patch.files.filter((file) => !isRecord(file) && (reach !== "ability" || !generated.test(file.path))).map((file) => ({ path: file.path, lines: file.added + file.removed }));
   return { lines: counted.reduce((sum, file) => sum + file.lines, 0), limit: maximumLines[reach], largest: counted.sort((left, right) => right.lines - left.lines).slice(0, 8) };
 }
 
@@ -113,6 +117,7 @@ export function isNewTest(file: Patch["files"][number]): boolean {
 
 function brokenBy(file: Patch["files"][number], names: readonly string[], given: Reach): string | null {
   if (file.binary) return `${file.path} holds a NUL byte`;
+  if (given !== "repair" && isRecord(file)) return file.change === "added" ? null : `${file.path}: only a new OpenSpec change may be written`;
   if (given === "ability") {
     const isHosted = file.change === "added" && newHostedTest.test(file.path);
     const isKnown = file.change === "modified" && (contract.test(file.path) || adjustableTest.test(file.path));
@@ -137,7 +142,7 @@ function brokenLine(path: string, line: string, names: readonly string[]): strin
   // In code `file:` names a value, and a backslash belongs to a pattern or an escape, unless a drive, a share or a link follows.
   const found = unpublishable(text.replace(/\bfile:(?!\/\/)/gi, "file ").replace(/\[[^\]\s]*\\\\[^\]\s]*\]/g, "[]").replace(/(["'`])\\\\\1/g, "''"), names);
   if (found !== null) return `an added line may not go into a public repository, ${found}: ${text}`;
-  if (path.endsWith(".json")) return null;
+  if (path.endsWith(".json") || isRecord({ path })) return null;
   if (isTool(path)) {
     const refused = forbiddenTool.test(text) || (path.startsWith("parity/tests/Parity.Tests/") && forbiddenToolTest.test(text));
     return refused ? `an added line uses what a proposal may not: ${text}` : null;
@@ -162,7 +167,9 @@ export function guardRepair(patch: Patch, names: readonly string[], reach: Reach
   const tests = patch.files.filter(isNewTest);
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
   if (patch.files.some((file) => file.path.startsWith("parity/src/")) && !tests.some((file) => isTool(file.path))) broken.push("a change of the parity tools has no new test file parity/tests/Parity.Tests/<Name>Tests.cs");
-  if (tests.length === patch.files.length) broken.push("the change repairs nothing");
+  const records = patch.files.filter(isRecord);
+  if (tests.length === patch.files.length - records.length) broken.push("the change repairs nothing");
+  if (new Set(records.map(({ path }) => recordFile.exec(path)![1])).size > 1) broken.push("it holds more than one OpenSpec change");
   const { lines, limit } = sizeOf(patch, reach);
   if (lines > limit) broken.push(`${lines} lines changed, more than ${limit}`);
   const texts = parsePatch(patch.text).filter((file) => !generated.test(file.path));

@@ -2,13 +2,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { JobKind } from "../agents/agent-job.js";
 import { GoalChangeSchema, validateChange, type GoalChange } from "../goal/goal-schemas.js";
-import type { OpenSpecCli } from "../fixes/fix-archiver.js";
 import { SetupError } from "../host/setup-error.js";
 import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import { heldBack, readRepairs, recordRepair, signatureOf, type LoopFailure, type Repair } from "./failure.js";
 import { reachOf, selfDevPrompt, SelfPlanSchema, selfPlanPrompt, selfPromptVersion, selfReviewPrompt, validateSelfPlan, type SelfPlan } from "./self-prompts.js";
 import { commitSelfChange, mergeSelfChange, openSelfChange, selfBranch, settleProposals, waitForOthers, type SelfChange } from "./self-publication.js";
-import { treeWithRecord } from "./self-record.js";
+import { repairRecord, specsIn, treeWithArchived, treeWithOpen } from "./self-record.js";
+import { recordName } from "./self-specs.js";
 import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.js";
 
 /** How often the developer may answer what a check or a reviewer found. */
@@ -29,8 +29,6 @@ export type SelfRepairDependencies = SelfWorkDependencies & MergeDependencies & 
   /** `out/self/`. */
   readonly selfFolder: string;
   readonly newRepairId: () => string;
-  /** Makes the OpenSpec change of a repair. */
-  readonly openSpec: OpenSpecCli;
   /** The folders of the failed run that the jobs may read, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
 };
@@ -160,13 +158,17 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     });
     if (plan.outcome !== "repair" && plan.outcome !== "propose") throw new Ended(plan.outcome === "stuck" ? "gave_up" : plan.outcome, `${plan.cause} ${plan.reason}`);
     log(`Repair ${repairId}: ${plan.title}`);
+    const name = recordName(reachOf(plan), repairId, plan.title);
+    // A repair makes the program do what the specs say; a proposal may change it.
+    const specs = reachOf(plan) === "proposal" ? { name, isRequired: false } : undefined;
     const { tip, output: _, ...made } = await work.change<GoalChange>({
-      reach: reachOf(plan), schema: GoalChangeSchema, validate: validateChange, rounds: maximumRounds,
-      dev: (paths, feedback, { size }) => selfDevPrompt(paths, readable, plan, feedback, size), review: (paths, diff, reviewed) => selfReviewPrompt(paths, readable, plan, diff, reviewed),
+      reach: reachOf(plan), schema: GoalChangeSchema, validate: validateChange, rounds: maximumRounds, ...(specs === undefined ? {} : { specs }),
+      dev: (paths, feedback, { size }) => selfDevPrompt(paths, readable, plan, feedback, size, specs), review: (paths, diff, reviewed) => selfReviewPrompt(paths, readable, plan, diff, reviewed, specs),
     });
     const change: SelfChange = { repairId, plan, ...made, models: [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model })) };
-    // A proposal's change needs text for the specs, which no job writes yet.
-    const tree = reachOf(plan) === "repair" ? treeWithRecord(dependencies, change, tip, names) : dependencies.git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+    const written = specs === undefined ? {} : specsIn(dependencies.git, tip, name);
+    const files = repairRecord(change, names, written);
+    const tree = specs === undefined ? treeWithArchived(dependencies, name, files, tip) : treeWithOpen(dependencies, name, files, written, tip);
     const commit = commitSelfChange(dependencies.git, change, base, tree);
     writeFileSync(changePath(repairId), JSON.stringify(change, null, 2));
     // Keeps the commit from git's cleaning until its branch is pushed.

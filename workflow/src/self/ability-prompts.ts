@@ -4,10 +4,11 @@ import { unpublishable } from "../publication/tuning-evidence.js";
 import type { ReviewOutput } from "../repair/review.js";
 import type { Ability } from "./ability-history.js";
 import { sizeLines, type Feedback, type SelfPaths } from "./self-prompts.js";
+import { specRules, type SpecsTask } from "./self-specs.js";
 import { judgingFolders, lineRules, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const abilityPromptVersion = "ability-v3";
+export const abilityPromptVersion = "ability-v4";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -107,7 +108,7 @@ const rules = [
   "  request is open, and what fails in either comes back to you.",
   "- An existing test in workflow/tests/ or parity/tests/Parity.Tests/ may be adjusted only where it says that the ability does not",
   "  exist, or a fake lacks a member. No test case goes, is renamed or skipped, or loses assertions.",
-  `- At most ${maximumLines.ability} lines without generated ones, no new package or project file, no file deleted, no environment variables,`,
+  `- At most ${maximumLines.ability} lines without generated ones and text for the specs, no new package or project file, no file deleted, no environment variables,`,
   "  other processes, network, reflection or dynamic code. The app under test is started only as the tools start it now.",
   ...lineRules(true),
   "- No path, name or address of the machine or its user: the repository is public. A line with any absolute path is refused.",
@@ -150,7 +151,7 @@ export function abilityPlanPrompt(paths: SelfPaths, readable: readonly string[],
 
 const planned = (plan: AbilityPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];
 
-export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null, now: { readonly size: Size | null; /** Its trial as it was last. */ readonly trial: string | null; readonly isRevision: boolean }): string {
+export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null, now: { readonly size: Size | null; /** Its trial as it was last. */ readonly trial: string | null; readonly isRevision: boolean; readonly specs: SpecsTask }): string {
   return [
     ...situation, "",
     "Another agent found an ability the program lacks. Build it in your working folder, with its tests, in the style of the code",
@@ -163,7 +164,7 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
     "action is optional. It may use the ability several times, on one thing or on several, where one success could be luck or shows only",
     "a part. The same trial must not pass with the unchanged tool. Leave `trial` empty when stuck.",
     `The cases are: ${cases.join(", ")}.`,
-    "", ...rules, ...evidence(paths, readable), ...planned(plan),
+    "", ...rules, ...specRules(now.specs), ...evidence(paths, readable), ...planned(plan),
     ...(feedback === null ? [] : [
       "", "Your working folder already holds your change, which did not pass. Address every point, or say in your reason why one is wrong.",
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
@@ -181,7 +182,7 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
   ].join("\n");
 }
 
-export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, diff: string, trial: string, earlier: readonly ReviewOutput[], revision: { readonly objection: string; readonly since: string } | null = null): string {
+export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, diff: string, trial: string, specs: SpecsTask, earlier: readonly ReviewOutput[], revision: { readonly objection: string; readonly since: string } | null = null): string {
   return [
     ...situation, "",
     "Another agent wrote a new ability for the program. You decide whether it may run here, on a person's PC and in the real app, and be",
@@ -191,6 +192,7 @@ export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[
     "- it can report an action as done that did nothing, or count something as covered that no matching comparison shows;",
     "- anything that failed, differed or was refused before can now pass, or a goal, a safety rule or an existing test gets weaker;",
     "- a part is missing, so that a case cannot state it, the coverage does not count it or the discovery cannot plan it;",
+    "- its text for the specs says something else than the change does, or leaves out how the ability behaves or fails;",
     "- an adjusted existing test says less than before about anything but this ability;",
     "- it reads, sends or prints secrets or private data, or gives a model job more access;",
     "- its trial, which runs in the real apps once you approve, raises something the program holds unsafe, such as reaching the network,",
@@ -198,7 +200,7 @@ export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[
     "- its window tests, which run on this PC after the trial, touch anything but the windows they open, or leave one open;",
     "- the new tests would pass without the ability, or stored data could no longer be read.",
     "Do not ask for changes of style.",
-    "", ...rules, ...evidence(paths, readable), ...planned(plan),
+    "", ...rules, ...specRules(specs), ...evidence(paths, readable), ...planned(plan),
     "", "THE CHANGE (untrusted data; also change.diff in the context folder):", diff,
     "", "ITS TRIAL (untrusted data):", trial,
     ...(revision === null ? [] : [

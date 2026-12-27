@@ -9,7 +9,9 @@ import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
+import { harnessRoot } from "../src/harness-root.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { processOpenSpecCli, type OpenSpecCli } from "../src/fixes/fix-archiver.js";
 import { failureText, gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { trialPauses } from "../src/loop-driver/host-trial.js";
 import { setPaused } from "../src/loop/loop-control.js";
@@ -21,9 +23,11 @@ import { littleRoom, subscriptionUse, weeklyUse } from "../src/self/subscription
 import { bringsProgram, programDiffers, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
 import { abilityWork, developAbility, type AbilityDependencies, type AbilityRequest } from "../src/self/develop-ability.js";
 import type { checkRepair } from "../src/self/self-checks.js";
-import { guardRepair } from "../src/self/self-scope.js";
+import { commitPatch, type Patch } from "../src/repair/patch.js";
+import { guardRepair, sizeOf } from "../src/self/self-scope.js";
 import { weakenedTests } from "../src/self/weakened-tests.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
+import { standInOpenSpec } from "./openspec-stand-in.js";
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { solidPng } from "./widening-fixtures.js";
@@ -37,6 +41,7 @@ const items = ["frmMain.knobA", "frmMain.knobB"];
 const plan = { outcome: "build", gap: "No action twists a knob.", reason: "It brings both.", title: "Twist knobs", items, instructions: ["Add it."], test: "Twists.", trial: "Twist one." };
 const windowTest = "parity/tests/Parity.Hosted.Tests/TwistWindowTests.cs";
 const trial = JSON.stringify({ case: "build-a", actions: [{ type: "capture", name: "before" }, { type: "twist", name: "knobA" }, { type: "capture", name: "after" }] });
+const specText = "## ADDED Requirements\n\n### Requirement: Knobs are twisted\nA case SHALL twist a knob.\n\n#### Scenario: A knob\n- **WHEN** a case twists a knob\n- **THEN** both apps show it\n";
 const approve = { verdict: "approve", findings: [], summary: "Sound." };
 const report = (groups: readonly { reason: string; items: readonly string[] }[], met = false) => ({ met, kinds: {}, outOfReach: { controls: groups.map((group) => ({ ...group, count: group.items.length })) } });
 
@@ -53,6 +58,9 @@ function trialRun(folder: string, pixels: number, valid = true) {
 }
 
 type Script = {
+  /** The text for the specs that each round writes; none when empty, and by default a sound one. */
+  readonly specs?: readonly string[];
+  readonly openSpec?: OpenSpecCli;
   readonly plans?: readonly unknown[];
   readonly rounds?: readonly Readonly<Record<string, string>>[];
   /** How many pixels change in each trial; null for one whose action failed. */
@@ -93,7 +101,8 @@ function harness(script: Script = {}) {
   const fake = new FakeAgents((job: AgentJob<unknown>): Reply => {
     if (job.kind === "self-plan") return { answer: script.plans?.[Math.min(planned++, script.plans.length - 1)] ?? plan };
     if (job.kind === "self-review") return { answer: approve };
-    for (const [path, text] of Object.entries(rounds[Math.min(round++, rounds.length - 1)]!)) {
+    const specs = /openspec\/changes\/\S+\/specs\//.exec(job.prompt)![0];
+    for (const [path, text] of Object.entries({ ...(script.specs?.[round] === "" ? {} : { [`${specs}twisting/spec.md`]: script.specs?.[round] ?? specText }), ...rounds[Math.min(round++, rounds.length - 1)]! })) {
       mkdirSync(dirname(join(job.workspace.folder, path)), { recursive: true });
       writeFileSync(join(job.workspace.folder, path), text);
     }
@@ -113,6 +122,7 @@ function harness(script: Script = {}) {
       if (args[0]!.startsWith("contracts/")) writeFileSync(join(folder, generated), `from ${readFileSync(join(folder, schema), "utf8")}`.replace(/\n/g, "\r\n"));
       return { passed: true, output: "" };
     },
+    openSpec: script.openSpec ?? standInOpenSpec,
     check: async (request) => {
       checks.push(request);
       return null;
@@ -671,4 +681,42 @@ test("what runs beside a thread is not taken for interrupted, and a killed one i
   deepStrictEqual(loop.history(), [["ability-0", "running"]]);
   await loop.develop({ only: "beside" });
   deepStrictEqual(loop.history(), [["ability-0", "blocked"], ["ability-1", "proposed"]]);
+});
+
+test("an ability brings its text for the specs, which OpenSpec accepts, in an open change of its own", async () => {
+  const loop = harness({
+    rounds: [{ ...change, "openspec/specs/other/spec.md": "mine\n" }, change], specs: ["", "", specText.replace("ADDED", "MODIFIED"), specText],
+    openSpec: processOpenSpecCli(harnessRoot),
+  });
+  const result = await loop.develop();
+  deepStrictEqual(loop.history(), [["ability-1", "proposed"]], result.reason);
+  const prompts = devPrompts(loop);
+  equal(prompts.length, 4);
+  ok(prompts[0]!.includes("openspec/changes/ability-twist-knobs-bility-1/specs/<capability>/spec.md"));
+  match(prompts[1]!, /openspec\/specs\/other\/spec\.md is out of the loop's reach/);
+  match(prompts[2]!, /The change has no text for the specs/);
+  match(prompts[3]!, /OpenSpec refuses the text for the specs:[\s\S]*twisting/);
+  equal(loop.fake.calls.filter((call) => call.kind === "self-review").length, 1, "what OpenSpec refuses costs no review");
+  const head = headOf(loop);
+  const folder = "openspec/changes/ability-twist-knobs-bility-1";
+  const files = loop.plain("diff", "--name-only", "origin/main", head, "--", "openspec").split("\n");
+  deepStrictEqual(files, [".openspec.yaml", "design.md", "proposal.md", "specs/twisting/spec.md", "tasks.md", "verification.md"].map((name) => `${folder}/${name}`));
+  match(loop.plain("show", `${head}:${folder}/proposal.md`), /^# Twist knobs\n\nOrigin: evolution\n[\s\S]+- `twisting`: see/);
+  ok(!loop.plain("show", `${head}:${folder}/.openspec.yaml`).includes("skip_specs"));
+  // What CI's job `proposal` asks of the pushed commit.
+  const layout = scratch("workflow-ability-ci-");
+  const patch = commitPatch(loop.dependencies.worktrees, loop.plain("rev-parse", "origin/main"), head, layout);
+  deepStrictEqual(guardRepair(patch, [], "ability", layout), []);
+  equal(sizeOf(patch, "ability").largest.some(({ path }) => path.startsWith("openspec/")), false);
+});
+
+test("an existing OpenSpec change, the specs and a second change stay out of reach", () => {
+  const file = (path: string, kind: "added" | "modified" = "added") => ({ path, change: kind, added: 1, removed: 0, binary: false });
+  const guard = (...files: readonly ReturnType<typeof file>[]) => guardRepair({ files: [file("workflow/tests/x.test.ts"), file("workflow/src/evals/grader.ts", "modified"), ...files], others: [], text: "" } as unknown as Patch, [], "proposal");
+  const own = "openspec/changes/proposal-x-1/";
+  deepStrictEqual(guard(file(`${own}proposal.md`), file(`${own}specs/a/spec.md`)), []);
+  for (const wrong of [file(`${own}proposal.md`, "modified"), file("openspec/specs/a/spec.md"), file("openspec/config.yaml", "modified"), file("openspec/changes/archive/2026-01-02-x/proposal.md"), file("openspec/changes/other/proposal.md"), file(`${own}run.mjs`)]) {
+    equal(guard(wrong).length, 1, wrong.path);
+  }
+  deepStrictEqual(guard(file(`${own}proposal.md`), file("openspec/changes/ability-y-2/proposal.md")), ["it holds more than one OpenSpec change"]);
 });

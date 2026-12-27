@@ -16,6 +16,8 @@ import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
 import type { Feedback } from "./self-prompts.js";
 import { settleProposals, waitForOthers } from "./self-publication.js";
+import { abilityRecord, specsIn, treeWithOpen } from "./self-record.js";
+import { recordName } from "./self-specs.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
 import { isContract, newHostedTest } from "./self-scope.js";
 import { Ended, SelfWork, textOf, workBranch, type SelfWorkDependencies } from "./self-work.js";
@@ -119,10 +121,11 @@ class AbilityWork {
   /** Builds the ability, or revises the change `from` for what speaks against it. */
   async build(plan: AbilityPlan, from: { readonly tip: string; readonly left: { readonly tip: string; readonly why: string } | null; readonly objection: string; readonly trial: string; readonly leftOpen: (feedback: Feedback, last: AbilityChange | null) => void } | null = null) {
     const names = this.cases.map((item) => item.name);
+    const specs = { name: recordName("ability", this.id, plan.title), isRequired: true };
     const { output, ...made } = await this.work.change<AbilityChange>({
-      reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds,
+      reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds, specs,
       ...(from === null ? {} : { leftOpen: from.leftOpen, from: { tip: from.tip, ...(from.left === null ? {} : { left: from.left }), feedback: { source: "its open pull request", text: from.objection } } }),
-      dev: (paths, feedback, { size, last }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null }), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
+      dev: (paths, feedback, { size, last }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null, specs }), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, specs, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });
@@ -229,6 +232,12 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   const [plans, writes, reviews] = roles.map(([, kind]) => settings.jobs[kind]);
   const models = [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model }));
   const sameModel = writes!.provider === reviews!.provider && writes!.model === reviews!.model ? "the profile gives self-dev and self-review the same model" : null;
+  /** The tree of an approved ability with its OpenSpec change. */
+  const recorded = (evidence: AbilityEvidence, tip: string) => {
+    const name = recordName("ability", evidence.abilityId, evidence.plan.title);
+    const specs = specsIn(git, tip, name);
+    return treeWithOpen(dependencies, name, abilityRecord(evidence, names, specs), specs, tip);
+  };
   /** What the last revision wrote on top of the proposal's commit and did not push, or null. */
   const leftWork = (item: Ability): { readonly tip: string; readonly why: string; readonly trial: string | null } | null => {
     const reasons = (item.revisions ?? []).filter((past) => past.commit === item.commit).map((past) => past.reason ?? "it was interrupted");
@@ -281,7 +290,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       if (here !== null && here.isLate !== true) said += `\n\nThe window tests of the proposal, run on this PC just now: ${here.problem === null ? "each passes here, at least in one of three runs." : `some fail here, too:\n${here.problem}`}`;
       const { tip, ...result } = await work.build(before.plan, { tip: item.commit, left, objection: said, trial: left?.trial ?? before.trial, leftOpen: ({ source, text }, last) => write({ open: `${source}: ${text.slice(0, keptOpen)}`, ...(last === null || last.trial === "" ? {} : { trial: last.trial }) }) });
       const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
-      const commit = commitRevision(git, evidence, item.commit, tip);
+      const commit = commitRevision(git, evidence, item.commit, recorded(evidence, tip));
       writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
       write({ made: commit });
       git(["update-ref", reference, commit]);
@@ -373,7 +382,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
         log(`Ability ${abilityId}: ${plan.title}`);
         const { tip, ...made } = await work.build(plan);
         const evidence: AbilityEvidence = { abilityId, plan, ...made, models };
-        const commit = commitAbility(git, evidence, base, tip);
+        const commit = commitAbility(git, evidence, base, recorded(evidence, tip));
         writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
         // Keeps the commit from git's cleaning until its branch is pushed.
         git(["update-ref", `refs/${abilityBranch(abilityId)}`, commit]);

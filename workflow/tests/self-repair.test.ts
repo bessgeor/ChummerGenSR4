@@ -20,7 +20,8 @@ import { heldBack, readRepairs, signatureOf, type LoopFailure, type Repair } fro
 import { checkRepair, compileProblem, type RunNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
 import type { SelfChange } from "../src/self/self-publication.js";
-import { recordName, repairRecord } from "../src/self/self-record.js";
+import { repairRecord } from "../src/self/self-record.js";
+import { recordName } from "../src/self/self-specs.js";
 import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-scope.js";
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
@@ -98,7 +99,7 @@ test("a failure of the loop's own code becomes one merged pull request, and the 
 
 test("a repair's OpenSpec change has a name the CLI takes and holds nothing private", () => {
   const change = { repairId: "self-20261227T100000Z-1a2b3c4d", plan: { ...plan, title: "Read E.g. `x`: 100% of the very long and winding title", cause: "DESKTOP-1 lacks it." }, summary: "Reads it.", reviews: [], models: [], files: [source], tests: [added] } as unknown as SelfChange;
-  equal(recordName(change), "repair-read-e-g-x-100-of-the-very-long-and-wind-1a2b3c4d");
+  equal(recordName("repair", change.repairId, change.plan.title), "repair-read-e-g-x-100-of-the-very-long-and-wind-1a2b3c4d");
   const files = repairRecord(change, ["DESKTOP-1"]);
   ok(!JSON.stringify(files).includes("DESKTOP-1") && files["proposal.md"]!.includes("_Left out"));
 });
@@ -161,6 +162,9 @@ test("a cause in the code that judges the loop becomes a proposal the loop leave
   deepStrictEqual([result.goOn, result.reason.includes(`the proposal ${pull!.url} waits for a review`), loop.history(), loop.onDefault(grader)], [false, true, [["self-1", "proposed"]], "old"], result.reason);
   deepStrictEqual([pull!.branch, pull!.title, pull!.state, loop.calls.includes("pr merge")], ["loop-proposal/self-1", "Loop proposal: Read the field", "OPEN", false]);
   ok(/PROPOSAL, not merged by the loop/.test(pull!.body) && /\*\*neutral: /.test(pull!.body) && !/merges it once CI passes/.test(pull!.body), pull!.body);
+  const record = (name: string) => loop.plain("show", `loop-proposal/self-1:openspec/changes/proposal-read-the-field-self-1/${name}`);
+  ok(record("proposal.md").includes("Origin: evolution") && record("proposal.md").includes("no requirement changes") && record(".openspec.yaml").includes("skip_specs: true"));
+  ok(pull!.body.includes("npx openspec archive proposal-read-the-field-self-1"));
   throws(() => loop.dependencies.host.merge(pull!.number, loop.plain("rev-parse", "loop-proposal/self-1")), /does not merge pull requests from the branch loop-proposal\/self-1/);
   // While it is open nothing else is looked at.
   const again = await loop.repair({ ...failure, log: ["Setup error: something else"] });
