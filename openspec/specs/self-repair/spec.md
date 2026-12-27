@@ -185,11 +185,15 @@ Of all processes of a checkout, one SHALL run `git worktree` commands at a time,
 - **THEN** the thread waits for the removal and lists the rest
 
 ### Requirement: Each round of a change knows what is open
-A job that goes on with a change of the program SHALL be told, in every round, what did not pass last, what an earlier round left open and no later one was shown to answer, what its open pull request asks for, how many lines the change has of those it may have, with its largest files, and for an ability its last trial. A size limit SHALL NOT be a reason to take away, rename or merge a test case.
+A job that goes on with a change of the program SHALL be told, in every round, what did not pass last, what an earlier round left open and no later one was shown to answer, what its open pull request asks for, how many lines the change has of those it may have, with its largest files, and for an ability its last trial. A size limit SHALL NOT be a reason to take away, rename or merge a test case. A job that writes or reviews a change SHALL be told by examples which lines the program refuses, and the examples SHALL be refused by the same patterns. A revision of an open pull request SHALL be told that the change's own published tests count as existing ones.
 
 #### Scenario: The rules refuse a round
 - **WHEN** a revision answers a comment, and its second round breaks a rule
 - **THEN** the third round is told the rule, the comment, and what the first round's trial left open
+
+#### Scenario: A line the program refuses
+- **WHEN** a job is asked to write a change that may hold C#
+- **THEN** its first prompt names what the program refuses there, before a round is lost to it
 
 ### Requirement: Work on the program goes on after a usage limit
 A repair of the program, a new ability and the revision of one SHALL wait for a usage limit as diagnosis does, and then run the job that it stopped again; the plan and the rounds before it SHALL stay done. A stop request and the end of the work SHALL end the wait.
@@ -208,3 +212,15 @@ What is due after each job of a developer or a reviewer SHALL be decided by the 
 #### Scenario: A step that was passed
 - **WHEN** a review asked for a change, and the checks refuse the next round
 - **THEN** the developer is told of the checks and no longer of the review
+
+### Requirement: A repair is recorded as an OpenSpec change
+The commit of a repair that the loop merges itself SHALL also hold an archived OpenSpec change of its own in `openspec/changes/archive/`, whose proposal says `Origin: evolution`. The program SHALL write it without a model job, from the plan, the change, the review and the checks, after these passed, and SHALL name what only CI and the loop's next run can show as unverified. The pinned OpenSpec CLI SHALL create, strictly validate and archive it outside the checkout. It SHALL alter no spec, and SHALL count neither toward the size of the repair nor against its reach. A text of a job that names something of the machine SHALL be left out. When the CLI fails, nothing SHALL be published.
+
+#### Scenario: A repaired failure
+- **WHEN** a repair is approved and its checks passed
+- **THEN** its one commit holds the code, the new test and an archived change with a proposal, a design, tasks and a verification
+- **AND** the proposal says `Origin: evolution`
+
+#### Scenario: A cause that names the machine
+- **WHEN** the plan's cause holds the name of the machine
+- **THEN** the proposal says that the text was left out

@@ -129,7 +129,7 @@ export class ScenarioRun {
       const baseline = readBaseline(prepared.baselineFolder, root, prepared.baselineDigest);
       const proven = proveScenarios({
         runFolder: state.execution.runFolder, inventory: baseline.inventory, scope: baseline.scope, baseline: baseline.manifest,
-        provedControls: proved.controls, provedInteractions: proved.interactions,
+        provedControls: proved.controls, provedInteractions: proved.interactions, provedTooltips: proved.tooltips,
         scenarios: valid.map((job) => ({ name: job.case!, mode: fixtureOf(job).mode, captures: captureNamesOf(job) })),
       });
       manifestPath = join(this.dependencies.folders.thread(state.threadId).inventory, "coverage-manifest.json");
@@ -147,7 +147,10 @@ export class ScenarioRun {
       return [{
         case: job.case!, fixtureCase: plan.case, mode: fixture.mode, scenario: job.scenario!, fixture: fixtureReference(dirname(paths.caseFile), fixture.fixturePath), actions,
         actionsSha256: actionsSha256(plan.case, actions), target: job.targetId, sourceSha256: prepared.sourceSha256,
-        proofs: { controls: [...proof.proofs.controls], interactions: [...proof.proofs.interactions] },
+        proofs: {
+          controls: [...proof.proofs.controls], interactions: [...proof.proofs.interactions],
+          ...(proof.proofs.tooltips === undefined ? {} : { tooltips: [...proof.proofs.tooltips] }),
+        },
         visual: { outcome: proof.visual!.outcome, differing: [...proof.visual!.differing] },
         provenance: { thread: state.threadId, runId: state.execution!.runId, records: [state.rankJob.answer!.recordId, job.answer!.recordId] }, admittedUtc,
       }];
@@ -166,7 +169,10 @@ export class ScenarioRun {
     const after = attemptsFor(recorded, prepared.sourceSha256);
     const timings = readCaseFile(state.options.caseFile);
     await this.label(state, store, proofs, {
-      provedBefore: { controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort() },
+      provedBefore: {
+        controls: [...proved.controls].sort(), interactions: [...proved.interactions].sort(),
+        ...(proved.tooltips.size > 0 ? { tooltips: [...proved.tooltips].sort() } : {}),
+      },
       measuredUnder: {
         baseline: { ...prepared.baselineDigest }, inputs: captureInputsOf(prepared.fingerprints), startupDelaySeconds: timings.startupDelaySeconds,
         settleMilliseconds: timings.settleMilliseconds, threshold: state.options.threshold,

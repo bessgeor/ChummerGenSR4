@@ -21,7 +21,7 @@ export function wideningDocument(threadId: string, widenings: Readonly<Record<st
     threadId, widenings: current, earlier, accepted,
     totals: {
       clusters: new Set(all.map((item) => item.clusterId)).size, attempts: all.length, pending: count("pending"), widening: count("widening"),
-      verified: count("verified"), failed: count("failed"), promoted: count("promoted"), rejected: count("rejected"),
+      verified: count("verified"), failed: count("failed"), promoted: count("promoted"), rejected: count("rejected"), covered: count("covered"),
     },
   };
 }
@@ -61,15 +61,17 @@ export function describeWidening(widenings: readonly ClusterWidening[], accepted
     const head = `Widening ${item.clusterId}`;
     const attempt = `attempt ${item.attempt}${item.tries !== undefined && item.tries > 1 ? ` try ${item.selectedTry} of ${item.tries}` : ""}`;
     if (item.status === "promoted") lines.push(`${head}: ${attempt} PROMOTED as ${item.commit} on ${accepted?.branch ?? "the accepted branch"}`);
+    else if (item.status === "covered") lines.push(`${head}: ${attempt} not needed: the fix of ${item.coveredBy} (${item.commit}) already makes its captures match`);
     else if (item.rejection !== null) lines.push(`${head}: ${attempt} ${item.status === "rejected" ? "rejected" : "failing"} at ${item.rejection.stage}: ${item.rejection.reason}`);
     else lines.push(`${head}: ${attempt} ${item.status}`);
     for (const level of item.levels) lines.push(...levelLines(head, level));
   }
   if (path !== null) {
     const all = widenings;
+    const covered = all.filter((item) => item.status === "covered").length;
     const branch = accepted === null ? "no accepted branch" : `${accepted.branch} at ${accepted.commit ?? "no commit (nothing promoted)"}`;
     lines.push(`Widening: ${all.length} attempts, ${all.filter((item) => item.status === "promoted").length} promoted, `
-      + `${all.filter((item) => item.status === "rejected").length} rejected; ${branch}; ${path}`);
+      + `${all.filter((item) => item.status === "rejected").length} rejected${covered === 0 ? "" : `, ${covered} not needed`}; ${branch}; ${path}`);
   }
   return lines;
 }

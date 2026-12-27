@@ -23,6 +23,9 @@ internal sealed record RunReport
 
     public required string CanonicalSource { get; init; }
 
+    /// <summary>The SHA-256 the canonical executable must have.</summary>
+    public required string PinnedSha256 { get; init; }
+
     public required string CanonicalSourceSha256Before { get; init; }
 
     public string? CanonicalSourceSha256After { get; init; }

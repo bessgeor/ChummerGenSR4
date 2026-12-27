@@ -7,9 +7,9 @@ import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { EvalRecordSchema, recordNamespace } from "../src/evals/eval-record.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { BranchGit } from "../src/git/branch-git.js";
-import type { ClusterWidening } from "../src/widening/cluster-widening.js";
+import type { AcceptedState, ClusterWidening } from "../src/widening/cluster-widening.js";
 import type { WideningDocument } from "../src/widening/widening-report.js";
-import { maximumLevelRetake, type WideningDependencies } from "../src/widening/widening-service.js";
+import { coveringFix, maximumLevelRetake, type WideningDependencies } from "../src/widening/widening-service.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource } from "./repair-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -303,6 +303,43 @@ test("a patch on a file an earlier promotion changed is rejected at stage apply"
   const threadId = run.threadId();
   equal(git(run.sourceRepository, "rev-parse", `workflow/${threadId}/widening/${second}/attempt-1`), git(run.sourceRepository, "rev-parse", `accepted/${threadId}`));
   ok(!git(run.sourceRepository, "worktree", "list", "--porcelain").includes(`widening/${second}`));
+});
+
+test("a cluster whose captures an earlier promotion already makes match is covered by that fix, not widened or rejected", async () => {
+  // Both patches change the same file, as two repairs of one cause do; the first one's levels show the second's capture matching.
+  const run = harness({ sameFile: true, script: { solvesOthers: true } });
+  equal(await run.start(), 1);
+  const threadId = run.threadId();
+  const state = await run.state(threadId);
+  const covered = state.widenings[second]!;
+  deepStrictEqual([covered.status, covered.coveredBy, covered.commit, covered.rejection, covered.levels.length], ["covered", first, state.widenings[first]!.commit, null, 0]);
+  deepStrictEqual(state.accepted?.promoted, [first]);
+  ok(!run.wideningHost.labels().some((label) => label.startsWith(`widen ${second}`)));
+  ok(!run.wideningHost.builds.some((build) => build.label.startsWith(`widen ${second}`)));
+  // Nothing judged its patch, so the repair record says nothing about the patch.
+  equal(EvalRecordSchema.parse((await run.store.get(recordNamespace("repair"), `${threadId}/${second}/repair/1`))!.value).labels.widening, null);
+  const { totals } = documentOf(run.root, threadId);
+  deepStrictEqual([totals.promoted, totals.rejected, totals.covered], [1, 0, 1]);
+  ok(run.lines.some((line) => line.startsWith("Widening: 2 attempts, 1 promoted, 0 rejected, 1 not needed; ")));
+});
+
+test("a cluster is widened itself while a capture of it still differs, is not shown or nothing was promoted", async () => {
+  const targets = ["a/one", "a/two"];
+  const widening = { clusterId: second, targets } as unknown as ClusterWidening;
+  const rows = (two: boolean | null) => writeRun(join(scratch(), "run"), [{ case: "a", capture: "one", passed: true }, ...(two === null ? [] : [{ case: "a", capture: "two", passed: two }])]);
+  const accepted = (run: string, extra: object = {}) => ({ commit: "c", promoted: [first], baselineRuns: [run], ...extra }) as unknown as AcceptedState;
+  equal(coveringFix(widening, accepted(rows(true))), first);
+  equal(coveringFix(widening, accepted(rows(false))), null);
+  equal(coveringFix(widening, accepted(rows(null))), null);
+  equal(coveringFix(widening, accepted(rows(true), { commit: null, promoted: [] })), null);
+  equal(coveringFix({ ...widening, targets: [] }, accepted(rows(true))), null);
+  // A step toward a goal is never covered.
+  equal(coveringFix({ ...widening, goal: { name: "g", title: "t", summary: "s", commit: "c" } }, accepted(rows(true))), null);
+  // A difference that came and went in the levels of the promoted attempt is not known to be gone, whatever a retake showed.
+  equal(coveringFix(widening, accepted(rows(true), { baselineRuns: [rows(true), rows(false)] })), null);
+  equal(coveringFix(widening, accepted(rows(true), { baselineRuns: [rows(false), rows(true)] })), null);
+  equal(coveringFix(widening, accepted(rows(false), { clearedRows: [{ case: "a", capture: "two", runFolder: rows(true) }] })), null);
+  equal(coveringFix(widening, accepted(rows(true), { baselineRuns: [rows(null), rows(true)] })), first);
 });
 
 test("a source branch that moved after the attempts were made is a setup error before any widening", async () => {

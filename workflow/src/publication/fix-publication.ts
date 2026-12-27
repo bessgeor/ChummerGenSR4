@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import { compiledFolders, isCompiledPath } from "../compiled-source.js";
 import type { BranchGit, GitCommandError } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
@@ -162,7 +163,7 @@ function identity(git: BranchGit, fix: PendingFix): Record<string, string> {
 
 /** The fix as one commit on `base`, with the fix commit's author and dates: the same commit whenever it is made. Its message holds no text of a model. */
 function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string, title: string): string {
-  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${title}\n\nLoop-Fix: ${fix.fix}\n`, env: identity(git, fix) }).trim();
+  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${title}\n\nLoop-Fix: ${fix.fix}\n${evolutionTrailer}\n`, env: identity(git, fix) }).trim();
 }
 
 /** Brings the pull request on top of `base`, so that CI builds, measures and tests both changes together. */

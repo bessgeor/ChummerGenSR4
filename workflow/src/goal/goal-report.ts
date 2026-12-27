@@ -6,6 +6,7 @@ import { StepModelsSchema } from "./goal-history.js";
 import type { GoalFile } from "./goal-file.js";
 import type { GoalState } from "./goal-state.js";
 import { describeAssessment, type ModelAssessment } from "./model-assessment.js";
+import { describeQuickTests } from "./quick-tests.js";
 import { describeStyle } from "./style-report.js";
 
 const MeasureSchema = z.strictObject({
@@ -29,6 +30,10 @@ export const GoalDocumentSchema = z.strictObject({
   /** The compiled model when the thread started and as its last accepted step left it. */
   before: MeasureSchema.nullable(),
   after: MeasureSchema.nullable(),
+  /** What quick tests run of the code they keep; absent when they keep none or were not run. */
+  quickTests: z
+    .strictObject({ methods: z.number().int(), untested: z.array(z.string()) })
+    .optional(),
   /** What an audit found although the measure showed nothing. */
   audit: z.array(z.string()).nullable(),
   steps: z.array(
@@ -95,11 +100,17 @@ export function goalDocument(threadId: string, goal: GoalState<GoalFile>): GoalD
     reason: goal.reason ?? "",
     before: measure(goal.first),
     after: measure(goal.assessment),
+    ...(goal.quickTests == null ? {} : { quickTests: goal.quickTests }),
     audit: goal.audit === null ? null : [...goal.audit.findings],
     steps: goal.steps,
     modelMilliseconds: goal.spentMs,
     coverage: goal.coverage ?? null,
   });
+}
+
+function describeKept({ goal, quickTests }: GoalState<GoalFile>): string {
+  if (goal.step === "discover" || quickTests == null) return "";
+  return `${describeQuickTests(goal, quickTests)}; `;
 }
 
 /** The goal's lines of the end-of-run report. */
@@ -124,6 +135,7 @@ export function describeGoal(goal: GoalState<GoalFile> | null | undefined): stri
     ),
     `Goal ${name}: ${goal.status === "met" ? "MET" : "not met yet"}; ` +
       `${goal.assessment === null ? "not measured" : describeAssessment(goal.assessment)}; ` +
+      `${describeKept(goal)}` +
       `${goal.reason ?? ""}`,
   ];
 }

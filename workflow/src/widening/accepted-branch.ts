@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { compiledFolders } from "../compiled-source.js";
 import { SetupError } from "../host/setup-error.js";
 import type { BranchGit } from "../git/branch-git.js";
+import { evolutionTrailer } from "../git/change-origin.js";
 import type { Worktrees } from "../git/worktrees.js";
 
 /** The trailers a fix commit carries; `Repair-Record` identifies its attempt. */
@@ -94,10 +95,10 @@ export function promote(promotion: Promotion): string | null {
 }
 
 export function fixMessage(trailers: FixTrailers, summary: string): string {
-  return `Fix discrepancy ${trailers.cluster}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nDiscrepancy: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n`;
+  return `Fix discrepancy ${trailers.cluster}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nDiscrepancy: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n${evolutionTrailer}\n`;
 }
 
 /** The message of a step toward a goal, which carries the same trailers as a fix with its step in the place of the discrepancy. */
 export function goalMessage(trailers: FixTrailers, summary: string, goal: { readonly name: string; readonly title: string }): string {
-  return `${goal.title.trim()}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nGoal: ${goal.name}\nGoal-Step: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n`;
+  return `${goal.title.trim()}\n\n${summary.trim()}\n\nWorkflow-Thread: ${trailers.thread}\nGoal: ${goal.name}\nGoal-Step: ${trailers.cluster}\nRepair-Record: ${trailers.record}\n${evolutionTrailer}\n`;
 }

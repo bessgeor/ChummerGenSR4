@@ -39,6 +39,18 @@ export const AdapterSchema = z.strictObject({
   executable: name,
   /** The folder that holds the original app, which is never changed. */
   originalFolder: folder,
+  /** The SHA-256 of the original's executable. */
+  originalSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  /** The files and folders beside the original's executable that an app reads: a run gives both apps copies. */
+  supportFiles: z.array(name.regex(/[^.]/)).min(1),
+  /**
+   * The registry key under the current user that holds the app's own options, which decide what it
+   * draws, and how the names of the values there start that are no options.
+   */
+  registryOptions: z.strictObject({
+    key: z.string().regex(/^[\w. -]+(?:\\[\w. -]+)*$/),
+    ignored: z.array(name),
+  }),
   /** The folders the app is compiled from. A fix may change files under them and nowhere else. */
   compiledFolders: z.array(name).min(1),
   /** The project file of the app's class library, whose folder is one of the compiled folders. */

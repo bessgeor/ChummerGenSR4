@@ -36,7 +36,7 @@ test("each fix becomes a pull request of its own on the default branch and is me
   deepStrictEqual(repository.pulls.map((pull) => [pull.state, pull.branch, pull.title]), [["MERGED", "loop-fix/wf-1/d-1", "Loop fix d-1: Chummer/a.cs"], ["MERGED", "loop-fix/wf-1/d-2", "Loop fix d-2: Chummer/b.cs"]]);
   deepStrictEqual([repository.onDefault("Chummer/a.cs"), repository.onDefault("Chummer/b.cs"), repository.onDefault("workflow/x.ts"), repository.onDefault("workflow/y.ts")], ["two", "two", "one", "else"]);
   // The fix commit's own message holds a model's text.
-  equal(repository.plain("log", "-1", "--format=%B", repository.pulls[0]!.headCommit), "Loop fix d-1: Chummer/a.cs\n\nLoop-Fix: wf-1/d-1");
+  equal(repository.plain("log", "-1", "--format=%B", repository.pulls[0]!.headCommit), "Loop fix d-1: Chummer/a.cs\n\nLoop-Fix: wf-1/d-1\nChange-Origin: evolution");
   deepStrictEqual([repository.plain("rev-parse", "HEAD"), repository.plain("status", "--porcelain")], [head, ""]);
   // Published once: the pull requests are found again.
   deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: merged before", "wf-1/d-2 merged: merged before"]);

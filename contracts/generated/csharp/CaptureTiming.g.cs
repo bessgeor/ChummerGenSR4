@@ -148,7 +148,7 @@ namespace Parity.Contracts.CaptureTiming
         public string? Target { get; set; }
     }
 
-    public enum Operation { Activate, AnswerMessageBox, Capture, Click, Close, ContextMenu, Launch, SaveReload, SelectItem, SelectTab, SetValue, UiTree, Wait, WaitForLabel };
+    public enum Operation { Activate, AnswerMessageBox, Capture, Click, Close, ContextMenu, Hover, Launch, SaveReload, SelectItem, SelectTab, SetValue, UiTree, Wait, WaitForLabel };
 
     public enum Side { Candidate, Canonical };
 
@@ -225,6 +225,8 @@ namespace Parity.Contracts.CaptureTiming
                     return Operation.Close;
                 case "contextMenu":
                     return Operation.ContextMenu;
+                case "hover":
+                    return Operation.Hover;
                 case "launch":
                     return Operation.Launch;
                 case "saveReload":
@@ -266,6 +268,9 @@ namespace Parity.Contracts.CaptureTiming
                     return;
                 case Operation.ContextMenu:
                     JsonSerializer.Serialize(writer, "contextMenu", options);
+                    return;
+                case Operation.Hover:
+                    JsonSerializer.Serialize(writer, "hover", options);
                     return;
                 case Operation.Launch:
                     JsonSerializer.Serialize(writer, "launch", options);

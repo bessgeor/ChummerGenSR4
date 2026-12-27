@@ -33,6 +33,9 @@ export function plannedCase(root: string, name: string, mode: "build" | "career"
 
 export type Spot = { readonly case: string; readonly capture: string; readonly x: number };
 
+/** The ID of the cluster of the spots at `x`. */
+export const clusterId = (x: number) => `d-${String(x).padStart(16, "0")}`;
+
 /** A run folder per case with a report whose discrepancies sit at the spots, and crops on disk. */
 export function runFolders(root: string, spots: readonly Spot[]): Record<string, string> {
   const exampleReport = JSON.parse(readFileSync(join(examples, "parity-compare-report.example.json"), "utf8")) as CompareReport;
@@ -81,7 +84,7 @@ export function triageDocument(threadId: string, spots: readonly Spot[], folders
         };
       });
       return {
-        id: `d-${String(x).padStart(16, "0")}`, known: false, imageHash: `hash-${x}`,
+        id: clusterId(x), known: false, imageHash: `hash-${x}`,
         cases: [...new Set(members.map((member) => member.case))], captures: [...new Set(members.map((member) => member.capture))], members,
       };
     }),

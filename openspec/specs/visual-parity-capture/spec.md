@@ -26,10 +26,10 @@ The capture runner SHALL read its cases from a case file that conforms to `parit
 - **THEN** loading fails naming the entry
 
 ### Requirement: The canonical executable is verified and never modified
-Before any case runs, the runner SHALL compute the SHA-256 of `bin/ChummerGenSR4.exe` and compare it with the pinned canonical hash. It SHALL launch only a run-scoped copy whose hash also matches. It SHALL compute both hashes again after the last case. It SHALL NOT write to `bin/`. Every hash SHALL be recorded in the run summary.
+Before any case runs, the runner SHALL compute the SHA-256 of the executable given with `--canonical-exe` and compare it with the pinned hash given with `--canonical-sha256`. It SHALL launch only a run-scoped copy whose hash also matches. It SHALL compute both hashes again after the last case. It SHALL NOT write to that executable's folder. Every hash SHALL be recorded in the run summary.
 
 #### Scenario: Hash mismatch before the run
-- **WHEN** `bin/ChummerGenSR4.exe` does not have the pinned hash
+- **WHEN** the canonical executable does not have the pinned hash
 - **THEN** the runner exits with the setup error status before launching anything
 
 #### Scenario: Hashes recorded
@@ -38,7 +38,7 @@ Before any case runs, the runner SHALL compute the SHA-256 of `bin/ChummerGenSR4
 - **AND** all four equal the pinned hash
 
 ### Requirement: Runs are staged in a run-scoped folder with the canonical settings
-Each run SHALL create `out/runs/<runId>/` and stage both executables there, each with copies of the canonical `data`, `lang`, `settings`, `sheets` and `export` folders from `bin/`, and with copies of the fixtures. Both staged `settings` folders SHALL also get the settings files of `parity/fixtures/settings/`, before any overlay; one with the name of a canonical settings file SHALL be a setup error. Both executables SHALL load the staged fixture copies. A case whose actions hold `setValue`, `click`, `selectItem`, `contextMenu`, `answerMessageBox` or `saveReload` SHALL get one copy of its fixture per side, so that neither side opens a file the other changed; every other case SHALL have one copy for both sides. Nothing the run writes SHALL land outside `out/runs/<runId>/`, except the app's own registry key.
+Each run SHALL create `out/runs/<runId>/` and stage both executables there, each with copies of the files and folders named with `--support-files` from the canonical executable's folder, and with copies of the fixtures. Both staged `settings` folders SHALL also get the settings files of `parity/fixtures/settings/`, before any overlay; one with the name of a canonical settings file SHALL be a setup error. Both executables SHALL load the staged fixture copies. A case whose actions hold `setValue`, `click`, `selectItem`, `contextMenu`, `answerMessageBox` or `saveReload` SHALL get one copy of its fixture per side, so that neither side opens a file the other changed; every other case SHALL have one copy for both sides. Nothing the run writes SHALL land outside `out/runs/<runId>/`, except the app's own registry key. A named file or folder that is missing SHALL be a setup error.
 
 #### Scenario: Committed files are untouched
 - **WHEN** a run completes
@@ -177,7 +177,7 @@ At the end of a run that reaches its last case, the capture runner SHALL write `
 - **THEN** the failed action's kind is `no-change`
 
 ### Requirement: Canonical sides can be reused from a capture cache
-When the capture runner is given `--canonical-cache <dir>`, it SHALL compute for each case a key over the staged canonical executable's hash, a fingerprint of the staged canonical app folder after the overlay, the fixture's hash, the case name and mode, the expanded actions in order, the capture filter, the timing settings, the screens with each monitor's scale, the system DPI, the OS version and patch level, the cultures, the Windows colour, theme, system colour, font smoothing, window metric, text scale and high contrast settings windows are drawn with, the app's options in its registry key (without its recently used files and its Omae account) and the hashes of the capture runner's own assemblies. If an entry with that key exists, it SHALL copy the entry's captures into the run, check each copy against the recorded SHA-256, and use the recorded action outcomes instead of launching the canonical executable. Otherwise it SHALL run the canonical side live and, if the side completed, store it under the key without overwriting an existing entry; it SHALL store only after the run's final check that the canonical executable is unchanged and after it has written the results, the coverage and the timing, so a run that ends as a setup error before then stores nothing. A missing or corrupted entry file SHALL be a setup error naming the entry. The candidate side SHALL always run live. The summary SHALL record each side's source (`live` or `cache`), the entry key and the run that stored it, and the cache folder with its hits, misses and stores. The cache folder SHALL be outside the repository or under `out/`. Without the option nothing SHALL be read from or written to a cache.
+When the capture runner is given `--canonical-cache <dir>`, it SHALL compute for each case a key over the staged canonical executable's hash, a fingerprint of the staged canonical app folder after the overlay, the fixture's hash, the case name and mode, the expanded actions in order, the capture filter, the timing settings, the screens with each monitor's scale, the system DPI, the OS version and patch level, the cultures, the Windows colour, theme, system colour, font smoothing, window metric, text scale and high contrast settings windows are drawn with, the app's options in the registry key given with `--app-registry-key` (without the values whose names start as `--app-registry-ignored` says) and the hashes of the capture runner's own assemblies. If an entry with that key exists, it SHALL copy the entry's captures into the run, check each copy against the recorded SHA-256, and use the recorded action outcomes instead of launching the canonical executable. Otherwise it SHALL run the canonical side live and, if the side completed, store it under the key without overwriting an existing entry; it SHALL store only after the run's final check that the canonical executable is unchanged and after it has written the results, the coverage and the timing, so a run that ends as a setup error before then stores nothing. A missing or corrupted entry file SHALL be a setup error naming the entry. The candidate side SHALL always run live. The summary SHALL record each side's source (`live` or `cache`), the entry key and the run that stored it, and the cache folder with its hits, misses and stores. The cache folder SHALL be outside the repository or under `out/`. Without the option nothing SHALL be read from or written to a cache.
 
 #### Scenario: Second run with unchanged inputs
 - **WHEN** a run with `--canonical-cache <dir>` completes and the same command runs again with nothing changed
@@ -281,7 +281,7 @@ With `--ui-tree`, the capture runner SHALL record after each performed capture o
 - **THEN** it writes no tree and the summary has no `uiTrees`
 
 ### Requirement: Actions edit values, press buttons and select items
-A case action of type `setValue` SHALL name a `control` and a `value`, `click` a `control`, and `selectItem` a `control` and an `item`; the loader SHALL fail when an action lacks a field its type requires or has one it does not take. The control SHALL be the first element of the active window whose UI Automation ID is the control name and that is on screen and enabled; none SHALL fail the action naming the control and the window. `setValue` SHALL set the control's text (that of an edit box of several lines by replacing all of it as typing would, so that the app is told), or, for a control that is not an edit box such as a numeric up-down, the text of its first child window that is one, then move focus out of the control with Tab, and SHALL fail when the control held the value before or does not hold exactly the value afterwards. `click` SHALL invoke a button, toggle a check box or select a radio button, and SHALL fail for a control that supports none of these. `selectItem` SHALL select the item whose name is `item` among the control's descendants, and SHALL fail when there is no such item, when it was already selected or when it is not selected afterwards. None of these actions SHALL move the pointer.
+A case action of type `setValue` SHALL name a `control` and a `value`, `click` a `control`, and `selectItem` a `control` and an `item`; the loader SHALL fail when an action lacks a field its type requires or has one it does not take. The control SHALL be the first element of the active window whose UI Automation ID is the control name and that is on screen and enabled; none SHALL fail the action naming the control and the window. `setValue` SHALL set the control's text (that of an edit box of several lines by replacing all of it as typing would, so that the app is told), or, for a control that is not an edit box such as a numeric up-down, the text of its first child window that is one, then move focus out of the control with Tab, and SHALL fail when the control held the value before or does not hold exactly the value afterwards. `click` SHALL invoke a button, toggle a check box or select a radio button, and SHALL fail for a control that supports none of these. `selectItem` SHALL select the item whose name is `item` among the control's descendants, looking for up to 2 s in a combo box it had to open, and SHALL fail when there is no such item, when it was already selected or when it is not selected afterwards. None of these actions SHALL move the pointer.
 
 #### Scenario: Value typed into a text box
 - **WHEN** a case performs `setValue` with control `txtCharacterName` and value `Diego Parity`
@@ -427,3 +427,30 @@ Before each capture, after the last activation of the captured window, the captu
 #### Scenario: Another program takes the foreground during the capture
 - **WHEN** another window takes the foreground after the checks and before the picture is taken
 - **THEN** the picture is not used
+
+### Requirement: The capture runner is told which app it runs
+The capture runner SHALL know no app by itself. A run, and a request for the environment's fingerprint, without the options each needs (`--canonical-exe` and `--canonical-sha256` for a run, `--app-registry-key` for both) SHALL be a setup error that names the missing option, before anything is staged or written. `--canonical-sha256` SHALL take 64 lower-case hexadecimal digits and `--support-files` names without a folder. The candidate SHALL be the canonical executable's file name in `out/candidate/bin/` unless `--candidate-exe` names another. `npm run parity` SHALL give the options from the repository's adapter, and one given after it SHALL replace the adapter's.
+
+#### Scenario: A run without the hash
+- **WHEN** the capture runner starts without `--canonical-sha256`
+- **THEN** it exits with status 3, names the option and creates no run folder
+
+#### Scenario: A support file outside
+- **WHEN** `--support-files` holds `../outside`
+- **THEN** the command line is a setup error
+
+### Requirement: A hover shows a control's tooltip in the next capture
+A case action of type `hover` SHALL name a `control`. It SHALL rest the mouse pointer in the middle of that control, for a tree view of its selected node, on the active window until a tooltip with a text shows, for about 5 s at most. It SHALL fail, with the pointer back on its spot on the title bar, when none shows, when the tooltip only repeats the name of the tree's selected node, when the tree has no selected node on screen, and when the mouse does not reach the middle of the control. The next capture SHALL raise the tooltip once more and show it over the window at its place on screen, and the UI tree of that capture SHALL hold the tooltip as a node of the type `ControlType.ToolTip`; that capture SHALL fail when the tooltip does not come back or another window became active. Until then, the check before a capture SHALL expect the pointer on the control. The pointer SHALL go back to its spot before the action that follows that capture, and before any action that changes the app. A hover SHALL NOT count as an action that changes the character.
+
+#### Scenario: Tooltip of a label
+- **WHEN** a case hovers a label that has a tooltip and then takes a capture
+- **THEN** the capture shows the tooltip and its UI tree holds the tooltip's text
+
+#### Scenario: Control without a tooltip
+- **WHEN** a case hovers a control that has no tooltip
+- **THEN** the action fails with the kind `no-change`
+- **AND** the pointer is back on the title bar
+
+#### Scenario: Name of a tree node that is cut off
+- **WHEN** a case hovers a tree whose selected node has no tooltip of its own, and Windows shows the node's name because it is cut off
+- **THEN** the action fails with the kind `no-change`

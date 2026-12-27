@@ -58,6 +58,41 @@ function openTasks(tasks: string): { open: string[]; checked: number } {
   return { open: lines.filter((line) => /^\s*- \[ \]/.test(line)), checked: lines.filter((line) => /^\s*- \[[xX]\]/.test(line)).length };
 }
 
+/** A change to create in a staging root whose `openspec/` has its config already. */
+export type StagedChange = {
+  readonly staging: string;
+  readonly name: string;
+  readonly schema: string;
+  readonly files: Readonly<Record<string, string>>;
+  /** Marks a change that alters no spec, which strict validation asks for in the schema `spec-driven`. */
+  readonly skipsSpecs?: boolean;
+};
+
+/** Creates, validates and archives a change in a staging root with the CLI and returns the archived change's folder. */
+export function archiveStaged(cli: OpenSpecCli, { staging, name, schema, files, skipsSpecs = false }: StagedChange): string {
+  const root = join(staging, "openspec");
+  const archive = join(root, "changes", "archive");
+  mkdirSync(archive, { recursive: true });
+  mkdirSync(join(root, "specs"), { recursive: true });
+  cli(["new", "change", name, "--schema", schema], staging);
+  const folder = join(root, "changes", name);
+  const metadata = join(folder, ".openspec.yaml");
+  if (!existsSync(metadata)) throw new SetupError(`openspec new change did not create ${folder}.`);
+  if (skipsSpecs) writeFileSync(metadata, `${readFileSync(metadata, "utf8").trimEnd()}\nskip_specs: true\n`);
+  for (const [file, content] of Object.entries(files)) writeFileSync(join(folder, file), content);
+  cli(["validate", name, "--strict", "--no-interactive"], staging);
+  cli(["archive", name, "-y", "--skip-specs"], staging);
+  const archived = readdirSync(archive).filter((entry) => entry.endsWith(`-${name}`));
+  if (archived.length !== 1 || existsSync(folder)) {
+    throw new SetupError(`openspec archive did not move ${name} into the archive (found ${archived.length === 0 ? "nothing" : archived.join(", ")}).`);
+  }
+  const result = join(archive, archived[0]!);
+  for (const file of Object.keys(files)) {
+    if (readFileSync(join(result, file), "utf8") !== files[file]) throw new SetupError(`The archived change ${archived[0]} does not hold the ${file} that was written.`);
+  }
+  return result;
+}
+
 /**
  * The archiver on the pinned CLI: a staging root with the repository's `fix` schema, `openspec new change`, the files,
  * a check that every task is done (the CLI's `archive -y` would archive open tasks), strict validation and the archive.
@@ -76,24 +111,9 @@ export function openSpecArchiver(cli: OpenSpecCli): FixChangeArchiver {
     }
     rmSync(request.staging, { recursive: true, force: true });
     const root = join(request.staging, "openspec");
-    mkdirSync(join(root, "changes", "archive"), { recursive: true });
-    mkdirSync(join(root, "specs"), { recursive: true });
+    mkdirSync(root, { recursive: true });
     cpSync(join(source, "config.yaml"), join(root, "config.yaml"));
     cpSync(join(source, "schemas"), join(root, "schemas"), { recursive: true });
-    cli(["new", "change", request.name, "--schema", "fix"], request.staging);
-    const folder = join(root, "changes", request.name);
-    if (!existsSync(join(folder, ".openspec.yaml"))) throw new SetupError(`openspec new change did not create ${folder}.`);
-    for (const [file, content] of Object.entries(request.files)) writeFileSync(join(folder, file), content);
-    cli(["validate", request.name, "--strict", "--no-interactive"], request.staging);
-    cli(["archive", request.name, "-y", "--skip-specs"], request.staging);
-    const archived = readdirSync(join(root, "changes", "archive")).filter((entry) => entry.endsWith(`-${request.name}`));
-    if (archived.length !== 1 || existsSync(folder)) {
-      throw new SetupError(`openspec archive did not move ${request.name} into the archive (found ${archived.length === 0 ? "nothing" : archived.join(", ")}).`);
-    }
-    const result = join(root, "changes", "archive", archived[0]!);
-    for (const file of Object.keys(request.files)) {
-      if (readFileSync(join(result, file), "utf8") !== request.files[file]) throw new SetupError(`The archived fix change ${archived[0]} does not hold the ${file} that was written.`);
-    }
-    return result;
+    return archiveStaged(cli, { staging: request.staging, name: request.name, schema: "fix", files: request.files });
   };
 }

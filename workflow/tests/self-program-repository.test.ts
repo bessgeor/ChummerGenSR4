@@ -10,6 +10,7 @@ import { admit, emptyRegistry, registryPaths, writeRegistry } from "../src/disco
 import type { ScenarioAction } from "../src/discovery/registry-document.js";
 import { actionsSha256 } from "../src/discovery/scenario-cases.js";
 import type { EvalContext } from "../src/evals/eval-context.js";
+import { processOpenSpecCli } from "../src/fixes/fix-archiver.js";
 import { harnessRoot } from "../src/harness-root.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { withAppSource } from "../src/loop-driver/app-source.js";
@@ -122,6 +123,7 @@ function repair(project: Repository, harness: Repository, file: string) {
     settings: resolveAgentSettings(undefined, {}),
     selfFolder,
     newRepairId: () => "self-1",
+    openSpec: processOpenSpecCli(harnessRoot),
     names: ["DESKTOP-1"],
     node: async () => ({ passed: true, output: "" }),
     check: async () => null,

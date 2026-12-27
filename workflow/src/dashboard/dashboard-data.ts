@@ -36,7 +36,7 @@ const recentThreads = 5;
 
 /** The parts of a thread's `triage.json` and `outcome.json` the stats use. */
 const TriageTotalsSchema = z.object({ totals: z.object({ discrepancies: z.number().int(), clusters: z.number().int(), newClusters: z.number().int() }) });
-const OutcomeClustersSchema = z.object({ clusters: z.array(z.object({ disposition: z.string() })) });
+const OutcomeClustersSchema = z.object({ clusters: z.array(z.object({ disposition: z.string(), coveredBy: z.string().optional() })) });
 
 function folders(root: string): string[] {
   if (!existsSync(root)) return [];
@@ -155,7 +155,7 @@ function threadFacts(sources: DashboardSources, threads: readonly string[], prob
     const folder = sources.threadFolder(thread);
     const triage = document("triage", join(folder, "triage.json"), (path) => readDocument(path, TriageTotalsSchema).totals);
     const outcome = document("outcome", join(folder, "outcome.json"), (path) => readDocument(path, OutcomeClustersSchema));
-    return { thread, triage, dispositions: outcome === null ? null : outcome.clusters.map((cluster) => cluster.disposition) };
+    return { thread, triage, dispositions: outcome === null ? null : outcome.clusters.filter((cluster) => cluster.coveredBy === undefined).map((cluster) => cluster.disposition) };
   });
   return { facts, unreadable };
 }

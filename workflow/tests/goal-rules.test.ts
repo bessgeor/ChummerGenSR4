@@ -41,9 +41,10 @@ import {
   type ModelAssessment,
 } from "../src/goal/model-assessment.js";
 import { normalSave } from "../src/goal/save-proof.js";
+import { areEnough, describeQuickTests } from "../src/goal/quick-tests.js";
 import { styleOf } from "../src/goal/style-report.js";
 import { scratch } from "./diagnosis-fixtures.js";
-import { fixtureGoal, goalPlan } from "./goal-fixtures.js";
+import { fixtureGoal, goalPlan, testedGoal } from "./goal-fixtures.js";
 
 const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -81,6 +82,24 @@ test("every goal file has the one shape, a proof for each sentence and a person'
     ok(goal.after === undefined || goals.some((other) => other.name === goal.after), goal.name);
   }
   throws(() => readGoal(checkout, "coverage"), SetupError, "it is no goal of the source");
+});
+
+test("a goal says what keeps each sentence, and what the quick tests that keep one need", () => {
+  const goal = testedGoal;
+  const { quickTests, ...without } = goal;
+  const desktop = goal.acceptance.tests.filter((item) => item.desktop);
+  for (const wrong of [
+    without,
+    { ...fixtureGoal, quickTests },
+    { ...goal, statements: [{ says: "It holds.", proof: "measure" }] },
+    { ...goal, acceptance: { ...goal.acceptance, tests: desktop } },
+  ])
+    ok(!SourceGoalSchema.safeParse(wrong).success, JSON.stringify(wrong));
+  // Nothing is said to be enough before it was measured, and the share is never rounded up.
+  deepStrictEqual([areEnough(fixtureGoal, null), areEnough(goal, null)], [true, false]);
+  const most = { methods: 1000, untested: ["Core.dll: Model.Load()"] };
+  match(describeQuickTests(goal, { ...most, methods: 1001 }), /1000 of 1001 methods \(99\.9 %/);
+  equal(areEnough({ ...goal, quickTests: { ...quickTests!, atLeast: 100 } }, most), false);
 });
 
 test("a thread keeps its goal, except one of a shape that an earlier program wrote", () => {
@@ -407,6 +426,88 @@ test("the app is instrumented by the tool built for it, and a failure stops the 
   ]);
   status = 3;
   await rejects(goalHost.instrument(request), /instrument exited with 3/);
+});
+
+test("the methods that a test project runs are noted in a copy of it", async () => {
+  const root = scratch("workflow-goal-reach-");
+  const built = join(root, "tests", "Unit", "bin", "Release", "net10.0");
+  mkdirSync(built, { recursive: true });
+  writeFileSync(join(built, "Unit.dll"), "tests");
+  const target = ".NETCoreApp,Version=v10.0";
+  const listed = { "Unit/1.0.0": { runtime: { "Unit.dll": {} } } };
+  writeFileSync(
+    join(built, "Unit.deps.json"),
+    JSON.stringify({ runtimeTarget: { name: target }, targets: { [target]: listed }, libraries: {} }),
+  );
+  const commands: (readonly string[])[] = [];
+  let failures = 0;
+  const host = {
+    lanes: ["local"],
+    run: async ({ args }: { readonly args: readonly string[] }) => {
+      commands.push(args);
+      const copy = `${built}-reach`;
+      if (args.includes("--app")) {
+        equal(args[args.indexOf("--app") + 1], copy);
+        const methods = ["Load", "Save"].map((name, id) => ({
+          ...{ id, type: "Model", name, signature: "()", accessor: false },
+        }));
+        const list = { schemaVersion: 2, library: "Core.dll", methods };
+        writeFileSync(args[args.indexOf("--output") + 1]!, JSON.stringify(list));
+        return 0;
+      }
+      equal(args[1], join(copy, "Unit.dll"));
+      // A program loads only what this file lists, so the probe has to be there.
+      const dependencies = JSON.parse(readFileSync(join(copy, "Unit.deps.json"), "utf8"));
+      const probe = "Parity.ReachProbe/1.0.0";
+      deepStrictEqual(Object.keys(dependencies.targets[target]), ["Unit/1.0.0", probe]);
+      deepStrictEqual(Object.keys(dependencies.libraries), [probe]);
+      mkdirSync(join(copy, "reach"), { recursive: true });
+      writeFileSync(join(copy, "reach", "1.txt"), "0\n1\n");
+      return failures-- > 0 ? 1 : 0;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const paths = { harnessRoot: "harness" } as WorkflowPaths;
+  const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
+  const reached = (instrumented: string | null) =>
+    goalHost.reached({
+      ...{ label: "reach", source: root, project: "tests/Unit/Unit.csproj" },
+      ...{ library: "Core.dll", instrumented, folder: root },
+    });
+  // Without the library the project says nothing about the goal.
+  deepStrictEqual([await reached(null), commands.length], [[], 0]);
+  writeFileSync(join(built, "Core.dll"), "library");
+  failures = 1;
+  // The first line of the notes is the command, whatever it looks like.
+  deepStrictEqual(await reached("Core.dll"), ["Model.Save()"]);
+  equal(commands.length, 3);
+  deepStrictEqual(readdirSync(dirname(built)), ["net10.0"]);
+  await reached(null);
+  equal(commands[3]![commands[3]!.indexOf("--library") + 1], "Unit.dll");
+  failures = 9;
+  await rejects(reached("Core.dll"), /pass, but not when their methods are noted/);
+});
+
+test("the methods of the built app are asked of the tool", async () => {
+  const root = scratch("workflow-goal-methods-");
+  const output = join(root, "lists", "methods.json");
+  const methods = [{ file: "Core.dll", method: "Model.Load()", isWindow: false }];
+  const host = {
+    lanes: ["local"],
+    run: async ({ args }: { readonly args: readonly string[] }) => {
+      deepStrictEqual(args.slice(1), [output, "Core.dll", "App.exe"]);
+      if (args[0]!.includes("elsewhere")) return 3;
+      writeFileSync(output, JSON.stringify({ schemaVersion: 1, methods }));
+      return 0;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const listed = (harnessRoot: string) =>
+    new ProcessGoalHost({ harnessRoot } as WorkflowPaths, host, never, never, () => {}).methods({
+      ...{ label: "methods", files: ["Core.dll", "App.exe"], output },
+    });
+  deepStrictEqual(await listed("harness"), methods);
+  await rejects(listed("elsewhere"), /methods exited with 3/);
 });
 
 test("the model is measured with what the goal forbids, and hidden uses count", async () => {

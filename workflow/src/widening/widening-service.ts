@@ -142,6 +142,23 @@ export function staleFiles(worktrees: Worktrees, attemptCommit: string, accepted
   return [...stale].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
 }
 
+/**
+ * The cluster whose promoted fix solved this one too, or null: after a promotion, the last promoted cluster when the
+ * runs of the accepted build captured every capture of this one and each time within the threshold. A capture that
+ * differed in any of them, even one a retake cleared, leaves the attempt to be widened, as does one without a row. A
+ * step toward a goal has no captures of its own.
+ */
+export function coveringFix(widening: ClusterWidening, accepted: AcceptedState): string | null {
+  const last = accepted.promoted.at(-1);
+  if (accepted.commit === null || last === undefined || widening.goal !== undefined || widening.targets.length === 0) return null;
+  const rows = accepted.baselineRuns.flatMap((runFolder) => readResults(runFolder).results);
+  const matches = (target: string) => {
+    const own = rows.filter((row) => key(row.case, row.capture) === target);
+    return own.length > 0 && own.every((row) => row.passed);
+  };
+  return widening.targets.every(matches) ? last : null;
+}
+
 /** A passed attempt's `attempt.json`, whose top level, when it made tries, must be its one selected try's. */
 export function readAttempt(archive: string) {
   const attempt = readDocument(join(archive, "attempt.json"), ArchivedAttemptSchema);
@@ -266,6 +283,8 @@ export class WideningService {
     // A step interrupted after its worktree was made starts again from nothing.
     worktrees.remove(source);
     rmSync(widening.folder, { recursive: true, force: true });
+    const coveredBy = coveringFix(widening, accepted);
+    if (coveredBy !== null) return this.cover(widening, accepted, coveredBy);
     // The branch is made before the patch is looked at, so a rejected attempt keeps it; the rollback removes the worktree.
     worktrees.add(source, threadBranches.widening(input.threadId, widening.clusterId, widening.attempt), start);
     const conflicts = staleFiles(worktrees, attempt.commit, start);
@@ -282,6 +301,14 @@ export class WideningService {
     if (status === 1) return { update: { clusterId: widening.clusterId, build, status: "failed", rejection: { stage: "build", reason: "the widened source does not build; see build.log", executionFailure: false } }, accepted: null };
     if (status !== 0) throw new SetupError(`${label}: the build script exited with ${status} (see its output above).`);
     return { update: { clusterId: widening.clusterId, build, status: "widening" }, accepted: null };
+  }
+
+  /** Ends the widening of a cluster an earlier fix solved too. Its patch was not judged, so its repair record gets no widening label. */
+  private cover(prepared: ClusterWidening, accepted: AcceptedState, coveredBy: string): WideningStep {
+    const widening: ClusterWidening = { ...prepared, ...selectionOf(readAttempt(prepared.archive)), status: "covered", coveredBy, commit: accepted.commit };
+    writeJson(join(widening.folder, "widening.json"), widening);
+    for (const line of describeWidening([widening], accepted, null).slice(0, 1)) this.dependencies.log(line);
+    return { update: widening, accepted: null };
   }
 
   private async runLevel(input: WideningInput): Promise<WideningStep> {
