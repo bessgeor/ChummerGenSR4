@@ -26,6 +26,8 @@ export class FakeRepairHost {
   readonly checks: NarrowCheckRequest[] = [];
   /** What the source copy held when its build started, for each build. */
   readonly builtSources: string[] = [];
+  /** What the check of a cluster observes when it is told apart, since the attempts of two clusters may overlap. */
+  readonly clusterChecks = new Map<string, CheckBehaviour>();
 
   constructor(private readonly root: string, public buildBehaviour: BuildBehaviour = 0, public checkBehaviour: CheckBehaviour = {}) {}
 
@@ -42,7 +44,9 @@ export class FakeRepairHost {
 
   readonly narrowCheck: NarrowCheck = async (request) => {
     this.checks.push(request);
-    const hang = this.checkBehaviour.hang;
+    const cluster = request.label.split(" ")[1]!;
+    const told = this.clusterChecks.get(cluster) ?? this.checkBehaviour;
+    const { hang } = told;
     if (hang !== undefined) {
       hang();
       return new Promise((_resolve, reject) => request.signal?.addEventListener("abort", () => reject(new Error(`${request.label}: stopped`)), { once: true }));
@@ -50,7 +54,7 @@ export class FakeRepairHost {
     const runFolder = join(this.root, "narrow-runs", String(this.checks.length));
     mkdirSync(runFolder, { recursive: true });
     const retake = / retake (\d)$/.exec(request.label);
-    const behaviour = { ...this.checkBehaviour, ...(retake === null ? {} : this.checkBehaviour.retake?.(Number(retake[1]))) };
+    const behaviour = { ...told, ...(retake === null ? {} : told.retake?.(Number(retake[1]))) };
     const observed = behaviour.observed ?? {};
     const results = request.cases.flatMap((name) => request.captures.map((capture) => {
       const failed = observed[`${name}/${capture}`] === "failed";
