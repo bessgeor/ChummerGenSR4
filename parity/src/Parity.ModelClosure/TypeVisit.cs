@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Reflection.Metadata;
 using System.Text;
 
@@ -12,6 +13,7 @@ internal sealed class TypeVisit
     private readonly MetadataReader _metadata;
     private readonly NamedTypes _signatures;
     private readonly HashSet<TypeKey> _next = [];
+    private readonly HashSet<Mention> _mentions = [];
     private string _member = "";
 
     public TypeVisit(TypeKey type, ClosureWalker walker, HashSet<Finding> findings)
@@ -23,10 +25,16 @@ internal sealed class TypeVisit
         _signatures = new NamedTypes(Name);
     }
 
+    /// <summary>The app's types the type names, each with the member that names it.</summary>
+    public IReadOnlyCollection<Mention> Mentions => _mentions;
+
     public IReadOnlyCollection<TypeKey> Run()
     {
         TypeDefinition type = _metadata.GetTypeDefinition(_type.Handle);
         At("(declaration)");
+        bool[] openOfType = Open(type.GetGenericParameters());
+        bool isDelegate = IsDelegate(type);
+        bool isGenerated = ModelAssembly.FullName(_metadata, _type.Handle).Contains('<', StringComparison.Ordinal);
         NameParents(type);
         Attributes(type.GetCustomAttributes());
         Constraints(type.GetGenericParameters());
@@ -39,7 +47,13 @@ internal sealed class TypeVisit
         {
             FieldDefinition field = _metadata.GetFieldDefinition(handle);
             At(_metadata.GetString(field.Name));
-            field.DecodeSignature(_signatures, null);
+            bool isOpen = field.DecodeSignature(_signatures, new OpenParameters(openOfType, []));
+            // What the compiler keeps for a lambda or an iterator came in through the method it belongs to.
+            if (isOpen && !isGenerated && !_metadata.GetString(field.Name).StartsWith('<'))
+            {
+                Add(FindingKind.Untyped, "field");
+            }
+
             Attributes(field.GetCustomAttributes());
             ConstantHandle constant = field.GetDefaultValue();
             if (!constant.IsNil && _metadata.GetConstant(constant) is { TypeCode: ConstantTypeCode.String } value)
@@ -65,11 +79,53 @@ internal sealed class TypeVisit
 
         foreach (MethodDefinitionHandle handle in type.GetMethods())
         {
-            Method(_metadata.GetMethodDefinition(handle));
+            MethodDefinition method = _metadata.GetMethodDefinition(handle);
+            Method(method);
+            if (!isGenerated)
+            {
+                ComesInUntyped(method, openOfType, isDelegate);
+            }
         }
 
         return _next;
     }
+
+    /// <summary>
+    /// Notes what the method takes in without saying its type. What the app writes hands values in by its parameters;
+    /// what the app implements for the model, an interface's method or a delegate, by its result. A method that the
+    /// framework prescribes, such as <c>Equals(object)</c>, has no choice.
+    /// </summary>
+    private void ComesInUntyped(MethodDefinition method, bool[] openOfType, bool isDelegate)
+    {
+        string name = _metadata.GetString(method.Name);
+        bool isAbstract = method.Attributes.HasFlag(MethodAttributes.Abstract);
+        bool isPrescribed = method.Attributes.HasFlag(MethodAttributes.Virtual) && !isAbstract
+            && (!method.Attributes.HasFlag(MethodAttributes.NewSlot) || method.Attributes.HasFlag(MethodAttributes.Final))
+            && !ImplementsOwn(name);
+        if (isPrescribed || (isDelegate && name != "Invoke"))
+        {
+            return;
+        }
+
+        OpenParameters open = new(openOfType, Open(method.GetGenericParameters()));
+        MethodSignature<bool> signature = method.DecodeSignature(_signatures, open);
+        if (isAbstract || isDelegate ? signature.ReturnType : signature.ParameterTypes.Contains(true))
+        {
+            Add(FindingKind.Untyped, isAbstract || isDelegate ? "result" : "parameter");
+        }
+    }
+
+    /// <summary>Whether an interface or base type of the app has a method of that name.</summary>
+    private bool ImplementsOwn(string method) =>
+        Parents().Any(parent => parent.Assembly.Metadata.GetTypeDefinition(parent.Handle).GetMethods().Any(
+            handle => parent.Assembly.Metadata.GetString(parent.Assembly.Metadata.GetMethodDefinition(handle).Name) == method));
+
+    private bool IsDelegate(TypeDefinition type) =>
+        type.BaseType.Kind == HandleKind.TypeReference
+        && ModelAssembly.FullName(_metadata, (TypeReferenceHandle)type.BaseType) == "System.MulticastDelegate";
+
+    private bool[] Open(GenericParameterHandleCollection parameters) =>
+        [.. parameters.Select(handle => _metadata.GetGenericParameter(handle).GetConstraints().Count == 0)];
 
     /// <summary>The app's types this one derives from or implements.</summary>
     public IReadOnlyCollection<TypeKey> Parents()
@@ -156,7 +212,7 @@ internal sealed class TypeVisit
         switch (handle.Kind)
         {
             case HandleKind.TypeDefinition:
-                _next.Add(new TypeKey(_type.Assembly, (TypeDefinitionHandle)handle));
+                Reach(new TypeKey(_type.Assembly, (TypeDefinitionHandle)handle));
                 break;
             case HandleKind.TypeReference:
                 Reference((TypeReferenceHandle)handle);
@@ -178,6 +234,7 @@ internal sealed class TypeVisit
             case HandleKind.MemberReference:
                 MemberReference member = _metadata.GetMemberReference((MemberReferenceHandle)handle);
                 Name(member.Parent);
+                LateBound(member);
                 if (member.GetKind() == MemberReferenceKind.Method)
                 {
                     member.DecodeMethodSignature(_signatures, null);
@@ -203,6 +260,11 @@ internal sealed class TypeVisit
             return;
         }
 
+        if (IsLateBound(name))
+        {
+            Add(FindingKind.LateBound, name);
+        }
+
         EntityHandle scope = _metadata.GetTypeReference(handle).ResolutionScope;
         while (scope.Kind == HandleKind.TypeReference)
         {
@@ -218,12 +280,44 @@ internal sealed class TypeVisit
         ModelAssembly? assembly = _walker.Find(assemblyName);
         if (assembly is not null && assembly.TypesByName.TryGetValue(name, out TypeDefinitionHandle found))
         {
-            _next.Add(new TypeKey(assembly, found));
+            Reach(new TypeKey(assembly, found));
         }
         else if (assembly is not null || !ClosureWalker.IsFramework(assemblyName))
         {
             Add(FindingKind.Unresolved, $"{name}, {assemblyName}");
         }
+    }
+
+    /// <summary>Calls that pick a type or member while they run, on types that are otherwise fine to use.</summary>
+    private void LateBound(MemberReference member)
+    {
+        if (member.Parent.Kind != HandleKind.TypeReference)
+        {
+            return;
+        }
+
+        string call = ModelAssembly.FullName(_metadata, (TypeReferenceHandle)member.Parent) + "." + _metadata.GetString(member.Name);
+        bool isGeneric = member.GetKind() == MemberReferenceKind.Method
+            && member.DecodeMethodSignature(_signatures, null).GenericParameterCount > 0;
+        // new T() is a generic Activator.CreateInstance, whose type is named where it is used.
+        if (call is "System.Type.InvokeMember" or "System.Delegate.DynamicInvoke"
+            || (call == "System.Activator.CreateInstance" && !isGeneric))
+        {
+            Add(FindingKind.LateBound, call);
+        }
+    }
+
+    /// <summary>The binder behind <c>dynamic</c>, reflection (not its attributes on an assembly) and expressions.</summary>
+    private static bool IsLateBound(string typeName) =>
+        typeName.StartsWith("Microsoft.CSharp.RuntimeBinder.", StringComparison.Ordinal)
+        || typeName.StartsWith("System.Linq.Expressions.", StringComparison.Ordinal)
+        || (typeName.StartsWith("System.Reflection.", StringComparison.Ordinal)
+            && !typeName.EndsWith("Attribute", StringComparison.Ordinal));
+
+    private void Reach(TypeKey type)
+    {
+        _next.Add(type);
+        _mentions.Add(new Mention(_member, type));
     }
 
     private void At(string member) => _member = member;
@@ -238,3 +332,6 @@ internal sealed class TypeVisit
 
     private void Add(FindingKind kind, string target) => _findings.Add(new Finding(_type.Name, _member, kind, target));
 }
+
+/// <summary>A member of a type that names a type of the app.</summary>
+internal sealed record Mention(string Member, TypeKey Type);

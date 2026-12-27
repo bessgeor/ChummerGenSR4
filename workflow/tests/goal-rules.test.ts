@@ -25,7 +25,12 @@ import type { HostRunner } from "../src/host/host-runner.js";
 import type { WorkflowPaths } from "../src/paths.js";
 import { validatePlan } from "../src/goal/goal-schemas.js";
 import { restoreLineEndings } from "../src/goal/line-endings.js";
-import { noProgress, remaining, type ModelAssessment } from "../src/goal/model-assessment.js";
+import {
+  assessReport,
+  noProgress,
+  remaining,
+  type ModelAssessment,
+} from "../src/goal/model-assessment.js";
 import { normalSave } from "../src/goal/save-proof.js";
 import { styleOf } from "../src/goal/style-report.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -338,6 +343,39 @@ test("the app is instrumented by the tool built for it, and a failure stops the 
   ]);
   status = 3;
   await rejects(goalHost.instrument(request), /instrument exited with 3/);
+});
+
+test("the model is measured with what the goal forbids, and hidden uses count", async () => {
+  const root = scratch("workflow-goal-measure-");
+  const output = join(root, "model.json");
+  const kinds = ["reference", "late-bound", "untyped", "interface"] as const;
+  let args: readonly string[] = [];
+  const host = {
+    lanes: ["local"],
+    run: (command: { readonly args: readonly string[] }) => {
+      args = command.args;
+      const findings = kinds.map((kind) => ({ type: "Model", member: "M", kind, target: "T" }));
+      writeFileSync(
+        output,
+        JSON.stringify({
+          ...{ schemaVersion: 1, root: "Model", targetFramework: ".NETStandard,Version=v2.0" },
+          ...{ assemblies: ["Core"], types: ["Model"], findings, implementers: [] },
+        }),
+      );
+      return Promise.resolve(1);
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const paths = { harnessRoot: "harness" } as WorkflowPaths;
+  const goal = fixtureGoal;
+  writeFileSync(join(root, goal.model.assembly), "");
+  const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
+  const report = await goalHost.closure({ label: "measure", goal, app: root, output });
+  ok(typeof report !== "string");
+  equal(assessReport(goal, "c", report, output).uses, kinds.length);
+  deepStrictEqual(args.slice(args.indexOf("--forbid"), args.indexOf("--output")), [
+    ...["--forbid", "System.Xml"],
+  ]);
 });
 
 test("tests pass only in a run that is clean from start to end", async () => {

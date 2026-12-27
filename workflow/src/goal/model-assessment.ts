@@ -12,7 +12,14 @@ export const ClosureReportSchema = z.object({
     z.object({
       type: z.string(),
       member: z.string(),
-      kind: z.enum(["reference", "literal", "unresolved"]),
+      kind: z.enum([
+        "reference",
+        "literal",
+        "unresolved",
+        "late-bound",
+        "untyped",
+        "interface",
+      ]),
       target: z.string(),
     }),
   ),
