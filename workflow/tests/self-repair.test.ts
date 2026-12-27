@@ -17,7 +17,7 @@ import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCh
 import { heldBack, readRepairs, signatureOf, type LoopFailure, type Repair } from "../src/self/failure.js";
 import { checkRepair, type RunNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
-import { guardRepair, repairableFiles } from "../src/self/self-scope.js";
+import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-scope.js";
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
@@ -240,6 +240,22 @@ test("a proposal reaches the code that judges and the parity tools, but no goal,
   for (const [path, line] of [[tool, 'Process.Start("x");'], [tool, "using System.Net.Http;"], [tool, 'Environment.Exit(0);'], [toolTest, "form.ShowDialog();"], [toolTest, "[assembly: CollectionBehavior(DisableTestParallelization = true)]"], [toolTest, "[ModuleInitializer]"],
     [tool, "using P = System.Diagnostics.Process;"], [tool, "using static System.Environment;"], [tool, 'StartInfo = new() { FileName = "x" }'], [toolTest, "Form form = new() { Visible = true };"]] as const) {
     equal(guardRepair(patch(good, inTool(path, line)), [], "proposal").length, 1, line);
+  }
+});
+
+test("the jobs are told what lines are refused, and each example is", async () => {
+  const [tool, toolTest] = ["parity/src/Parity.Capture/Ui/A.cs", "parity/tests/Parity.Tests/ATests.cs"];
+  const files = [[grader, "modified"], [tool, "modified"], [added, "added"], [toolTest, "added"]] as const;
+  const broken = (path: string, text: string) => guardRepair(patch(files, diff(text).replaceAll("a/x", `a/${path}`).replaceAll("b/x", `b/${path}`)), [], "proposal");
+  for (const [path, examples] of [[grader, refusedExamples.script], [tool, refusedExamples.tool], [toolTest, refusedExamples.toolTest]] as const) {
+    for (const text of examples) equal(broken(path, `x ${text} y`).length, 1, text);
+  }
+  for (const text of refusedExamples.toolTest) deepStrictEqual(broken(tool, `x ${text} y`), [], `${text} is refused only in a test`);
+  const [repair, given] = [harness(), harness({ plan: proposal, rounds: [{ [grader]: "better\n", [added]: "test\n" }] })];
+  for (const [loop, isProposal] of [[repair, false], [given, true]] as const) {
+    await loop.repair();
+    const { prompt } = loop.fake.calls.find((call) => call.kind === "self-dev")!;
+    deepStrictEqual([prompt.includes("import.meta  process.env"), prompt.includes("ModuleInitializer")], [true, isProposal]);
   }
 });
 

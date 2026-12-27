@@ -454,12 +454,14 @@ test("each round knows what the pull request asks, what an earlier round left op
   const long = `class Twist { }\n${"// more\n".repeat(3100)}`;
   const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class A { }\n" }, { [tool]: long }, { [tool]: "class B { }\n" }, { [tool]: "class Twist { }\n" }], trials: [2, null, null, null, null, 2] });
   await loop.develop();
+  match(devPrompts(loop)[0]!, /refused, and what is like\n[^\n]+import\.meta[\s\S]+ModuleInitializer/);
   ok(!devPrompts(loop)[0]!.includes("ITS SIZE") && !devPrompts(loop)[0]!.includes("YOUR LAST TRIAL") && !devPrompts(loop)[0]!.includes("It revises a change"));
   loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree." }] };
   await loop.develop();
   const [first, second, third, fourth] = devPrompts(loop).slice(1);
   // The contract's generated code does not count.
   match(first!, /its open pull request[\s\S]+Try a tree\.[\s\S]+It revises a change[\s\S]+ITS SIZE: 5 of at most 3000 lines, [^\n]+ 2995 are left\.[\s\S]+YOUR LAST TRIAL[\s\S]+"twist"/);
+  match(first!, /It revises a change[^\n]+whose own new tests now count as existing ones/);
   match(second!, /WHAT DID NOT PASS: its use in the real app [\s\S]+ALSO, unless you answered it since: its open pull request[\s\S]+Try a tree\./);
   equal(second!.split("Try a tree.").length, 2);
   match(third!, /WHAT DID NOT PASS: the rules [\s\S]+3105 lines changed[\s\S]+Try a tree\.[\s\S]+its use in the real app, in an earlier round:\n[^\n]+failed in the real app[\s\S]+ITS SIZE: 3105 of at most 3000 lines, [^\n]+ 105 have to go\. The largest files:\n- parity\/src\/Parity\.Capture\/Actions\/Twist\.cs: 3101/);
