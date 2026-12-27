@@ -2713,6 +2713,41 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "powercontrol-chkdiscounted-checkedchanged-2f4bf443",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "chkDiscountedAdeptWay"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-way-toggled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "powercontrol-chkdiscountedgeas-checkedchanged-d9519cbc",
       "actions": [
         {
@@ -24056,6 +24091,110 @@
     {
       "path": "../fixtures/characters/technomancer_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-3bb72758",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "500"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "echoes-at-limit"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "capture",
+          "name": "echo-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "capture",
+          "name": "after-limit-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdaddmetamagic-click-cf405611",
       "actions": [
         {
@@ -24105,6 +24244,93 @@
         {
           "type": "capture",
           "name": "submersion-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletecomplexform-click-da18db15",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Browse"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Crashguard"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Crashguard"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "option-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteComplexForm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-option-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "option-deleted"
         }
       ]
     },
@@ -24247,6 +24473,89 @@
         {
           "type": "capture",
           "name": "complex-form-stealth"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tsaddcomplexformoption-click-eb2f0b3d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Mute"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-option-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "option-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "option-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "after-limit"
         }
       ]
     },
@@ -28991,6 +29300,54 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmddeletequality-click-0c67e7bd",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Restricted Gear (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-positive-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-kept"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmddeletequality-click-be79d82c",
       "actions": [
         {
@@ -30290,6 +30647,50 @@
         {
           "type": "capture",
           "name": "quicken-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdswapquality-click-2949d92f",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Low-Light Vision"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdSwapQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "metavariant-swap-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Career Karma:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-message"
         }
       ]
     },

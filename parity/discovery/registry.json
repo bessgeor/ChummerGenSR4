@@ -4034,6 +4034,65 @@
       "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
+      "case": "build-Skull Carver - precareer@powercontrol-chkdiscounted-checkedchanged-2f4bf443",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "powercontrol-chkdiscounted-checkedchanged-2f4bf443",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "chkDiscountedAdeptWay"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-way-toggled"
+        }
+      ],
+      "actionsSha256": "71fa9d394c65b9abbad1a583488bc01444d26a7ae3a0fd46a2351232c389b600",
+      "target": "PowerControl#chkDiscounted_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PowerControl.chkDiscountedAdeptWay.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/PowerControl#chkDiscounted_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@powercontrol-chkdiscountedgeas-checkedchanged-d9519cbc",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -36486,6 +36545,134 @@
       "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
+      "case": "career-technomancer_optional_career@frmcareer-cmdaddmetamagic-click-3bb72758",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-3bb72758",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "500"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "echoes-at-limit"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "capture",
+          "name": "echo-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "capture",
+          "name": "after-limit-message"
+        }
+      ],
+      "actionsSha256": "9186f9fa42c68971505ad5d209f076ec32dcf64a699ee3eaa6b2ffac2e3d66c0",
+      "target": "frmCareer#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddMetamagic.Click#Message_AdditionalEchoLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/frmCareer#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
+    },
+    {
       "case": "career-technomancer_optional_career@frmcareer-cmdaddmetamagic-click-cf405611",
       "fixtureCase": "career-technomancer_optional_career",
       "mode": "career",
@@ -36563,6 +36750,117 @@
         ]
       },
       "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
+      "case": "career-technomancer_optional_career@frmcareer-cmddeletecomplexform-click-da18db15",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletecomplexform-click-da18db15",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Browse"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Crashguard"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Crashguard"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "option-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteComplexForm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-option-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "option-deleted"
+        }
+      ],
+      "actionsSha256": "97b8b00a3b40226f82f91afeb0f77f41c4c58c82e47d4e6acb64add7821d9bb6",
+      "target": "frmCareer#cmdDeleteComplexForm_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteComplexForm.Click#Message_DeleteComplexFormOption"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/frmCareer#cmdDeleteComplexForm_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
     },
     {
       "case": "career-technomancer_optional_career@frmcareer-cmddeletemetamagic-click-dde65072",
@@ -36777,6 +37075,113 @@
         ]
       },
       "admittedUtc": "2026-12-27T00:56:27.776Z"
+    },
+    {
+      "case": "career-technomancer_optional_career@frmcareer-tsaddcomplexformoption-click-eb2f0b3d",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tsaddcomplexformoption-click-eb2f0b3d",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Commonly Used Skill:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Mute"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-option-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "option-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "option-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "after-limit"
+        }
+      ],
+      "actionsSha256": "6de923899cfe3c867a42aea2a7219e8c10734f995213efe9ee5183f3facafa00",
+      "target": "frmCareer#tsAddComplexFormOption_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsAddComplexFormOption.Click#Message_ConntAddComplexFormOptionLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/frmCareer#tsAddComplexFormOption_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
     },
     {
       "case": "career-technomancer_optional_career@frmselectweaponaccessory-chkfreeitem-checkedchan-a3d6e028",
@@ -43688,6 +44093,78 @@
       "admittedUtc": "2026-12-24T04:19:21.487Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-cmddeletequality-click-0c67e7bd",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletequality-click-0c67e7bd",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Restricted Gear (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-positive-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-kept"
+        }
+      ],
+      "actionsSha256": "40c3d8c79b35935b717cfb010cbc2ba91c26d3956fa07f4a1b3e9733547ac8a9",
+      "target": "frmCareer#cmdDeleteQuality_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteQuality.Click#Message_DeletePositiveQualityCareer"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/frmCareer#cmdDeleteQuality_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmddeletequality-click-be79d82c",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -45659,6 +46136,75 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdswapquality-click-2949d92f",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdswapquality-click-2949d92f",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Low-Light Vision"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdSwapQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "metavariant-swap-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Career Karma:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-message"
+        }
+      ],
+      "actionsSha256": "1d16f04c9e61199b66a504039bc9a1bb7803e88e9d4eda41c73490f4af7b8bc1",
+      "target": "frmCareer#cmdSwapQuality_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdSwapQuality.Click",
+          "frmCareer.cmdSwapQuality.Click#Message_MetavariantQualitySwap"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T065140Z-8d6322d5",
+        "runId": "20261227T072624Z-89c94406",
+        "records": [
+          "disc-wf-20261227T065140Z-8d6322d5/rank/1",
+          "disc-wf-20261227T065140Z-8d6322d5/frmCareer#cmdSwapQuality_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T07:34:00.254Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdweaponbuyammo-click-7e9a8d94",
