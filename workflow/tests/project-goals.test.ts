@@ -1,6 +1,6 @@
 // What the project's own goal files say. The goals' code is tested with goals made for the tests.
 import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Exceptions, readCoverageGoal } from "../src/coverage/coverage-goal.js";
@@ -14,7 +14,8 @@ import {
   readGoalFile,
 } from "../src/goal/goal-file.js";
 import { brokenWaysHere } from "../src/goal/goals-here.js";
-import { recordMet } from "../src/goal/met-goal.js";
+import { readGoals, recordMet } from "../src/goal/met-goal.js";
+import { harnessRoot } from "../src/harness-root.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { projectRoot } from "../src/project-root.js";
@@ -96,4 +97,13 @@ test("a met coverage goal's ways are checked on another source, and an unmet one
   const [broken] = brokenWaysHere(paths, projectRoot, []);
   equal(broken!.goal, "coverage");
   match(broken!.text, /controls have no way/);
+});
+
+test("each committed goal has a rule that lasts, about files that exist", () => {
+  // A rule may also be about the harness, which can be another folder.
+  const exists = (file: string) => [projectRoot, harnessRoot].some((root) => existsSync(join(root, file)));
+  for (const goal of readGoals(projectRoot).values()) {
+    ok(goal.rules?.some((rule) => rule.lasts), goal.name);
+    for (const file of goal.rules!.flatMap((rule) => rule.files)) ok(exists(file), `${goal.name}: ${file}`);
+  }
 });
