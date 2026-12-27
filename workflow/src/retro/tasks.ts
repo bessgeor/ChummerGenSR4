@@ -40,6 +40,17 @@ function idOf(kind: TaskKind, record: EvalRecord): string {
   return bySubject.includes(kind) ? `${thread}/${record.subject.id}` : thread;
 }
 
+/** The jobs of one task of a kind, the oldest first. */
+export const jobsOfTask = (
+  records: readonly EvalRecord[],
+  kind: TaskKind,
+  id: string,
+): EvalRecord[] =>
+  records
+    .filter((record) => record.origin === "workflow" && taskOf[record.jobKind] === kind)
+    .filter((record) => idOf(kind, record) === id)
+    .sort((left, right) => left.startedUtc.localeCompare(right.startedUtc));
+
 const day = 86_400_000;
 
 function hasEnded({ jobs, finishedUtc }: Task, ends: RunEnds, now: Date): boolean {

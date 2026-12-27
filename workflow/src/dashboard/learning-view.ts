@@ -20,6 +20,13 @@ export type FindingView = {
   readonly proposal: string;
   /** How its success is measured, in words; null for an older finding. */
   readonly success: string | null;
+  /** What the loop built for it, the oldest first. */
+  readonly tools: readonly {
+    readonly title: string;
+    readonly goal: string;
+    readonly outcome: string;
+    readonly pullRequest: string | null;
+  }[];
   /** The eval records or tasks that show it, with what went wrong in each. */
   readonly runs: readonly { readonly record: string; readonly why: string }[];
 };

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { EvalRecord } from "../evals/eval-record.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readAbilities } from "../self/ability-history.js";
+import { readTools } from "../self/tool-history.js";
 import { readDocument } from "../steps/read-document.js";
 
 /** The name of the goal a job worked for; null for none, undefined when nothing on disk says it. */
@@ -22,14 +23,17 @@ const OutcomeSchema = z.looseObject({
 
 /**
  * Reads the goal of a job from its record, or from its thread's `outcome.json` when the record was
- * stored before it named the goal. A discovery, and an ability the
+ * stored before it named the goal. What the harness builds after a retro works for the goal that
+ * the retro's finding is about. A discovery, and an ability the
  * harness builds because its cases cannot reach something, work for the coverage goal while the
  * thread's goal waits for it. A repair of the harness's own code, a tuning and an eval work for
  * no goal.
  */
 export function recordedGoals(paths: WorkflowPaths): RunGoals {
+  const selfFolder = join(paths.repositoryRoot, "out", "self");
+  const tools = new Map(readTools(selfFolder).map((tool) => [tool.toolId, tool.goal] as const));
   const threads = new Map(
-    readAbilities(join(paths.repositoryRoot, "out", "self")).map(
+    readAbilities(selfFolder).map(
       (ability) => [ability.abilityId, ability.thread] as const,
     ),
   );
@@ -44,6 +48,8 @@ export function recordedGoals(paths: WorkflowPaths): RunGoals {
   };
   return (record) => {
     if (record.goal !== undefined) return record.goal;
+    const tool = tools.get(record.threadId);
+    if (tool !== undefined) return tool;
     const ability = threads.get(record.threadId);
     if (record.origin !== "workflow" || ["tune", "retro"].includes(record.jobKind)) return null;
     if (record.subject.kind === "self-repair" && ability === undefined) return null;

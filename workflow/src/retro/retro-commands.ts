@@ -5,6 +5,7 @@ import { CommandOptions } from "../evals/command-options.js";
 import type { EvalRecord } from "../evals/eval-record.js";
 import type { HarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
+import type { Tool } from "../self/tool-history.js";
 import { costLines, costReport } from "./costs.js";
 import type { allFindings } from "./look-back.js";
 import { nextRetroOf } from "./retro-history.js";
@@ -26,7 +27,8 @@ export const retroUsage = `Usage: npm run retro -- <command>
             by block (a discovery, the diagnosis or fix of a difference, a goal step, a change of
             the harness, an eval run) and by goal
   findings  what the harness's retros found, with the number that shows whether it was solved:
-            when it was found, its target, and where it stands over the runs or tasks since
+            when it was found, its target, where it stands over the runs or tasks since, and what
+            the loop built for it
   run (--job <kind> | --task <kind>) [--model <model>] [--before <utc time>] [--source <folder>]
             looks back on the runs of a job kind, or on whole tasks (fix, goal-step, discovery
             or harness-change), since their last retro, whether one is due or not: a model job
@@ -120,6 +122,13 @@ function retroLines({ retroId, answer, runs }: RetroDocument): string[] {
   ];
 }
 
+/** What was built for a finding, in a line. */
+function toolText({ goal, title, outcome, pullRequest, reason }: Tool): string {
+  const what = title === "" ? "a tool" : `"${title}"`;
+  const why = [pullRequest, reason].filter((text) => text !== null).join(", ");
+  return `built for the goal ${goal}: ${what}, ${outcome}${why === "" ? "" : `, ${why}`}`;
+}
+
 const findings: Command = async (args, context) => {
   CommandOptions.parse("findings", args, [], [], helpCommand);
   const retros = context.findings(await context.records());
@@ -127,10 +136,11 @@ const findings: Command = async (args, context) => {
   if (all.length === 0) context.log("No retro has found anything yet.");
   for (const { retro, findings: found } of all) {
     context.log(`${retro.topic}, ${retro.retroId}:`);
-    for (const { title, exit, success, now } of found) {
+    for (const { title, exit, success, now, tools } of found) {
       context.log(`- ${title} (${exit})`);
       if (success === null || now === null) context.log("  no measure");
       else context.log(`  ${successText(success)}; ${successNowText(now, success)}`);
+      for (const tool of tools) context.log(`  ${toolText(tool)}`);
     }
   }
   return 0;

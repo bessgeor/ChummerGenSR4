@@ -20,6 +20,7 @@ import { abilityRecord, specsIn, treeWithOpen } from "./self-record.js";
 import { recordName } from "./self-specs.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
 import { isContract, newHostedTest } from "./self-scope.js";
+import { readTools, recordTool } from "./tool-history.js";
 import { Ended, SelfWork, textOf, workBranch, type SelfWorkDependencies } from "./self-work.js";
 
 const maximumRounds = 6;
@@ -64,7 +65,9 @@ export type AbilityRequest = {
 
 /** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. */
 export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
-  const proposed = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
+  const holding = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
+  // An open tool holds up nothing; it is only looked at for its end.
+  const proposed = [...holding, ...readTools(selfFolder).filter((item) => item.outcome === "proposed")];
   if (proposed.length > 0) {
     const pulls = host.list();
     // Its program is taken in between two threads.
@@ -76,7 +79,7 @@ export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "ga
       const objection = objectionTo(host, ability, open.get(ability.pullRequest!)!, now, isLimited);
       if (objection !== null) return `the proposal ${ability.pullRequest} needs a revision for ${objection.what}`;
     }
-    return null;
+    if (holding.length > 0) return null;
   }
   const waiting = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
   if (waiting !== undefined) return `the ability ${waiting.abilityId} still has to be opened as a pull request`;
@@ -323,6 +326,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     const open = [
       ...settleProposals(host, readRepairs(selfFolder), now, settle((item) => recordRepair(selfFolder, item))), ...settleProposals(host, readAbilities(selfFolder), now, settle((item) => recordAbility(selfFolder, item))),
     ];
+    settleProposals(host, readTools(selfFolder), now, settle((item) => recordTool(selfFolder, item)));
     const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, isCutShort: true });
     if (merges.length > 0 && isBeside) return later("a proposal was merged");
     if (merges.length > 0) {

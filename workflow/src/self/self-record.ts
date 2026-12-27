@@ -5,6 +5,7 @@ import type { BranchGit } from "../git/branch-git.js";
 import type { createScratchFolder } from "../host/scratch-folder.js";
 import { treeWith } from "../publication/own-branch.js";
 import type { AbilityEvidence } from "./ability-publication.js";
+import type { ToolEvidence } from "./tool-publication.js";
 import { reachOf } from "./self-prompts.js";
 import { shown, type SelfChange } from "./self-publication.js";
 import { recordFolder, type SpecsTask } from "./self-specs.js";
@@ -100,6 +101,19 @@ export function abilityRecord(evidence: AbilityEvidence, names: readonly string[
       ...revised.map((what) => `- Revised for ${what}.`),
     ],
     unverified: ["- All other tests: CI runs them on the pull request.", "- The ability in the loop's own cases: its next runs are the first."],
+  }, specs, names);
+}
+
+/** The files of the OpenSpec change of a tool. */
+export function toolRecord(evidence: ToolEvidence, names: readonly string[], specs: Files): Record<string, string> {
+  const { plan, finding, goal } = evidence;
+  const effect = (plan.effect ?? "more_forgiving").replace("_", " ");
+  return render({
+    ...evidence, title: plan.title, instructions: plan.instructions, reason: plan.reason, test: plan.test,
+    why: [`A retro of the loop's work for the goal ${goal} found something missing:`, [finding.problem, "", `Cause: ${plan.cause}`, "", `Solved when: ${finding.success}`].join("\n")],
+    noSpecs: "None: its developer wrote no text for the specs, and its reviewer agreed that no requirement changes.",
+    checked: [testsShow(evidence.tests), `- By the loop's own word the code that judges its work gets ${effect}.`],
+    unverified: ["- All other tests: CI runs them on the pull request.", "- Whether it solves the finding: the loop's later work is held against the target."],
   }, specs, names);
 }
 

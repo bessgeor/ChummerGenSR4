@@ -12,7 +12,7 @@ import { SqliteStore } from "../store/sqlite-store.js";
 import type { BesideJob, BesideResult } from "./beside-round.js";
 
 /** All records of model jobs, read in one step. */
-function storedRecords(path: string): EvalRecord[] {
+export function storedRecords(path: string): EvalRecord[] {
   if (!existsSync(path)) return [];
   const store = new SqliteStore(path);
   try {
