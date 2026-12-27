@@ -184,6 +184,7 @@ export function quietSteps(paths: ReturnType<typeof loopPaths>, workflow: Compos
     }),
     resumeThread: (threadId, reason) => workflow.run({ kind: "resume", threadId }, { loopControl: { folder: paths.folder(id), log, reason, pollMilliseconds: 1 } }),
     readyGoals: () => [],
+    blockGoal: () => {},
     publish: async () => ({ failure: null, fixes: [] }),
     threadSummary: () => ({ outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [] }),
     tuningStarted: () => false,

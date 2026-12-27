@@ -770,6 +770,11 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   if (part.kind !== "start") throw new Error("expected a start");
   const parted = () => resolveRunOptions(part.arguments, {}, { LOCALAPPDATA: root }, root);
   throws(parted, /leave out --case/);
+  const alone = parseArguments(["--goal", "character-model", "--no-discovery"]);
+  if (alone.kind !== "start") throw new Error("expected a start");
+  const options = resolveRunOptions(alone.arguments, {}, { LOCALAPPDATA: root }, root);
+  equal(options.goal!.comparison!.name, "coverage");
+  equal(options.discovery, null);
   writeFileSync(
     join(folder, "coverage-compared.json"),
     readFileSync(join(folder, "coverage-met.json"), "utf8"),

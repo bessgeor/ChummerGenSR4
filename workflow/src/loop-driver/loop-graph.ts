@@ -28,6 +28,8 @@ export interface LoopSteps {
   publish(): Promise<Publication>;
   /** The goals of the repository that work may start on, in their order. */
   readyGoals(): readonly string[];
+  /** Keeps that met goals stand in the way of a goal, which is then not ready until a person decided. */
+  blockGoal(blocked: NonNullable<Decision["blocked"]>): void;
   /** What the finished thread changed, from its `outcome.json` and the commits of its merges. */
   threadSummary(threadId: string): ThreadSummary;
   /** Whether the automatic tuning holds the tuning `tuningId`, in progress or ended. */
@@ -174,9 +176,9 @@ export const goalPatience = 3;
  * too, since the next one would end the same way; one that changed something else is passed over. The next thread plans anew and is told what was
  * rejected. A goal held until its cases cover enough leaves nothing for the next thread but the discovery's work, which
  * `saturation` judges, and fewer than `goalPatience` threads in a row that did not discover do not end it; such a thread does not count toward the
- * patience for steps. In a loop with `--goals` only the threads for the last one's goal count. Null when no thread of the loop worked on a goal.
+ * patience for steps. A goal whose steps broke the same met goal in each of those threads is blocked by that one. In a loop with `--goals` only the threads for the last one's goal count. Null when no thread of the loop worked on a goal.
  */
-export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } | null {
+export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string; readonly blocked?: Decision["blocked"] } | null {
   const iterations = sameGoal(document);
   const worked = iterations.flatMap((iteration) => (iteration.summary?.goal == null ? [] : [iteration.summary.goal]));
   const last = worked.at(-1);
@@ -192,15 +194,21 @@ export function goalWork(document: LoopProgress): { readonly goOn: boolean; read
     return { goOn: undiscovered < goalPatience, reason: `${held}; ${undiscovered} of ${goalPatience} threads in a row did not discover` };
   }
   let fruitless = 0;
+  const broken: (readonly string[])[] = [];
   for (const iteration of [...iterations].reverse()) {
     const goal = iteration.summary?.goal ?? null;
     if (goal !== null && goal.promoted.length > 0) break;
     if (goal?.coverage?.met === false) continue;
     if (goal !== null || changes(iteration).length === 0) fruitless++;
+    if (goal !== null) broken.push(goal.breaks ?? []);
   }
   const reason = `the goal ${last.name} is NOT met (${last.leftAfter ?? "unknown"} left): ${last.reason ?? "no reason"}`;
   const row = `${fruitless} of ${goalPatience} threads in a row had no step merged`;
-  return { goOn: fruitless < goalPatience, reason: `${reason}; ${row}` };
+  if (fruitless < goalPatience) return { goOn: true, reason: `${reason}; ${row}` };
+  // One that only some of the threads ran into did not keep the others from a step.
+  const by = (broken[0] ?? []).filter((name) => broken.every((item) => item.includes(name)));
+  if (by.length === 0) return { goOn: false, reason: `${reason}; ${row}` };
+  return { goOn: false, reason: `${reason}; ${row}; its steps would break ${by.join(", ")}, already met: a person has to decide`, blocked: { goal: last.name, by } };
 }
 
 /**
@@ -216,7 +224,7 @@ export function decide(document: LoopProgress, ready: readonly string[] = []): D
     return { next: "failed", reasons: [`tuning ${tuning.tuningId} failed with exit status ${tuning.exitStatus ?? "none"}: its execution failures need a person`] };
   }
   let reasons = changes(iteration);
-  let left = {};
+  let left: Pick<Decision, "left" | "blocked"> = {};
   if (reasons.length === 0) {
     const discovery = saturation(document);
     const goal = goalWork(document);
@@ -224,6 +232,7 @@ export function decide(document: LoopProgress, ready: readonly string[] = []): D
       const ended = ["the thread and the tuning after it changed nothing", discovery.reason, ...(goal === null ? [] : [goal.reason])];
       // A goal that was met is ready no more.
       if (iteration.goal != null && ready.includes(iteration.goal)) left = { left: iteration.goal };
+      if (goal?.blocked !== undefined) left = { ...left, blocked: goal.blocked };
       const next = iteration.goal === undefined ? null : nextGoal(document, ready.filter((name) => name !== iteration.goal));
       if (next === null) return { next: "converged", reasons: ended, ...left };
       reasons = [...ended, `the goal ${next} is ready`];
@@ -349,6 +358,7 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
         : decided;
       const status = decision.next === "thread" ? "running" : decision.next;
       steps.log(`Loop ${state.loopId}: ${decision.next === "thread" ? "next thread" : decision.next}; ${decision.reasons.join("; ")}.`);
+      if (decision.blocked !== undefined) steps.blockGoal(decision.blocked);
       // The next thread's `publish` publishes a tuning; the last one has none after it.
       const { tuning, publication } = current(state.document);
       const isLast = decision.next !== "thread" && tuning?.kind === "tuning" && state.document.options.pullRequests === true;

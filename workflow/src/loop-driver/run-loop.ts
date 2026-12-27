@@ -6,10 +6,11 @@ import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import type { ComposedWorkflow } from "../compose-workflow.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { graphEnded } from "../graph/graph-ended.js";
-import { goalsMetHere, goalsReady } from "../goal/goals-here.js";
+import { blockGoal, goalsMetHere } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
+import { mergeTurn } from "../options/machine-limits.js";
 import { registryPaths } from "../discovery/registry.js";
 import { findRecord, storedRecord } from "../evals/eval-record.js";
 import { readFixEvidence } from "../publication/fix-evidence.js";
@@ -22,6 +23,7 @@ import { LoopMonitor } from "../loop/loop-monitor.js";
 import { readAutoTuning } from "../tuning/auto-tuning.js";
 import { cycleStatus, runAutoTuning, type AutoTuningResult } from "../tuning/tune-commands.js";
 import { autoCycleId } from "../tuning/tuning-steps.js";
+import { goalsForLoop } from "./goal-folders.js";
 import type { LoopCommand } from "./loop-arguments.js";
 import { writeGraphStructures } from "./graph-structure.js";
 import {
@@ -44,6 +46,8 @@ export type LoopHost = {
   /** The GitHub CLI, which publishes the fixes, tunings and discovered cases of a loop with `--pull-requests`. */
   readonly gh: Gh;
   readonly handOver?: (thread: string) => string | null;
+  /** Whether it runs beside another loop, which does the tuning. */
+  readonly isBeside?: boolean;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -81,13 +85,16 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
       metGoals: () => goalsMetHere(evalContext.paths),
+      mergeTurn: () => mergeTurn(process.env, evalContext.signal),
       registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
-    readyGoals: () => goalsReady(evalContext.paths),
+    readyGoals: () => goalsForLoop(evalContext.paths),
+    blockGoal: (blocked) => blockGoal(evalContext.paths, blocked, loopId, now()),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),
     tuningStarted: (tuningId) => startedAutoTuning(evalContext.paths.evalsFolder, tuningId),
     tune: async (onStart, recorded, reason) => {
+      if (host.isBeside === true) return { kind: "not_due", count: 0, every: 1 };
       const ended = recorded === null ? null : endedAutoTuning(evalContext.paths.evalsFolder, recorded);
       if (ended?.kind === "tuned") {
         log(`Loop ${loopId}: tuning ${ended.tuningId} had ended ${ended.outcome}.`);

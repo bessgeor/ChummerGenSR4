@@ -44,6 +44,8 @@ import { aheadWork, guarded } from "./host-ahead.js";
 import { evidenceFrom, toolWork } from "./host-tool.js";
 import { retroBeside, retroWork } from "./host-retro.js";
 import { BesideRound, pausesWithLoop, sleepUnlessStopped } from "./beside-round.js";
+import { besideOption } from "./beside-goals.js";
+import { goalsBesideLoop } from "./host-goals.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
 
@@ -55,7 +57,7 @@ process.on("uncaughtException", (error) => {
 
 /** Composes the workflow, the loop's checkpointer and the evaluation context of the tuning; what a failure left open is closed. */
 function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, now: () => Date, log: (line: string) => void,
-  signal: AbortSignal, lookedAt: string | null): LoopComposition {
+  signal: AbortSignal, lookedAt: string | null, isBeside: boolean): LoopComposition {
   const paths = loopPaths(repositoryRoot);
   const opened: (() => void)[] = [];
   const close = () => {
@@ -73,7 +75,7 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
     const threadFolder = workflowPaths(repositoryRoot).threadFolder;
     return { checkpointer, steps: hostLoopSteps(loopId, {
       paths, workflow, threadFolder, evalContext: evals.context, gh: processGh(repositoryRoot), now, log,
-      ...(lookedAt === null ? {} : { handOver: handOver(selfFolderOf(repositoryRoot), threadFolder, () => readLoopDocument(paths.document(loopId)).options.pullRequests === true && lookedAt, now, log) }),
+      ...(isBeside ? { isBeside, handOver: (thread: string) => (thread === lookedAt ? null : "its folder takes in the default branch") } : lookedAt === null ? {} : { handOver: handOver(selfFolderOf(repositoryRoot), threadFolder, () => readLoopDocument(paths.document(loopId)).options.pullRequests === true && lookedAt, now, log) }),
     }), close };
   } catch (error) {
     close();
@@ -170,7 +172,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
   });
   const dependencies: SupervisorDependencies = {
-    beside,
+    beside, otherGoals: goalsBesideLoop(repositoryRoot, readLoop, () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null), log, signal),
     run: processLoop(fileURLToPath(import.meta.url), harnessRoot, (text) => process.stdout.write(text)),
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
@@ -181,10 +183,13 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   return superviseLoop(args, dashboard === null ? dependencies : withDashboard(dependencies, dashboard));
 }
 
+type Supervised = { readonly given: readonly string[]; readonly lookedAt: string | null; readonly isBeside: boolean };
+
 /** The command line without what the supervisor adds to it. */
-function withoutHandsOver(given: readonly string[]): { readonly given: readonly string[]; readonly lookedAt: string | null } {
-  const at = given.indexOf(handsOverOption);
-  return at < 0 ? { given, lookedAt: null } : { given: given.filter((_, index) => index !== at && index !== at + 1), lookedAt: given[at + 1] ?? null };
+function withoutSupervisor(given: readonly string[]): Supervised {
+  const at = given.findIndex((option) => option === handsOverOption || option === besideOption);
+  if (at < 0) return { given, lookedAt: null, isBeside: false };
+  return { given: given.filter((_, index) => index !== at && index !== at + 1), lookedAt: given[at + 1] ?? null, isBeside: given[at] === besideOption };
 }
 
 /** Ends the dashboard with the loop: the command returns, and nothing of it stays. */
@@ -202,10 +207,12 @@ async function main(): Promise<number> {
   let command;
   let profile;
   let lookedAt: string | null = null;
+  let isBeside = false;
   let dashboard: LoopDashboard | null = null;
   try {
-    const { given, lookedAt: thread } = withoutHandsOver(process.argv.slice(2));
+    const { given, lookedAt: thread, isBeside: beside } = withoutSupervisor(process.argv.slice(2));
     lookedAt = thread;
+    isBeside = beside;
     const args = given.filter((option) => option !== selfRepairOption && option !== noDashboardOption);
     command = parseLoopArguments(args);
     const runs = command.kind === "start" || command.kind === "resume";
@@ -235,7 +242,7 @@ async function main(): Promise<number> {
   const signal = interruptSignal(log);
   dashboard?.start();
   return endingWith(dashboard, log, runLoop(command, {
-    paths: loopPaths(repositoryRoot), compose: (loopId) => composeLoop(repositoryRoot, profile, loopId, now, log, signal, lookedAt), now, log, signal, newLoopId,
+    paths: loopPaths(repositoryRoot), compose: (loopId) => composeLoop(repositoryRoot, profile, loopId, now, log, signal, lookedAt, isBeside), now, log, signal, newLoopId,
     lanes: laneDefinitions(profile.lanes).map((lane) => lane.name),
   }));
 }

@@ -68,6 +68,7 @@ export const GoalDocumentSchema = z.strictObject({
       records: z.array(z.string()),
       models: StepModelsSchema,
       savesCompared: z.boolean(),
+      breaks: z.array(z.string()).optional(),
       executionFailure: z.boolean(),
     }),
   ),
@@ -153,6 +154,7 @@ export function goalOutcome(goal: GoalState<GoalFile> | null, merges: StepMerges
     .filter((step) => !merged.includes(step))
     .map((step) => [step.id, merges[step.id]?.reason ?? "it was not merged"] as const);
   const leftBefore = goal.first?.uses ?? null;
+  const breaks = [...new Set(goal.steps.flatMap((step) => step.breaks ?? []))];
   const outcome = {
     name: goal.goal.name,
     ...(goal.coverage == null ? {} : { coverage: goal.coverage }),
@@ -160,6 +162,7 @@ export function goalOutcome(goal: GoalState<GoalFile> | null, merges: StepMerges
     promoted: merged.map((step) => step.id),
     unmerged: Object.fromEntries(unmerged),
     rejected: goal.steps.filter((step) => step.outcome === "rejected").map((step) => step.id),
+    ...(breaks.length === 0 ? {} : { breaks }),
   };
   if (unmerged.length === 0)
     return {

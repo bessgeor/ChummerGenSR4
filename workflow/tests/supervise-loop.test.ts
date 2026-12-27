@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { scratch } from "./diagnosis-fixtures.js";
 import type { LoopDocument } from "../src/loop-driver/loop-document.js";
 import type { RepairResult } from "../src/self/self-repair.js";
-import { processLoop, superviseLoop, type LoopRun } from "../src/loop-driver/supervise-loop.js";
+import { processLoop, superviseLoop, type LoopRun, type SupervisorDependencies } from "../src/loop-driver/supervise-loop.js";
 
 const loopDocument = (loopId: string, status: LoopDocument["status"], options: Partial<LoopDocument["options"]> = {}, threads = 0): LoopDocument => ({
   schemaVersion: 1, loopId, startedUtc: "2026-12-24T10:00:00Z", status, threads: [], iterations: Array.from({ length: threads }) as never,
@@ -18,6 +18,7 @@ type Script = {
   readonly aborted?: boolean;
   /** What each look at the program comes to; the last one repeats. */
   readonly results?: readonly RepairResult[];
+  readonly otherGoals?: SupervisorDependencies["otherGoals"];
 };
 
 /** Runs the supervisor over loops that end as given; every repair goes on while `repaired` says so. */
@@ -45,6 +46,7 @@ async function supervise(runs: readonly LoopRun[], documents: readonly LoopDocum
       return result();
     },
     sleep: async () => void sleeps++,
+    ...(options.otherGoals === undefined ? {} : { otherGoals: options.otherGoals }),
   });
   return { status, started, failures, developed, sleeps };
 }
@@ -112,4 +114,17 @@ test("the loop's process passes its output on, and its loop is known however muc
   let written = "";
   const run = await processLoop(script, resolve("."), (text) => void (written += text))(["--x"]);
   deepStrictEqual([run.exitStatus, run.loopId, run.log.length, run.log.includes("crashed"), written.startsWith("Loop loop-7: started --x")], [3, "loop-7", 400, true, true]);
+});
+
+test("a loop with nothing left to do waits for the loops of the other goals and then looks for goals again", async () => {
+  let isBusy = true;
+  const calls: string[] = [];
+  const otherGoals = {
+    get isBusy() { return isBusy; }, watch: () => undefined, unwatch: () => undefined,
+    ended: async () => { calls.push("ended"); isBusy = false; }, end: async () => void calls.push("end"),
+  };
+  const { started, status } = await supervise([ended("loop-1", 0), ended("loop-2", 0)],
+    ["loop-1", "loop-2"].map((loopId) => loopDocument(loopId, "converged", { arguments: [], goals: true })), { repaired: false, otherGoals });
+  deepStrictEqual([status, started.length, calls], [0, 2, ["ended", "end"]]);
+  deepStrictEqual(started[1]?.slice(-3), ["--goals", "--hands-over", "none"]);
 });
