@@ -4,7 +4,7 @@ This repository holds two programs with different rights, and game content that 
 
 ## The harness: all rights reserved
 
-Copyright (c) 2026 bessgeor. All rights reserved.
+Copyright (c) 2026 Georgiy Bessonov. All rights reserved.
 
 The harness is the program that has agents change the app, tests what they did and improves itself. It is not under the GNU General Public License, and no license for it has been granted yet. You may view it and fork this repository on GitHub, as GitHub's terms allow. For any other use, ask the copyright holder first. A license may be published later.
 

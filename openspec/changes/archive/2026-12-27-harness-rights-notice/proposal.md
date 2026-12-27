@@ -1,5 +1,7 @@
 # Say that the harness is not under the GPL
 
+Origin: explicit
+
 ## Why
 
 The repository is public but says nowhere what others may do with its code. A reader can take the harness for a part of Chummer, which its author published under the GNU GPL v3. It is a separate program, and its owner wants to choose its license later.
