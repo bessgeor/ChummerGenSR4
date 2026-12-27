@@ -40,6 +40,27 @@ export type GsdPathResult = {
   readonly stderr: string;
 };
 
+/**
+ * Git changes no line end, as in the harness's own commands (`branch-git.ts`): what lands has to be
+ * byte for byte what was reviewed.
+ */
+const gitSettings: readonly (readonly [string, string])[] = [
+  ["core.autocrlf", "false"],
+  ["core.safecrlf", "false"],
+  ["core.eol", "lf"],
+  ["core.attributesFile", "/dev/null"],
+];
+const gitVariables = {
+  GIT_ATTR_NOSYSTEM: "1",
+  GIT_CONFIG_COUNT: String(gitSettings.length),
+  ...Object.fromEntries(
+    gitSettings.flatMap(([key, value], index) => [
+      [`GIT_CONFIG_KEY_${index}`, key],
+      [`GIT_CONFIG_VALUE_${index}`, value],
+    ]),
+  ),
+};
+
 /** The environment of a script: no keys, no outside service, and folders of the harness's own. */
 export function gsdPathEnvironment(
   environment: NodeJS.ProcessEnv,
@@ -55,6 +76,7 @@ export function gsdPathEnvironment(
       USERPROFILE: folders.home,
       GSD_PATH_WORKTREE_ROOT: folders.worktrees,
       GIT_CONFIG_GLOBAL: environment["GIT_CONFIG_GLOBAL"] ?? join(userHome, ".gitconfig"),
+      ...gitVariables,
       PYTHONUTF8: "1",
     },
   );

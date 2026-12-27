@@ -25,6 +25,10 @@ import { styleOf } from "./style-report.js";
 import { GoalStepBase } from "./goal-step-base.js";
 import { adapter } from "../adapter.js";
 
+/** Whether a path is one of `entries` or lies in a folder among them. */
+const within = (path: string, entries: readonly string[]) =>
+  entries.some((entry) => path === entry || path.startsWith(`${entry.replace(/\/$/, "")}/`));
+
 /** The phases of a step that build, test and compare its change. */
 export class GoalStepProof extends GoalStepBase {
   /**
@@ -71,6 +75,12 @@ export class GoalStepProof extends GoalStepBase {
     const machine = privateLines(patch.text, [repositoryRoot, homedir(), tmpdir()]);
     if (machine.length > 0)
       refused.push(`the change names a folder of this machine: ${machine.slice(0, 5).join(" ")}`);
+    const { onlyFiles } = step;
+    if (onlyFiles !== undefined) {
+      const others = patch.files.map((file) => file.path).filter((path) => !within(path, onlyFiles));
+      if (others.length > 0)
+        refused.push(`the task names other files than these, so undo them: ${others.join(", ")}`);
+    }
     if (refused.length > 0)
       return this.back(work, { source: "patch", text: refused.join("\n"), folders: [] }, change);
     const started = now().getTime();
