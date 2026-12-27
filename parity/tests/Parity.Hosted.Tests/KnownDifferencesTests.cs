@@ -120,6 +120,14 @@ public sealed class KnownDifferencesTests : IDisposable
         _run.WriteResults();
         using ServiceProvider comparer = Parity.Compare.Program.BuildServices();
         comparer.GetRequiredService<CompareRun>().Execute(["--run", _run.Root, "--no-ocr"]);
+        string pair = Path.Combine(
+            Environment.GetEnvironmentVariable("TRIAL_PAIRS")!,
+            string.Concat(TestContext.Current.Test!.TestDisplayName.Split('.')[^1].Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or ',' ? c : '_')) + "-" + Guid.NewGuid().ToString("N")[..4]);
+        Directory.CreateDirectory(pair);
+        File.WriteAllText(Path.Combine(pair, "name.txt"), TestContext.Current.Test!.TestDisplayName);
+        File.Copy(left.Captures[capture], Path.Combine(pair, "canonical.png"));
+        File.Copy(right.Captures[capture], Path.Combine(pair, "candidate.png"));
+        File.Copy(Path.Combine(_run.Root, "compare", "report.json"), Path.Combine(pair, "report.json"));
         return ContractJson.ReadReport(File.ReadAllText(Path.Combine(_run.Root, "compare", "report.json")));
     }
 
