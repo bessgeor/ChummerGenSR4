@@ -5,13 +5,13 @@ import { dirname, join, resolve } from "node:path";
 import type { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import { processMemoryGate } from "../host/memory-gate.js";
-import { SharedSlots } from "../host/shared-slots.js";
 import { agentRunners } from "../agents/agent-runners.js";
 import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { processGit } from "../diagnosis/source-snapshot.js";
 import { processBranchGit } from "../git/branch-git.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
+import { modelSlots } from "../options/machine-limits.js";
 import { loadProfile } from "../options/profile.js";
 import { tuningFolder } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
@@ -44,7 +44,7 @@ export function composeEvalContext(repositoryRoot: string, log: (line: string) =
       }
       return checkpointer;
     },
-    agents: agentRunners(process.env, processMemoryGate(loadProfile(process.env).memory, log), new SharedSlots(join(paths.workflowFolder, "model-slots"), "model")), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log),
+    agents: agentRunners(process.env, processMemoryGate(loadProfile(process.env).memory, log), modelSlots(process.env)), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log),
     createScratchFolder,
     scenarioCapture: hostScenarioCapture(repositoryRoot, () => loadProfile(process.env), process.env, log),
     captureSettings: (args) => captureSettingsOf(args, loadProfile(process.env), process.env, repositoryRoot),
