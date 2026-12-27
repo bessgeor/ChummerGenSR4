@@ -1,0 +1,76 @@
+## ADDED Requirements
+
+### Requirement: Only what the released app showed twice counts
+Coverage SHALL be counted on the released app alone. A capture SHALL count when the thread's run of the copy that notes its methods showed what the released app showed; a capture that differed SHALL count when the whole case matched when it ran once more with both sides live. A control SHALL count when a capture that counts shows it, an action when a case did it and the next capture of that case counts, a tab selection when the capture that shows the new page counts, the loading and showing of a window when a capture that counts shows the window, and a message, each text once, when the capture that shows it counts. A tooltip SHALL count when a capture that counts shows it; while no case can show one, every tooltip is missing. The methods and properties counted SHALL be those of the library built from the source that the released app has too; accessors that only read or write a field are the properties, a measure of their own. One SHALL count when a case ran it in the copy and every capture of that case counts. A member SHALL be found in the released app by its type, name and parameters, or by its type and name when each side has exactly one such member left; any other SHALL be listed in `coverage.json` as one that only the build has. A test character SHALL count when two runs of the released app saved it alike, apart from generated IDs. A case that failed or differed again SHALL NOT count for its methods and SHALL be named; a run that saved no character SHALL count none and give the reason.
+
+#### Scenario: An action at the end of a case
+- **WHEN** a case presses a button after its last capture
+- **THEN** the action is not covered
+
+#### Scenario: A difference that a later screen hides
+- **WHEN** the capture right after an action differs and one after it matches
+- **THEN** the action is not covered
+
+#### Scenario: A build that differs
+- **WHEN** the source would build an app that shows a page otherwise than the released app
+- **THEN** the page's controls are covered all the same, and the difference is found when the build is compared
+
+### Requirement: The build is compared before the waiting goal starts
+Once the coverage goal is met, and until a build was found like the released app, a thread with the waiting goal SHALL capture the whole suite with the build and work on its differences like any thread. Its `goal` stage SHALL then run every case and save every test character in a copy of the build that notes its methods, and SHALL end with the goal unmet, before any step, while a case fails or differs, a test character is saved otherwise, or a method or property that only the build has and no exception names was run by no matching case. A case that failed or differed there SHALL run once more with the released app live. The reason SHALL count each kind, and `compared.json` in the thread's folder SHALL name every one. When nothing is left, the stage SHALL go on in the same thread, and later threads SHALL NOT compare again until the coverage goal's file changes.
+
+#### Scenario: A discrepancy from before
+- **WHEN** a stored case shows another picture in the build than in the released app
+- **THEN** the goal takes no step, and `compared.json` names the case
+
+#### Scenario: A character saved otherwise
+- **WHEN** the build saves a test character otherwise than the released app
+- **THEN** the goal takes no step, and `compared.json` names the character and the first lines that differ
+
+#### Scenario: Only a part of the cases
+- **WHEN** a thread with the goal is started with `--case` before a build was compared
+- **THEN** it ends with a setup error that names the option
+
+## MODIFIED Requirements
+
+### Requirement: A goal can wait for a coverage goal
+A goal file MAY name in `after` a coverage goal, another file of `workflow/goals/`, which SHALL hold the percentage of each measure to reach, the library whose methods are counted, what makes an item of each measure count, what it hands over, the exceptions, what the measures cannot see, and how many targets a thread's discovery takes meanwhile. A file that is missing or breaks its schema SHALL be a setup error before anything runs. While the coverage goal is not met, a thread SHALL only cover: it SHALL run the released app alone, in a copy that notes which methods it runs beside the released app itself, SHALL run no build of the source, and SHALL NOT retake, diagnose or repair a difference. Its `goal` stage SHALL measure the coverage and end with the goal unmet, before any model job; the reason SHALL give every measure, or say that the coverage goal is met. Later threads SHALL NOT measure a met goal again until its file changes. A covering thread whose captures had execution failures SHALL conclude without measuring. Until the coverage goal is met and a build was compared, `--case`, `--capture`, `--case-file`, `--threshold` and `--no-discovery` SHALL be refused with the goal, and a covering thread's discovery SHALL take the coverage goal's number of targets unless the profile sets one, SHALL run whatever its captures showed, and SHALL admit only a scenario that proved something.
+
+#### Scenario: Too little is compared
+- **WHEN** a thread with `--goal character-model` measures a coverage below the goal
+- **THEN** no job of the goal runs, the goal is unmet with every measure in the reason, and the thread goes on to its discovery
+
+#### Scenario: A difference that stays
+- **WHEN** a capture of a covering thread differs between two runs of the released app
+- **THEN** no job looks at the difference, and the thread measures and still discovers
+
+#### Scenario: Enough is compared
+- **WHEN** every measure reaches its percentage
+- **THEN** the thread ends without a step, and the next thread builds the source and compares it, without measuring the coverage again
+
+### Requirement: What is not covered is listed
+Each measurement SHALL write `coverage.json` to the thread's folder with every measure, every control, action, message, tooltip, method, property and character that is not covered; of the controls, actions, messages and tooltips not covered, those that no case can cover before the harness learns how, by what it lacks, with their names; what the goal leaves out as an exception, with the reason, what the measures cannot see, the methods and properties that only the build has, and the cases whose methods did not count. The end-of-run report, `goal.json`, `outcome.json` and `loop.json` SHALL hold the measures.
+
+#### Scenario: A message the discovery does not aim at
+- **WHEN** a case can do an action, and its message is one the discovery never looks for
+- **THEN** the message is uncovered, and `coverage.json` names it in `outOfReach` with why
+
+#### Scenario: A message of a left out action
+- **WHEN** only actions that the goal leaves out show a message
+- **THEN** `coverage.json` lists it among the exceptions, under the reason of the action
+
+#### Scenario: A control only a label's click reaches
+- **WHEN** a handler is bound to an event that no case action raises
+- **THEN** it is uncovered, and `coverage.json` names it in `outOfReach` under what the harness lacks for it
+
+### Requirement: The library notes which methods run
+`Parity.ModelReach` SHALL change a copy of an app so that every method the source of one of its libraries, or of its executable, wrote out notes its first run in each process, and SHALL list those methods and which of them only read or write a field. It SHALL NOT change the app it was copied from; the released app's file SHALL only be read, and SHALL exit with 3 when the library is missing, holds no such method or was changed before. A note that cannot be written SHALL NOT change what the app does. A case without notes SHALL NOT count, and a run in which no app noted anything SHALL be a setup error, never cases that ran nothing. Results SHALL be kept for the same app, source of a build, tools, app data, settings overlay, machine environment, case and character; a later measurement SHALL run only the other cases.
+
+#### Scenario: A case was added
+- **WHEN** a thread measures the coverage after the thread before it admitted two cases and changed no source
+- **THEN** the thread's own captures give the methods of those two cases, and only cases that failed or differed run once more
+
+## REMOVED Requirements
+
+### Requirement: Only comparisons with the released app count
+**Reason**: Coverage no longer runs a build, so nothing is compared with one while it is measured.
+**Migration**: "Only what the released app showed twice counts" says what counts, and "The build is compared before the waiting goal starts" takes over the comparison.
