@@ -1,0 +1,23 @@
+name: Prototype GSD Path with the harness's rounds
+on:
+  push:
+    branches: [prototype/gsd-path-real-coders]
+permissions:
+  contents: read
+jobs:
+  stand-in:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Build four small tasks with stand-in models
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack --ignore-scripts @opengsd/gsd-path@1.7.1 > /dev/null
+          echo "6f61fcba6b72d166d18a3cbb102d0dbe5597f91e *opengsd-gsd-path-1.7.1.tgz" | sha1sum -c
+          tar xzf opengsd-gsd-path-1.7.1.tgz
+          python -B "$GITHUB_WORKSPACE/workflow/prototypes/gsd-path-real/run.py" package work --stand-in
