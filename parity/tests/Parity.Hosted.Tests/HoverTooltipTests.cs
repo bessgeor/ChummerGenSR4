@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Parity.Capture.Interop;
 using Parity.Capture.Ui;
@@ -110,21 +111,28 @@ public sealed class HoverTooltipTests
         NativeMethods.PointStruct client = default;
         Assert.True(NativeMethods.ClientToScreen(tree, ref client));
 
-        HoverArea area = Assert.Single(new Win32HoverWindows(new ControlFinder(), Geometry).FindHoverAreas(() => host.Handle, "treGear"));
+        Win32HoverWindows windows = new(new ControlFinder(), Geometry);
+        HoverArea area = Assert.Single(windows.FindHoverAreas(() => host.Handle, "treGear"));
         Rectangle found = area.Bounds;
 
         // Top and height tell: the middle of a rectangle in the wrong pixels can still lie on a node at the top.
         string where = $"The node is at {node} in its tree at {client.X}, {client.Y}, {scale:0.##} screen pixels to one, and was found at {found}. "
             + $"{Asked(area, tree)}";
         Assert.True(Math.Abs(found.Y - client.Y - node.Y * scale) <= scale && Math.Abs(found.Height - node.Height * scale) <= scale, where);
+        // The tree finds its only node at the middle of what was found, and none one row further down.
+        Point middle = new(found.Left + found.Width / 2, found.Top + found.Height / 2);
+        Assert.True(windows.OnSelectedNode(tree, middle), where);
+        Assert.False(windows.OnSelectedNode(tree, new Point(middle.X, middle.Y + found.Height)), where);
     }
 
     /// <summary>What tells a wrong window, or a thread UI Automation left in other pixels, from a wrong conversion.</summary>
     private static string Asked(HoverArea area, IntPtr tree) =>
         $"Its window is {(area.Control == tree ? "the tree" : "another")}, node '{area.Node}', the thread's awareness after "
-        + $"{GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext())}.";
+        + $"{Awareness()}. {area.Measured}";
 
-    [DllImport("user32.dll")] private static extern IntPtr GetThreadDpiAwarenessContext();
+    /// <summary>0 for a thread in logical pixels, 2 for one in the screen's.</summary>
+    private static int Awareness() => GetAwarenessFromDpiAwarenessContext(NativeMethods.GetThreadDpiAwarenessContext());
+
     [DllImport("user32.dll")] private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
 
     private static Shot Run(string control, TimeSpan untilCapture = default)
@@ -144,14 +152,23 @@ public sealed class HoverTooltipTests
         }
 
         using Bitmap plain = Take().Picture;
-        Explained(() => { session.Start(host.Context, control, spot); return session.Resting; });
+        string pixels = $"spot {spot}, thread awareness {Awareness()}";
+        Point? Start()
+        {
+            session.Start(host.Context, control, spot);
+            return session.Resting;
+        }
+
+        Explained(Start, Start);
+        pixels += $", then {Awareness()} with the pointer at {session.Resting}";
         Thread.Sleep(untilCapture);
-        using Bitmap hovered = Explained(() => session.Capture(Take));
+        using Bitmap hovered = Explained(() => session.Capture(Take), Start);
+        pixels += $", and {Awareness()} after the picture";
         IReadOnlyList<UiNode> tree = session.Describe(new UiTreeReader().Read(host.Handle));
         session.LeaveCaptured();
         Assert.True(NativeMethods.GetCursorPos(out NativeMethods.PointStruct rests));
         Assert.Equal(spot, new Point(rests.X, rests.Y));
-        return new Shot(ArgbImage.FromBitmap(plain), ArgbImage.FromBitmap(hovered), tree[0], tree[^1]);
+        return new Shot(ArgbImage.FromBitmap(plain), ArgbImage.FromBitmap(hovered), tree[0], tree[^1], pixels);
     }
 
     /// <summary>What tells a tooltip that moved or changed between two hovers from a window that did.</summary>
@@ -167,17 +184,21 @@ public sealed class HoverTooltipTests
         ];
         string within = differing.Length == 0
             ? "none"
-            : $"{differing.Length} from {differing.Min(at => at.X)},{differing.Min(at => at.Y)} to {differing.Max(at => at.X)},{differing.Max(at => at.Y)}";
+            : $"{differing.Length} from {differing.Min(at => at.X)},{differing.Min(at => at.Y)} to {differing.Max(at => at.X)},{differing.Max(at => at.Y)}, "
+                // The frame's own pixels would stretch those bounds over the whole window.
+                + $"{differing.Count(at => at.X >= 10 && at.Y >= 40 && at.X < left.Size.Width - 10 && at.Y < left.Size.Height - 10)} of them inside the frame";
         return $"Pictures {left.Size} and {right.Size}, differing pixels {within}. On the screen, the window at {one.Window.Bounds.X},"
             + $"{one.Window.Bounds.Y} and {other.Window.Bounds.X},{other.Window.Bounds.Y}; the tooltip at {Area(one.Tooltip)} and "
-            + $"{Area(other.Tooltip)}. The pictures from before the hovers are {(Same(one.Plain, other.Plain) ? "equal" : "different")}.";
+            + $"{Area(other.Tooltip)}. The pictures from before the hovers are {(Same(one.Plain, other.Plain) ? "equal" : "different")}. "
+            + $"One run had {one.Pixels}; the other {other.Pixels}.";
     }
 
     private static Rectangle Area(UiNode node) =>
         new((int)node.Bounds.X, (int)node.Bounds.Y, (int)node.Bounds.Width, (int)node.Bounds.Height);
 
-    /// <summary>What a hover gives. Its failure reports what this hover saw and what one that worked saw.</summary>
-    private static T Explained<T>(Func<T> hover)
+    /// <summary>What a hover gives. Its failure reports what this hover saw, what one that worked saw, and how
+    /// <paramref name="again"/> fares after real mouse input.</summary>
+    private static T Explained<T>(Func<T> hover, Func<Point?> again)
     {
         Seen.Clear();
         try
@@ -188,12 +209,40 @@ public sealed class HoverTooltipTests
         }
         catch (ActionFailedException error)
         {
-            // This hover comes last, as only the end of a report may be read.
-            throw new Xunit.Sdk.XunitException($"{error.Message}\nA hover that worked, {_worked ?? "none before it."}\nThis hover, {Log()}");
+            // The failure and this hover come last, as only the end of a report may be read.
+            string report = $"A hover that worked, {_worked ?? "none before it."}\nThis hover, {Log()}\n{error.Message}";
+            throw new Xunit.Sdk.XunitException($"{report}\n{AfterMouseInput(again)}");
         }
     }
 
-    private static string Log() => $"seen (messages in hex): {string.Join("; ", Seen.TakeLast(150))}.";
+    /// <summary>SetCursorPos is no mouse input, so a cursor that touch input has hidden stays hidden under it. Whether that
+    /// is what keeps a tooltip from showing, the same hover tells after a move of the mouse itself, there and back.</summary>
+    private static string AfterMouseInput(Func<Point?> hover)
+    {
+        const uint move = 0x0001;
+        mouse_event(move, 1, 0, 0, UIntPtr.Zero);
+        mouse_event(move, -1, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(100);
+        string after = $"After real mouse input, with the cursor's flags at {CursorFlags()},";
+        try
+        {
+            hover();
+            return $"{after} a hover worked.";
+        }
+        catch (Exception error)
+        {
+            return $"{after} a hover failed too: {error.GetType().Name}.";
+        }
+    }
+
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
+
+    /// <summary>What was seen, with a run of up to four entries that repeats told once: a resting pointer repeats them over
+    /// and over, and the start of a hover must still be in the part of a report that is read.</summary>
+    private static string Log() => "seen (messages in hex): " + Regex.Replace(
+        string.Concat(Seen.Select(one => one + "; ")),
+        @"(?<=\A|; )((?:[^;]*; ){1,4}?)\1+",
+        run => $"{run.Length / run.Groups[1].Length} times ({run.Groups[1].Value}) ");
 
     private static void Note(string what)
     {
@@ -213,12 +262,17 @@ public sealed class HoverTooltipTests
         NativeMethods.GuiThreadInfo front = form;
         NativeMethods.GetGUIThreadInfo(NativeMethods.GetCurrentThreadId(), ref form);
         NativeMethods.GetGUIThreadInfo(0, ref front);
-        // CURSORINFO: its size, then the flags, which are 1 while the cursor shows and 2 while touch input hides it.
-        int[] cursor = [24, 0, 0, 0, 0, 0];
-        GetCursorInfo(cursor);
         return $"active {Who(form.Active)}, focus {Who(form.Focus)}, capture {Who(form.Capture)}, flags {form.Flags:X}, "
             + $"foreground {Who(NativeMethods.GetForegroundWindow())} with capture {Who(front.Capture)}, "
-            + $"cursor {cursor[1]}, buttons held {GetAsyncKeyState(1) < 0}/{GetAsyncKeyState(2) < 0}";
+            + $"cursor {CursorFlags()}, buttons held {GetAsyncKeyState(1) < 0}/{GetAsyncKeyState(2) < 0}";
+    }
+
+    /// <summary>The flags of CURSORINFO, after its size: 1 while the cursor shows and 2 while touch input hides it.</summary>
+    private static int CursorFlags()
+    {
+        int[] cursor = [24, 0, 0, 0, 0, 0];
+        GetCursorInfo(cursor);
+        return cursor[1];
     }
 
     [DllImport("user32.dll")] private static extern bool GetCursorInfo([In, Out] int[] info);
@@ -319,6 +373,7 @@ public sealed class HoverTooltipTests
         private readonly Spy _spy;
         // Windows has no message that asks a tooltip whether it is active, so what it was last told is kept.
         private string _activated = "never sent";
+        private string _stood = "";
 
         public ThemedTree() => _spy = new Spy(this);
 
@@ -350,7 +405,8 @@ public sealed class HoverTooltipTests
             // The notifications the tree is sent, but for those of custom drawing.
             if (m.Msg is 0x004E or 0x204E && Marshal.ReadInt32(m.LParam, 2 * IntPtr.Size) is var code && code != -12)
             {
-                Note($"tree notified {code}");
+                // A .NET tree takes the text of its tooltip from the node under the cursor.
+                Note($"tree notified {code} with the cursor on '{GetNodeAt(PointToClient(Cursor.Position))?.Text}'");
             }
             else if (m.Msg is 0x0200 or 0x02A1 or 0x02A3)
             {
@@ -383,7 +439,13 @@ public sealed class HoverTooltipTests
                 : $"{tip:X} visible {IsWindowVisible(tip)}, style {NativeMethods.GetWindowLong(tip, NativeMethods.GwlStyle):X}, "
                     + $"with a tool {NativeMethods.SendMessage(tip, TtmGetCurrentTool, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero}, "
                     + $"TTM_ACTIVATE {_activated}";
-            Note($"[{Standing()}, tooltip {tooltip}]");
+            string standing = $"[{Standing()}, tooltip {tooltip}]";
+            // Again in each new report, which starts without it.
+            if (standing != _stood || !Seen.Any(one => one.StartsWith('[')))
+            {
+                Note(_stood = standing);
+            }
+
             Point cursor = PointToClient(Cursor.Position);
             Note($"tree {m.Msg:X} at {at.X},{at.Y} on '{GetNodeAt(at)?.Text}', cursor {cursor.X},{cursor.Y}");
         }
@@ -416,7 +478,7 @@ public sealed class HoverTooltipTests
     }
 
     /// <summary>The pictures and the tooltip node of one hover.</summary>
-    private sealed record Shot(ArgbImage Plain, ArgbImage Hovered, UiNode Window, UiNode Tooltip);
+    private sealed record Shot(ArgbImage Plain, ArgbImage Hovered, UiNode Window, UiNode Tooltip, string Pixels);
 
     /// <summary>While it lasts, this thread creates the themed common controls. <c>Application.EnableVisualStyles</c> would theme
     /// every later test and come too late after an earlier tree. The class name keeps <c>SysTreeView32</c> for UI Automation.</summary>

@@ -19,6 +19,9 @@ internal interface IHoverWindows
     /// </summary>
     bool Reaches(IntPtr control, Point point);
 
+    /// <summary>Whether the point lies on the tree's selected node, as the tree itself finds the node there.</summary>
+    bool OnSelectedNode(IntPtr tree, Point point);
+
     /// <summary>The process's visible top-level tooltip windows.</summary>
     IReadOnlyList<TooltipWindow> Tooltips(int processId);
 
@@ -28,9 +31,9 @@ internal interface IHoverWindows
 
 /// <summary>
 /// A rectangle of a control on the screen, with the control's window; for a tree view's selected node, with the node's
-/// name too.
+/// name too, and what its rectangle was worked out from, for a failure to tell.
 /// </summary>
-internal sealed record HoverArea(Rectangle Bounds, IntPtr Control, string? Node = null);
+internal sealed record HoverArea(Rectangle Bounds, IntPtr Control, string? Node = null, string? Measured = null);
 
 /// <summary>A tooltip on the screen.</summary>
 internal sealed record TooltipWindow(IntPtr Handle, Rectangle Bounds, string Text, string ClassName);

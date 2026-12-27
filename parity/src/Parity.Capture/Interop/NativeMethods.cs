@@ -102,8 +102,7 @@ internal static class NativeMethods
     public const int EsReadOnly = 0x0800;
     public const int WmGetText = 0x000D;
     public const int WmGetTextLength = 0x000E;
-    public const int TvmGetItemHeight = 0x111C;
-    public const int TvmGetNextItem = 0x110A, TvgnFirstVisible = 5, TvgnNextVisible = 6, TvgnCaret = 9;
+    public const int TvmGetItemRect = 0x1104, TvmGetNextItem = 0x110A, TvmHitTest = 0x1111, TvgnCaret = 9;
     public const int EmSetSel = 0x00B1;
     public const int EmReplaceSel = 0x00C2;
 
@@ -186,6 +185,9 @@ internal static class NativeMethods
     public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr GetThreadDpiAwarenessContext();
+
+    [DllImport("user32.dll")]
     public static extern uint GetDpiForSystem();
 
     [DllImport("user32.dll")]
@@ -207,6 +209,16 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern IntPtr WindowFromPoint(PointStruct point);
+
+    /// <summary>A point on the screen in the window's own pixels, whatever the caller's are.</summary>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PhysicalToLogicalPointForPerMonitorDPI(IntPtr window, ref PointStruct point);
+
+    /// <summary>A point in the window's own pixels on the screen, whatever the caller's are.</summary>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool LogicalToPhysicalPointForPerMonitorDPI(IntPtr window, ref PointStruct point);
 
     /// <summary>What <see cref="GetWindowRgn"/> returns for a window without a region.</summary>
     public const int RegionError = 0;

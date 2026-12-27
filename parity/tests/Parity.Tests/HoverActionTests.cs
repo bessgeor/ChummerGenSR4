@@ -87,6 +87,26 @@ public sealed class HoverActionTests
     }
 
     [Fact]
+    public void The_pointer_stays_away_long_enough_for_a_tooltip_to_let_go_before_each_time_it_comes()
+    {
+        _desktop.HasTooltip = false;
+        int stays = 0;
+        HoverActions actions = new(_desktop, _desktop, new StillPicture(_time), _time)
+        {
+            Sleep = pause =>
+            {
+                stays += _desktop.Position == Spot && pause >= HoverActions.Away ? 1 : 0;
+                _time.Advance(pause);
+            },
+        };
+
+        Assert.Throws<ActionFailedException>(() => actions.Start(_context, "treGear", Spot));
+
+        Assert.True(stays > 1);
+        Assert.Equal(_desktop.Moves.Count(move => move == Middle), stays);
+    }
+
+    [Fact]
     public void A_tooltip_window_whose_text_cannot_be_read_fails_as_no_change_and_says_so()
     {
         _desktop.TooltipText = string.Empty;
@@ -158,27 +178,65 @@ public sealed class HoverActionTests
         Assert.DoesNotContain(Middle, _desktop.Moves);
     }
 
-    // A tree at 100, 200 on the screen with items 16 of its own pixels high, and a node 30 right and 80 down in it.
+    // A node 60 wide and 16 high in the pixels of a tree 200 by 400 of them.
     [Theory]
-    // Windows does not scale the tree.
-    [InlineData(1.0, 130, 280, 60, 16, 130, 280, 60, 16)]
-    // Given in the tree's own pixels, of which the screen has two or one and a quarter.
-    [InlineData(2.0, 130, 280, 60, 16, 160, 360, 120, 32)]
-    [InlineData(1.25, 130, 280, 60, 16, 138, 300, 75, 20)]
-    // Given in screen pixels already, which the item's height in them tells.
-    [InlineData(2.0, 160, 360, 120, 32, 160, 360, 120, 32)]
-    [InlineData(1.25, 138, 300, 75, 20, 138, 300, 75, 20)]
-    // Given in the tree's own pixels from the corner as the tree counts it too, which the node's sixth row tells.
-    [InlineData(2.0, 80, 180, 60, 16, 160, 360, 120, 32)]
-    [InlineData(1.25, 110, 240, 60, 16, 138, 300, 75, 20)]
+    // Windows does not scale the tree, then shows two screen pixels or one and a quarter for one of its own.
+    [InlineData(100, 200, 30, 0, 200, 400, 130, 200, 60, 16)]
+    [InlineData(100, 200, 30, 0, 400, 800, 160, 200, 120, 32)]
+    [InlineData(100, 200, 30, 0, 250, 500, 138, 200, 75, 20)]
+    // The sixth row.
+    [InlineData(100, 200, 30, 80, 200, 400, 130, 280, 60, 16)]
+    [InlineData(100, 200, 30, 80, 400, 800, 160, 360, 120, 32)]
+    [InlineData(100, 200, 30, 80, 250, 500, 138, 300, 75, 20)]
+    // On a screen left of the first one.
+    [InlineData(-1000, 200, 30, 80, 400, 800, -940, 360, 120, 32)]
     public void A_trees_node_is_where_the_screen_has_it_whichever_pixels_it_was_given_in(
-        double scale, int x, int y, int width, int height, int screenX, int screenY, int screenWidth, int screenHeight)
+        int clientX, int clientY, int x, int y, int width, int height, int screenX, int screenY, int screenWidth, int screenHeight)
     {
-        Point client = new(100, 200), own = new((int)(100 / scale), (int)(200 / scale));
-
-        Rectangle found = TreeNodeArea.OnScreen(new Rectangle(x, y, width, height), client, own, scale, itemHeight: 16, row: 5);
+        Rectangle found = TreeNodeArea.OnScreen(new Rectangle(x, y, 60, 16), new Point(clientX, clientY), new Size(width, height), new Size(200, 400));
 
         Assert.Equal(new Rectangle(screenX, screenY, screenWidth, screenHeight), found);
+    }
+
+    [Theory]
+    // No height, no width, and a window twice as wide on the screen but no higher.
+    [InlineData(60, 0, 400, 800)]
+    [InlineData(0, 16, 400, 800)]
+    [InlineData(60, 16, 400, 400)]
+    public void A_trees_node_is_not_placed_by_measures_that_contradict_each_other(int width, int height, int screenWidth, int screenHeight)
+    {
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => TreeNodeArea.OnScreen(
+            new Rectangle(30, 0, width, height), new Point(100, 200), new Size(screenWidth, screenHeight), new Size(200, 400)));
+
+        Assert.Equal(ActionFailureKind.Other, error.Kind);
+        Assert.Contains("cannot be placed", error.Message);
+    }
+
+    [Fact]
+    public void A_point_that_is_not_on_the_trees_selected_node_is_refused_without_moving()
+    {
+        _desktop.Areas[0] = _desktop.Areas[0] with { Node = "Commlink" };
+        _desktop.SelectedNodeUnderPointer = false;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => _actions.Start(_context, "treGear", Spot));
+
+        Assert.Equal(ActionFailureKind.Other, error.Kind);
+        Assert.Contains("selected node is not there", error.Message);
+        Assert.Empty(_desktop.Moves);
+    }
+
+    [Fact]
+    public void A_tooltip_is_not_raised_again_once_the_selected_node_has_left_the_point()
+    {
+        _desktop.Areas[0] = _desktop.Areas[0] with { Node = "Commlink" };
+        SessionHover session = new(_actions);
+        session.Start(_context, "treGear", Spot);
+        _desktop.SelectedNodeUnderPointer = false;
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Capture(Take));
+
+        Assert.Contains("not raised again", error.Message);
+        Assert.Equal(Spot, _desktop.Position);
     }
 
     [Fact]

@@ -59,6 +59,11 @@ internal sealed class FakeHoverDesktop : IHoverPointer, IHoverWindows
 
     public bool Reaches(IntPtr control, Point point) => control == WindowUnderPointer;
 
+    /// <summary>Whether a tree finds its selected node at any point.</summary>
+    public bool SelectedNodeUnderPointer { get; set; } = true;
+
+    public bool OnSelectedNode(IntPtr tree, Point point) => SelectedNodeUnderPointer;
+
     private bool OnAControl(Point point) => Areas.Any(area => area.Bounds.Contains(point));
 
     public IReadOnlyList<TooltipWindow> Tooltips(int processId) => HasTooltip && !Expired && OnAControl(Position)

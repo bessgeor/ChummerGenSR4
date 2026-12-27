@@ -17,6 +17,12 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     /// <summary>Between two moves onto the control: short, so that all of them fit in the delay before a tooltip shows.</summary>
     public static readonly TimeSpan MovePause = TimeSpan.FromMilliseconds(50);
 
+    /// <summary>
+    /// How long the pointer stays away before it comes to the control. A tooltip notices by a timer that the mouse has
+    /// left, and until then it holds on to its tool and does not show for it again.
+    /// </summary>
+    public static readonly TimeSpan Away = TimeSpan.FromMilliseconds(500);
+
     public Action<TimeSpan> Sleep { get; init; } = Thread.Sleep;
 
     /// <summary>
@@ -39,7 +45,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
         foreach (HoverArea area in areas)
         {
             Point point = new(area.Bounds.Left + area.Bounds.Width / 2, area.Bounds.Top + area.Bounds.Height / 2);
-            if (visible.Contains(point) && windows.Reaches(area.Control, point))
+            if (visible.Contains(point) && Reaches(area, point))
             {
                 (TooltipWindow tooltip, Bitmap picture) = Rest(control, area, point, spot, context.ProcessId);
                 return new Hover(control, window, area, point, spot, context.ProcessId, tooltip, picture);
@@ -49,10 +55,14 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
         throw new ActionFailedException(
             ActionFailureKind.Other,
             $"The mouse does not reach the middle of '{control}' on the app's active window: it is outside it, scrolled out of its panel "
-            + "or covered. The pointer is not moved there.");
+            + $"or covered, or a tree's selected node is not there. The pointer is not moved there. {areas[0].Measured}");
     }
 
     public void EnsureResting(Hover hover) => pointer.EnsureAt(hover.Point);
+
+    /// <summary>Whether the mouse at the point reaches what the area is of: a tree's other rows are not its selected node.</summary>
+    private bool Reaches(HoverArea area, Point point) =>
+        windows.Reaches(area.Control, point) && (area.Node is null || windows.OnSelectedNode(area.Control, point));
 
     /// <summary>
     /// The hover with its tooltip raised once more and pictured again, also while the one before still shows: whether it
@@ -69,7 +79,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
             AwaitNoTooltip(hover.ProcessId);
         }
 
-        if (!windows.Reaches(hover.Target, hover.Point))
+        if (!Reaches(hover.Area, hover.Point))
         {
             throw new ActionFailedException(
                 ActionFailureKind.Other,
@@ -152,7 +162,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
                     unread
                         ? $"A tooltip window showed with the pointer on '{control}', but its text could not be read."
                         // The rectangle tells whether its middle can miss what has the tooltip, as a tree node's label.
-                        : $"No tooltip window showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{control}', in the middle of {area.Bounds}.");
+                        : $"No tooltip window showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{control}', in the middle of {area.Bounds}. {area.Measured}");
             }
 
             pointer.MoveTo(spot);
@@ -166,6 +176,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     /// </summary>
     private void ComeToRest(Point point)
     {
+        Sleep(Away);
         for (int left = 2; left >= 0; left--)
         {
             Sleep(MovePause);
