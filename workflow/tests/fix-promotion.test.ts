@@ -6,10 +6,10 @@ import { test } from "node:test";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { openSpecArchiver, processOpenSpecCli, type FixChangeArchiver } from "../src/fixes/fix-archiver.js";
 import { FixRecordSchema } from "../src/fixes/fix-record.js";
+import { harnessRoot } from "../src/harness-root.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { BranchGit } from "../src/git/branch-git.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
-import { repositoryRoot } from "./fix-fixtures.js";
 import { FakeRepairHost, patchedReply, repairedSource } from "./repair-fixtures.js";
 import { FakeWideningHost, type WideningScript } from "./widening-fixtures.js";
 
@@ -72,7 +72,7 @@ test("with fix changes the fix commit holds the archived fix change beside Chumm
   deepStrictEqual({ head: git(repository, "rev-parse", "HEAD"), status: git(repository, "status", "--porcelain=v1") }, before);
   // The CLI's own check of the archive it wrote: every task is done.
   const staging = join(run.root, "threads", threadId, "widening", cluster, "attempt-1", "fix-change");
-  match(processOpenSpecCli(repositoryRoot)(["validate", "--archived"], staging), /1 passed, 0 failed/);
+  match(processOpenSpecCli(harnessRoot)(["validate", "--archived"], staging), /1 passed, 0 failed/);
   ok(run.lines.some((line) => line.startsWith(`widen ${cluster}: fix change `) && line.endsWith(`${name} archived for the fix commit.`)));
 });
 
@@ -107,7 +107,7 @@ test("a promotion resumed after its commit takes the commit and archives nothing
     const fix = git(killed.sourceRepository, "rev-parse", widened);
     equal(git(killed.sourceRepository, "for-each-ref", "--format=%(objectname)", `refs/heads/accepted/${threadId}`), after ? fix : "");
     let archived = 0;
-    const real = openSpecArchiver(processOpenSpecCli(repositoryRoot));
+    const real = openSpecArchiver(processOpenSpecCli(harnessRoot));
     const counting: FixChangeArchiver = (request) => {
       archived++;
       return real(request);

@@ -36,6 +36,8 @@ import { WideningService, type WideningDependencies } from "../src/widening/wide
 import { LoopService } from "../src/loop/loop-service.js";
 import { recordThreadPause } from "../src/loop/thread-pauses.js";
 import type { PauseGate } from "../src/loop/loop-control.js";
+import { harnessRoot } from "../src/harness-root.js";
+import { projectRoot } from "../src/project-root.js";
 import { fixesRootOf, openSpecArchiver, processOpenSpecCli, type FixChangeArchiver } from "../src/fixes/fix-archiver.js";
 import { clusterId, plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import type { DispatchedTuning } from "../src/tuning/tuning.js";
@@ -206,7 +208,7 @@ export type HarnessOptions = {
     readonly git?: (git: BranchGit) => BranchGit;
     /** The environment and changed-input checks; by default nothing ever changes. */
     readonly inputs?: WideningDependencies["inputs"];
-    /** The fix change archiver; by default the real OpenSpec CLI with this checkout's fixes root. */
+    /** The fix change archiver; by default the real OpenSpec CLI with the project's fixes root. */
     readonly archive?: FixChangeArchiver;
   };
   /** Gives the thread a goal (it needs repair and widening), with a fake host for its closures, tests and saves. */
@@ -303,8 +305,8 @@ export function diagnosisHarness(options: HarnessOptions) {
   const widening = new WideningService({
     threadFolder: (threadId) => join(root, "threads", threadId), build: wideningHost.build, capture: wideningHost.capture, allCases: () => allCases,
     git: branchGit, worktrees, now: () => new Date("2026-10-01T13:00:00Z"), log,
-    // The fixture repository has no fixes root; the real one of this checkout holds the schema.
-    fixes: { root: fixesRootOf(fixesRepository), archive: options.widening?.archive ?? openSpecArchiver(processOpenSpecCli(fixesRepository)) },
+    // The fixture repository has no fixes root; the one of the project the tests run for holds the schema.
+    fixes: { root: fixesRootOf(projectRoot), archive: options.widening?.archive ?? openSpecArchiver(processOpenSpecCli(harnessRoot)) },
     inputs: options.widening?.inputs ?? { environment: async () => "environment-1", changed: async () => [] },
   });
   const checkpointer = options.checkpointer ?? new MemorySaver();
@@ -378,8 +380,6 @@ export function diagnosisHarness(options: HarnessOptions) {
 
 const examples = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "contracts", "examples");
 
-/** This checkout, whose `fixes/` root holds the `fix` schema and whose node_modules hold the OpenSpec CLI. */
-const fixesRepository = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** The hypothesis's predictions hold and the alternative's does not. */
 const defaultObserved: Readonly<Record<string, "passed" | "failed" | "missing-candidate" | "missing">> = { "build-alpha/skills": "failed", "career-beta/common": "passed" };

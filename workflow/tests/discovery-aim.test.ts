@@ -1,8 +1,7 @@
 import { deepStrictEqual, match, ok, strictEqual, throws } from "node:assert/strict";
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { readAttempts, writeAttempts } from "../src/discovery/attempts.js";
 import { readCharacterFacts } from "../src/discovery/character-facts.js";
@@ -19,7 +18,6 @@ import { scratch } from "./inventory-fixtures.js";
 
 const skills = "frmCreate/tabRanks";
 const selection = "frmCreate.tabAllPages#selection";
-const fixturesFolder = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "parity", "fixtures", "characters");
 const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const planOn = (caseName: string): Plan => ({
   case: caseName, expect: [],
@@ -40,20 +38,13 @@ function contextOf<T extends RankContext | ScenarioContext>(out: string, lines: 
   return JSON.parse(readFileSync(join(folderOf(out, lines), folder, "context.json"), "utf8")) as T;
 }
 
-test("the facts of a character file come from the elements under its root, also from the app's UTF-16 files", () => {
-  deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Шпала - карьера.chum")), {
-    mode: "career", karma: 12, nuyen: 11025, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: true,
-  });
-  deepStrictEqual(readCharacterFacts(join(fixturesFolder, "technotest - career.chum")), {
-    mode: "career", karma: 1, nuyen: 60, buildMethod: "BP", buildPoints: 400, magicEnabled: false, resonanceEnabled: true, metatype: "Elf", initiationPageShown: true,
-  });
-  deepStrictEqual(readCharacterFacts(join(fixturesFolder, "Diego_v_alpha2_by_bessgeor.chum")), {
-    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: false,
-  });
+test("the facts of a character file come from the elements under its root, in UTF-8 and in UTF-16", () => {
   const folder = scratch();
   // A nested <bp> before the root's own one is not the character's build points.
   writeFileSync(join(folder, "alpha.chum"), alphaCharacter);
   deepStrictEqual(readCharacterFacts(join(folder, "alpha.chum")), alphaFacts);
+  writeFileSync(join(folder, "wide.chum"), `\uFEFF${alphaCharacter}`, "utf16le");
+  deepStrictEqual(readCharacterFacts(join(folder, "wide.chum")), alphaFacts);
   writeFileSync(join(folder, "nested.chum"), "<character><karma>3</karma><created>True</created><nuyen>1</nuyen><buildmethod>BP</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled><gear><bp>7</bp></gear></character>");
   throws(() => readCharacterFacts(join(folder, "nested.chum")), (error: Error) => error instanceof SetupError && /nested\.chum has no <bp> under its root element/.test(error.message));
   writeFileSync(join(folder, "odd.chum"), "<character><karma>2.5</karma><created>True</created><nuyen>1</nuyen><bp>1</bp><magenabled>False</magenabled><resenabled>False</resenabled></character>");
@@ -102,25 +93,18 @@ test("--target ranks and selects only the named targets and keeps their attempts
   deepStrictEqual([after[selection]!.map((attempt) => attempt.thread), after[skills]], [["disc-earlier", threadOf(harness.lines)], [other]]);
 });
 
-test("the facts of a character with optional rules name the rules its settings file turns on", () => {
-  const technomancer = readCharacterFacts(join(fixturesFolder, "technomancer_optional.chum"));
-  strictEqual(technomancer.initiationPageShown, true);
-  for (const rule of ["allowskilldicerolling", "alternatecomplexformcost", "armordegredation", "breakskillgroupsincreatemode"]) ok(technomancer.rulesOn!.includes(rule), rule);
-  ok(!technomancer.rulesOn!.includes("allowbiowaresuites"));
-  strictEqual(readCharacterFacts(join(fixturesFolder, "ai_optional.chum")).metatype, "Metasapient A.I.");
-  const mage = readCharacterFacts(join(fixturesFolder, "mage_karma_optional.chum"));
-  deepStrictEqual([mage.buildMethod, mage.initiationPageShown], ["Karma", true]);
-  strictEqual(readCharacterFacts(join(fixturesFolder, "ai_optional_career.chum")).initiationPageShown, false);
+test("a character file that names a settings file which is not there is a setup error", () => {
   const folder = scratch();
   writeFileSync(join(folder, "lost.chum"), alphaCharacter.replace("<karma>", "<settings>none.xml</settings><karma>"));
   throws(() => readCharacterFacts(join(folder, "lost.chum")), (error: Error) => error instanceof SetupError && /names the settings file none\.xml, which is not in/.test(error.message));
 });
 
 test("--case shows the jobs only that fixture case, so a plan on another case is no usable answer", async () => {
-  // A repository whose case file has a second build case, build-Gamma, with one of the app's own character files.
+  // A repository whose case file has a second build case, build-Gamma, with a character of its own.
   const withGamma = async () => {
     const repository = await discoveryRepository();
-    copyFileSync(join(fixturesFolder, "Diego_v_alpha2_by_bessgeor.chum"), join(repository.root, "parity", "fixtures", "characters", "Gamma.chum"));
+    const gamma = join(repository.root, "parity", "fixtures", "characters", "Gamma.chum");
+    writeFileSync(gamma, alphaCharacter.replace("<karma>25<", "<karma>0<"));
     const caseFile = join(repository.root, "parity", "cases", "characters.json");
     const cases = JSON.parse(readFileSync(caseFile, "utf8")) as { characters: { path: string; mode: string }[] };
     cases.characters.push({ path: "../fixtures/characters/Gamma.chum", mode: "build" });
@@ -133,9 +117,7 @@ test("--case shows the jobs only that fixture case, so a plan on another case is
 
   const harness = await discoveryHarness(reply("build-Gamma"), undefined, { repository: await withGamma() });
   strictEqual(await harness.run({ onlyCase: "build-Gamma", targets: 1 }), 0, harness.lines.join("\n"));
-  const gammaFacts = {
-    mode: "build", karma: 0, nuyen: 0, buildMethod: "BP", buildPoints: 400, magicEnabled: true, resonanceEnabled: false, metatype: "Elf", initiationPageShown: false,
-  };
+  const gammaFacts = { ...alphaFacts, karma: 0 };
   deepStrictEqual(contextOf<RankContext>(harness.out, harness.lines, "rank").fixtures.map((fixture) => [fixture.case, fixture.facts]), [["build-Gamma", gammaFacts]]);
   deepStrictEqual(contextOf<ScenarioContext>(harness.out, harness.lines, "scenario-1").fixtures.map((fixture) => fixture.case), ["build-Gamma"]);
   const document = documentOf(harness.out, harness.lines);

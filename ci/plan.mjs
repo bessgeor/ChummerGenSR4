@@ -32,14 +32,15 @@ const areas = {
 const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/inventory/"];
 
 /**
- * What the files that locate the checkout (`import.meta`, `process.cwd()`) read there besides the paths they name. A file
- * that locates it and is missing here is taken to read everything.
+ * What the files that locate the checkout (`import.meta`, `process.cwd()`, in a test also `projectRoot`) read there besides
+ * the paths they name. A file that locates it and is missing here is taken to read everything.
  */
 export const CHECKOUT_READS = {
   "workflow/src/harness-root.ts": ["workflow/adapter.json"], // adapter.ts finds the file through it; other readers name theirs
   "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
   "workflow/src/self/self-scope.ts": [], // only names both among what a change may not hold
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
+  "workflow/tests/app-inventory.test.ts": appSource,
   "workflow/tests/app-names.test.ts": ["workflow/src/", "parity/src/"],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],
@@ -50,25 +51,22 @@ export const CHECKOUT_READS = {
   "workflow/tests/declared-ways.test.ts": ["workflow/goals/"],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],
-  "workflow/tests/discovery-aim.test.ts": ["parity/fixtures/characters/", "parity/fixtures/settings/"],
   "workflow/tests/discovery-attempts.test.ts": [],
   "workflow/tests/discovery-plan-actions.test.ts": ["contracts/schemas/"],
-  "workflow/tests/fix-fixtures.ts": ["fixes/"],
+  "workflow/tests/fix-changes.test.ts": ["fixes/"],
   "workflow/tests/goal-graph.test.ts": ["workflow/goals/"],
   "workflow/tests/goal-publication.test.ts": [...appSource, "workflow/goals/"],
   "workflow/tests/goal-rules.test.ts": ["workflow/goals/"],
   "workflow/tests/guarded-goals.test.ts": [], // starts the command it names
   "workflow/tests/host.test.ts": [],
-  "workflow/tests/inventory-call-graph.test.ts": appSource,
   "workflow/tests/inventory-command.test.ts": appSource,
   "workflow/tests/fix-evidence.test.ts": ["contracts/examples/"],
   "workflow/tests/inventory-fixtures.ts": ["contracts/examples/"],
-  "workflow/tests/inventory-prompts.test.ts": appSource,
-  "workflow/tests/inventory-scope.test.ts": appSource,
-  "workflow/tests/inventory-source.test.ts": appSource,
   "workflow/tests/lane-agent.test.ts": [],
   "workflow/tests/lock-holder.ts": [],
   "workflow/tests/loop-dashboard.test.ts": [],
+  "workflow/tests/project-characters.test.ts": ["parity/fixtures/characters/", "parity/fixtures/settings/"],
+  "workflow/tests/project-root.test.ts": [],
   "workflow/tests/repair-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/source-ways.test.ts": [...appSource, "parity/discovery/", "parity/fixtures/characters/", "workflow/goals/"],
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
@@ -132,7 +130,8 @@ export function reach(test, files, read) {
       const named = resolveNamed(file, name, files);
       if (named !== undefined) queue.push(named);
     }
-    if (/\bimport\.meta\b|\bprocess\.cwd\(\)/.test(text)) for (const folder of CHECKOUT_READS[file] ?? [""]) folders.add(folder);
+    const locates = /\bimport\.meta\b|\bprocess\.cwd\(\)/.test(text) || (file.startsWith("workflow/tests/") && /\bprojectRoot\b/.test(text));
+    if (locates) for (const folder of CHECKOUT_READS[file] ?? [""]) folders.add(folder);
   }
   return { files: reached, folders: [...folders] };
 }

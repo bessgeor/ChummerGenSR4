@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "name": "chummergensr4",
+  "app": {
+    "name": "ChummerGenSR4",
+    "shortName": "Chummer",
+    "kind": "a Windows Forms character generator",
+    "about": "Chummer is a character generator for Shadowrun, a C# Windows Forms app: Chummer/ is the app and Core/ its class library.",
+    "inputs": "data and translations",
+    "fileFacts": "the mode it was saved in, its karma and nuyen, its build method and the build points it was built with (an allowance, not what is left of it), and whether magic and resonance are enabled"
+  },
+  "executable": "ChummerGenSR4.exe",
+  "originalFolder": "bin",
+  "originalSha256": "9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56",
+  "supportFiles": ["data", "lang", "settings", "sheets", "export", "manifestdata.xml", "manifestlang.xml"],
+  "registryOptions": { "key": "Software\\Chummer", "ignored": ["mru", "stickymru", "omae"] },
+  "compiledFolders": ["Chummer", "Core"],
+  "libraryProject": "Core/Core.csproj",
+  "inputFolders": ["bin/data", "bin/lang"],
+  "languageFile": "bin/lang/en-us.xml",
+  "localDataFolder": "ChummerGenSR4",
+  "outsideWindows": ["frmViewer"],
+  "forms": { "build": "frmCreate", "career": "frmCareer" },
+  "languageCall": { "receiver": "LanguageManager.Instance", "method": "GetString" },
+  "saveProof": {
+    "scenario": "goal-saves",
+    "actions": [
+      { "type": "selectTab", "name": "Character Info" },
+      { "type": "waitFor", "label": "Description:" },
+      { "type": "setValue", "control": "txtCharacterName", "value": "Saved For The Goal" },
+      { "type": "saveReload" },
+      { "type": "capture", "name": "saved" }
+    ]
+  }
+}

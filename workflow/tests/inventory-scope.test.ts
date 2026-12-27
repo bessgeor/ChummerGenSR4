@@ -1,16 +1,11 @@
 import { equal, throws } from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { checkScope, deferral, readScope, type ScopeFile } from "../src/inventory/scope.js";
-import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import type { InventoryClass, SourceInventory } from "../src/inventory/source-inventory-document.js";
-
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 function inventoryClass(name: string, events: readonly string[]): InventoryClass {
   return {
@@ -67,9 +62,4 @@ test("bindings of deferred classes and deferred events carry the reason", () => 
   equal(deferral(scope, "frmCreate", "Click"), null);
   equal(deferral(scope, "frmCreate", null), null);
   throws(() => deferral(scope, "frmOther", null), /does not declare the class frmOther/);
-});
-
-test("the committed scope file declares exactly the app's classes", () => {
-  const path = join(repositoryRoot, "parity", "inventory", "scope.json");
-  checkScope(readScope(path), buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot))), path);
 });
