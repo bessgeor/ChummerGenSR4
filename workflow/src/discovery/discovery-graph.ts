@@ -41,11 +41,14 @@ export function scenarioRoute(scenarios: Readonly<Record<string, ScenarioJob>>):
 /**
  * prepare → rank → select → scenario (one per selected target, side by side) → validate → execute (when a plan is valid) →
  * register → conclude. A usage limit routes to a wait node and back; each job is one task, so a resumed thread repeats only
- * the jobs that did not finish.
+ * the jobs that did not finish. A thread that writes ahead concludes after validate.
  */
 export function buildDiscoveryGraph(steps: DiscoverySteps) {
   return new StateGraph(DiscoveryState)
-    .addNode("prepare", pausable(async (state: DiscoveryStateValue, config: LangGraphRunnableConfig) => ({ prepared: await steps.prepare(state.threadId, state.options, config.signal) })))
+    .addNode("prepare", pausable(async (state: DiscoveryStateValue, config: LangGraphRunnableConfig) => {
+      const prepared = await steps.prepare(state.threadId, state.options, config.signal);
+      return { prepared, agentMilliseconds: prepared.ahead?.agentMilliseconds ?? 0 };
+    }))
     .addNode("route_rank", pausable(() => ({})))
     .addNode("rank", pausable(async (state: DiscoveryStateValue, config: LangGraphRunnableConfig) => {
       const step = await steps.rank(state, requireStore(config), config.signal);
@@ -85,8 +88,8 @@ export function buildDiscoveryGraph(steps: DiscoverySteps) {
     // Plain edges: the router runs once after every job of the step finished, and sees all their writes.
     .addEdge("scenario", "route_scenarios")
     .addEdge("wait_for_scenario_quota", "route_scenarios")
-    .addConditionalEdges("validate", (state: DiscoveryStateValue) => (Object.values(state.scenarios).some((job) => job.validation !== null && job.validation.length === 0) ? "execute" : "register"),
-      ["execute", "register"])
+    .addConditionalEdges("validate", (state: DiscoveryStateValue) => (state.options.ahead === true ? "conclude" : Object.values(state.scenarios).some((job) => job.validation !== null && job.validation.length === 0) ? "execute" : "register"),
+      ["execute", "register", "conclude"])
     .addEdge("execute", "register")
     .addEdge("register", "conclude")
     .addEdge("conclude", END);

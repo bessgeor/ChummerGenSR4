@@ -76,7 +76,7 @@ export class ScenarioRun {
   /** One capture run of every valid scenario, from a case file generated in the thread folder. */
   async execute(state: DiscoveryStateValue, signal?: AbortSignal): Promise<Execution> {
     const { prepared } = state;
-    if (prepared === null) throw new Error("The scenario run started before discovery was prepared.");
+    if (prepared === null || prepared.fingerprints === null) throw new Error("The scenario run started before discovery was prepared.");
     const folders = this.dependencies.folders.thread(state.threadId);
     const fixtures = fixtureCases(state.options.caseFile, prepared.caseFileSha256);
     const valid = validScenarios(state);
@@ -112,7 +112,7 @@ export class ScenarioRun {
   /** Proves each executed scenario's coverage, admits what proved something or, unless `provenOnly` is set, differs, and sets the `discovery` labels. */
   async register(state: DiscoveryStateValue, store: BaseStore): Promise<Registered> {
     const { prepared } = state;
-    if (prepared === null) throw new Error("Registration ran before discovery was prepared.");
+    if (prepared === null || prepared.fingerprints === null) throw new Error("Registration ran before discovery was prepared.");
     const root = this.dependencies.repositoryRoot;
     const paths = this.dependencies.registry;
     const stored = readRegistry(paths) ?? emptyRegistry(readCaseFile(state.options.caseFile));
