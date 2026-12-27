@@ -211,11 +211,15 @@ CI SHALL measure the built app for every goal that has a record in `workflow/goa
 - **THEN** nothing is measured and the job does what it did before
 
 ### Requirement: A step keeps the goals that were met
-The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, before the tests run. What the build breaks SHALL go back to the developer with the goal, the type, the member and the use. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
+The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, before the tests run, and what the quick tests that keep such a goal run, once the tests passed. What the step breaks SHALL go back to the developer with the goal, the type, the member and the use. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
 
 #### Scenario: A step breaks a met goal
 - **WHEN** a step's build uses a namespace that a met goal forbids
 - **THEN** no test runs, the developer gets another round with the uses, and the step is accepted once they are gone
+
+#### Scenario: A step drops a test that keeps a met goal
+- **WHEN** with a step the quick tests run a smaller share of the methods than a met goal asks for
+- **THEN** the developer gets another round with the methods that no quick test runs
 
 ### Requirement: A goal says what keeps it
 Every sentence of a goal whose steps change the source SHALL say what keeps it true once the goal is met: the goal's measure, or quick tests, which use no model and no window. A goal with a sentence kept by quick tests SHALL say the percentage of methods they have to run and what a person agreed to leave out, and SHALL have a test project that needs no desktop. Reading a goal file without this SHALL be a setup error. Counted SHALL be the methods with code of their own in the goal's library, and those of the app whose class is no window or control and which name no type of Windows Forms.
