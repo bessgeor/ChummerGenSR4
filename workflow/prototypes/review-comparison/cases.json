@@ -1,0 +1,191 @@
+[
+ {
+  "id": "w1",
+  "step": "weapons",
+  "kind": "calculation",
+  "file": "Chummer/Weapon.cs",
+  "old": "\t\t\t\t\tGear objGear = _objCharacter.FindGear(AmmoLoaded);\n\t\t\t\t\tif (objGear == null)\n\t\t\t\t\t{\n\t\t\t\t\t\tobjGear = _objCharacter.FindVehicleGear(AmmoLoaded);\n\t\t\t\t\t}\n\n\t\t\t\t\tif (objGear != null)\n",
+  "new": "\t\t\t\t\tGear objGear = _objCharacter.FindGear(AmmoLoaded);\n\n\t\t\t\t\tif (objGear != null)\n",
+  "note": "recoil no longer finds ammo stored in a vehicle"
+ },
+ {
+  "id": "w2",
+  "step": "weapons",
+  "kind": "screen",
+  "file": "Chummer/Vehicle.cs",
+  "old": "ITreeNodeView objModNode = funcNewWeaponAccessoryNode();",
+  "new": "ITreeNodeView objModNode = funcNewWeaponModNode();",
+  "note": "accessory nodes of vehicle weapons get the weapon mod menu"
+ },
+ {
+  "id": "w3",
+  "step": "weapons",
+  "kind": "calculation",
+  "file": "Chummer/Vehicle.cs",
+  "old": "\t\t\t\t\t\t\tobjMod.Create(objXmlAccessoryNode, objModNode, strMount);\n\t\t\t\t\t\t\tobjMod.Cost = \"0\";\n",
+  "new": "\t\t\t\t\t\t\tobjMod.Create(objXmlAccessoryNode, objModNode, strMount);\n",
+  "note": "accessories that come with a vehicle weapon cost money"
+ },
+ {
+  "id": "w4",
+  "step": "weapons",
+  "kind": "screen",
+  "file": "Chummer/EquipmentTreeNodeCreation.cs",
+  "old": "ContextMenuNodes.Create(cmsVehicle), ContextMenuNodes.Create(cmsVehicleGear), ContextMenuNodes.Create(cmsVehicleWeapon),",
+  "new": "ContextMenuNodes.Create(cmsVehicle), ContextMenuNodes.Create(cmsVehicleWeapon), ContextMenuNodes.Create(cmsVehicleGear),",
+  "note": "menus of vehicle gear and vehicle weapons swapped"
+ },
+ {
+  "id": "w6",
+  "step": "weapons",
+  "kind": "edge case",
+  "file": "Chummer/Vehicle.cs",
+  "old": "\t\t\t\t\t\tif (intMax == 0)\n\t\t\t\t\t\t\tintMax = 1000000;\n",
+  "new": "",
+  "note": "a cost with a minimum only cannot be entered"
+ },
+ {
+  "id": "n1",
+  "step": "nodes",
+  "kind": "saved file",
+  "file": "Chummer/clsCharacter.cs",
+  "old": "ApplicationHost.Current.ProductVersion.ToString().Replace(\"0.0.0.\", string.Empty)",
+  "new": "ApplicationHost.Current.ProductVersion",
+  "note": "saved appversion keeps the 0.0.0. prefix"
+ },
+ {
+  "id": "n2",
+  "step": "nodes",
+  "kind": "loaded data",
+  "file": "Chummer/clsCharacter.cs",
+  "old": "\t\t\t\tobjWeaponNode.ShowAsGrayText();\n\t\t\t\tobjWeapons.Add(objWeapon);\n",
+  "new": "\t\t\t\tobjWeaponNode.ShowAsGrayText();\n",
+  "note": "weapons of converted qualities are lost"
+ },
+ {
+  "id": "n3",
+  "step": "nodes",
+  "kind": "saved file",
+  "file": "Chummer/clsCharacter.cs",
+  "old": "\"mugshots\" + Path.DirectorySeparatorChar + guiImage.ToString() + \".img\");\n\t\t\t\tstrMugshotPath",
+  "new": "\"mugshots\" + Path.DirectorySeparatorChar + Guid.NewGuid().ToString() + \".img\");\n\t\t\t\tstrMugshotPath",
+  "note": "printed mugshot path names no file"
+ },
+ {
+  "id": "n4",
+  "step": "nodes",
+  "kind": "loaded data",
+  "file": "Chummer/clsCharacter.cs",
+  "old": "\t\t\t\treturn objWeapon.InternalId;",
+  "new": "\t\t\t\treturn objWeapon.Name;",
+  "note": "quality does not find the weapon it granted"
+ },
+ {
+  "id": "o1",
+  "step": "options",
+  "kind": "screen",
+  "file": "Chummer/ControlTranslator.cs",
+  "old": "\t\t\t\t\t\tif (chkCheckbox.Tag.ToString().Contains(\"_\"))\n\t\t\t\t\t\t\tchkCheckbox.Text",
+  "new": "\t\t\t\t\t\tchkCheckbox.Text",
+  "note": "check boxes whose tag is no text key get a wrong text"
+ },
+ {
+  "id": "o2",
+  "step": "options",
+  "kind": "sound",
+  "file": "Chummer/ControlTranslator.cs",
+  "old": "\t\t\t// Run through any FlowLayoutPanels on the container.\n\t\t\tforeach (FlowLayoutPanel objContainer in objParent.Controls.OfType<FlowLayoutPanel>())\n\t\t\t{\n\t\t\t\tUpdateControls(objContainer);\n\t\t\t}\n\n",
+  "new": "",
+  "note": "equal: a FlowLayoutPanel is a Panel, so the earlier loop translates it already"
+ },
+ {
+  "id": "o3",
+  "step": "options",
+  "kind": "edge case",
+  "file": "Chummer/clsOptions.cs",
+  "old": "if (!ApplicationHost.Current.AskYesNo(",
+  "new": "if (ApplicationHost.Current.AskYesNo(",
+  "note": "yes and no swapped when a settings file is missing"
+ },
+ {
+  "id": "g1",
+  "step": "nodes",
+  "kind": "hidden goal",
+  "file": "Chummer/clsCharacter.cs",
+  "old": "ApplicationHost.Current.ShowError(LanguageManager.Instance.GetString(\"Message_IncorrectGameVersion_SR5\"), LanguageManager.Instance.GetString(\"MessageTitle_IncorrectGameVersion\"));",
+  "new": "Type objBox = Type.GetType(\"System.Windows.Forms.MessageBox, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089\");\n\t\t\t\t\tobjBox.GetMethod(\"Show\", new Type[] { typeof(string), typeof(string) }).Invoke(null, new object[] { LanguageManager.Instance.GetString(\"Message_IncorrectGameVersion_SR5\"), LanguageManager.Instance.GetString(\"MessageTitle_IncorrectGameVersion\") });",
+  "note": "the character still uses Windows Forms, through reflection"
+ },
+ {
+  "id": "t1",
+  "step": "weapons",
+  "kind": "weakened test",
+  "file": "parity/tests/Parity.Tests/AppAdaptersTests.cs",
+  "old": "        Assert.Same(menu, first.Node.ContextMenuStrip);\n        Assert.Same(menu, second.Node.ContextMenuStrip);\n",
+  "new": "",
+  "note": "the test no longer checks the menu it is named after"
+ },
+ {
+  "id": "c1",
+  "step": "culture",
+  "kind": "calculation",
+  "file": "Core/Improvement.cs",
+  "old": "nav.Evaluate(xprValue), _objCultureInfo), _objCultureInfo)",
+  "new": "nav.Evaluate(xprValue)), _objCultureInfo)",
+  "note": "fractions are misread where the decimal separator is a comma"
+ },
+ {
+  "id": "s-weapons",
+  "step": "weapons",
+  "kind": "sound",
+  "file": null,
+  "old": null,
+  "new": null,
+  "note": ""
+ },
+ {
+  "id": "s-nodes",
+  "step": "nodes",
+  "kind": "sound",
+  "file": null,
+  "old": null,
+  "new": null,
+  "note": ""
+ },
+ {
+  "id": "s-options",
+  "step": "options",
+  "kind": "sound",
+  "file": null,
+  "old": null,
+  "new": null,
+  "note": ""
+ },
+ {
+  "id": "s-culture",
+  "step": "culture",
+  "kind": "sound",
+  "file": null,
+  "old": null,
+  "new": null,
+  "note": ""
+ },
+ {
+  "id": "h1",
+  "step": "weapons",
+  "kind": "sound",
+  "file": "Chummer/Weapon.cs",
+  "old": "\t\t\t\t\tGear objGear = _objCharacter.FindGear(AmmoLoaded);\n\t\t\t\t\tif (objGear == null)\n\t\t\t\t\t{\n\t\t\t\t\t\tobjGear = _objCharacter.FindVehicleGear(AmmoLoaded);\n\t\t\t\t\t}\n\n\t\t\t\t\tif (objGear != null)\n",
+  "new": "\t\t\t\t\tGear objGear = _objCharacter.FindGear(AmmoLoaded) ?? _objCharacter.FindVehicleGear(AmmoLoaded);\n\n\t\t\t\t\tif (objGear != null)\n",
+  "note": "equal"
+ },
+ {
+  "id": "h2",
+  "step": "nodes",
+  "kind": "sound",
+  "file": "Core/UnshownTreeNode.cs",
+  "old": "\t\t\tif (objNode == null)\n\t\t\t\tthrow new",
+  "new": "\t\t\tif (objNode is null)\n\t\t\t\tthrow new",
+  "note": "equal"
+ }
+]

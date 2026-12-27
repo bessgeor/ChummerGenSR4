@@ -1,0 +1,328 @@
+[
+ {
+  "id": "nodes",
+  "start": "ead5a6e^",
+  "tip": "ead5a6e",
+  "goal": {
+   "schemaVersion": 1,
+   "name": "core-library",
+   "title": "Move the character model into a core library without Windows Forms",
+   "objective": [
+    "Core/ holds the character and the classes it needs, and uses no Windows Forms or drawing type.",
+    "The app reaches the library's needs (dialogs, images, version, tree nodes) through interfaces that the app implements.",
+    "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file."
+   ],
+   "model": {
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Character",
+    "forbiddenNamespaces": [
+     "System.Windows.Forms",
+     "System.Drawing"
+    ],
+    "targetFramework": ".NETFramework,"
+   },
+   "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+   },
+   "areas": [
+    "Core/",
+    "Chummer/",
+    "parity/tests/Parity.Tests/",
+    "parity/tests/Parity.Hosted.Tests/"
+   ],
+   "tests": [],
+   "notes": [
+    "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one.",
+    "Core/ may use System.Xml; this goal is only about Windows Forms and drawing types."
+   ]
+  },
+  "before": {
+   "commit": "",
+   "uses": 9,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [
+    {
+     "type": "Chummer.Character",
+     "uses": 9
+    }
+   ],
+   "implementers": [],
+   "report": ""
+  },
+  "after": {
+   "commit": "",
+   "uses": 0,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [],
+   "implementers": [],
+   "report": ""
+  },
+  "plan": {
+   "title": "Let the character reach the application only through the host",
+   "reason": "Chummer/clsCharacter.cs still uses Windows Forms and drawing types, so it cannot move into Core/.",
+   "instructions": [
+    "Replace Application, MessageBox and Image in Chummer/clsCharacter.cs by ApplicationHost.Current.",
+    "Convert old qualities with tree nodes that are never shown: add UnshownTreeNode to Core/, an ITreeNodeView that keeps in memory what an item fills it with (text, tag, grey text, children, how often it was expanded).",
+    "Moving the class itself and testing it are the next steps."
+   ],
+   "files": [
+    "Chummer/clsCharacter.cs",
+    "Core/UnshownTreeNode.cs"
+   ],
+   "preparatory": false
+  }
+ },
+ {
+  "id": "culture",
+  "start": "fe444bb^",
+  "tip": "fe444bb",
+  "goal": {
+   "schemaVersion": 1,
+   "name": "core-library",
+   "title": "Move the character model into a core library without Windows Forms",
+   "objective": [
+    "Core/ holds the character and the classes it needs, and uses no Windows Forms or drawing type.",
+    "The app reaches the library's needs (dialogs, images, version, tree nodes) through interfaces that the app implements.",
+    "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file."
+   ],
+   "model": {
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Character",
+    "forbiddenNamespaces": [
+     "System.Windows.Forms",
+     "System.Drawing"
+    ],
+    "targetFramework": ".NETFramework,"
+   },
+   "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+   },
+   "areas": [
+    "Core/",
+    "Chummer/",
+    "parity/tests/Parity.Tests/",
+    "parity/tests/Parity.Hosted.Tests/"
+   ],
+   "tests": [],
+   "notes": [
+    "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one.",
+    "Core/ may use System.Xml; this goal is only about Windows Forms and drawing types."
+   ]
+  },
+  "before": {
+   "commit": "",
+   "uses": 0,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [],
+   "implementers": [],
+   "report": ""
+  },
+  "after": {
+   "commit": "",
+   "uses": 0,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [],
+   "implementers": [],
+   "report": ""
+  },
+  "plan": {
+   "title": "Format the results of improvement expressions in the culture they are read in",
+   "reason": "ImprovementManager reads the global options only for a culture, and a fractional result such as 1,5 was read as 15 where the decimal separator is a comma.",
+   "instructions": [
+    "Give ImprovementManager a fixed en-US culture of its own and use it both to format and to read the result of an expression.",
+    "The tests of the manager are the next step."
+   ],
+   "files": [
+    "Core/Improvement.cs"
+   ],
+   "preparatory": true
+  }
+ },
+ {
+  "id": "weapons",
+  "start": "148612a^",
+  "tip": "148612a",
+  "goal": {
+   "schemaVersion": 1,
+   "name": "core-library",
+   "title": "Move the character model into a core library without Windows Forms",
+   "objective": [
+    "Core/ holds the character and the classes it needs, and uses no Windows Forms or drawing type.",
+    "The app reaches the library's needs (dialogs, images, version, tree nodes) through interfaces that the app implements.",
+    "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file."
+   ],
+   "model": {
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Character",
+    "forbiddenNamespaces": [
+     "System.Windows.Forms",
+     "System.Drawing"
+    ],
+    "targetFramework": ".NETFramework,"
+   },
+   "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+   },
+   "areas": [
+    "Core/",
+    "Chummer/",
+    "parity/tests/Parity.Tests/",
+    "parity/tests/Parity.Hosted.Tests/"
+   ],
+   "tests": [],
+   "notes": [
+    "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one.",
+    "Core/ may use System.Xml; this goal is only about Windows Forms and drawing types."
+   ]
+  },
+  "before": {
+   "commit": "",
+   "uses": 9,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [
+    {
+     "type": "Chummer.Character",
+     "uses": 9
+    }
+   ],
+   "implementers": [],
+   "report": ""
+  },
+  "after": {
+   "commit": "",
+   "uses": 9,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [
+    {
+     "type": "Chummer.Character",
+     "uses": 9
+    }
+   ],
+   "implementers": [],
+   "report": ""
+  },
+  "plan": {
+   "title": "Let weapons, lifestyles and vehicles reach the character, their tree nodes and the application through the interfaces",
+   "reason": "Weapon, Lifestyle and Vehicle still name Windows Forms types, so they cannot move into Core/.",
+   "instructions": [
+    "In Chummer/Weapon.cs, Lifestyle.cs and Vehicle.cs replace Character by ICharacter, TreeNode by ITreeNodeView, and the selection window by ApplicationHost.Current.Equipment.",
+    "Pass a function that makes a new node with its context menu instead of each ContextMenuStrip. Rename ArmorModNodes to ContextMenuNodes for all kinds of items.",
+    "Add extension methods to EquipmentTreeNodeCreation so that the forms keep calling with TreeNode and ContextMenuStrip.",
+    "Moving the files into Core/ is the next step. What the app shows and saves stays the same."
+   ],
+   "files": [
+    "Chummer/Weapon.cs",
+    "Chummer/Lifestyle.cs",
+    "Chummer/Vehicle.cs",
+    "Chummer/ContextMenuNodes.cs",
+    "Chummer/EquipmentTreeNodeCreation.cs"
+   ],
+   "preparatory": true
+  }
+ },
+ {
+  "id": "options",
+  "start": "a5dac3c^",
+  "tip": "a5dac3c",
+  "goal": {
+   "schemaVersion": 1,
+   "name": "core-library",
+   "title": "Move the character model into a core library without Windows Forms",
+   "objective": [
+    "Core/ holds the character and the classes it needs, and uses no Windows Forms or drawing type.",
+    "The app reaches the library's needs (dialogs, images, version, tree nodes) through interfaces that the app implements.",
+    "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file."
+   ],
+   "model": {
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Character",
+    "forbiddenNamespaces": [
+     "System.Windows.Forms",
+     "System.Drawing"
+    ],
+    "targetFramework": ".NETFramework,"
+   },
+   "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+   },
+   "areas": [
+    "Core/",
+    "Chummer/",
+    "parity/tests/Parity.Tests/",
+    "parity/tests/Parity.Hosted.Tests/"
+   ],
+   "tests": [],
+   "notes": [
+    "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one.",
+    "Core/ may use System.Xml; this goal is only about Windows Forms and drawing types."
+   ]
+  },
+  "before": {
+   "commit": "",
+   "uses": 9,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [
+    {
+     "type": "Chummer.Character",
+     "uses": 9
+    }
+   ],
+   "implementers": [],
+   "report": ""
+  },
+  "after": {
+   "commit": "",
+   "uses": 9,
+   "types": 60,
+   "targetFramework": ".NETFramework,Version=v4.8.1",
+   "onTarget": true,
+   "byType": [
+    {
+     "type": "Chummer.Character",
+     "uses": 9
+    }
+   ],
+   "implementers": [],
+   "report": ""
+  },
+  "plan": {
+   "title": "Reach the application from the language, data and options classes through the host",
+   "reason": "LanguageManager, XmlManager and the options classes use Application and MessageBox, so they cannot move into Core/.",
+   "instructions": [
+    "Replace Application and MessageBox in the three files by ApplicationHost.Current.",
+    "Move the translation of controls from LanguageManager to a new class ControlTranslator in Chummer/, unchanged, reached through the host.",
+    "Moving the files into Core/ is the next step."
+   ],
+   "files": [
+    "Chummer/clsLanguageManager.cs",
+    "Chummer/clsOptions.cs",
+    "Chummer/clsXmlManager.cs",
+    "Chummer/ControlTranslator.cs",
+    "Core/IApplicationHost.cs"
+   ],
+   "preparatory": true
+  }
+ }
+]
