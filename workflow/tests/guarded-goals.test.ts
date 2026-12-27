@@ -8,9 +8,8 @@ import { goalsFolder, type GoalFile } from "../src/goal/goal-file.js";
 import { checkGuarded } from "../src/goal/guarded-goals.js";
 import { goalRecordPath, goalSha256 } from "../src/goal/met-goal.js";
 import type { ClosureReport } from "../src/goal/model-assessment.js";
-import type { QuickTests } from "../src/goal/quick-tests.js";
 import { scratch } from "./diagnosis-fixtures.js";
-import { fixtureGoal, testedGoal } from "./goal-fixtures.js";
+import { fixtureGoal } from "./goal-fixtures.js";
 
 /** A project with `goals`, whose records say that each was met as `met` has it. */
 function project(goals: readonly GoalFile[], met: readonly GoalFile[] = goals): string {
@@ -43,52 +42,32 @@ function report(uses: number, targetFramework = ".NETStandard,Version=v2.0"): Cl
   return { schemaVersion: 1, root: "Model", targetFramework, findings, ...seen };
 }
 
-/** Checks a project whose build shows `closure`, and whose quick tests run what `tests` says. */
-const check = (
-  root: string,
-  closure: () => ClosureReport,
-  tests: QuickTests | string | null = null,
-) => checkGuarded(root, { closure, quickTests: async () => tests });
+const unasked = (): never => {
+  throw new Error("nothing is to be measured");
+};
 
-test("a build that brings back one forbidden use or another framework breaks a met goal", async () => {
+test("a build that brings back one forbidden use or another framework breaks a met goal", () => {
   const root = project([fixtureGoal]);
-  deepStrictEqual(await check(root, () => report(0)), { kept: ["plain-model"], problems: [] });
-  const one = await check(root, () => report(1));
+  deepStrictEqual(checkGuarded(root, () => report(0), unasked), { kept: ["plain-model"], problems: [] });
+  const one = checkGuarded(root, () => report(1), unasked);
   deepStrictEqual(one.kept, []);
   match(one.problems.join(), /plain-model was met.*\n  Model\.Save0: reference System\.Xml\.XmlNode$/);
-  match((await check(root, () => report(25))).problems.join(), /Save19.*\n  and 5 more$/);
-  const framework = await check(root, () => report(0, ".NETFramework,Version=v4.8.1"));
+  match(checkGuarded(root, () => report(25), unasked).problems.join(), /Save19.*\n  and 5 more$/);
+  const framework = checkGuarded(root, () => report(0, ".NETFramework,Version=v4.8.1"), unasked);
   match(framework.problems.join(), /Core\.dll targets \.NETFramework/);
 });
 
-test("only goals with a record are measured", async () => {
-  const never = (): ClosureReport => {
-    throw new Error("nothing is to be measured");
-  };
-  deepStrictEqual(await check(scratch(), never), { kept: [], problems: [] });
-  deepStrictEqual(await check(project([fixtureGoal], []), never), { kept: [], problems: [] });
+test("only goals with a record are measured", () => {
+  deepStrictEqual(checkGuarded(scratch(), unasked, unasked), { kept: [], problems: [] });
+  deepStrictEqual(checkGuarded(project([fixtureGoal], []), unasked, unasked), { kept: [], problems: [] });
 });
 
-test("a changed or removed goal does not end its guard unseen", async () => {
+test("a changed or removed goal does not end its guard unseen", () => {
   const eased = { ...fixtureGoal, notes: ["changed"] };
-  const changed = await check(project([eased], [fixtureGoal]), () => report(0));
+  const changed = checkGuarded(project([eased], [fixtureGoal]), () => report(0), unasked);
   match(changed.problems.join(), /plain-model changed since it was met.*delete workflow\/goals\/met/);
-  const gone = await check(project([], [fixtureGoal]), () => report(0));
+  const gone = checkGuarded(project([], [fixtureGoal]), () => report(0), unasked);
   match(gone.problems.join(), /records a goal that does not exist/);
-});
-
-test("a met goal that quick tests keep is broken when they run less than it asks for", async () => {
-  const root = project([testedGoal]);
-  const tests = (untested: string[]) => check(root, () => report(0), { methods: 10, untested });
-  deepStrictEqual(await tests(["Core.dll: Model.Save()"]), { kept: ["plain-model"], problems: [] });
-  const lost = await tests(["Core.dll: Model.Load()", "Core.dll: Model.Save()"]);
-  deepStrictEqual(lost.kept, []);
-  match(
-    lost.problems.join(),
-    /run 8 of 10 methods \(80 %, 90 % needed\)\. No quick test runs:\n  Core\.dll: Model\.Load/,
-  );
-  const failed = await check(root, () => report(1), "The tests that keep it fail");
-  deepStrictEqual([failed.kept.length, failed.problems.length], [0, 2]);
 });
 
 test("the command says what is wrong by its exit status", () => {

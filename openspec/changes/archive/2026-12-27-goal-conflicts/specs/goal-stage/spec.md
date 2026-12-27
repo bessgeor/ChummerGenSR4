@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: A step keeps the goals that were met
-The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, before the tests run. What the build breaks SHALL go back to the developer with the goal, the type, the member and the use. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
+The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, and SHALL check its source and the thread's cases against the ways of every coverage goal that is guarded, before the tests run. What the step breaks SHALL go back to the developer with the goal and what breaks it: the type, the member and the use, or the items that no case reaches. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
 
 #### Scenario: A step breaks a met goal
 - **WHEN** a step's build uses a namespace that a met goal forbids
 - **THEN** no test runs, the developer gets another round with the uses, and the step is accepted once they are gone
+
+#### Scenario: A step adds a button
+- **WHEN** the coverage goal was met and a step adds a button that no stored case reaches
+- **THEN** the step goes back to its developer with the button's name
 
 ## MODIFIED Requirements
 

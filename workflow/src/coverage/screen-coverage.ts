@@ -37,6 +37,8 @@ type OutOfReach = {
 
 type Counted = {
   readonly total: number;
+  /** Each covered item with a case that covers it. */
+  readonly coveredBy: ReadonlyMap<string, string>;
   readonly uncovered: readonly string[];
   /** Of the uncovered, those that no case can cover yet, by what the harness lacks for them. */
   readonly outOfReach: readonly OutOfReach[];
@@ -90,13 +92,17 @@ const shownEvents: ReadonlySet<string> = new Set(["Load", "Shown", "Activated"])
 /** What one measure counts while its items are gone through. */
 class Tally {
   private total = 0;
+  private readonly coveredBy = new Map<string, string>();
   private readonly uncovered: string[] = [];
   private readonly reasons = new Map<string, string[]>();
 
-  /** Counts an item; `blocker` says why no case can cover it yet, or is null when one can. */
-  add(name: string, covered: boolean, blocker: string | null): void {
+  /** Counts an item and the case that covers it; `blocker` says why none can yet, or is null. */
+  add(name: string, by: string | undefined, blocker: string | null): void {
     this.total++;
-    if (covered) return;
+    if (by !== undefined) {
+      this.coveredBy.set(name, by);
+      return;
+    }
     this.uncovered.push(name);
     if (blocker === null) return;
     const items = this.reasons.get(blocker) ?? [];
@@ -108,7 +114,8 @@ class Tally {
     const outOfReach = [...this.reasons]
       .map(([reason, items]) => ({ reason, count: items.length, items }))
       .sort((left, right) => right.count - left.count || (left.reason < right.reason ? -1 : 1));
-    return { total: this.total, uncovered: this.uncovered, outOfReach };
+    const { total, coveredBy, uncovered } = this;
+    return { total, coveredBy, uncovered, outOfReach };
   }
 }
 
@@ -134,7 +141,7 @@ function blockerOf(
   return `${cannotDo} ${interaction.event}`;
 }
 
-type Message = { shown: boolean; nearness: number };
+type Message = { shownBy: string | undefined; nearness: number };
 
 /**
  * What the thread's captures compare of the app's windows: everything but what the goal names as an
@@ -165,13 +172,14 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
   };
 
   const controls = new Tally();
-  /** The classes a matching capture shows. */
-  const shownClasses = new Set<string>();
+  /** The classes a matching capture shows, with its case. */
+  const shownClasses = new Map<string, string>();
   for (const control of manifest.controls) {
     const seen =
-      control.status === "observed" &&
-      control.seenIn.some((item) => matches(item.case, item.capture));
-    if (seen) shownClasses.add(control.class);
+      control.status === "observed"
+        ? control.seenIn.find((item) => matches(item.case, item.capture))?.case
+        : undefined;
+    if (seen !== undefined) shownClasses.set(control.class, seen);
     if (exceptions.controls.take(control.id) !== null) continue;
     const blocker =
       control.status === "deferred"
@@ -197,15 +205,15 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     const blocker = blockerOf(item, source, interaction);
     const covered =
       interaction.status === "exercised"
-        ? interaction.proofs.some(isCompared)
-        : interaction.target === null &&
-          shownEvents.has(interaction.event) &&
-          shownClasses.has(item.name);
+        ? interaction.proofs.find(isCompared)?.case
+        : interaction.target === null && shownEvents.has(interaction.event)
+          ? shownClasses.get(item.name)
+          : undefined;
     actions.add(interaction.id, covered, blocker);
     const nearness = nearnessOf(item, source, blocker);
     for (const prompt of source.prompts) {
       const name = prompt.text ?? prompt.id;
-      const message = texts.get(name) ?? { shown: false, nearness: 0 };
+      const message = texts.get(name) ?? { shownBy: undefined, nearness: 0 };
       texts.set(name, message);
       message.nearness = Math.max(message.nearness, nearness(prompt));
     }
@@ -213,12 +221,12 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     for (const prompt of interaction.prompts) {
       if (prompt.status !== "proved") continue;
       const message = texts.get(prompt.text ?? prompt.id)!;
-      message.shown ||= prompt.proofs.some((proof) => matches(proof.case, proof.capture));
+      message.shownBy ??= prompt.proofs.find((proof) => matches(proof.case, proof.capture))?.case;
     }
   }
   const messages = new Tally();
-  for (const [name, { shown, nearness }] of texts)
-    messages.add(name, shown, unseen[nearness] ?? null);
+  for (const [name, { shownBy, nearness }] of texts)
+    messages.add(name, shownBy, unseen[nearness] ?? null);
   const silent = new Map<string, string[]>();
   for (const [name, reason] of leftOut)
     if (!texts.has(name)) silent.set(reason, [...(silent.get(reason) ?? []), name]);
@@ -229,12 +237,13 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
   const deferred = new Map(manifest.controls.flatMap((control) => (control.status === "deferred" ? [[control.class, control.reason] as const] : [])));
   for (const item of inventory.classes) {
     // Written before tooltips were read: they stay uncovered until a new thread lists them.
-    if (item.tooltips === undefined) tooltips.add(`${item.name}: not listed`, false, null);
+    if (item.tooltips === undefined) tooltips.add(`${item.name}: not listed`, undefined, null);
     for (const tooltip of item.tooltips ?? []) {
       const name = `${item.name}.${tooltip}`;
       if (exceptions.tooltips.take(name) !== null) continue;
       const found = hovered.get(name);
-      tooltips.add(name, found?.status === "shown" && found.proofs.some(isCompared), deferred.get(item.name) ?? null);
+      const by = found?.status === "shown" ? found.proofs.find(isCompared)?.case : undefined;
+      tooltips.add(name, by, deferred.get(item.name) ?? null);
     }
   }
   return {
@@ -243,5 +252,20 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     messages: messages.counted(),
     tooltips: tooltips.counted(),
     exceptions: { ...exceptions, messages: { found: silent } },
+  };
+}
+
+/** Everything of the windows that the goal counts, whether a case reaches it or not. */
+export function screenItems(
+  inventory: SourceInventory,
+  manifest: CoverageManifest,
+  goal: Pick<CoverageMeasure, "exceptions">,
+): Readonly<Record<"controls" | "actions" | "messages" | "tooltips", readonly string[]>> {
+  const all = screenCoverage({ inventory, manifest, compared: new Map(), goal });
+  return {
+    controls: all.controls.uncovered,
+    actions: all.actions.uncovered,
+    messages: all.messages.uncovered,
+    tooltips: all.tooltips.uncovered,
   };
 }

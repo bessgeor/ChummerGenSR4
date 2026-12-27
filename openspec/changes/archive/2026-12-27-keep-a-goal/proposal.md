@@ -1,18 +1,19 @@
-# A goal says how it is kept, and is met only once that is in place
+# A goal is kept by a check of what its own sentences say
 
 Origin: explicit
 
 ## Why
 
-The person's rule: a goal must define how it is kept after completion, and this must be implemented before the goal finishes, preferably with quick tests that use no model and no window. Today a goal says only what proves it. CI measures a met goal again, but that shows forbidden code and not whether the app still behaves as before. The comparison of screens and saved characters, which shows that, runs only on a desktop and only in the loop.
+The person's rule: a goal defines how it is kept after completion, that is in place before the goal finishes, and the check proves the goal itself. A refactoring that takes Windows Forms out of the model is kept by a check that finds none in it. A coverage goal is kept by a full list of what to cover, a check that the visual testing tools declare a way to reach every item, and an implementation behind each declaration. A share of tested code keeps neither.
+
+Today a coverage goal has no such check: its record says that everything was covered once, and a later change can add a button that no case reaches, or remove the case that reached one.
 
 ## What Changes
 
-- **BREAKING** for judging, stricter: each sentence of a goal that changes the source says what keeps it, CI's measure or quick tests. A goal kept by quick tests is met only when they run the share of methods its file asks for.
-- Once no forbidden use is left, further steps add such tests. A single step is not refused for missing ones.
-- CI holds every later change to that share, beside the measure.
-- `character-model` keeps "The app behaves as before" by quick tests, with 100 %.
-- Planner, challenger and auditor are told, as version `goal-v4` of the goal's prompts.
+- **BREAKING** for judging, stricter: each sentence of a goal says what keeps it: the goal's measure, an earlier goal, or the declared ways of a coverage goal. A goal file without this is a setup error.
+- A thread that meets a coverage goal writes, for every counted item, one stored case that reaches it. The goal is met only when these ways pass the check, and they are published with the goal's record.
+- CI lists everything there is to cover from the source as it is and fails for an item without a way, and for a way that is no longer implemented.
+- A test holds the capture tool to performing every kind of action a case can declare.
 
 ## Capabilities
 
@@ -20,9 +21,9 @@ The person's rule: a goal must define how it is kept after completion, and this 
 
 ### Modified Capabilities
 
-- `goal-stage`: when a goal is met and what a later change has to keep.
+- `goal-stage`: what a goal file says about keeping the goal, and what CI checks.
+- `coverage-goal`: the declared ways.
 
 ## Impact
 
-- `parity/src/Parity.MethodList` (new), `workflow/src/goal/`, `workflow/goals/character-model.json`. Nothing new is installed on the machine that runs the harness.
-- How a coverage goal is kept is the change that guards coverage by item.
+- `workflow/src/coverage/`, `workflow/src/goal/`, the publication of a goal's record, both goal files. No new tool and nothing new on the machine that runs the harness. A coverage goal that was met before counts as not met, since its file changed.

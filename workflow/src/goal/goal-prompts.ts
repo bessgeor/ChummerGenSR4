@@ -5,20 +5,13 @@ import type { GoalHistoryEntry } from "./goal-history.js";
 import { maximumPlannedTests, type GoalPlan } from "./goal-schemas.js";
 import type { GoalStep } from "./goal-state.js";
 import { sentenceId, taskFile } from "./goal-task.js";
-import { describeAssessment, remaining, type ModelAssessment } from "./model-assessment.js";
-import {
-  areEnough,
-  describeQuickTests,
-  quickProjects,
-  untestedLines,
-  type QuickTests,
-} from "./quick-tests.js";
+import { describeAssessment, type ModelAssessment } from "./model-assessment.js";
 import { describeStyle } from "./style-report.js";
 import { adapter } from "../adapter.js";
 import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
-export const goalPromptVersion = "goal-v4";
+export const goalPromptVersion = "goal-v3";
 
 /** The most of a diff a prompt carries; the whole diff lies in the context folder. */
 export const maximumDiffCharacters = 60_000;
@@ -102,8 +95,6 @@ export type PlanBrief = {
   readonly cases: readonly string[];
   /** The tests that accepted steps named, which have to stay; absent in an older kept input. */
   readonly keptTests?: readonly string[];
-  /** What quick tests run of the code they have to keep; absent when unknown or not asked for. */
-  readonly quickTests?: QuickTests;
   /** The plan the challenger sent back, with what it asked. */
   readonly earlier: { readonly plan: GoalPlan; readonly challenge: ReviewOutput } | null;
 };
@@ -117,56 +108,11 @@ function keptTestLines(names: readonly string[] | undefined): string[] {
   ];
 }
 
-/** What the goal asks of quick tests before it counts as met. */
-function quickTestLines(goal: SourceGoal): string[] {
-  if (goal.quickTests === undefined) return [];
-  const sentences = goal.statements.flatMap((item, index) =>
-    item.kept === "quick-tests" ? [sentenceId(index)] : [],
-  );
-  return [
-    "",
-    "WHAT KEEPS THE GOAL:",
-    `Once the goal is met, quick tests keep ${sentences.join(", ")} true in every later change. The ` +
-      `goal counts as met only when the tests of ${quickProjects(goal).join(", ")}, which open no ` +
-      `window, run ${goal.quickTests.atLeast} % of the methods of the library, and of the app's ` +
-      "methods that have nothing to do with windows. Such a test project can compile a file of the " +
-      "app. Properties that only hold a value do not count.",
-  ];
-}
-
-/** Whether the measure is met and only the tests that keep the goal are missing. */
-function isForQuickTests({ goal, assessment, audit, quickTests }: PlanBrief): boolean {
-  return remaining(assessment) === 0 && audit === null && !areEnough(goal, quickTests);
-}
-
-/** What a step has to lower. */
-function planAim(brief: PlanBrief): string {
-  if (isForQuickTests(brief))
-    return (
-      "- No forbidden use is left. What is missing are the tests that keep the goal, so the step " +
-      "must lower the number of methods that no quick test runs. The tests must check what the " +
-      "methods do, above all what is loaded, calculated and saved, and not only run them."
-    );
-  return brief.mayPrepare
-    ? "- It must lower the number of uses, unless you set preparatory: a step that only " +
-        "makes later ones possible, such as tests that pin down today's behaviour or a new " +
-        "structure that is not used yet."
-    : "- It must lower the number of uses: the last accepted steps were preparatory, so " +
-        "another one is refused.";
-}
-
 export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
   const { goal, history } = brief;
   return [
     ...situation(goal),
     ...measured(goal, brief.assessment, paths),
-    ...quickTestLines(goal),
-    ...(brief.quickTests === undefined
-      ? []
-      : [
-          `Today ${describeQuickTests(goal, brief.quickTests)}. No quick test runs:`,
-          ...untestedLines(brief.quickTests),
-        ]),
     "",
     "Plan the next step: one task a developer can finish on its own, after which the app " +
       "builds and behaves as before.",
@@ -177,7 +123,12 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
     `  ${sizeTolerance * brief.sizeLimit} is refused. This size follows from how the last ` +
       "steps went.",
     `- It may change files under ${goal.areas.join(", ")} only.`,
-    planAim(brief),
+    brief.mayPrepare
+      ? "- It must lower the number of uses, unless you set preparatory: a step that only " +
+        "makes later ones possible, such as tests that pin down today's behaviour or a new " +
+        "structure that is not used yet."
+      : "- It must lower the number of uses: the last accepted steps were preparatory, so " +
+        "another one is refused.",
     "- instructions say what to build and where, and what must stay as it is, so that the " +
       "developer does not have to guess the design.",
     "- serves names the sentences of the goal, such as SC1, that the task brings closer.",
@@ -249,10 +200,6 @@ export function challengePrompt(
   return [
     ...situation(brief.goal),
     ...measured(brief.goal, brief.assessment, paths),
-    ...quickTestLines(brief.goal),
-    ...(isForQuickTests(brief)
-      ? ["No forbidden use is left, so the step is there for these tests."]
-      : []),
     "",
     "Another agent planned the next step. Challenge the plan before a developer spends hours " +
       "on it. Look into the source in",
@@ -403,13 +350,6 @@ export function auditPrompt(
       "names of elements it hands to a loader?",
     "- Is a sentence of the goal not true?",
     "- Were rules or data moved out of the model that belong to it?",
-    ...(goal.quickTests === undefined
-      ? []
-      : [
-          "- Would the tests without a window notice when a later change breaks what matters to the " +
-            "goal? They run the methods it asks for, but a test that checks nothing does so, too: " +
-            quickProjects(goal).join(", "),
-        ]),
     'Answer "approve" when every sentence of the goal is true, or "revise" with findings ' +
       "that name the file, the member and what is wrong.",
     "The preferences are no part of this decision.",
