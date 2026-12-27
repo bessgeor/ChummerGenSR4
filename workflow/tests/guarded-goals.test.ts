@@ -42,30 +42,31 @@ function report(uses: number, targetFramework = ".NETStandard,Version=v2.0"): Cl
   return { schemaVersion: 1, root: "Model", targetFramework, findings, ...seen };
 }
 
+const unasked = (): never => {
+  throw new Error("nothing is to be measured");
+};
+
 test("a build that brings back one forbidden use or another framework breaks a met goal", () => {
   const root = project([fixtureGoal]);
-  deepStrictEqual(checkGuarded(root, () => report(0)), { kept: ["plain-model"], problems: [] });
-  const one = checkGuarded(root, () => report(1));
+  deepStrictEqual(checkGuarded(root, () => report(0), unasked), { kept: ["plain-model"], problems: [] });
+  const one = checkGuarded(root, () => report(1), unasked);
   deepStrictEqual(one.kept, []);
   match(one.problems.join(), /plain-model was met.*\n  Model\.Save0: reference System\.Xml\.XmlNode$/);
-  match(checkGuarded(root, () => report(25)).problems.join(), /Save19.*\n  and 5 more$/);
-  const framework = checkGuarded(root, () => report(0, ".NETFramework,Version=v4.8.1"));
+  match(checkGuarded(root, () => report(25), unasked).problems.join(), /Save19.*\n  and 5 more$/);
+  const framework = checkGuarded(root, () => report(0, ".NETFramework,Version=v4.8.1"), unasked);
   match(framework.problems.join(), /Core\.dll targets \.NETFramework/);
 });
 
 test("only goals with a record are measured", () => {
-  const never = (): ClosureReport => {
-    throw new Error("nothing is to be measured");
-  };
-  deepStrictEqual(checkGuarded(scratch(), never), { kept: [], problems: [] });
-  deepStrictEqual(checkGuarded(project([fixtureGoal], []), never), { kept: [], problems: [] });
+  deepStrictEqual(checkGuarded(scratch(), unasked, unasked), { kept: [], problems: [] });
+  deepStrictEqual(checkGuarded(project([fixtureGoal], []), unasked, unasked), { kept: [], problems: [] });
 });
 
 test("a changed or removed goal does not end its guard unseen", () => {
   const eased = { ...fixtureGoal, notes: ["changed"] };
-  const changed = checkGuarded(project([eased], [fixtureGoal]), () => report(0));
+  const changed = checkGuarded(project([eased], [fixtureGoal]), () => report(0), unasked);
   match(changed.problems.join(), /plain-model changed since it was met.*delete workflow\/goals\/met/);
-  const gone = checkGuarded(project([], [fixtureGoal]), () => report(0));
+  const gone = checkGuarded(project([], [fixtureGoal]), () => report(0), unasked);
   match(gone.problems.join(), /records a goal that does not exist/);
 });
 

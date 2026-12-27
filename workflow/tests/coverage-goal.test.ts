@@ -22,6 +22,7 @@ import {
   type CoverageHost,
   type CoverageInput,
 } from "../src/coverage/coverage-service.js";
+import { DeclaredWaysSchema, keptWaysPath } from "../src/coverage/declared-ways.js";
 import { readMethodRuns } from "../src/coverage/method-runs.js";
 import { sharedMethods } from "../src/coverage/original-methods.js";
 import { screenCoverage } from "../src/coverage/screen-coverage.js";
@@ -33,6 +34,7 @@ import { readRunObservation } from "../src/inventory/run-observations.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { tooltipsIn } from "../src/inventory/tooltips.js";
 import { workflowPaths } from "../src/paths.js";
+import { readDocument } from "../src/steps/read-document.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { LevelCaptureRequest } from "../src/widening/level-capture.js";
@@ -51,7 +53,7 @@ const goal: CoverageGoal = CoverageGoalSchema.parse({
   schemaVersion: 2,
   name: "coverage",
   title: "Compare everything",
-  statements: [{ says: "Cases compare the app.", proof: "measure" }],
+  statements: [{ says: "Cases compare the app.", proof: "measure", kept: "ways" }],
   step: "discover",
   targetsPerThread: 10,
   notes: [],
@@ -194,7 +196,11 @@ const command = (name: string, side = "") =>
   `C:\\characters\\old\\app.exe "E:\\runs\\1\\characters\\${name}\\${side}a.chum"`;
 
 /** A thread whose captures ran, with an app to instrument and a host that answers from a script. */
-function fixture(names: readonly string[], differing: readonly string[] = []) {
+function fixture(
+  names: readonly string[],
+  differing: readonly string[] = [],
+  actions: PlannedCase["actions"] = [],
+) {
   const root = scratch();
   const thread = join(root, "thread");
   mkdirSync(join(thread, "inventory"), { recursive: true });
@@ -206,7 +212,7 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
       characterFile: "a.chum",
       fixturePath,
       mode: "build",
-      actions: [],
+      actions,
       startupDelaySeconds: 1,
       settleMilliseconds: 1,
       captureFilter: null,
@@ -593,6 +599,25 @@ test("a character the original does not save twice alike keeps the goal from bei
   match(run.report().uncovered.characters[0]!.reason, /expected:\n<character\/>\nbut saved:/);
 });
 
+test("a met goal declares a case for each item, and is not met while a case uses what is gone", async () => {
+  const run = fixture(["build-a", "build-b"]);
+  equal((await run.measure()).met, true);
+  const ways = readDocument(keptWaysPath(run.folder, goal), DeclaredWaysSchema);
+  equal(ways.goal, "coverage");
+  const { reaches } = ways.cases["build-a"]!;
+  const report = run.report();
+  equal(reaches.controls?.length, report.measures.controls.covered);
+  equal(reaches.actions?.length, report.measures.actions.covered);
+  deepStrictEqual(reaches.properties, ["Chummer.Gear.get_Name()"]);
+  // One case is enough for an item; a test character is reached by its own case.
+  deepStrictEqual(ways.cases["build-b"]!.reaches, { characters: ["build-b"] });
+
+  const gone = fixture(["build-a"], [], [{ type: "click", control: "cmdGone" }]);
+  equal((await gone.measure()).met, false);
+  equal(existsSync(keptWaysPath(gone.folder, goal)), false);
+  match(gone.lines.join("\n"), /its ways do not keep it.*\n.*uses cmdGone/);
+});
+
 test("a goal stays met when the source changes, and not when the goal does", async () => {
   const run = fixture(["build-a"]);
   equal(wasMet(run.folder, goal), false);
@@ -694,9 +719,11 @@ test("a goal of discoveries can be worked on by itself, and a goal waits for any
   deepStrictEqual([resolved("later").coverage, resolved("later").comparison], [null, null]);
 
   // Of several that are ready the one a person approved first comes first.
-  write({ ...model, name: "a", after: undefined, approved: { date: "2027-01-02", pullRequest: 1 } });
-  write({ ...model, name: "b", after: undefined, approved: { date: "2027-01-01", pullRequest: 10 } });
-  write({ ...model, name: "c", after: undefined, approved: { date: "2027-01-01", pullRequest: 9 } });
+  const statements = [{ says: "The model is clean.", proof: "measure", kept: "measure" }];
+  const alone = { ...model, after: undefined, statements };
+  write({ ...alone, name: "a", approved: { date: "2027-01-02", pullRequest: 1 } });
+  write({ ...alone, name: "b", approved: { date: "2027-01-01", pullRequest: 10 } });
+  write({ ...alone, name: "c", approved: { date: "2027-01-01", pullRequest: 9 } });
   deepStrictEqual(goalsReady(paths), ["later", "c", "b", "a"]);
 });
 

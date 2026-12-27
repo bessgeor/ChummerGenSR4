@@ -110,7 +110,12 @@ export function readMethodRuns(runFolder: string): MethodRun[] {
   });
 }
 
-type Methods = { readonly total: number; readonly uncovered: readonly string[] };
+type Methods = {
+  readonly total: number;
+  /** Each method that ran, with a case that ran it. */
+  readonly coveredBy: ReadonlyMap<string, string>;
+  readonly uncovered: readonly string[];
+};
 
 export type MethodCoverage = {
   /** The methods and accessors with code of their own. */
@@ -135,7 +140,9 @@ export function methodCoverage(
   runs: readonly MethodRun[],
   goal: Pick<CoverageMeasure, "exceptions">,
 ): MethodCoverage {
-  const ran = new Set(runs.flatMap((run) => run.methods));
+  const ran = new Map(
+    [...runs].reverse().flatMap((run) => run.methods.map((id) => [id, run.case] as const)),
+  );
   const exceptions = {
     methods: new Exceptions(goal, "methods"),
     properties: new Exceptions(goal, "properties"),
@@ -145,7 +152,13 @@ export function methodCoverage(
       (item) => item.accessor === accessor && exceptions[measure].take(methodName(item)) === null,
     );
     const uncovered = due.filter((item) => !ran.has(item.id)).map(methodName);
-    return { total: due.length, uncovered: uncovered.sort() };
+    const coveredBy = new Map(
+      due.flatMap((item) => {
+        const by = ran.get(item.id);
+        return by === undefined ? [] : [[methodName(item), by] as const];
+      }),
+    );
+    return { total: due.length, coveredBy, uncovered: uncovered.sort() };
   };
   return {
     methods: counted("methods", false),

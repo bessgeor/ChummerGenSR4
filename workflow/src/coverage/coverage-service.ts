@@ -21,6 +21,13 @@ import { comparedPath, originalMethodsPath } from "./coverage-goal.js";
 import { CoverageGoalSchema, type CoverageGoal } from "../goal/goal-file.js";
 import { measureNames, type MeasureName } from "./coverage-measure.js";
 import {
+  brokenWays,
+  declareWays,
+  keptWaysPath,
+  type DeclaredWays,
+  type Reached,
+} from "./declared-ways.js";
+import {
   describeMeasures,
   isReached,
   measureOf,
@@ -40,7 +47,7 @@ import {
 } from "./method-runs.js";
 import { methodLists } from "./original-app.js";
 import { sharedMethods, type SharedMethods } from "./original-methods.js";
-import { screenCoverage, type ComparedCapture } from "./screen-coverage.js";
+import { screenCoverage, screenItems, type ComparedCapture } from "./screen-coverage.js";
 import { adapter } from "../adapter.js";
 
 const executable = adapter.executable;
@@ -138,11 +145,17 @@ export class CoverageService {
     );
     const methods = await this.originalRuns(input, suite, runs, manifest);
     const saves = await this.saves(input, suite, runs);
-    const report = this.report(input, suite, methods, saves, sharedMethods(library, original));
+    const found = this.report(input, suite, methods, saves, sharedMethods(library, original));
+    const ways = declareWays(goal, suite, found.reached);
+    const broken = found.report.met ? this.brokenWays(input, suite, manifest, ways) : null;
+    // A goal that nothing would keep is not met yet.
+    const report = { ...found.report, met: found.report.met && broken === null };
     const path = join(input.threadFolder, "coverage.json");
     writeDocument(path, report);
     log(`Coverage: ${describeMeasures(report.measures)}; the uncovered are in ${path}`);
+    if (broken !== null) log(`Coverage: not met, as its ways do not keep it. ${broken}`);
     if (report.met) {
+      writeDocument(keptWaysPath(folder, goal), ways);
       writeDocument(originalMethodsPath(folder), original);
       this.record(metPath(folder, goal), goal, threadId);
     }
@@ -197,6 +210,19 @@ export class CoverageService {
       `(${path})`;
     log(`Comparison: ${reason}`);
     return reason;
+  }
+
+  /** What of the thread's own source the ways would leave without a case; null when nothing. */
+  private brokenWays(
+    { goal, threadFolder }: CoverageInput,
+    suite: readonly PlannedCase[],
+    manifest: CoverageManifest,
+    ways: DeclaredWays,
+  ): string | null {
+    const path = join(threadFolder, "inventory", "source-inventory.json");
+    const inventory = readDocument(path, SourceInventorySchema);
+    const items = screenItems(inventory, manifest, goal.measure);
+    return brokenWays({ goal, ways, suite, inventory, items });
   }
 
   /** A thread keeps its goal; one that an earlier program wrote is taken as the file has it now. */
@@ -371,7 +397,7 @@ export class CoverageService {
     runs: ReadonlyMap<string, MethodRun>,
     saves: Saves,
     { shared, added }: SharedMethods,
-  ): CoverageReport {
+  ): { readonly report: CoverageReport; readonly reached: Reached } {
     const { goal, threadId, threadFolder } = input;
     const inventory = join(threadFolder, "inventory");
     const manifest = readDocument(
@@ -400,8 +426,21 @@ export class CoverageService {
       properties: measure("properties", properties),
       characters: measureOf(goal, "characters", saves.characters, saves.differing.length),
     } satisfies Measures;
+    const badlySaved = new Set(saves.differing.map((item) => item.name));
+    const saved = suite
+      .map((item) => item.name)
+      .filter((name) => !name.includes("@") && !badlySaved.has(name));
+    const reached: Reached = {
+      controls: controls.coveredBy,
+      actions: actions.coveredBy,
+      messages: messages.coveredBy,
+      tooltips: tooltips.coveredBy,
+      methods: methods.coveredBy,
+      properties: properties.coveredBy,
+      characters: new Map(saved.map((name) => [name, name])),
+    };
     const excepted = { ...screens.exceptions, ...model.exceptions };
-    return {
+    const report: CoverageReport = {
       schemaVersion: 2,
       threadId,
       goal: goal.name,
@@ -437,6 +476,7 @@ export class CoverageService {
       blindSpots: goal.measure.blindSpots,
       casesWithoutMethods: suite.map((item) => item.name).filter((name) => !runs.has(name)),
     };
+    return { report, reached };
   }
 }
 
