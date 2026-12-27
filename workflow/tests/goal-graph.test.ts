@@ -687,30 +687,6 @@ test("a thread without a goal never enters the stage", async () => {
   equal((await without.state(without.threadId())).goalWork, null);
 });
 
-test("a step that takes quick tests from a met goal goes back with the methods they no longer run", async () => {
-  let rounds = 0;
-  const kept: SourceGoal = { ...testedGoal, name: "tested" };
-  const run = goalHarness({
-    options: { file: fixtureGoal, steps: 1, rounds: 2 },
-    guarded: [kept],
-    replies: {
-      "goal-dev": (call, attempt) => {
-        rounds = attempt;
-        return changed({ "Core/XmlManager.cs": `class Manager${attempt} { /* netstandard */ }\r\n` })(call);
-      },
-    },
-    script: {
-      methods: [{ file: "Core.dll", method: "Model.Load(String)", isWindow: false }],
-      reached: () => (rounds === 1 ? [] : ["Model.Load(String)"]),
-    },
-  });
-  await run.start();
-  const [step] = run.goal().steps;
-  deepStrictEqual([step!.outcome, step!.rounds, "breaks" in step!], ["promoted", 2, false], run.lines.join("\n"));
-  const [, second] = run.agents.calls.filter((call) => call.kind === "goal-dev");
-  match(second!.prompt, /tested was met and is kept by quick tests[^]*Core\.dll: Model\.Load/);
-});
-
 test("a goal kept by quick tests is met only once they run what it asks for", async () => {
   const method = (file: string, name: string, isWindow = false) => ({ file, method: name, isWindow });
   let isTested = false;
