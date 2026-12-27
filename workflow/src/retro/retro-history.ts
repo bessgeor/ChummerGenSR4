@@ -6,7 +6,7 @@ import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import { RetroDocumentSchema, type RetroDocument } from "./retro-schemas.js";
 import { nextRetroAt, type Counts } from "./run-counts.js";
-import type { RetroTopic } from "./task-kinds.js";
+import type { RetroSubject, RetroTopic } from "./task-kinds.js";
 
 const retrosFolder = (paths: WorkflowPaths): string => join(paths.repositoryRoot, "out", "retro");
 
@@ -32,10 +32,10 @@ export function readRetros(paths: WorkflowPaths): RetroDocument[] {
     .sort((left, right) => left.endedUtc.localeCompare(right.endedUtc));
 }
 
-/** The retros the harness made of a kind of job or task; trials are left out. */
+/** The retros the harness made of a kind of job or task or of a goal; trials are left out. */
 export const retrosOf = (
   retros: readonly RetroDocument[],
-  topic: RetroTopic,
+  topic: RetroSubject,
 ): readonly RetroDocument[] =>
   retros.filter((retro) => retro.topic === topic && !retro.trial);
 

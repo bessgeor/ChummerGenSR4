@@ -254,7 +254,10 @@ test("tasks have numbers of their own, and the loop starts their retros", () => 
   deepStrictEqual(retroNumbers(readHarnessSettings(), "goal-step").after, [5, 10, 20, 40]);
   const records = [job("wf-1", "d-1", "repair", 1), job("wf-1", "d-1", "review", 2)];
   const due = (more: readonly EvalRecord[]) =>
-    dueRetro([...records, ...more], () => true, settings, [], now);
+    dueRetro([...records, ...more], () => true, settings, [], now, {
+      ended: [],
+      of: () => null,
+    });
   equal(due([]), null);
   equal(due([job("wf-1", "d-2", "repair", 3)]), "fix");
 });

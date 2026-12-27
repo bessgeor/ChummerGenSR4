@@ -83,6 +83,14 @@ export function recordBlocked(
   });
 }
 
+/** What is recorded of a conflict of the goal as it is now, or null. */
+export function readBlocked(folder: string, goal: GoalFile): z.infer<typeof BlockedSchema> | null {
+  const path = blockedPath(folder, goal);
+  if (!existsSync(path)) return null;
+  const blocked = readDocument(path, BlockedSchema);
+  return blocked.goalSha256 === goalSha256(goal) ? blocked : null;
+}
+
 /**
  * The met goals that stand in the goal's way. The record holds until a person changes the goal or
  * one of those, takes the guard off one, or deletes the file to have the goal tried again.
@@ -93,10 +101,8 @@ export function blockers(
   goals: ReadonlyMap<string, GoalFile>,
   isMet: (goal: GoalFile) => boolean,
 ): readonly string[] {
-  const path = blockedPath(folder, goal);
-  if (!existsSync(path)) return [];
-  const blocked = readDocument(path, BlockedSchema);
-  if (blocked.goalSha256 !== goalSha256(goal)) return [];
+  const blocked = readBlocked(folder, goal);
+  if (blocked === null) return [];
   const holds = blocked.by.every((item) => {
     const met = goals.get(item.goal);
     return met !== undefined && goalSha256(met) === item.goalSha256 && isMet(met);
