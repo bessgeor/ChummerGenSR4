@@ -104,3 +104,10 @@ After a retro that ended without a valid answer or ran out of time, the loop SHA
 #### Scenario: An invalid answer
 - **WHEN** the retro of reviews gave no valid answer an hour ago
 - **THEN** no retro of reviews starts, and one of another kind that is due may
+
+### Requirement: A retro is held against the present code
+A retro SHALL be given the code of the program and of its capture and comparison tools as they are now, and SHALL be asked to leave out what that code has solved since the runs. A trial that is given other code SHALL read only that code.
+
+#### Scenario: A problem that the capture tool solved
+- **WHEN** older runs failed because of the clock and the capture tool shows a fixed time now
+- **THEN** the retro can read that in the tool's code and does not name it as open

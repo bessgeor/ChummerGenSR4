@@ -55,7 +55,7 @@ export type RetroRequest = {
   readonly model: string | null;
   /** Only runs and jobs that finished before this time, for a trial. */
   readonly before: string | null;
-  /** The code the model may read; for a trial of old runs, a checkout from their time. */
+  /** For a trial of old runs, the code from their time that the model reads instead of today's. */
   readonly sourceFolder: string | null;
 };
 
@@ -154,7 +154,10 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
   };
   const retroId = newThreadId(host.now(), "retro");
   const label = `retro ${jobKind}`;
-  const sourceFolder = request.sourceFolder ?? join(host.paths.harnessRoot, "workflow", "src");
+  const sourceFolders =
+    request.sourceFolder === null
+      ? ["workflow", "parity"].map((part) => join(host.paths.harnessRoot, part, "src"))
+      : [request.sourceFolder];
   const names = new Set(look.runOf.keys());
   const seen = createHash("sha256").update(jsonLines(look.rows)).digest("hex");
   for (;;) {
@@ -171,10 +174,10 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
         label,
         choice,
         images: [],
-        prompt: retroPrompt(jobKind, folder, sourceFolder),
+        prompt: retroPrompt(jobKind, folder, sourceFolders),
         schema: RetroOutputSchema,
         validate: (output) => validateRetro(output, jobKind, names),
-        workspace: { folder, readOnly: [sourceFolder] },
+        workspace: { folder, readOnly: sourceFolders },
         logFile: join(retroFolder(host.paths, retroId), "logs", `retro-${attempt}.jsonl`),
         mayStart: () => {
           writeContext(host, folder, look);

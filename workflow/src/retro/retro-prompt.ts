@@ -2,7 +2,7 @@ import type { JobKind } from "../agents/agent-job.js";
 import { followedBy } from "./downstream.js";
 import { exitsOf, maximumFindings, type RetroExit } from "./retro-schemas.js";
 
-export const retroPromptVersion = "retro-v1";
+export const retroPromptVersion = "retro-v2";
 
 const exitTexts: Readonly<Record<RetroExit, string>> = {
   tuning:
@@ -21,7 +21,7 @@ const exitTexts: Readonly<Record<RetroExit, string>> = {
 export function retroPrompt(
   jobKind: JobKind,
   contextFolder: string,
-  sourceFolder: string,
+  sourceFolders: readonly string[],
 ): string {
   const after = followedBy[jobKind];
   const next =
@@ -44,7 +44,9 @@ export function retroPrompt(
     "  log that ends with an error of the backend was run again; the next log has the work.",
     "- earlier.json: what earlier retros of this job found. Name a finding again only when newer",
     "  runs still show it, and say so.",
-    `The program's own code, with the prompts of its jobs, is in ${sourceFolder}.`,
+    `The program's own code, with the prompts of its jobs, is in ${sourceFolders.join(" and ")}.`,
+    "The runs may be older than that code. What it has solved since is no finding, so look there",
+    "before you name one.",
     "",
     "Look for causes, not for symptoms: work that is done again, information the job did not have,",
     "a rule it breaks or that misleads it, effort that changed nothing, a good result that was",
