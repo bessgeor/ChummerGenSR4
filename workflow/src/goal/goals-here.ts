@@ -1,5 +1,16 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type { PlannedCase } from "../cases/case-plan.js";
 import { coverageFolder } from "../coverage/coverage-goal.js";
+import {
+  DeclaredWaysSchema,
+  keptWaysPath,
+  waysPath,
+  type DeclaredWays,
+} from "../coverage/declared-ways.js";
+import { brokenWaysIn } from "../coverage/source-ways.js";
 import type { WorkflowPaths } from "../paths.js";
+import { readDocument } from "../steps/read-document.js";
 import type { GoalFile, SourceGoal } from "./goal-file.js";
 import {
   blockers,
@@ -25,11 +36,25 @@ function metHere({ workflowFolder }: Paths, goal: GoalFile): Met | null {
   return heldRecord(metPath(folder, goal), goal);
 }
 
-/** The repository's goals that threads of this machine met, with their records. */
-export function goalsMetHere(paths: Paths): { readonly goal: GoalFile; readonly met: Met }[] {
+/** What keeps a goal that was met, beside its measure: a coverage goal's ways. */
+function waysHere({ workflowFolder }: Paths, goal: GoalFile): DeclaredWays | null {
+  const path = keptWaysPath(coverageFolder(workflowFolder), goal);
+  if (goal.step !== "discover" || !existsSync(path)) return null;
+  return readDocument(path, DeclaredWaysSchema);
+}
+
+/** A goal that a thread of this machine met, its record and, for a coverage goal, its ways. */
+export type MetGoal = {
+  readonly goal: GoalFile;
+  readonly met: Met;
+  readonly ways: DeclaredWays | null;
+};
+
+/** The repository's goals that threads of this machine met. */
+export function goalsMetHere(paths: Paths): MetGoal[] {
   return [...readGoals(paths.repositoryRoot).values()].flatMap((goal) => {
     const met = metHere(paths, goal);
-    return met === null ? [] : [{ goal, met }];
+    return met === null ? [] : [{ goal, met, ways: waysHere(paths, goal) }];
   });
 }
 
@@ -64,6 +89,25 @@ export function guardedHere(paths: Paths): SourceGoal[] {
   return [...readGoals(paths.repositoryRoot).values()].filter(
     (goal): goal is SourceGoal => goal.step === "develop" && wasGoalMet(paths, goal),
   );
+}
+
+/**
+ * The met coverage goals whose ways the source of a step and the thread's cases break, with what.
+ * The cases are the thread's, since a step's source may lack those discovered last.
+ */
+export function brokenWaysHere(
+  paths: Paths,
+  source: string,
+  suite: readonly PlannedCase[],
+): { readonly goal: string; readonly text: string }[] {
+  return [...readGoals(paths.repositoryRoot).values()].flatMap((goal) => {
+    if (goal.step !== "discover" || !wasGoalMet(paths, goal)) return [];
+    const committed = join(paths.repositoryRoot, waysPath(goal.name));
+    const own = metHere(paths, goal) === null ? null : waysHere(paths, goal);
+    const ways = own ?? readDocument(committed, DeclaredWaysSchema);
+    const text = brokenWaysIn(source, goal, ways, suite);
+    return text === null ? [] : [{ goal: goal.name, text }];
+  });
 }
 
 function standingsHere(paths: Paths, goals: ReadonlyMap<string, GoalFile>) {

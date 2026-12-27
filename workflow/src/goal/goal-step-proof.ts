@@ -7,18 +7,12 @@ import type { ClusterWidening } from "../widening/cluster-widening.js";
 import { readResults } from "../widening/attribution.js";
 import { buildErrors } from "./goal-host.js";
 import { changedTests, countTests, guardStep, privateLines, testSources } from "./goal-guard.js";
-import { brokenGoal, lostQuickTests } from "./guarded-goals.js";
+import { brokenGoal } from "./guarded-goals.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
 import { wholePlan } from "./goal-task.js";
-import { describeQuickTests, measureQuickTests, noMoreTested } from "./quick-tests.js";
 import { runGoalTests } from "./goal-tests.js";
-import {
-  assessReport,
-  describeAssessment,
-  noProgress,
-  remaining,
-} from "./model-assessment.js";
+import { assessReport, describeAssessment, noProgress } from "./model-assessment.js";
 import {
   changedSaves,
   differingSaves,
@@ -30,8 +24,6 @@ import {
 import { styleOf } from "./style-report.js";
 import { GoalStepBase } from "./goal-step-base.js";
 import { adapter } from "../adapter.js";
-
-type BrokenGoal = { readonly goal: string; readonly text: string };
 
 /** The phases of a step that build, test and compare its change. */
 export class GoalStepProof extends GoalStepBase {
@@ -60,9 +52,9 @@ export class GoalStepProof extends GoalStepBase {
     };
     const testsBefore = testSources(worktrees, step.start, goal.goal);
     const testsAfter = testSources(worktrees, step.tip!, goal.goal);
-    const names = (step.keptTests ?? []).map((test) => test.name);
+    const kept = (step.keptTests ?? []).map((test) => test.name);
     const change = {
-      changedTests: changedTests(names, testsBefore, testsAfter),
+      changedTests: changedTests(kept, testsBefore, testsAfter),
       change: { files: patch.files.length, added: patch.added, removed: patch.removed },
       style: styleOf(goal.goal, patch, text),
       after: null,
@@ -123,62 +115,25 @@ export class GoalStepProof extends GoalStepBase {
     if (problem !== null)
       return this.back(work, { source: "progress", text: problem, folders: [] }, measured);
     const broken = await this.brokenGoals(input, step);
-    if (broken.length > 0) return this.breaks(work, broken, measured);
-    const tested = await this.tests(input, step, false);
-    if ("failed" in tested) return this.back(work, tested.failed, measured);
-    const lost = await this.lostTests(input, step);
-    if (lost.length > 0) return this.breaks(work, lost, measured);
-    const quickTests = await measureQuickTests(host, goal.goal, {
-      label: `goal ${step.id}`,
-      source,
-      app: join(build, "bin"),
-      folder: join(step.folder, "tests"),
-      ...signal,
-    });
-    if (quickTests !== null)
-      log(`Goal step ${step.id}: ${describeQuickTests(goal.goal, quickTests)}.`);
-    const kept = { ...measured, quickTests };
-    // With no use left, what is missing are tests, unless an audit found something else.
-    const isForTests = remaining(goal.assessment!) === 0 && goal.audit === null;
-    const still = isForTests ? noMoreTested(goal.quickTests, quickTests) : null;
-    return still === null
-      ? this.next(work, { ...kept, feedback: null, testCounts: tested.counts }, "review")
-      : this.back(work, { source: "progress", text: still, folders: [] }, kept);
-  }
-
-  private breaks(
-    work: Parameters<GoalStepProof["back"]>[0],
-    broken: readonly BrokenGoal[],
-    changes: Partial<GoalStep>,
-  ) {
-    const text = broken.map((item) => item.text).join("\n");
-    const breaks = broken.map((item) => item.goal);
-    return this.back(work, { source: "guard", text, folders: [] }, { ...changes, breaks });
-  }
-
-  /** The met goals whose quick tests run too little with the step. */
-  private async lostTests(input: GoalInput, step: GoalStep): Promise<BrokenGoal[]> {
-    const { host, guarded } = this.dependencies;
-    const lost = [];
-    for (const met of guarded()) {
-      if (met.name === input.goal.goal.name) continue;
-      const tests = await measureQuickTests(host, met, {
-        label: `goal ${step.id} keeps ${met.name}`,
-        source: join(step.folder, "source"),
-        app: join(step.folder, "build", "bin"),
-        folder: join(step.folder, "tests"),
-        ...(input.signal === undefined ? {} : { signal: input.signal }),
-      });
-      const text = lostQuickTests(met, tests);
-      if (text !== null) lost.push({ goal: met.name, text });
+    if (broken.length > 0) {
+      const text = broken.map((item) => item.text).join("\n");
+      const breaks = broken.map((item) => item.goal);
+      return this.back(work, { source: "guard", text, folders: [] }, { ...measured, breaks });
     }
-    return lost;
+    const tested = await this.tests(input, step, false);
+    return "failed" in tested
+      ? this.back(work, tested.failed, measured)
+      : this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
   }
 
-  /** The met goals that the step's build breaks, each with what breaks it. */
-  private async brokenGoals(input: GoalInput, step: GoalStep): Promise<BrokenGoal[]> {
-    const { host, guarded } = this.dependencies;
-    const broken = [];
+  /** The met goals that the step breaks, each with what breaks it. */
+  private async brokenGoals(
+    input: GoalInput,
+    step: GoalStep,
+  ): Promise<{ readonly goal: string; readonly text: string }[]> {
+    const { host, guarded, brokenWays, allCases } = this.dependencies;
+    const suite = allCases(input.options.caseFile);
+    const broken = [...brokenWays(join(step.folder, "source"), suite)];
     for (const met of guarded()) {
       if (met.name === input.goal.goal.name) continue;
       const report = await host.closure({

@@ -1,16 +1,6 @@
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { z } from "zod";
 import type { InstrumentRequest } from "../coverage/coverage-service.js";
-import { MethodListSchema, methodName } from "../coverage/method-runs.js";
 import type { HostRunner } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
 import { stopAppsArguments, stopAppsUnder } from "../host/stray-apps.js";
@@ -21,7 +11,6 @@ import { readDocument } from "../steps/read-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
 import type { SourceGoal } from "./goal-file.js";
 import { closureArguments, ClosureReportSchema, type ClosureReport } from "./model-assessment.js";
-import { ListedMethodsSchema, type ListedMethod } from "./quick-tests.js";
 
 export type ClosureRequest = {
   readonly label: string;
@@ -41,28 +30,6 @@ export type TestRequest = {
   /** Which of its tests run, as `dotnet test --filter` takes it; all without one. */
   readonly filter?: string;
   /** Where logs and results go; the desktop lanes must see it at the same path. */
-  readonly folder: string;
-  readonly signal?: AbortSignal;
-};
-
-export type MethodsRequest = {
-  readonly label: string;
-  /** The built app and its libraries. */
-  readonly files: readonly string[];
-  readonly output: string;
-  readonly signal?: AbortSignal;
-};
-
-export type ReachedRequest = {
-  readonly label: string;
-  /** A source tree in which `test` has built the project. */
-  readonly source: string;
-  readonly project: string;
-  /** The library without which the project says nothing about the goal. */
-  readonly library: string;
-  /** The file whose methods are noted; null for the test program itself. */
-  readonly instrumented: string | null;
-  /** Where the list of methods goes. */
   readonly folder: string;
   readonly signal?: AbortSignal;
 };
@@ -97,10 +64,6 @@ export interface GoalHost {
   readonly build: AttemptBuild;
   readonly capture: LevelCapture;
   test(request: TestRequest): Promise<TestOutcome>;
-  /** The methods of the built app. */
-  methods(request: MethodsRequest): Promise<readonly ListedMethod[]>;
-  /** The methods that the tests of a project run, by name; none when it does not use the library. */
-  reached(request: ReachedRequest): Promise<readonly string[]>;
   /** Stops test programs that a killed run left in a source tree, whose files they hold. */
   stopTests(source: string): void;
 }
@@ -112,8 +75,6 @@ const shownLog = 12_000;
 /** Runs of a test project before its failures count, and how long one test may take. */
 const testRounds = 3;
 const hangTimeout = "15min";
-
-const removal = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 } as const;
 
 const entities: Readonly<Record<string, string>> = {
   "&lt;": "<",
@@ -198,27 +159,6 @@ export function buildErrors(log: string): string {
   return text.length <= shownLog ? text : `${text.slice(0, shownLog)}\n[cut]`;
 }
 
-const DependenciesSchema = z.looseObject({
-  runtimeTarget: z.looseObject({ name: z.string() }),
-  targets: z.record(z.string(), z.record(z.string(), z.unknown())),
-  libraries: z.record(z.string(), z.unknown()),
-});
-
-/** Adds the probe to the files a .NET program may load, which are those its `deps.json` lists. */
-export function listProbe(path: string): void {
-  const listed = readDocument(path, DependenciesSchema);
-  const key = "Parity.ReachProbe/1.0.0";
-  const target = listed.runtimeTarget.name;
-  const own = { ...listed.targets[target], [key]: { runtime: { "Parity.ReachProbe.dll": {} } } };
-  const library = { type: "reference", serviceable: false, sha512: "" };
-  const text = JSON.stringify({
-    ...listed,
-    targets: { ...listed.targets, [target]: own },
-    libraries: { ...listed.libraries, [key]: library },
-  });
-  writeFileSync(path, text);
-}
-
 /** The goal's work on this machine: the dotnet tools in the CPU pool, windows on a desktop lane. */
 export class ProcessGoalHost implements GoalHost {
   constructor(
@@ -237,9 +177,8 @@ export class ProcessGoalHost implements GoalHost {
     return join(this.tool(name), "bin", "Release", "net10.0", `${name}.dll`);
   }
 
-  async prepare(signal?: AbortSignal): Promise<void> {
-    for (const name of ["Parity.ModelClosure", "Parity.MethodList", "Parity.ModelReach"])
-      await this.buildTool(name, signal);
+  prepare(signal?: AbortSignal): Promise<void> {
+    return this.buildTool("Parity.ModelClosure", signal);
   }
 
   private async buildTool(name: string, signal: AbortSignal | undefined): Promise<void> {
@@ -294,65 +233,6 @@ export class ProcessGoalHost implements GoalHost {
       throw new SetupError(`${request.label} exited with ${status} (see its output above).`);
     }
     return readDocument(request.output, ClosureReportSchema);
-  }
-
-  async methods(request: MethodsRequest): Promise<readonly ListedMethod[]> {
-    const { label, files, output, signal } = request;
-    mkdirSync(dirname(output), { recursive: true });
-    rmSync(output, { force: true });
-    const program = this.program("Parity.MethodList");
-    const status = await this.dotnet(label, [program, output, ...files], signal);
-    if (status !== 0)
-      throw new SetupError(`${label} exited with ${status} (see its output above).`);
-    return readDocument(output, ListedMethodsSchema).methods;
-  }
-
-  async reached(request: ReachedRequest): Promise<readonly string[]> {
-    const { label, source, project, library, instrumented, folder, signal } = request;
-    const name = basename(project, ".csproj");
-    const release = join(source, dirname(project), "bin", "Release");
-    const built = readdirSync(release)
-      .map((item) => join(release, item))
-      .find((item) => existsSync(join(item, `${name}.dll`)) && !item.endsWith("-reach"));
-    if (built === undefined) throw new SetupError(`${project} is not built in ${release}.`);
-    if (!existsSync(join(built, library))) return [];
-    // A copy beside it, so the tests that were judged stay as they are and find their data.
-    const copy = `${built}-reach`;
-    rmSync(copy, removal);
-    cpSync(built, copy, { recursive: true });
-    const list = join(folder, `${name}-methods.json`);
-    await this.instrument({
-      label: `${label} (${name})`,
-      app: copy,
-      library: instrumented ?? `${name}.dll`,
-      output: list,
-      ...(signal === undefined ? {} : { signal }),
-    });
-    listProbe(join(copy, `${name}.deps.json`));
-    const args = ["test", join(copy, `${name}.dll`), "--nologo", "--blame-hang-timeout"];
-    const results = ["--results-directory", join(folder, `${name}-reach`)];
-    const dump = ["--blame-hang-dump-type", "none"];
-    let status = 1;
-    for (let round = 1; round <= testRounds && status !== 0; round++) {
-      try {
-        status = await this.dotnet(label, [...args, hangTimeout, ...dump, ...results], signal);
-      } finally {
-        this.stopStrayApps(source);
-      }
-    }
-    if (status !== 0)
-      throw new SetupError(
-        `${label}: the tests of ${project} pass, but not when their methods are noted.`,
-      );
-    const { methods } = readDocument(list, MethodListSchema);
-    const names = new Map(methods.map((item) => [`${item.id}`, methodName(item)]));
-    const notes = join(copy, "reach");
-    const lines = (existsSync(notes) ? readdirSync(notes) : []).flatMap((file) =>
-      // The first line is the command.
-      readFileSync(join(notes, file), "utf8").split(/\r?\n/).slice(1),
-    );
-    rmSync(copy, removal);
-    return [...new Set(lines)].flatMap((id) => names.get(id) ?? []);
   }
 
   stopTests(source: string): void {
@@ -417,7 +297,7 @@ export class ProcessGoalHost implements GoalHost {
     round: number,
   ): Promise<ReturnType<typeof readTestResults>> {
     const folder = join(request.folder, `${name}-${round}`);
-    rmSync(folder, removal);
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     const results = join(folder, "results.trx");
     let status: number;
     try {

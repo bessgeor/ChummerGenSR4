@@ -3,7 +3,7 @@
   "name": "coverage",
   "title": "Cover everything Chummer does, on the original",
   "statements": [
-    { "says": "Before the source is restructured, stored cases reach everything the original app shows and everything its character model does.", "proof": "measure" }
+    { "says": "Before the source is restructured, stored cases reach everything the original app shows and everything its character model does.", "proof": "measure", "kept": "ways" }
   ],
   "step": "discover",
   "targetsPerThread": 10,
@@ -323,5 +323,5 @@
   "notes": [
     "Only the original runs. What a rebuilt app does otherwise is for the goal that waits for this one."
   ],
-  "approved": { "date": "2026-12-27", "pullRequest": 204 }
+  "approved": { "date": "2026-12-27", "pullRequest": 262 }
 }
