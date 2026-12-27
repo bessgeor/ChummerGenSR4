@@ -4,7 +4,7 @@ Origin: explicit
 
 ## Why
 
-Five test files about the code of goals read Chummer's own goal files in a few of their tests, so all 67 of their tests run on the project's side of CI. After the move they would leave the harness's repository without tests of its goals.
+Five test files about the code of goals read Chummer's own goal files in a few of their tests, so all 71 of their tests run on the project's side of CI. After the move they would leave the harness's repository without tests of its goals.
 
 ## What Changes
 
