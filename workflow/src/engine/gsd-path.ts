@@ -92,7 +92,8 @@ export async function checkedPackage(root = harnessRoot): Promise<string> {
 export class GsdPath {
   constructor(
     private readonly folder: string,
-    private readonly environment: Record<string, string>,
+    /** The environment of its scripts, which git needs too when it works on the same project. */
+    readonly variables: Record<string, string>,
     private readonly python: string,
   ) {}
 
@@ -103,7 +104,7 @@ export class GsdPath {
     project: string,
     signal?: AbortSignal,
   ): Promise<GsdPathResult> {
-    const program = resolveExecutable(this.python, this.environment);
+    const program = resolveExecutable(this.python, this.variables);
     if ("problem" in program) return Promise.reject(new SetupError(program.problem));
     const path = join(this.folder, "skills", ...scripts[script].split("/"));
     return new Promise((resolve, reject) => {
@@ -111,7 +112,7 @@ export class GsdPath {
       // -B: a compiled file beside the scripts would change the package's fingerprint.
       const child = spawn(program.path, ["-B", path, ...args], {
         cwd: project,
-        env: this.environment,
+        env: this.variables,
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
       });
