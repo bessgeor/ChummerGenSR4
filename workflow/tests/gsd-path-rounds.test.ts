@@ -1,117 +1,12 @@
 import { deepEqual, equal, match, notEqual, rejects } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
-import { resolveAgentSettings } from "../src/agents/agent-settings.js";
-import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import type { TaskRequest } from "../src/engine/task-desk.js";
-import { taskBuilder, type Wave } from "../src/engine/task-work.js";
-import { processBranchGit } from "../src/git/branch-git.js";
-import { Worktrees } from "../src/git/worktrees.js";
-import { GoalService, type GoalDependencies } from "../src/goal/goal-service.js";
-import type { GoalState } from "../src/goal/goal-state.js";
-import { assessReport } from "../src/goal/model-assessment.js";
-import { createScratchFolder } from "../src/host/scratch-folder.js";
-import type { RunOptions } from "../src/options/run-options.js";
-import { fixtureAgents } from "./agent-fixtures.js";
-import { repository, scratch } from "./diagnosis-fixtures.js";
-import { FakeAgents } from "./diagnosis-harness.js";
-import {
-  changed,
-  FakeGoalHost,
-  fixtureGoal,
-  goalOptions,
-  goalPlan,
-  goalReply,
-  revise,
-  type GoalReplies,
-} from "./goal-fixtures.js";
-import { FakeWideningHost } from "./widening-fixtures.js";
-
-const good = "class Manager { /* netstandard */ }\r\n";
-const file = "Core/XmlManager.cs";
-
-/** The rounds of a wave's tasks over a scratch repository, with scripted agents and host. */
-async function wave(replies: GoalReplies = {}) {
-  const sources = repository();
-  const git = (...args: string[]) =>
-    execFileSync("git", ["-C", sources, ...args], { encoding: "utf8" }).trim();
-  git("add", "-A");
-  git("commit", "-q", "-m", "clean");
-  const root = scratch("engine-tasks-");
-  const agents = new FakeAgents(goalReply(replies));
-  const lines: string[] = [];
-  const log = (line: string) => void lines.push(line);
-  const branchGit = processBranchGit(sources);
-  const worktrees = new Worktrees(branchGit, sources);
-  const host = new FakeGoalHost(new FakeWideningHost(root, () => []), sources);
-  const waits: number[] = [];
-  const quota = new QuotaWaiter("test", async (time) => void waits.push(time), log);
-  const goal = new GoalService({
-    repositoryRoot: sources,
-    threadFolder: () => join(root, "thread"),
-    host,
-    git: branchGit,
-    worktrees,
-    quota,
-    agents: () => agents,
-    reviewRules: () => [],
-    guarded: () => [],
-    brokenWays: () => [],
-    allCases: () => [],
-    createScratchFolder,
-    now: () => new Date("2026-12-27T12:00:00Z"),
-    log,
-  } as Partial<GoalDependencies> as GoalDependencies);
-  const start = git("rev-parse", "HEAD");
-  const output = join(root, "model.json");
-  const report = await host.closure({ label: "before", app: "", goal: fixtureGoal, output });
-  if (typeof report === "string") throw new Error(report);
-  const assessment = assessReport(fixtureGoal, start, report, output);
-  const shared = {
-    threadId: "wf-1",
-    options: {
-      goal: goalOptions,
-      agents: resolveAgentSettings(fixtureAgents),
-      caseFile: "cases.json",
-    } as Partial<RunOptions> as RunOptions,
-    fingerprints: {},
-    accepted: {},
-    widenings: {},
-    goal: {
-      goal: fixtureGoal, status: "working", reason: null, next: "assess", waiting: null,
-      spentMs: 0, assessment, first: assessment, audit: null, auditRecords: [], step: null,
-      steps: [], testBaseline: {}, savesBaseline: null,
-    } satisfies GoalState,
-    sizeLimit: 400,
-    planOf: () => goalPlan(),
-    folderOf: (task: string) => join(root, "tasks", task),
-  } as unknown as Wave;
-  const checkpointer = new MemorySaver();
-  const store = new InMemoryStore();
-  let folders = 0;
-  /** A new worktree of the engine for the task, on the branch's newest commit. */
-  const request = (): TaskRequest => {
-    const folder = join(root, `isolate-${++folders}`);
-    git("worktree", "add", "-q", "--detach", folder);
-    return { task: "T001", file: "T001.md", folder, base: git("rev-parse", "HEAD") };
-  };
-  const commit = (path: string, text: string) => {
-    mkdirSync(join(sources, path, ".."), { recursive: true });
-    writeFileSync(join(sources, path), text);
-    git("add", "-A");
-    git("commit", "-q", "-m", `changes ${path}`);
-  };
-  return {
-    agents, lines, waits, request, commit, git,
-    kinds: () => agents.calls.map((call) => call.kind),
-    /** Builds with a new builder, as after a restart of the harness. */
-    build: (given: TaskRequest, signal = new AbortController().signal) =>
-      taskBuilder({ goal, worktrees, checkpointer, store, log }, shared)(given, signal),
-  };
-}
+import { codeTreeOfFiles, findProof } from "../src/engine/proofs.js";
+import { changed, goalReply, revise } from "./goal-fixtures.js";
+import { file, good, wave } from "./gsd-path-wave.js";
 
 const placed = ({ folder }: TaskRequest) => readFileSync(join(folder, file), "utf8");
 
@@ -133,6 +28,8 @@ test("a task is written, checked and reviewed, and its change is put into the en
   // Nothing is staged: the engine commits what it finds.
   const status = execFileSync("git", ["status", "--porcelain"], { cwd: request.folder });
   equal(status.toString("utf8"), ` M ${file}\n`);
+  // The engine's own check finds the proof of exactly this code.
+  equal(findProof(run.proofs, "task", codeTreeOfFiles(request.folder))?.of, "task T001");
 });
 
 test("a task that was stopped goes on after its last finished round", async () => {
@@ -222,6 +119,7 @@ test("a task that runs out of rounds is blocked with the reason, and a new try s
   const run = await wave({ "goal-dev": changed({ [file]: "class XmlManager { int a; }\r\n" }) });
   const before = await run.build(run.request());
   equal(before.end, "blocked");
+  equal(existsSync(run.proofs), false);
   match(before.text, /^given up at progress: .*still has 1 forbidden uses/);
   run.agents.reply = goalReply();
   const request = run.request();
