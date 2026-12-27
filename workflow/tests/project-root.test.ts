@@ -20,7 +20,8 @@ async function command(source: string, args: readonly string[], named: string) {
     ["--import", "tsx", join(harnessRoot, "workflow", "src", source), ...args],
     {
       cwd: harnessRoot,
-      env: { ...process.env, [projectVariable]: named },
+      // No profile of this machine is read.
+      env: { ...process.env, LOCALAPPDATA: project, [projectVariable]: named },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -59,7 +60,7 @@ test("a command reads the adapter and its records in the project's folder", asyn
   ok(counted.said.includes(`There are no job records yet: ${store} does not exist.`), counted.said);
 
   const loop = ["--self-repair", "--resume", "loop-1"];
-  const refused = await command("loop-driver/loop-main.ts", loop, project);
-  equal(refused.status, 3);
-  match(refused.said, /only while the harness and the project are one folder/);
+  const looked = await command("loop-driver/loop-main.ts", [...loop, "--no-dashboard"], project);
+  equal(looked.status, 3);
+  ok(looked.said.includes(join(project, "out", "loop", "loop-1")), looked.said);
 });
