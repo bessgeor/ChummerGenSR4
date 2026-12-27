@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { readTasks } from "../src/engine/engine-files.js";
-import { changed } from "./goal-fixtures.js";
 import { beside, build, first, second, writes } from "./gsd-path-build.js";
 import { file } from "./gsd-path-wave.js";
 
@@ -50,7 +49,8 @@ for (const [name, tasks] of [["alone", [first]], ["beside another", [first, besi
       "goal-dev": (call, attempt) => {
         if (call.prompt.includes(file) && kills++ === 0) {
           killCoder(project, "T001");
-          return changed({ "Core/Half.cs": "class Half { }\r\n" })(call);
+          // The job runs until the harness sees that nobody waits for the task any more.
+          return { hang: true };
         }
         return writes["goal-dev"]!(call, attempt);
       },
