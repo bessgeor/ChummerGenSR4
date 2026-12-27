@@ -12,6 +12,7 @@ import { readArchivedFixes } from "../fixes/retrieval.js";
 import { findRecord, labelRecordById, nextRecordId, noLabels, putRecord, type EvalRecord } from "../evals/eval-record.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
+import { goalName } from "../options/goal-name.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import { TriageDocumentSchema } from "../triage/triage-document.js";
@@ -296,7 +297,7 @@ export class DiagnosisService {
     if (wasNotStarted(result)) return this.budgetExhausted(label, cluster, variant.variant, options.agents.runBudgetMinutes);
     const finished = this.dependencies.now();
     const record: EvalRecord = {
-      schemaVersion: 2, recordId, jobKind: kind, origin: "workflow", threadId: input.threadId, subject: { kind: "discrepancy-cluster", id: cluster.clusterId },
+      schemaVersion: 2, recordId, jobKind: kind, origin: "workflow", goal: goalName(options), threadId: input.threadId, subject: { kind: "discrepancy-cluster", id: cluster.clusterId },
       challenged: kind === "challenge" ? variant.hypothesis!.recordId : null,
       hypothesis: variant.variant,
       contextHash: cluster.contextHash, promptVersion: tunedPromptVersion(kind === "hypothesis" ? hypothesisPromptVersionOf(manifest) : challengePromptVersionOf(manifest), tuning),

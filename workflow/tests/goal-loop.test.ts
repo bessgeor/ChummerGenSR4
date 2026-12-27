@@ -53,8 +53,8 @@ const goal = (change: Partial<Goal> = {}): Goal => ({
   name: "plain-model",
   status: "unmet",
   reason: "the thread took its 3 steps",
-  usesBefore: 9,
-  usesAfter: 9,
+  leftBefore: 9,
+  leftAfter: 9,
   promoted: [],
   unmerged: {},
   rejected: ["goal-1"],
@@ -94,7 +94,7 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   equal(decide(loop([null])).next, "converged");
   const once = decide(loop([goal()]));
   equal(once.next, "thread");
-  match(once.reasons.join(), /NOT met \(9 uses left\).*1 of 3 threads/);
+  match(once.reasons.join(), /NOT met \(9 left\).*1 of 3 threads/);
   equal(decide(loop([goal(), goal()])).next, "thread");
   equal(goalPatience, 3);
   const given = decide(loop([goal(), goal(), goal()]));
@@ -109,7 +109,7 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   equal(decide(loop([blocked, blocked, blocked])).next, "converged");
   equal(decide(loop([goal(), accepted, goal(), goal(), goal()])).next, "converged");
   equal(decide(loop([goal()], 1)).next, "limit");
-  const met = decide(loop([accepted, goal({ status: "met", usesAfter: 0, rejected: [] })]));
+  const met = decide(loop([accepted, goal({ status: "met", leftAfter: 0, rejected: [] })]));
   deepStrictEqual([met.next, met.reasons.at(-1)], ["converged", "the goal plain-model is met"]);
 });
 
@@ -145,8 +145,8 @@ test("while a goal is held the discovery's targets decide whether the loop goes 
   };
   const held = goal({
     reason: "held until the goal coverage is met",
-    usesBefore: null,
-    usesAfter: null,
+    leftBefore: null,
+    leftAfter: null,
     rejected: [],
     coverage: { goal: "coverage", met: false, measures },
   });

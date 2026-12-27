@@ -15,6 +15,7 @@ import { threadBranches, threadSource } from "../git/thread-source.js";
 import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
+import { goalName } from "../options/goal-name.js";
 import { maximumTries, triesOf, usesFixChanges, type RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptDeadline } from "./attempt-deadline.js";
@@ -253,7 +254,7 @@ export class RepairService {
     const deadline = new AttemptDeadline(settings.deadlineMinutes * 60_000, this.dependencies.now);
     const source = this.sourceCommit(input.threadId, input.diagnosis);
     const jobs: AttemptJobs = {
-      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, choice,
+      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, goal: goalName(options), choice,
       now: this.dependencies.now, budgetSpent, charge: (milliseconds) => this.charge(input.threadId, input.spentMs, milliseconds),
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };

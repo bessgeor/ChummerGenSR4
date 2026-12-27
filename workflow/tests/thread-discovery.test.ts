@@ -11,7 +11,9 @@ import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { fixtureAgents } from "./agent-fixtures.js";
 import { discoveryThreadId, RunnerDiscovery, threadDiscoveryOptions } from "../src/discovery/thread-discovery.js";
 import { SetupError } from "../src/host/setup-error.js";
+import type { CoverageGoal } from "../src/goal/goal-file.js";
 import type { RunOptions } from "../src/options/run-options.js";
+import { goalOptions } from "./goal-fixtures.js";
 import { FakeDiscoveryRunner, type FakeConclusion } from "./thread-discovery-fixtures.js";
 import { tuning } from "./tuning-fixtures.js";
 
@@ -29,7 +31,12 @@ test("the discovery thread takes the workflow thread as its baseline, the fixtur
   deepStrictEqual(threadDiscoveryOptions("wf-1", options), {
     from: "wf-1", caseFile: "characters.json", settingsOverlay: "overlay", threshold: 0.001, canonicalCache: "cache", canonicalCacheSource: "profile", targets: 4,
     unattended: true, agents: options.agents, certificates: "certificates", tuning: { scenario: tuning({ jobKind: "scenario" }) },
+    goal: null,
   });
+  const works = { ...options, goal: goalOptions };
+  strictEqual(threadDiscoveryOptions("wf-1", works).goal, "plain-model");
+  const covers = { ...works, goal: { ...goalOptions, coverage: { name: "coverage" } as CoverageGoal } };
+  strictEqual(threadDiscoveryOptions("wf-1", covers).goal, "coverage", "it discovers for the goal that comes first");
   const { tuning: _none, ...older } = options;
   strictEqual("tuning" in threadDiscoveryOptions("wf-1", older), false);
 });

@@ -341,7 +341,7 @@ test("rejections per cluster and widenings before rejection count each repair tr
 
 test("the goal's steps count once whatever jobs they took, by what became of them", () => {
   const goal = (outcome: "promoted" | "rejected") => ({
-    goal: "plain-model", outcome, stage: null, reason: null, usesBefore: 9, usesAfter: 4, rounds: 1, executionFailure: false, labelledUtc: "2026-10-25T10:00:00.000Z",
+    goal: "plain-model", outcome, stage: null, reason: null, leftBefore: 9, leftAfter: 4, rounds: 1, executionFailure: false, labelledUtc: "2026-10-25T10:00:00.000Z",
   });
   const job = (thread: string, step: string, kind: "goal-plan" | "goal-dev", outcome: "promoted" | "rejected") => record({
     recordId: `${thread}/${step}/${kind}`, jobKind: kind, threadId: thread, subject: { kind: "goal-step", id: step }, durationMs: 4 * minute,

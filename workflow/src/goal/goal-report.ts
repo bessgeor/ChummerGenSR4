@@ -116,7 +116,7 @@ export function describeGoal(goal: GoalState | null | undefined): string[] {
       (step) =>
         `Goal ${name} ${step.id}: ` +
         `${step.outcome}${step.stage === null ? "" : ` at ${step.stage}: ${step.reason}`}; ` +
-        `${step.before} -> ${step.after ?? "-"} uses in ${step.rounds} rounds; ` +
+        `${step.before} -> ${step.after ?? "-"} left in ${step.rounds} rounds; ` +
         `${step.title ?? "no plan"}` +
         `${step.style === null || step.outcome === "rejected" ? "" : `; ${describeStyle(step.style).join("; ")}`}`,
     ),
@@ -151,11 +151,11 @@ export function goalOutcome(goal: GoalState | null, merges: StepMerges): GoalOut
   const unmerged = accepted
     .filter((step) => !merged.includes(step))
     .map((step) => [step.id, merges[step.id]?.reason ?? "it was not merged"] as const);
-  const usesBefore = goal.first?.uses ?? null;
+  const leftBefore = goal.first?.uses ?? null;
   const outcome = {
     name: goal.goal.name,
     ...(goal.coverage == null ? {} : { coverage: goal.coverage }),
-    usesBefore,
+    leftBefore,
     promoted: merged.map((step) => step.id),
     unmerged: Object.fromEntries(unmerged),
     rejected: goal.steps.filter((step) => step.outcome === "rejected").map((step) => step.id),
@@ -165,13 +165,13 @@ export function goalOutcome(goal: GoalState | null, merges: StepMerges): GoalOut
       ...outcome,
       status: goal.status,
       reason: goal.reason,
-      usesAfter: goal.assessment?.uses ?? null,
+      leftAfter: goal.assessment?.uses ?? null,
     };
   const [id, reason] = unmerged[0]!;
   return {
     ...outcome,
     status: "unmet",
     reason: `the accepted step ${id} was not merged: ${reason}`,
-    usesAfter: merged.at(-1)?.after ?? usesBefore,
+    leftAfter: merged.at(-1)?.after ?? leftBefore,
   };
 }

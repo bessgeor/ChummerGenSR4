@@ -150,8 +150,8 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
     name: "plain-model",
     status: "met",
     reason: "It holds.",
-    usesBefore: 1,
-    usesAfter: 0,
+    leftBefore: 1,
+    leftAfter: 0,
     promoted: ["goal-1"],
     unmerged: {},
     rejected: [],
@@ -162,7 +162,7 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   const records = await listRecords(run.store);
   deepStrictEqual(
     records
-      .filter((record) => record.labels.goal !== null)
+      .filter((record) => record.labels.goal !== null && record.goal === "plain-model")
       .map((record) => [record.jobKind, record.labels.goal!.outcome])
       .sort(),
     [
@@ -178,7 +178,7 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   );
   const [entry] = await goalHistory(run.store, "plain-model");
   deepStrictEqual(
-    [entry!.outcome, entry!.usesBefore, entry!.usesAfter, entry!.rounds],
+    [entry!.outcome, entry!.leftBefore, entry!.leftAfter, entry!.rounds],
     ["promoted", 1, 0, 1],
   );
   ok(
@@ -474,8 +474,8 @@ test("a step that was accepted and could not be merged leaves the goal unmet, al
   equal(run.goal().status, "met");
   const { goal } = run.document("outcome.json") as { goal: GoalOutcome };
   deepStrictEqual(
-    [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.usesAfter],
-    ["unmet", [], ["goal-1"], goal.usesBefore],
+    [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.leftAfter],
+    ["unmet", [], ["goal-1"], goal.leftBefore],
   );
   match(goal.reason!, /goal-1 was not merged: the rebase .* conflicts in Core\/XmlManager\.cs/);
   const [entry] = await goalHistory(run.store, "plain-model");

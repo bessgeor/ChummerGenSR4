@@ -113,6 +113,8 @@ test("a job's goal is its thread's, and the coverage goal's while that one waits
     equal(of("wf-waits"), "model");
     equal(of("wf-none"), null);
     equal(of("wf-running"), undefined);
+    equal(of("wf-running", { goal: "model" }), "model");
+    equal(of("wf-waits", { goal: null }), null);
     const own = { jobKind: "self-dev" as const, subject: { kind: "self-repair" as const, id: "x" } };
     equal(of("ability-1", own), "coverage");
     equal(of("self-1", own), null);

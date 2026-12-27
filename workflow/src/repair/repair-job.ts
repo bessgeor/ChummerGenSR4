@@ -12,6 +12,8 @@ export type AttemptJobs = {
   readonly threadId: string;
   readonly clusterId: string;
   readonly contextHash: string;
+  /** The goal the job works for, or null for none; absent when the thread does not say. */
+  readonly goal?: string | null;
   readonly choice: AgentChoice;
   readonly now: () => Date;
   /** Whether the run budget is spent, asked when a job gets its place in the model pool. */
@@ -86,7 +88,7 @@ export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec
   const result: AgentResult<T> = outside.length === 0 ? ran
     : { ok: false, failure: { kind: "infra", message: `${spec.label}: the job changed what only its worktree's files may change: ${outside.join("; ")}.` }, usage: ran.usage, durationMs: ran.durationMs, sessionId: ran.sessionId };
   const record: EvalRecord = {
-    schemaVersion: 2, recordId: spec.recordId, jobKind: kind, origin: "workflow", threadId: jobs.threadId, subject: spec.subject ?? { kind: "discrepancy-cluster", id: jobs.clusterId },
+    schemaVersion: 2, recordId: spec.recordId, jobKind: kind, origin: "workflow", ...(jobs.goal === undefined ? {} : { goal: jobs.goal }), threadId: jobs.threadId, subject: spec.subject ?? { kind: "discrepancy-cluster", id: jobs.clusterId },
     challenged: null, contextHash: jobs.contextHash, promptVersion: spec.promptVersion,
     agent: { provider: chosen.provider, model: chosen.model, effort: chosen.effort },
     startedUtc: started.toISOString(), finishedUtc: jobs.now().toISOString(), durationMs: measuredDuration(spec.label, result), usage: result.usage,
