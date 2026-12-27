@@ -24,7 +24,7 @@ const areas = {
   typecheck: [/^workflow\/.*\.tsx?$/, /^workflow\/.*\/tsconfig\.json$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
-  lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
+  lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests|scripts)\//, /^contracts\//, /^openspec\//, /^docs\//, /^\.(agents|claude|run)\//, /^AGENTS\.md$/],
   dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
@@ -36,11 +36,9 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  * that locates it and is missing here is taken to read everything.
  */
 export const CHECKOUT_READS = {
-  "workflow/src/adapter.ts": [], // names workflow/adapter.json itself
-  "workflow/src/harness-root.ts": [], // only names the checkout; who reads there names the path
+  "workflow/src/harness-root.ts": ["workflow/adapter.json"], // adapter.ts finds the file through it; other readers name theirs
   "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
-  "workflow/src/dashboard/dashboard-main.ts": [],
   "workflow/tests/app-names.test.ts": ["workflow/src/"],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],

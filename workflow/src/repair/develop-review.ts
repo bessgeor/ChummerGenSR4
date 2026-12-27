@@ -1,3 +1,4 @@
+import { allOpen, withFinding, type FindingRules, type OpenFindings } from "./open-findings.js";
 import type { ReviewOutput } from "./review.js";
 
 /** Why the developer gets another round: which check spoke against the change, and what it said. */
@@ -19,6 +20,8 @@ export type ChangeWork = {
   readonly reviews: readonly ReviewOutput[];
   /** Whether the developer changed something since the loop's checks last ran. */
   readonly unchecked: boolean;
+  /** All that is open, in a loop that keeps more than the last finding. */
+  readonly open?: OpenFindings;
 };
 
 export const newWork: ChangeWork = {
@@ -43,6 +46,8 @@ export type RoundRules = {
   readonly failedRound: "again" | "give-up";
   /** Whether a developer who declines a revision keeps the change it had made. */
   readonly declinedRevision: "pass" | "give-up";
+  /** Given by a loop that keeps findings open until their step passes; else the last one counts. */
+  readonly findings?: FindingRules;
 };
 
 /** How a job ended: `held` when a limit of the loop stopped it or did not let it start. */
@@ -103,14 +108,22 @@ const refusals = (work: ChangeWork) =>
 export function sendBack<W extends ChangeWork>(
   work: W,
   feedback: NonNullable<W["feedback"]>,
-  rules: Pick<RoundRules, "rounds">,
+  rules: Pick<RoundRules, "rounds" | "findings">,
   sentBack?: Bench<W>["sentBack"],
 ): Next<W> {
-  sentBack?.(work, feedback.source);
-  if (work.rounds < rules.rounds)
-    return { to: "develop", work: { ...work, feedback, reply: null } };
-  const reason = `after ${work.rounds} rounds: ${feedback.text.slice(0, 2000)}`;
-  return { to: "give-up", work, stage: feedback.source, reason };
+  const { findings } = rules;
+  let left = work;
+  let told = feedback;
+  if (findings !== undefined) {
+    const open = withFinding(findings, work.open, feedback);
+    left = { ...work, open };
+    told = { ...feedback, ...allOpen(findings, open, findings.standing) };
+  }
+  sentBack?.(left, feedback.source);
+  if (left.rounds < rules.rounds)
+    return { to: "develop", work: { ...left, feedback: told, reply: null } };
+  const reason = `after ${left.rounds} rounds: ${told.text.slice(0, 2000)}`;
+  return { to: "give-up", work: left, stage: feedback.source, reason };
 }
 
 /** One round of the developer. */
@@ -126,6 +139,10 @@ export async function developRound<W extends ChangeWork>(
   if (end.kind === "failed") {
     if (rules.failedRound === "give-up")
       return { to: "give-up", work: done, stage: "job", reason: end.reason };
+    if (rules.findings !== undefined) {
+      const text = `The job did not finish: ${end.reason}`;
+      return sendBack(done, { source: "job", text, folders: [] }, rules, bench.sentBack);
+    }
     // What the job was to answer is still open.
     const open = feedback ?? unfinished;
     const stopped = `${feedback === null ? "" : `${unfinished.text}\n`}It stopped with: `;
