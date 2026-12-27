@@ -1,4 +1,4 @@
-import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
+import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
 import type { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -445,6 +445,25 @@ test("a revision goes on from what an earlier one left unpushed, and is told why
   loop.pass(2 * 86_400_000);
   await loop.develop();
   ok(devPrompts(loop).at(-1)!.includes("More.") && !/as an earlier revision left it|Try a tree\./.test(devPrompts(loop).at(-1)!), "a pushed revision leaves nothing");
+});
+
+test("a revision that was killed leaves its last round and what was open to the next one", async () => {
+  const windowed = { ...change, [windowTest]: "namespace Parity.Hosted.Tests;\npublic sealed class TwistWindowTests { }\n" };
+  const loop = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [windowed, { [tool]: "class Kept { }\n" }], windows: [null, null, "A_twist: no knob", null] });
+  await loop.develop();
+  const killed = new AbortController();
+  let jobs = 0;
+  const agents: AbilityDependencies["agents"] = () => ({ run: async (job) => {
+    if (job.kind === "self-dev" && ++jobs === 2) killed.abort();
+    if (killed.signal.aborted) throw new SetupError("killed");
+    return loop.fake.run(job);
+  } });
+  await rejects(developAbility({ ...loop.dependencies, agents, signal: killed.signal }, { loopId: "loop-1", thread: "wf-1", isIdle: false, only: "beside" }), /killed/);
+  await loop.develop();
+  match(devPrompts(loop).at(-1)!, /as an earlier revision left it, which was not pushed: it was interrupted\nBefore its last round[\s\S]+A_twist: no knob/);
+  deepStrictEqual(readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), ["running", "pushed"]);
+  equal(loop.plain("show", `${headOf(loop)}:${tool}`), "class Kept { }");
+  ok(!loop.pulls[0]!.body.includes("no knob"));
 });
 
 test("generated contracts that differ in their line ends alone get git's", async () => {
