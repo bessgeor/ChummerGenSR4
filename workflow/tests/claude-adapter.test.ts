@@ -135,6 +135,16 @@ test("another answer that ends in a usage limit ends the job with that limit", a
   equal(outcome.usage, null);
 });
 
+test("a further answer that never comes leaves the job with its refused answer", async () => {
+  const crash: Script = { lines: [init()], stderr: "Segmentation fault", code: 3 };
+  const { result: outcome, calls } = await runWith([...answers(-1), crash, ...answers(42)], {}, patient());
+  const failure = failureOf(outcome);
+  equal(failure.kind, "invalid_output");
+  ok(/negative/.test(failure.message));
+  equal(outcome.durationMs, 2000);
+  equal(calls.length, 2);
+});
+
 test("a CLI that crashes, cannot start or prints a usage limit without a result is classified from its output", async () => {
   const crash = await runWith([{ lines: [init(), "not json"], stderr: "Segmentation fault", code: 3 }]);
   const failure = failureOf(crash.result);

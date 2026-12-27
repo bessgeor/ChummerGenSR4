@@ -146,7 +146,9 @@ export class ClaudeAdapter implements AgentRunner {
         ...job, prompt: promptAfter(job.prompt, run.refused.answer, result.failure.message),
         choice: { ...job.choice, timeoutMinutes }, logFile: answerLogFile(job.logFile, number),
       });
-      result = { ...run.result, usage: sumOf(result.usage, run.result.usage), durationMs: result.durationMs + run.result.durationMs };
+      const isLost = !run.result.ok && (run.result.failure.kind === "timeout" || run.result.failure.kind === "infra");
+      // A further answer that never came leaves the job with the refused one, which fails this job and not the run.
+      result = { ...(isLost ? result : run.result), usage: sumOf(result.usage, run.result.usage), durationMs: result.durationMs + run.result.durationMs };
     }
     return result;
   }
