@@ -201,9 +201,9 @@ public sealed class CaptureStateTests
                 inside.Offset(-corner.X, -corner.Y);
                 return inside;
             });
-            Rectangle cursor = Cursor.Find(host.Handle);
+            Rectangle cursor = ShownCursor(host);
 
-            Assert.True(cursor.Width > 0 && cursor.Height > 0);
+            Assert.True(cursor.Width > 0 && cursor.Height > 0, $"No text cursor shows in {name}.");
             Assert.True(box.Contains(cursor), $"{cursor} is not in {box}.");
         }
     }
@@ -232,6 +232,14 @@ public sealed class CaptureStateTests
         host.Activate();
 
         Assert.Equal(Rectangle.Empty, Cursor.Find(host.Handle));
+    }
+
+    /// <summary>The text cursor once it shows, since a form that was just activated can still be handling that; empty after 5 s.</summary>
+    private static Rectangle ShownCursor(FormHost host)
+    {
+        Rectangle cursor = Rectangle.Empty;
+        SpinWait.SpinUntil(() => (cursor = Cursor.Find(host.Handle)) is { Width: > 0, Height: > 0 }, TimeSpan.FromSeconds(5));
+        return cursor;
     }
 
     /// <summary>A picture at each of several times after the text box got the focus, which is when its cursor starts to blink.</summary>
