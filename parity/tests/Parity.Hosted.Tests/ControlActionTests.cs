@@ -162,6 +162,8 @@ public sealed class ControlActionTests
 
         using FormHost host = new(form => Add(form, control));
         host.Read(_ => events = 0);
+        // As the runner does before every action: Windows closes a drop-down list whose window loses the foreground.
+        host.Activate();
 
         host.Actions.SelectItem(host.Context, "lstGear", "Armor");
 
@@ -187,6 +189,8 @@ public sealed class ControlActionTests
             Items = { "Commlink", "Armor" },
             SelectedIndex = 1,
         }));
+
+        host.Activate();
 
         ActionFailedException error = Assert.Throws<ActionFailedException>(() => host.Actions.SelectItem(host.Context, "cboCategory", "Armor"));
 
