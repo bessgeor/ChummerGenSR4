@@ -57,7 +57,7 @@ export async function frozenCheck(store: BaseStore, paths: WorkflowPaths): Promi
 }
 
 /** What decides a record's partition: its ranking's context, else its cluster or target. */
-const partitionKeyOf = (record: EvalRecord): string => (record.jobKind === "rank" ? record.contextHash : record.subject.id);
+export const partitionKeyOf = (record: EvalRecord): string => (record.jobKind === "rank" ? record.contextHash : record.subject.id);
 
 /** What makes one item of records: their context and, for challenges, the hypothesis they challenged. */
 const itemOf = (record: EvalRecord): string => `${record.contextHash}:${record.jobKind === "challenge" ? record.challenged : ""}`;

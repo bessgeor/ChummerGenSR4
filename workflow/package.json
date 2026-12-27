@@ -9,6 +9,7 @@
     "@langchain/langgraph-checkpoint": "1.1.5",
     "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
     "@openai/codex-sdk": "0.159.3",
+    "@pydantic/genai-prices": "0.4.1",
     "better-sqlite3": "12.11.1",
     "esbuild": "0.28.2",
     "mermaid": "11.4.1",

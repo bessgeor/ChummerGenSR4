@@ -52,7 +52,7 @@ test("runs of evals and runs that were cut short do not count, and a failed answ
     all: 6,
     cutShort: 2,
     earlier: 0,
-    open: 0,
+    open: [],
     counted: ["run-1", "run-2", "run-3", "run-4"],
   });
 });
@@ -84,7 +84,7 @@ test("a run waits for what follows from it, and counts after two days when nothi
     (item) => ends.get(item.recordId) ?? null,
     now,
   );
-  deepStrictEqual([counts!.open, counts!.counted.map((item) => item.recordId)], [3, ["run-4", "run-1"]]);
+  deepStrictEqual([counts!.open.length, counts!.counted.map((item) => item.recordId)], [3, ["run-4", "run-1"]]);
 });
 
 test("ends are read from the threads' last documents and from the histories of the harness's own work", () => {
@@ -131,6 +131,9 @@ test("the command says for every job kind how many runs count and when its retro
       run(7, { jobKind: "rank" }),
     ],
     ends: () => () => true,
+    goals: () => () => null,
+    retros: () => [],
+    retro: () => Promise.reject(new Error("no retro was asked for")),
     settings: () => ({ retro: { default: numbers, jobs: {} } }),
     now: () => now,
     log: (line: string) => void lines.push(line),

@@ -119,6 +119,8 @@ const common = {
   durationMs: z.number().int().nonnegative(),
   usage: z.strictObject({
     inputTokens: z.number().int().nonnegative(), cachedInputTokens: z.number().int().nonnegative(),
+    /** Absent in a record stored before it was kept, and for a provider that does not say. */
+    cacheWriteTokens: z.number().int().nonnegative().optional(),
     outputTokens: z.number().int().nonnegative(), costUsd: z.number().nonnegative().nullable(),
   }).nullable(),
   result: z.strictObject({ status: z.enum(["succeeded", ...failureKinds]), message: z.string().nullable() }),
@@ -130,8 +132,8 @@ export const EvalRecordSchema = z.strictObject({
   schemaVersion: z.literal(2),
   ...common,
   origin: z.enum(origins),
-  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, a step toward a goal, or a repair of the workflow's own code. */
-  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step", "self-repair"]), id: z.string().min(1) }),
+  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, a step toward a goal, a repair of the workflow's own code, or the job kind a retro looks back on. */
+  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step", "self-repair", "job-kind"]), id: z.string().min(1) }),
   /** For a workflow challenge: the ID of the hypothesis record it challenged; null for every other job. */
   challenged: z.string().min(1).nullable().default(null),
   /** For a workflow diagnosis job: the number of the cluster's hypothesis it belongs to; absent in a record of the first hypothesis stored before there were several, and in every other job. */

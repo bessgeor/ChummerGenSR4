@@ -24,6 +24,7 @@ export const AgentsProfileSchema = z.strictObject({
     "goal-plan": ChoiceSchema.optional(), "goal-challenge": ChoiceSchema.optional(), "goal-dev": ChoiceSchema.optional(),
     "goal-review": ChoiceSchema.optional(), "goal-audit": ChoiceSchema.optional(),
     "self-plan": ChoiceSchema.optional(), "self-dev": ChoiceSchema.optional(), "self-review": ChoiceSchema.optional(),
+    retro: ChoiceSchema.optional(),
   }).optional(),
   modelPool: z.number().int().min(1).optional(),
   runBudgetMinutes: z.number().positive().optional(),
@@ -76,6 +77,7 @@ const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   "self-plan": { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
   "self-dev": { provider: "claude", model: roleModels.repair, effort: "high", timeoutMinutes: 45 },
   "self-review": { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 30 },
+  retro: { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
 };
 
 function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined, backend: ClaudeBackend): AgentChoice {
