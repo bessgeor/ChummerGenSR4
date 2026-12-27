@@ -1,8 +1,10 @@
 import { evolutionTrailer } from "../git/change-origin.js";
+import { waysPath } from "../coverage/declared-ways.js";
 import { documentText } from "../discovery/registry.js";
 import type { BranchGit } from "../git/branch-git.js";
-import { GoalFileSchema, type GoalFile } from "../goal/goal-file.js";
-import { GoalRecordSchema, goalRecordPath, goalSha256, type Met } from "../goal/met-goal.js";
+import { GoalFileSchema } from "../goal/goal-file.js";
+import type { MetGoal } from "../goal/goals-here.js";
+import { GoalRecordSchema, goalRecordPath, goalSha256 } from "../goal/met-goal.js";
 import { SetupError } from "../host/setup-error.js";
 import { parsedFile } from "./case-files.js";
 import {
@@ -18,9 +20,6 @@ import type { PullRequest } from "./pull-request-host.js";
 
 type PublishedGoal = GoalsPublication["goals"][number];
 
-/** A goal and what this machine recorded when a thread met it. */
-export type MetGoal = { readonly goal: GoalFile; readonly met: Met };
-
 export type GoalPublicationDependencies = MergeDependencies & {
   readonly git: BranchGit;
   /** The goals that were met as they are now, by name. */
@@ -32,6 +31,13 @@ const marker = ({ goal, met }: MetGoal) => `<!-- parity-loop-goal: ${goal.name} 
 
 function recordText({ goal, met }: MetGoal): string {
   return documentText({ schemaVersion: 1, goal: goal.name, ...met });
+}
+
+/** The files that say the goal was met and what keeps it. */
+function recordFiles(item: MetGoal): (readonly [string, string])[] {
+  const { goal, ways } = item;
+  const record = [goalRecordPath(goal.name), recordText(item)] as const;
+  return ways === null ? [record] : [record, [waysPath(goal.name), documentText(ways)]];
 }
 
 function describe(item: MetGoal): string {
@@ -51,8 +57,9 @@ function describe(item: MetGoal): string {
   ].join("\n");
 }
 
-/** Why the default branch does not hold what the goal was met with, or null when it does. */
-function held({ goal }: MetGoal, earlier: Publication): string | null {
+/** Why the goal's record cannot be published yet, or null when it does. */
+function held({ goal, ways }: MetGoal, earlier: Publication): string | null {
+  if (goal.step === "discover" && ways === null) return "the ways that keep the goal are missing";
   if (earlier.failure !== null || earlier.fixes.some((fix) => fix.status !== "merged"))
     return "the default branch lacks a fix that the goal was met with";
   const lacks = "the default branch lacks a case that the goal was met with";
@@ -102,8 +109,7 @@ async function publishGoal(
         what: "the record of the goal",
         reference: `refs/loop-goal/${name}`,
         commit: (parents) => {
-          const files = [[goalRecordPath(goal.name), recordText(item)]] as const;
-          const tree = treeWith(git, parents.at(-1)!, files);
+          const tree = treeWith(git, parents.at(-1)!, recordFiles(item));
           const onto = parents.flatMap((parent) => ["-p", parent]);
           return git(["commit-tree", tree, ...onto, "-F", "-"], { input: `${title}\n\n${evolutionTrailer}\n` }).trim();
         },

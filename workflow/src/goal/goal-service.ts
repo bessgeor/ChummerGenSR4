@@ -41,7 +41,6 @@ import {
 import { goalDocument } from "./goal-report.js";
 import type { GoalPhase, GoalState, GoalStep } from "./goal-state.js";
 import { testBaseline } from "./goal-tests.js";
-import { areEnough, describeQuickTests } from "./quick-tests.js";
 import { GoalStepEnd } from "./goal-step-end.js";
 import { GoalStepJobs } from "./goal-step-jobs.js";
 import { GoalStepProof } from "./goal-step-proof.js";
@@ -70,6 +69,11 @@ export type GoalDependencies = GoalJobDependencies & {
   >;
   /** The goals that were met and that no step may break. */
   readonly guarded: () => readonly SourceGoal[];
+  /** The met coverage goals whose ways a step's source and the thread's cases break, with what. */
+  readonly brokenWays: (
+    source: string,
+    suite: readonly PlannedCase[],
+  ) => readonly { readonly goal: string; readonly text: string }[];
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
 };
 
@@ -351,8 +355,7 @@ export class GoalService {
       `Goal ${goal.goal.name}: ${describeAssessment(assessment)} at ${assessment.commit}.`,
     );
     const measured: GoalState = { ...goal, assessment, first: goal.first ?? assessment };
-    const isMeasured = remaining(assessment) === 0 && goal.audit === null;
-    if (isMeasured && areEnough(goal.goal, goal.quickTests)) return { ...measured, next: "audit" };
+    if (remaining(assessment) === 0 && goal.audit === null) return { ...measured, next: "audit" };
     const unmet = (reason: string): GoalState => ({ ...measured, status: "unmet", reason });
     const last = goal.steps.at(-1);
     if (last?.stage === "plan")
@@ -363,11 +366,6 @@ export class GoalService {
       return unmet(`the goal's ${settings.budgetMinutes} model minutes for a thread are spent`);
     }
     if (goal.testBaseline === null) return { ...measured, next: "test_baseline" };
-    if (isMeasured && goal.quickTests != null)
-      this.dependencies.log(
-        `Goal ${goal.goal.name}: nothing keeps it yet: ` +
-          `${describeQuickTests(goal.goal, goal.quickTests)}.`,
-      );
     const history = await goalHistory(store, goal.goal.name);
     const number = goal.steps.length + 1;
     const id = `goal-${number}`;

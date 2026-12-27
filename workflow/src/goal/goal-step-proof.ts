@@ -11,14 +11,8 @@ import { brokenGoal } from "./guarded-goals.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
 import { wholePlan } from "./goal-task.js";
-import { describeQuickTests, measureQuickTests, noMoreTested } from "./quick-tests.js";
 import { runGoalTests } from "./goal-tests.js";
-import {
-  assessReport,
-  describeAssessment,
-  noProgress,
-  remaining,
-} from "./model-assessment.js";
+import { assessReport, describeAssessment, noProgress } from "./model-assessment.js";
 import {
   changedSaves,
   differingSaves,
@@ -58,9 +52,9 @@ export class GoalStepProof extends GoalStepBase {
     };
     const testsBefore = testSources(worktrees, step.start, goal.goal);
     const testsAfter = testSources(worktrees, step.tip!, goal.goal);
-    const names = (step.keptTests ?? []).map((test) => test.name);
+    const kept = (step.keptTests ?? []).map((test) => test.name);
     const change = {
-      changedTests: changedTests(names, testsBefore, testsAfter),
+      changedTests: changedTests(kept, testsBefore, testsAfter),
       change: { files: patch.files.length, added: patch.added, removed: patch.removed },
       style: styleOf(goal.goal, patch, text),
       after: null,
@@ -127,32 +121,19 @@ export class GoalStepProof extends GoalStepBase {
       return this.back(work, { source: "guard", text, folders: [] }, { ...measured, breaks });
     }
     const tested = await this.tests(input, step, false);
-    if ("failed" in tested) return this.back(work, tested.failed, measured);
-    const quickTests = await measureQuickTests(host, goal.goal, {
-      label: `goal ${step.id}`,
-      source,
-      app: join(build, "bin"),
-      folder: join(step.folder, "tests"),
-      ...signal,
-    });
-    if (quickTests !== null)
-      log(`Goal step ${step.id}: ${describeQuickTests(goal.goal, quickTests)}.`);
-    const kept = { ...measured, quickTests };
-    // With no use left, what is missing are tests, unless an audit found something else.
-    const isForTests = remaining(goal.assessment!) === 0 && goal.audit === null;
-    const still = isForTests ? noMoreTested(goal.quickTests, quickTests) : null;
-    return still === null
-      ? this.next(work, { ...kept, feedback: null, testCounts: tested.counts }, "review")
-      : this.back(work, { source: "progress", text: still, folders: [] }, kept);
+    return "failed" in tested
+      ? this.back(work, tested.failed, measured)
+      : this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
   }
 
-  /** The met goals that the step's build breaks, each with what breaks it. */
+  /** The met goals that the step breaks, each with what breaks it. */
   private async brokenGoals(
     input: GoalInput,
     step: GoalStep,
   ): Promise<{ readonly goal: string; readonly text: string }[]> {
-    const { host, guarded } = this.dependencies;
-    const broken = [];
+    const { host, guarded, brokenWays, allCases } = this.dependencies;
+    const suite = allCases(input.options.caseFile);
+    const broken = [...brokenWays(join(step.folder, "source"), suite)];
     for (const met of guarded()) {
       if (met.name === input.goal.goal.name) continue;
       const report = await host.closure({

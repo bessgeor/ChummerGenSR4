@@ -1,15 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { SourceGoalSchema, type SourceGoal } from "../src/goal/goal-file.js";
-import type {
-  ClosureRequest,
-  GoalHost,
-  MethodsRequest,
-  ReachedRequest,
-  TestOutcome,
-  TestRequest,
-} from "../src/goal/goal-host.js";
-import type { ListedMethod } from "../src/goal/quick-tests.js";
+import type { ClosureRequest, GoalHost, TestOutcome, TestRequest } from "../src/goal/goal-host.js";
 import type { GoalPlan } from "../src/goal/goal-schemas.js";
 import type { ClosureReport } from "../src/goal/model-assessment.js";
 import type { GoalSteps } from "../src/graph/workflow-graph.js";
@@ -64,13 +56,6 @@ export const fixtureGoal: SourceGoal = SourceGoalSchema.parse({
   approved: { date: "2026-12-27", pullRequest: 1 },
 });
 
-/** The same goal, kept by quick tests once it is met. */
-export const testedGoal: SourceGoal = SourceGoalSchema.parse({
-  ...fixtureGoal,
-  statements: [{ ...fixtureGoal.statements[0], kept: "quick-tests" }],
-  quickTests: { atLeast: 90, exceptions: [{ reason: "No code calls it.", methods: "Unused" }] },
-});
-
 export const goalOptions: GoalOptions = {
   file: fixtureGoal,
   steps: 1,
@@ -85,10 +70,6 @@ export type GoalScript = {
    * What the tests of a project show in the `n`-th run of any tests, from 1; passed when absent.
    */
   readonly test?: (request: TestRequest, n: number) => TestOutcome | undefined;
-  /** The methods of the built app; none when absent. */
-  readonly methods?: readonly ListedMethod[];
-  /** The methods that the tests run. */
-  readonly reached?: (request: ReachedRequest) => readonly string[];
   /**
    * What the build saved for a character in the `n`-th saves run, from 1; what the released app
    * saved when absent.
@@ -134,7 +115,6 @@ export class FakeGoalHost implements GoalHost {
   readonly saves: string[] = [];
   readonly stopped: string[] = [];
   readonly closures: string[] = [];
-  readonly listed: MethodsRequest[] = [];
   prepared = 0;
 
   constructor(
@@ -230,15 +210,6 @@ export class FakeGoalHost implements GoalHost {
     }
     return { ...captured, status };
   };
-
-  async methods(request: MethodsRequest): Promise<readonly ListedMethod[]> {
-    this.listed.push(request);
-    return this.script.methods ?? [];
-  }
-
-  async reached(request: ReachedRequest): Promise<readonly string[]> {
-    return this.script.reached?.(request) ?? [];
-  }
 
   stopTests(source: string): void {
     this.stopped.push(source);

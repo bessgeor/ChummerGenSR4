@@ -196,7 +196,7 @@ A test that the plan of an accepted and merged step named SHALL have to pass, un
 - **THEN** the reviewer is asked whether the test still shows what it did
 
 ### Requirement: A met goal is kept by every later change
-CI SHALL measure the built app for every goal that has a record in `workflow/goals/met/` and is measured on the compiled library, whenever the app, the parity tools, a goal file or a record changes. It SHALL fail when the measure shows a forbidden use or another target framework, and SHALL name the goal and the uses. It SHALL also fail when a record's goal file changed since the goal was met, or does not exist; a pull request that deletes the record SHALL end the guard. A check that could not run SHALL fail. A person can run the same check with `node --import tsx workflow/src/goal/check-guarded.ts <project folder> <folder of the built app>`.
+CI SHALL check every goal that has a record in `workflow/goals/met/`, whenever the app, the parity tools, a stored case, a goal file or a record changes. For a goal measured on the compiled library it SHALL measure the built app, SHALL fail when the measure shows a forbidden use or another target framework, and SHALL name the goal and the uses. For a coverage goal it SHALL check the declared ways. It SHALL also fail when a record's goal file changed since the goal was met, or does not exist; a pull request that deletes the record SHALL end the guard. A check that could not run SHALL fail. A person can run the same check with `node --import tsx workflow/src/goal/check-guarded.ts <project folder> <folder of the built app>`.
 
 #### Scenario: Forbidden code comes back
 - **WHEN** `character-model` was met and a pull request adds one use of `System.Xml` to a type the model reaches
@@ -211,37 +211,23 @@ CI SHALL measure the built app for every goal that has a record in `workflow/goa
 - **THEN** nothing is measured and the job does what it did before
 
 ### Requirement: A step keeps the goals that were met
-The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, before the tests run. What the build breaks SHALL go back to the developer with the goal, the type, the member and the use. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
+The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, and SHALL check its source and the thread's cases against the ways of every coverage goal that is guarded, before the tests run. What the step breaks SHALL go back to the developer with the goal and what breaks it: the type, the member and the use, or the items that no case reaches. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
 
 #### Scenario: A step breaks a met goal
 - **WHEN** a step's build uses a namespace that a met goal forbids
 - **THEN** no test runs, the developer gets another round with the uses, and the step is accepted once they are gone
 
-### Requirement: A goal says what keeps it
-Every sentence of a goal whose steps change the source SHALL say what keeps it true once the goal is met: the goal's measure, or quick tests, which use no model and no window. A goal with a sentence kept by quick tests SHALL say the percentage of methods they have to run and what a person agreed to leave out, and SHALL have a test project that needs no desktop. Reading a goal file without this SHALL be a setup error. Counted SHALL be the methods with code of their own in the goal's library, and those of the app whose class is no window or control and which name no type of Windows Forms.
+#### Scenario: A step adds a button
+- **WHEN** the coverage goal was met and a step adds a button that no stored case reaches
+- **THEN** the step goes back to its developer with the button's name
+
+### Requirement: A goal says what keeps each of its sentences
+Every sentence of a goal SHALL say what keeps it true once the goal is met. For a goal whose steps change the source that SHALL be its measure, which CI takes of every later build, or the earlier goal it comes after; for a coverage goal it SHALL be its declared ways. A sentence without it, or one kept by an earlier goal where the file names none, SHALL be a setup error before a build.
 
 #### Scenario: The character model
 - **WHEN** the goal `character-model` is read
-- **THEN** its measure keeps the sentences about the library and the model, and quick tests that run every counted method keep the app's behaviour
+- **THEN** its measure keeps the sentences about the library and the model, and the coverage goal it comes after keeps what shows that the app behaves as before
 
 #### Scenario: A sentence that nothing keeps
 - **WHEN** a sentence says what proves it and not what keeps it
-- **THEN** reading the goal is a setup error, before a build
-
-### Requirement: A goal is met only once it is kept
-While quick tests run less than the goal asks for, the goal SHALL not be met. When the measure is met and that is all that is missing, the stage SHALL plan steps that lower the number of methods without a quick test, and such a step SHALL go back to its developer when it does not. No other step SHALL be refused for it. The planner SHALL see the methods that no quick test runs. The audit SHALL run only once the tests run enough, and SHALL ask whether they would notice when a later change breaks what matters. The thread's `goal.json` SHALL hold what the tests run.
-
-#### Scenario: The last use is gone
-- **WHEN** a step removes the last forbidden use and quick tests run half of the methods
-- **THEN** the goal is not met, and the next step is planned to add tests
-
-#### Scenario: A step without a test
-- **WHEN** a step removes forbidden uses and adds a method that no quick test runs
-- **THEN** the step is not refused for that
-
-### Requirement: Later changes keep the quick tests
-CI SHALL run the quick tests for every goal that has a record in `workflow/goals/met/` and is kept by them, whenever it measures the goal again. It SHALL fail when a test fails or when the tests run a smaller percentage than the goal asks for, and SHALL name the methods that no quick test runs.
-
-#### Scenario: A test is removed
-- **WHEN** a met goal asks for every method and a pull request removes the only quick test of one
-- **THEN** the job fails and names the method
+- **THEN** reading the goal is a setup error

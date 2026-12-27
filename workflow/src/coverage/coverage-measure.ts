@@ -23,7 +23,7 @@ const pattern = z.string().refine((text) => {
 }, "an exception names its items by a regular expression");
 
 /** The items of an exception: a pattern of their names, or the names themselves. */
-export const items = z.union([pattern, z.array(z.string().min(1)).min(1)]);
+const items = z.union([pattern, z.array(z.string().min(1)).min(1)]);
 export type Items = z.infer<typeof items>;
 
 /** The measure `coverage`: how much of the original app the cases reach. */
