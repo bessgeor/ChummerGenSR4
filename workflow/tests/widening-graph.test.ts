@@ -12,7 +12,7 @@ import type { WideningDocument } from "../src/widening/widening-report.js";
 import { coveringFix, maximumLevelRetake, type WideningDependencies } from "../src/widening/widening-service.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource } from "./repair-fixtures.js";
-import { scratch } from "./diagnosis-fixtures.js";
+import { repository, scratch, write } from "./diagnosis-fixtures.js";
 import { FakeWideningHost, writeCoverage, writeRun, type WideningScript } from "./widening-fixtures.js";
 import { stoppedStage } from "./stage-state.js";
 
@@ -291,13 +291,42 @@ test("a build that fails rejects the attempt at stage build, and a build setup e
   ok(broken.lines.some((line) => /the build script exited with 3/.test(line)));
 });
 
-test("a patch on a file an earlier promotion changed is rejected at stage apply", async () => {
+test("two patches of different lines of one file are both widened and promoted, each on what was accepted before", async () => {
+  const lines = (changes: Readonly<Record<number, string>> = {}) => Array.from({ length: 20 }, (_, index) => `${changes[index] ?? `line ${index}`}\n`).join("");
+  const root = repository();
+  write(root, "Chummer/Long.cs", lines());
+  const patches: Readonly<Record<string, string>> = { [first]: lines({ 2: "first" }), [second]: lines({ 15: "second" }) };
+  const run = harness({
+    extra: {
+      repository: root,
+      agents: new FakeAgents((call) => (call.kind === "repair" ? patchedReply({ "Chummer/Long.cs": patches[call.cluster]! })(call) : { answer: call.kind === "challenge" ? challengeAnswer() : hypothesisAnswer() })),
+    },
+  });
+  equal(await run.start(), 1);
+  const state = await run.state(run.threadId());
+  deepStrictEqual(state.accepted?.promoted, [first, second]);
+  // Its own four levels judged the merged source: the second build holds both changes.
+  deepStrictEqual(state.widenings[second]!.levels.map((level) => level.level), ["narrow", "character", "mode", "suite"]);
+  equal(git(root, "show", `${state.accepted!.commit}:Chummer/Long.cs`), lines({ 2: "first", 15: "second" }).trim());
+});
+
+test("a patch the accepted source already holds changes nothing and is rejected at stage apply", async () => {
+  const run = harness({
+    extra: { agents: new FakeAgents((call) => (call.kind === "repair" ? patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call) : { answer: call.kind === "challenge" ? challengeAnswer() : hypothesisAnswer() })) },
+  });
+  equal(await run.start(), 1);
+  const state = await run.state(run.threadId());
+  deepStrictEqual([state.widenings[first]!.status, state.widenings[second]!.rejection], ["promoted", { stage: "apply", reason: "the accepted source already holds the patch, so it changes nothing there", executionFailure: false }]);
+  equal(run.wideningHost.builds.length, 1);
+});
+
+test("a patch of the lines an earlier promotion changed is rejected at stage apply", async () => {
   const run = harness({ sameFile: true });
   equal(await run.start(), 1);
   const state = await run.state(run.threadId());
   equal(state.widenings[first]!.status, "promoted");
   deepStrictEqual(state.widenings[second]!.rejection?.stage, "apply");
-  ok(state.widenings[second]!.rejection?.reason.includes("Chummer/frmCreate.cs"));
+  equal(state.widenings[second]!.rejection?.reason, "the patch does not apply to the accepted source: it conflicts with a fix accepted before it in Chummer/frmCreate.cs");
   equal(run.wideningHost.builds.filter((build) => build.label === `widen ${second} build`).length, 0);
   // The rejected widening's branch stays, at the accepted commit it started from; its worktree is gone.
   const threadId = run.threadId();
