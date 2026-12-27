@@ -330,12 +330,12 @@ test("the app is instrumented by the tool built for it, and a failure stops the 
     },
   };
   const never = () => Promise.reject(new Error("not used"));
-  const paths = { repositoryRoot: "repo" } as WorkflowPaths;
+  const paths = { repositoryRoot: "repo", harnessRoot: "harness" } as WorkflowPaths;
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
   const request = { label: "instrument", app: "app", library: "Core.dll", output: "m.json" };
   await goalHost.prepareInstrument().catch(() => {}); // Nothing is built here to identify.
   await goalHost.instrument(request);
-  const tool = join("repo", "parity", "src", "Parity.ModelReach");
+  const tool = join("harness", "parity", "src", "Parity.ModelReach");
   equal(commands[0]![1], join(tool, "Parity.ModelReach.csproj"));
   deepStrictEqual(commands[1], [
     join(tool, "bin", "Release", "net10.0", "Parity.ModelReach.dll"),
@@ -366,7 +366,7 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
     },
   };
   const never = () => Promise.reject(new Error("not used"));
-  const paths = { repositoryRoot: "repo" } as WorkflowPaths;
+  const paths = { harnessRoot: "harness" } as WorkflowPaths;
   const goal = fixtureGoal;
   writeFileSync(join(root, goal.model.assembly), "");
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});

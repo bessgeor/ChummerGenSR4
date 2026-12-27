@@ -27,10 +27,13 @@ export type WorkflowPaths = {
   threadFolder(threadId: string): string;
 };
 
-/** `harness` is given only by a test that stages the harness's files. */
+/**
+ * `harness` is given only by a test, and always by one that writes to a folder of the tools: the
+ * default is the running program's own, not a scratch folder.
+ */
 export function workflowPaths(repositoryRoot: string, harness = harnessRoot): WorkflowPaths {
   const workflowFolder = join(repositoryRoot, "out", "workflow");
-  const toolFolder = (project: string) => join(repositoryRoot, "parity", "src", project, "bin", "Release", "net10.0-windows");
+  const toolFolder = (project: string) => join(harness, "parity", "src", project, "bin", "Release", "net10.0-windows");
   return {
     repositoryRoot,
     harnessRoot: harness,
