@@ -76,13 +76,19 @@ public sealed class CharacterSaverTests : IDisposable
         using FileStream reopened = new(_path, FileMode.Open, FileAccess.Read, FileShare.None);
     }
 
-    private static void ReleaseAfter(FileStream held, int milliseconds) => Task.Run(
-        async () =>
+    /// <summary>Lets go of the file on a thread of its own: the thread pool, which other tests keep busy, may start it seconds late.</summary>
+    private static void ReleaseAfter(FileStream held, int milliseconds)
+    {
+        Thread releasing = new(() =>
         {
-            await Task.Delay(milliseconds, TestContext.Current.CancellationToken);
+            Thread.Sleep(milliseconds);
             held.Dispose();
-        },
-        TestContext.Current.CancellationToken);
+        })
+        {
+            IsBackground = true,
+        };
+        releasing.Start();
+    }
 
     /// <summary>Writes the file the way the app does, keeping it open when the app is still writing it.</summary>
     private sealed class WritingCommand(string path, FileStream? held = null) : ISaveCommand
