@@ -25,7 +25,7 @@ const areas = {
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
   lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
-  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
+  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md, and the build is held to the met goals
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */
@@ -56,6 +56,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/fix-fixtures.ts": ["fixes/"],
   "workflow/tests/goal-graph.test.ts": ["workflow/goals/"],
   "workflow/tests/goal-rules.test.ts": ["workflow/goals/"],
+  "workflow/tests/guarded-goals.test.ts": [], // starts the command it names
   "workflow/tests/host.test.ts": [],
   "workflow/tests/inventory-call-graph.test.ts": appSource,
   "workflow/tests/inventory-command.test.ts": appSource,

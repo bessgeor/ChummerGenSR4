@@ -34,6 +34,16 @@ export const ClosureReportSchema = z.object({
 });
 export type ClosureReport = z.infer<typeof ClosureReportSchema>;
 
+/** The command line of `Parity.ModelClosure` for the goal's measure of a built library. */
+export function closureArguments(
+  { root, forbiddenNamespaces }: SourceGoal["measure"],
+  assembly: string,
+  output: string,
+): string[] {
+  const forbidden = forbiddenNamespaces.flatMap((name) => ["--forbid", name]);
+  return ["--assembly", assembly, "--root", root, ...forbidden, "--output", output];
+}
+
 /** How far a built source is from the goal, as its compiled code shows. */
 export type ModelAssessment = {
   readonly commit: string;

@@ -216,6 +216,12 @@ jobs:
         run: npm run build:candidate
       - name: Build the parity tools
         run: dotnet build parity/Parity.slnx -c Release
+      - name: Install the workflow
+        if: hashFiles('workflow/goals/met/*.json') != ''
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Every goal that was met still holds
+        if: hashFiles('workflow/goals/met/*.json') != ''
+        run: node --import tsx workflow/src/goal/check-guarded.ts . out/candidate/bin
       - name: Tests of the parity tools
         run: dotnet test parity/Parity.slnx -c Release --no-build
       - name: Tests of the app

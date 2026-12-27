@@ -10,7 +10,7 @@ import { fingerprintFiles } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
 import type { SourceGoal } from "./goal-file.js";
-import { ClosureReportSchema, type ClosureReport } from "./model-assessment.js";
+import { closureArguments, ClosureReportSchema, type ClosureReport } from "./model-assessment.js";
 
 export type ClosureRequest = {
   readonly label: string;
@@ -223,13 +223,7 @@ export class ProcessGoalHost implements GoalHost {
       request.label,
       [
         this.program("Parity.ModelClosure"),
-        "--assembly",
-        assembly,
-        "--root",
-        model.root,
-        ...model.forbiddenNamespaces.flatMap((name) => ["--forbid", name]),
-        "--output",
-        request.output,
+        ...closureArguments(model, assembly, request.output),
       ],
       request.signal,
     );
