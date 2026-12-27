@@ -52,7 +52,7 @@ export function subtaskPrompt(brief: RepairBrief, plan: PlanOutput, task: Subtas
     "",
     "Your folders:",
     `- ${paths.sourceFolder}: your working folder, a copy of the candidate's source (${compiledFoldersText} are the app's C# source; ${inputsHead}`,
-    `  and translations)${blockers.length === 0 ? "" : `, which already holds the changes of subtask ${blockers.join(", ")}`}. You may change files here, and only here.`,
+    `  ${inputsTail})${blockers.length === 0 ? "" : `, which already holds the changes of subtask ${blockers.join(", ")}`}. You may change files here, and only here.`,
     `- ${paths.contextFolder}: the sealed context, read only. context.json is printed below; evidence/ holds the crops of both captures around the`,
     "  discrepancy (members[].canonicalCrop and candidateCrop). Look at the crops.",
     "",

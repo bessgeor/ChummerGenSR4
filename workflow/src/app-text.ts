@@ -12,6 +12,10 @@ export const inputFoldersText = adapter.inputFolders.map((folder) => `${folder}/
 /** Those folders with what they hold. */
 export const inputsPhrase = `${inputFoldersText} its ${app.inputs}`;
 
+/** The form the app opens a fixture file in, by the mode the file was saved in. */
+export const formsPhrase =
+  `build mode in ${adapter.forms.build}, career mode in ${adapter.forms.career}`;
+
 /** A phrase as the end of one prompt line and the start of the next, which takes its last `words` words. */
 export function breakBefore(phrase: string, words: number): readonly [string, string] {
   const parts = phrase.split(" ");

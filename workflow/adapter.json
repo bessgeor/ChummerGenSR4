@@ -6,7 +6,8 @@
     "shortName": "Chummer",
     "kind": "a Windows Forms character generator",
     "about": "Chummer is a character generator for Shadowrun, a C# Windows Forms app: Chummer/ is the app and Core/ its class library.",
-    "inputs": "data and translations"
+    "inputs": "data and translations",
+    "fileFacts": "the mode it was saved in, its karma and nuyen, its build method and the build points it was built with (an allowance, not what is left of it), and whether magic and resonance are enabled"
   },
   "executable": "ChummerGenSR4.exe",
   "originalFolder": "bin",
@@ -14,5 +15,17 @@
   "inputFolders": ["bin/data", "bin/lang"],
   "languageFile": "bin/lang/en-us.xml",
   "localDataFolder": "ChummerGenSR4",
-  "outsideWindows": ["frmViewer"]
+  "outsideWindows": ["frmViewer"],
+  "forms": { "build": "frmCreate", "career": "frmCareer" },
+  "languageCall": { "receiver": "LanguageManager.Instance", "method": "GetString" },
+  "saveProof": {
+    "scenario": "goal-saves",
+    "actions": [
+      { "type": "selectTab", "name": "Character Info" },
+      { "type": "waitFor", "label": "Description:" },
+      { "type": "setValue", "control": "txtCharacterName", "value": "Saved For The Goal" },
+      { "type": "saveReload" },
+      { "type": "capture", "name": "saved" }
+    ]
+  }
 }
