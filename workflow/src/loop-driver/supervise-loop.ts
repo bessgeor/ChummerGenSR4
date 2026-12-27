@@ -5,6 +5,7 @@ import { SetupError } from "../host/setup-error.js";
 import { signatureOf, type LoopFailure } from "../self/failure.js";
 import type { AbilityRequest } from "../self/develop-ability.js";
 import type { RepairResult } from "../self/self-repair.js";
+import type { BesideGoals } from "./beside-goals.js";
 import type { BesideRound } from "./beside-round.js";
 import type { LoopDocument } from "./loop-document.js";
 import { handOverStatus } from "./run-loop.js";
@@ -25,11 +26,11 @@ const loopLine = /^(?:Resuming loop|Loop) (loop-[\w.-]+?)(?=[:\s])/;
 const failures: readonly (number | null)[] = [2, 3, 134];
 
 /** Runs `npm run loop` with the arguments in a process of its own, whose output it passes on. */
-export function processLoop(script: string, folder: string, write: (text: string) => void): (args: readonly string[], onLoop?: (loopId: string) => void) => Promise<LoopRun> {
+export function processLoop(script: string, folder: string, write: (text: string) => void, env: NodeJS.ProcessEnv = process.env): (args: readonly string[], onLoop?: (loopId: string) => void) => Promise<LoopRun> {
   return (args, onLoop) =>
     new Promise((resolve, reject) => {
       // Ctrl+C reaches the child through the console; it stops its steps and ends by itself.
-      const child = spawn(process.execPath, ["--import", "tsx", script, ...args], { cwd: folder, stdio: ["inherit", "pipe", "pipe"], windowsHide: false });
+      const child = spawn(process.execPath, ["--import", "tsx", script, ...args], { cwd: folder, env, stdio: ["inherit", "pipe", "pipe"], windowsHide: false });
       let lines: string[] = [];
       let loopId: string | null = null;
       const keep = (added: readonly string[]) => {
@@ -67,6 +68,8 @@ export type SupervisorDependencies = {
   readonly develop: (request: AbilityRequest) => Promise<RepairResult>;
   /** Does that work beside the threads while it may. */
   readonly beside?: BesideRound;
+  /** Works toward further goals beside the threads, each in a folder of its own. */
+  readonly otherGoals?: Pick<BesideGoals, "watch" | "unwatch" | "isBusy" | "ended" | "end">;
   readonly sleep: (milliseconds: number) => Promise<void>;
   readonly log: (line: string) => void;
   readonly signal?: AbortSignal;
@@ -104,12 +107,12 @@ export async function superviseLoop(args: readonly string[], dependencies: Super
   try {
     return await supervised(args, dependencies, (loopId) => (last = loopId));
   } finally {
-    await dependencies.beside?.end(last !== null && dependencies.stopRequested(last));
+    await Promise.all([dependencies.beside?.end(last !== null && dependencies.stopRequested(last)), dependencies.otherGoals?.end()]);
   }
 }
 
 async function supervised(args: readonly string[], dependencies: SupervisorDependencies, onLoop: (loopId: string) => void): Promise<number> {
-  const { log, beside } = dependencies;
+  const { log, beside, otherGoals } = dependencies;
   const isInterrupted = () => dependencies.signal?.aborted === true;
   let next = args;
   let lookedAt = "none";
@@ -119,8 +122,10 @@ async function supervised(args: readonly string[], dependencies: SupervisorDepen
     const { exitStatus, log: lines, loopId } = await dependencies.run([...next, handsOverOption, lookedAt], (started) => {
       onLoop(started);
       beside?.watch(started);
+      otherGoals?.watch(started);
     });
     beside?.unwatch();
+    otherGoals?.unwatch();
     const status = exitStatus ?? setupErrorStatus;
     const document = loopId === null ? null : dependencies.readLoop(loopId);
     const isIdle = exitStatus === 0 && document?.status === "converged" && document.options.pullRequests === true;
@@ -145,6 +150,15 @@ async function supervised(args: readonly string[], dependencies: SupervisorDepen
       await beside.ended();
       if (isInterrupted()) return end("it was interrupted");
       if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
+    }
+    // What the other goals merged may make the next one ready.
+    if (isIdle && otherGoals?.isBusy === true) {
+      log(`Loop ${loopId}: waits for the loops of the other goals.`);
+      await otherGoals.ended();
+      if (isInterrupted()) return end("it was interrupted");
+      if (dependencies.stopRequested(loopId)) return end("it was asked to stop");
+      next = following;
+      continue;
     }
     // What may run beside the threads does not hold up the next one.
     const isBeside = isBetween && beside?.mayRun(loopId) === true;
