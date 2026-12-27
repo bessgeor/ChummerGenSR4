@@ -22,6 +22,7 @@ import { readControl } from "../loop/loop-control.js";
 import { loadProfile, type Profile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
 import { projectRoot } from "../project-root.js";
+import { processOpenSpecCli } from "../fixes/fix-archiver.js";
 import { checkRepair, processNode } from "../self/self-checks.js";
 import { abilityWork, developAbility, type AbilityRequest } from "../self/develop-ability.js";
 import { programRepository, restoreProgram, type ProgramRepository } from "../self/program-repository.js";
@@ -169,7 +170,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
-      (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
+      (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self"), openSpec: processOpenSpecCli(harnessRoot) }, failure)),
     develop: (request) => develop(request, signal),
   };
   return superviseLoop(args, dashboard === null ? dependencies : withDashboard(dependencies, dashboard));

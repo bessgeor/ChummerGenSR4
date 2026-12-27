@@ -58,9 +58,8 @@ export function describeSelfChange(change: SelfChange, names: readonly string[])
   ].join("\n");
 }
 
-/** Commits the reviewed source on the commit it was made from, as one commit. */
-export function commitSelfChange(git: BranchGit, change: SelfChange, base: string, tip: string): string {
-  const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+/** Commits the reviewed source, `tree`, on the commit it was made from, as one commit. */
+export function commitSelfChange(git: BranchGit, change: SelfChange, base: string, tree: string): string {
   return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${change.plan.title.trim()}\n\n${reachOf(change.plan) === "proposal" ? "The loop's proposal for the code that judges it." : "The loop's repair of its own code."}\n\nLoop-Self: ${change.repairId}\n${evolutionTrailer}\n` }).trim();
 }
 
