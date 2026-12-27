@@ -5,6 +5,7 @@ import type { HostRunner } from "../host/host-runner.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { WorkflowPaths } from "../paths.js";
+import { candidateBuildArguments } from "../steps/candidate-build.js";
 import { runCaptureRunner } from "../steps/capture-step.js";
 import { readDocument } from "../steps/read-document.js";
 import type { CheckExecution } from "./cluster-repair.js";
@@ -26,7 +27,7 @@ export type AttemptBuild = (request: AttemptBuildRequest) => Promise<number>;
 export function hostAttemptBuild(paths: WorkflowPaths, host: HostRunner): AttemptBuild {
   return (request) => host.run({
     resource: "cpu", label: request.label, command: process.execPath,
-    args: [join(paths.repositoryRoot, "parity", "scripts", "build-candidate.mjs"), "--source", request.source, "--output", request.output, "--log", request.log],
+    args: [...candidateBuildArguments(paths), "--source", request.source, "--output", request.output, "--log", request.log],
     signal: request.signal,
   });
 }

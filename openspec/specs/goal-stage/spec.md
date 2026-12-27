@@ -17,7 +17,13 @@ Defines how a thread works toward a goal beyond equal screens: the goal's file, 
 - **THEN** it exits with 3 naming the file it looked for, before a build
 
 ### Requirement: The model's dependencies are measured on the compiled library
-`Parity.ModelClosure` SHALL read the built library, start at the root type and follow every type that a reached type's base types, interfaces, attributes, members, signatures and method bodies name, through the app's assemblies beside it. An assembly SHALL count as the framework's only when it has such a name and is signed. It SHALL report each member that names a type of a forbidden namespace, each string that holds markup or such a name, and each type it cannot resolve, with the library's target framework, and SHALL list the types outside the model that use a forbidden namespace while implementing a type of the model. It SHALL exit with 0 without findings, 1 with findings and 3 when it cannot check, such as when the root type is missing.
+`Parity.ModelClosure` SHALL read the built library, start at the root type and follow every type that a reached type's base types, interfaces, attributes, members, signatures and method bodies name, through the app's assemblies beside it. An assembly SHALL count as the framework's only when it has such a name and is signed. It SHALL report each member that names a type of a forbidden namespace, each string that holds markup or such a name, and each type it cannot resolve, with the library's target framework. It SHALL also report as findings what could bring a forbidden type in unseen:
+
+- a value the model takes in without its type (`untyped`): a field, a parameter of a method, or a result the app gives through an interface or delegate, that is `object`, `dynamic`, a framework type a control can pass as, an unconstrained type parameter, or made of one of them; not what the framework prescribes, such as `Equals(object)`, nor what the model hands out
+- a type or member chosen while running (`late-bound`): the binder of `dynamic`, reflection, expressions, `Activator.CreateInstance` with a type, `Type.InvokeMember` and `Delegate.DynamicInvoke`
+- each member that names an interface or base type of the model behind which a type outside it uses a forbidden namespace, itself or through what it reaches outside the model (`interface`)
+
+It SHALL list those types outside the model. It SHALL exit with 0 without findings, 1 with findings and 3 when it cannot check, such as when the root type is missing.
 
 #### Scenario: XML behind a field's type
 - **WHEN** the root has a field of a class whose method body calls `System.Xml`
@@ -30,6 +36,18 @@ Defines how a thread works toward a goal beyond equal screens: the goal's file, 
 #### Scenario: The root type is gone
 - **WHEN** a step renames the root type
 - **THEN** the tool exits with 3 and the step goes back to its developer
+
+#### Scenario: A control kept as an object
+- **WHEN** a model type has a field of type `object` or `List<object>`
+- **THEN** the field is a finding
+
+#### Scenario: A window behind an interface
+- **WHEN** the model names an interface that a class of the app implements through a class that derives from a control
+- **THEN** each member of the model that names the interface is a finding
+
+#### Scenario: A prescribed parameter
+- **WHEN** a model type overrides `Equals(object)`
+- **THEN** that is no finding
 
 ### Requirement: A thread works toward its goal once nothing is left to fix
 A thread with a goal SHALL enter the `goal` stage when none of its clusters may have another attempt, no fix was promoted and no capture or compare of its plan had execution failures. It SHALL measure the accepted source and, while the goal is not reached, take one step after another, at most the profile's `goal.steps` (default 3), and start none after `goal.budgetMinutes` (default 240) of model time. When the thread's source holds edits of files that the branch it started on lacks, no step could be merged, so the stage SHALL end with the goal unmet, naming the files, before any other work. Before the thread's first step it SHALL run every test project of the goal on the accepted source; when they fail there, the stage SHALL end with the goal unmet and say why. A planner that knows no next task SHALL end the stage. While its coverage goal is not met or no build was compared, the stage SHALL take no step (see `coverage-goal`). The accepted source SHALL be built in the thread's own folder before it is measured or compared with. After the stage the thread SHALL discover only when its scope showed no difference and no step was promoted, or while it only covers for a coverage goal that is not met.
@@ -112,3 +130,14 @@ Before a job of a goal starts, the loop SHALL write to the thread's folder every
 #### Scenario: A review asked again
 - **WHEN** a step ended after two reviews
 - **THEN** each review's kept input gives the prompt it had, with the change as it was then and the findings before it
+
+### Requirement: A step's rounds come from the shared block
+The rounds of developer and reviewer of a step SHALL be decided by the block that repair tries use. The block SHALL be told the step's rules: the rounds and reviews of the thread's settings, and that the step is given up after the last refusal, a failed review or a declined revision, while a failed job of the developer gets another round that is told what is still open. The step's state SHALL be saved between two jobs.
+
+#### Scenario: The developer's job fails
+- **WHEN** a job of the developer that was to answer a failed build fails and rounds are left
+- **THEN** the next round is told the build's failure and that the last job did not finish it
+
+#### Scenario: The last review asks for changes
+- **WHEN** the last review that a step may have asks for changes
+- **THEN** the step is given up with the review's findings as the reason
