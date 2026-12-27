@@ -1,5 +1,14 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { z } from "zod";
 import type { InstrumentRequest } from "../coverage/coverage-service.js";
 import { MethodListSchema, methodName } from "../coverage/method-runs.js";
 import type { HostRunner } from "../host/host-runner.js";
@@ -191,6 +200,27 @@ export function buildErrors(log: string): string {
   return text.length <= shownLog ? text : `${text.slice(0, shownLog)}\n[cut]`;
 }
 
+const DependenciesSchema = z.looseObject({
+  runtimeTarget: z.looseObject({ name: z.string() }),
+  targets: z.record(z.string(), z.record(z.string(), z.unknown())),
+  libraries: z.record(z.string(), z.unknown()),
+});
+
+/** Adds the probe to the files a .NET program may load, which are those its `deps.json` lists. */
+export function listProbe(path: string): void {
+  const listed = readDocument(path, DependenciesSchema);
+  const key = "Parity.ReachProbe/1.0.0";
+  const target = listed.runtimeTarget.name;
+  const own = { ...listed.targets[target], [key]: { runtime: { "Parity.ReachProbe.dll": {} } } };
+  const library = { type: "reference", serviceable: false, sha512: "" };
+  const text = JSON.stringify({
+    ...listed,
+    targets: { ...listed.targets, [target]: own },
+    libraries: { ...listed.libraries, [key]: library },
+  });
+  writeFileSync(path, text);
+}
+
 /** The goal's work on this machine: the dotnet tools in the CPU pool, windows on a desktop lane. */
 export class ProcessGoalHost implements GoalHost {
   constructor(
@@ -305,6 +335,7 @@ export class ProcessGoalHost implements GoalHost {
       output: list,
       ...(signal === undefined ? {} : { signal }),
     });
+    listProbe(join(copy, `${name}.deps.json`));
     const args = ["test", join(copy, `${name}.dll`), "--nologo", "--blame-hang-timeout"];
     const results = ["--results-directory", join(folder, `${name}-reach`)];
     const dump = ["--blame-hang-dump-type", "none"];
