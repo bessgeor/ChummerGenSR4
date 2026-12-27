@@ -121,28 +121,6 @@ export function acceptedCommit(accepted: AcceptedState): string {
 }
 
 /**
- * The files an attempt commit changes whose blob in the accepted commit is not the one they had in the attempt commit's
- * parent (an added file must be absent there), and the files it adds whose path the accepted commit uses as a folder, or
- * has a file inside: the attempt cannot be applied while any is listed.
- */
-export function staleFiles(worktrees: Worktrees, attemptCommit: string, accepted: string): string[] {
-  const changes = worktrees.changes(worktrees.parent(attemptCommit), attemptCommit);
-  const stale = new Set(changes.filter((change) => worktrees.blob(accepted, change.path) !== change.before).map((change) => change.path));
-  const added = changes.filter((change) => change.before === null && change.after !== null);
-  if (added.length > 0) {
-    const deleted = new Set(changes.filter((change) => change.after === null).map((change) => change.path));
-    const kept = [...worktrees.blobs(accepted).keys()].filter((path) => !deleted.has(path));
-    const keptFiles = new Set(kept);
-    for (const { path } of added) {
-      const parts = path.split("/");
-      const insideFile = parts.slice(1).some((_, index) => keptFiles.has(parts.slice(0, index + 1).join("/")));
-      if (insideFile || kept.some((other) => other.startsWith(`${path}/`))) stale.add(path);
-    }
-  }
-  return [...stale].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
-}
-
-/**
  * The cluster whose promoted fix solved this one too, or null: after a promotion, the last promoted cluster when the
  * runs of the accepted build captured every capture of this one and each time within the threshold. A capture that
  * differed in any of them, even one a retake cleared, leaves the attempt to be widened, as does one without a row. A
@@ -287,11 +265,12 @@ export class WideningService {
     if (coveredBy !== null) return this.cover(widening, accepted, coveredBy);
     // The branch is made before the patch is looked at, so a rejected attempt keeps it; the rollback removes the worktree.
     worktrees.add(source, threadBranches.widening(input.threadId, widening.clusterId, widening.attempt), start);
-    const conflicts = staleFiles(worktrees, attempt.commit, start);
-    if (conflicts.length > 0) {
-      return this.failed(widening, "apply", `the patch does not apply to the accepted source: ${conflicts.join(", ")} differ in the accepted source from what the patch was made on`, false);
+    const merged = worktrees.mergedOnto(start, attempt.commit);
+    if ("conflicts" in merged) {
+      return this.failed(widening, "apply", `the patch does not apply to the accepted source: it conflicts with a fix accepted before it${merged.conflicts.length === 0 ? "" : ` in ${merged.conflicts.join(", ")}`}`, false);
     }
-    this.dependencies.git(["cherry-pick", "--no-commit", attempt.commit], { worktree: source });
+    if (merged.tree === worktrees.tree(start)) return this.failed(widening, "apply", "the accepted source already holds the patch, so it changes nothing there", false);
+    worktrees.take(source, merged.tree);
     this.dependencies.log(`${label}: building the patch on the accepted source.`);
     const started = this.dependencies.now().getTime();
     const status = await this.dependencies.build({

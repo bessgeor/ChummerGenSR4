@@ -5,13 +5,21 @@ import type { TaskKind } from "./task-kinds.js";
 import { taskRows } from "./task-table.js";
 import { taskCounts, type Task } from "./tasks.js";
 
-export type GoalTask = { readonly kind: TaskKind; readonly task: Task };
+export type GoalTask = {
+  readonly kind: TaskKind;
+  readonly task: Task;
+  readonly hasEnded: boolean;
+};
 
 /** The tasks of the given jobs, the oldest first, also those that have not ended. */
 export function goalTasks(records: readonly EvalRecord[], ends: RunEnds, now: Date): GoalTask[] {
   return taskCounts(records, ends, now)
     .flatMap(({ topic, open, counted }) =>
-      [...open, ...counted].map((task) => ({ kind: topic, task })),
+      [...open, ...counted].map((task) => ({
+        kind: topic,
+        task,
+        hasEnded: counted.includes(task),
+      })),
     )
     .sort((left, right) => left.task.finishedUtc.localeCompare(right.task.finishedUtc));
 }

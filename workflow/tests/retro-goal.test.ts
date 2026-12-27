@@ -9,6 +9,7 @@ import { metGoalsFolder, recordBlocked, recordMet } from "../src/goal/met-goal.j
 import type { HarnessSettings } from "../src/harness-settings.js";
 import { dueRetro } from "../src/retro/due-retro.js";
 import { runRetroCommand, type RetroContext } from "../src/retro/retro-commands.js";
+import { allFindings } from "../src/retro/look-back.js";
 import { readRetros } from "../src/retro/retro-history.js";
 import { runRetro } from "../src/retro/retro-job.js";
 import type { RetroOutput } from "../src/retro/retro-schemas.js";
@@ -71,6 +72,15 @@ const answer: RetroOutput = {
       extent: "1 of 3 tasks",
       exit: "tooling-debt",
       proposal: "Split it.",
+      success: {
+        number: "share",
+        field: "step.outcome",
+        test: "is",
+        value: "rejected",
+        better: "lower",
+        target: 10,
+        why: "A step that is small enough is merged.",
+      },
     },
   ],
 };
@@ -136,12 +146,36 @@ test("a retro of a goal gets every task of the whole way, and numbers counted by
   deepStrictEqual(stored!.subject, { kind: "goal", id: `goal:${name}` });
 });
 
+test("the tasks of later goals show whether a finding about a goal is solved", async () => {
+  const { host, meet } = machine();
+  meet(at(20));
+  const result = await runRetro(host, request);
+  ok(result.ok);
+  const ended = Date.parse(result.retro.endedUtc);
+  // Five tasks of another goal, the first of which is given up, and one that no goal asked for.
+  const later = [1, 2, 3, 4, 5, 6].map((minute) => {
+    const utc = new Date(ended + minute * 60_000).toISOString();
+    const id = `goal-${minute + 20}`;
+    const step = { merged: minute > 1, left: 9 };
+    const goal = minute === 6 ? null : "another";
+    return job(id, "goal-dev", 1, step, { goal, startedUtc: utc, finishedUtc: utc, threadId: "wf-2" });
+  });
+  mkdirSync(host.paths.threadFolder("wf-2"), { recursive: true });
+  writeFileSync(join(host.paths.threadFolder("wf-2"), "outcome.json"), "{}");
+  const now = (known: readonly EvalRecord[]) =>
+    allFindings({ paths: host.paths, records: [...records, ...known], now: host.now() })[0]!
+      .findings[0]!.now;
+  deepStrictEqual(now(later.slice(0, 4)), { state: "waiting", have: 4, over: 5 });
+  deepStrictEqual(now(later), { state: "not reached", value: 20 });
+});
+
 test("a look at a goal that is still worked on is a trial, and an unknown goal is refused", async () => {
   const { host } = machine();
   const context: RetroContext = {
     records: async () => records,
     ends: () => () => true,
     goals: () => recordedGoals(host.paths),
+    findings: () => [],
     retros: () => readRetros(host.paths),
     retro: (asked) => runRetro(host, asked),
     settings: () => settings,

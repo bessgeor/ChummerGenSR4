@@ -140,6 +140,15 @@ const answer: RetroOutput = {
       extent: "1 of 2 tasks",
       exit: "tooling-debt",
       proposal: "Compare a repair with the last one.",
+      success: {
+        number: "mean",
+        field: "jobs",
+        test: null,
+        value: null,
+        better: "lower",
+        target: 0.5,
+        why: "A second repair is one job more.",
+      },
     },
   ],
 };
@@ -227,7 +236,7 @@ test("a retro from before tasks had some is still read", () => {
   };
   writeFileSync(join(folder, "retro.json"), JSON.stringify(old));
   deepStrictEqual(readRetros(host.paths).map((retro) => [retro.schemaVersion, retro.topic]), [
-    [2, "review"],
+    [3, "review"],
   ]);
 });
 
@@ -261,6 +270,7 @@ test("the command counts tasks and takes either a job or a task", async () => {
     ends: () => () => true,
     goals: () => () => null,
     retros: () => readRetros(host.paths),
+    findings: () => [],
     retro: (asked) => runRetro(host, asked),
     settings: () => settings,
     now: host.now,

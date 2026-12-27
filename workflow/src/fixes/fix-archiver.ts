@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { SetupError } from "../host/setup-error.js";
 
 /** The repository's fixes root: the folder whose `openspec/` holds the `fix` schema and the archived fix changes. */
@@ -35,6 +35,9 @@ export type FixChangeArchiver = (request: FixArchiveRequest) => string;
 /** Runs the OpenSpec CLI that the harness pins in a folder and returns its output; a non-zero exit is a setup error holding the output. */
 export type OpenSpecCli = (args: readonly string[], cwd: string) => string;
 
+/** The CLI ran and refused what it was given; any other setup error says that it could not run. */
+export class OpenSpecRefusal extends SetupError {}
+
 export function processOpenSpecCli(harness: string): OpenSpecCli {
   const script = join(harness, "node_modules", "@fission-ai", "openspec", "bin", "openspec.js");
   return (args, cwd) => {
@@ -47,7 +50,8 @@ export function processOpenSpecCli(harness: string): OpenSpecCli {
       });
     } catch (error) {
       const failed = error as { status?: number; stdout?: string; stderr?: string; message: string };
-      throw new SetupError(`openspec ${args.join(" ")} failed (exit ${failed.status ?? "unknown"}): ${`${failed.stdout ?? ""}${failed.stderr ?? ""}`.trim() || failed.message}`);
+      const isRefusal = typeof failed.status === "number";
+      throw new (isRefusal ? OpenSpecRefusal : SetupError)(`openspec ${args.join(" ")} failed (exit ${failed.status ?? "unknown"}): ${`${failed.stdout ?? ""}${failed.stderr ?? ""}`.trim() || failed.message}`);
     }
   };
 }
@@ -68,19 +72,29 @@ export type StagedChange = {
   readonly skipsSpecs?: boolean;
 };
 
-/** Creates, validates and archives a change in a staging root with the CLI and returns the archived change's folder. */
-export function archiveStaged(cli: OpenSpecCli, { staging, name, schema, files, skipsSpecs = false }: StagedChange): string {
+/** Creates a change in a staging root with the CLI, validates it strictly and returns its folder. */
+export function stageChange(cli: OpenSpecCli, { staging, name, schema, files, skipsSpecs = false }: StagedChange): string {
   const root = join(staging, "openspec");
-  const archive = join(root, "changes", "archive");
-  mkdirSync(archive, { recursive: true });
+  mkdirSync(join(root, "changes", "archive"), { recursive: true });
   mkdirSync(join(root, "specs"), { recursive: true });
   cli(["new", "change", name, "--schema", schema], staging);
   const folder = join(root, "changes", name);
   const metadata = join(folder, ".openspec.yaml");
   if (!existsSync(metadata)) throw new SetupError(`openspec new change did not create ${folder}.`);
   if (skipsSpecs) writeFileSync(metadata, `${readFileSync(metadata, "utf8").trimEnd()}\nskip_specs: true\n`);
-  for (const [file, content] of Object.entries(files)) writeFileSync(join(folder, file), content);
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, file)), { recursive: true });
+    writeFileSync(join(folder, file), content);
+  }
   cli(["validate", name, "--strict", "--no-interactive"], staging);
+  return folder;
+}
+
+/** Creates, validates and archives a change that alters no spec there, and returns the archived change's folder. */
+export function archiveStaged(cli: OpenSpecCli, change: StagedChange): string {
+  const { staging, name, files } = change;
+  const folder = stageChange(cli, change);
+  const archive = join(staging, "openspec", "changes", "archive");
   cli(["archive", name, "-y", "--skip-specs"], staging);
   const archived = readdirSync(archive).filter((entry) => entry.endsWith(`-${name}`));
   if (archived.length !== 1 || existsSync(folder)) {

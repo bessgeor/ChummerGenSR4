@@ -5,6 +5,7 @@ import type { PullRequest } from "../publication/pull-request-host.js";
 import type { ReviewOutput } from "../repair/review.js";
 import type { AbilityPlan } from "./ability-prompts.js";
 import { openChange, shown } from "./self-publication.js";
+import { recordName } from "./self-specs.js";
 
 /** The branch of an ability: a proposal's, which the loop's merging refuses. */
 export const abilityBranch = (abilityId: string) => `loop-proposal/${abilityId}`;
@@ -59,19 +60,19 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "- It acts only on the app under test and leaves the desktop as it was.", "- An action that did nothing fails, and only what a matching comparison shows counts as covered.",
     "- No check lets more pass than before. That is the repository owner's decision.",
     adjusted.length === 0 ? "- It adjusts no existing test." : `- The adjusted tests say what they said, but for this ability: ${adjusted.map((path) => `\`${path}\``).join(", ")}.`,
+    `- After the merge, archive its OpenSpec change in a pull request of its own: \`npx openspec archive ${recordName("ability", abilityId, plan.title)}\`.`,
     "", "The loop revises it when CI refuses it or a member of the repository comments. Closing it with a comment tells the loop why; its next try reads that.",
     "", `Ability \`${abilityId}\`.`, "",
   ].join("\n");
 }
 
-export function commitAbility(git: BranchGit, { abilityId, plan }: AbilityEvidence, base: string, tip: string): string {
-  const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+/** Commits an approved ability, `tree`, on the commit it was made from. */
+export function commitAbility(git: BranchGit, { abilityId, plan }: AbilityEvidence, base: string, tree: string): string {
   return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${plan.title.trim()}\n\nThe loop's proposal for an ability it lacks.\n\nLoop-Ability: ${abilityId}\n${evolutionTrailer}\n` }).trim();
 }
 
 /** Commits a revision on top of the commit the pull request shows. */
-export function commitRevision(git: BranchGit, { abilityId, plan, revised }: AbilityEvidence, on: string, tip: string): string {
-  const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
+export function commitRevision(git: BranchGit, { abilityId, plan, revised }: AbilityEvidence, on: string, tree: string): string {
   return git(["commit-tree", tree, "-p", on, "-F", "-"], { input: `Revise: ${plan.title.trim()}\n\nThe loop's revision for ${revised!.at(-1)}.\n\nLoop-Ability: ${abilityId}\n${evolutionTrailer}\n` }).trim();
 }
 

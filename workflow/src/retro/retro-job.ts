@@ -19,6 +19,7 @@ import {
   type RetroDocument,
   type RetroOutput,
 } from "./retro-schemas.js";
+import { measured } from "./success.js";
 import { goalOf, looksAtTasks, isTaskKind, type RetroSubject } from "./task-kinds.js";
 
 /** What a retro uses of the machine. */
@@ -68,7 +69,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
     request.sourceFolder === null
       ? ["workflow", "parity"].map((part) => join(host.paths.harnessRoot, part, "src"))
       : [request.sourceFolder];
-  const names = new Set(look.names.keys());
+  const rows = new Map([...look.names.keys()].map((name, index) => [name, look.rows[index]!]));
   const seen = createHash("sha256").update(jsonLines(look.rows)).digest("hex");
   for (;;) {
     const { recordId, attempt } = await nextRecordId(host.store, "retro", `${retroId}/retro`, 0);
@@ -86,7 +87,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
         images: [],
         prompt: retroPrompt(topic, folder, sourceFolders),
         schema: RetroOutputSchema,
-        validate: (output) => validateRetro(output, topic, names),
+        validate: (output) => validateRetro(output, topic, rows),
         workspace: { folder, readOnly: sourceFolders },
         logFile: join(retroFolder(host.paths, retroId), "logs", `retro-${attempt}.jsonl`),
         mayStart: () => {
@@ -128,7 +129,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
     if (result.ok) {
       host.quota.reset();
       const retro: RetroDocument = {
-        schemaVersion: 2,
+        schemaVersion: 3,
         retroId,
         topic,
         trial:
@@ -140,7 +141,13 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
         open: [...look.open],
         runs: Object.fromEntries(look.names),
         read: [...look.read],
-        answer: result.output,
+        answer: {
+          ...result.output,
+          findings: result.output.findings.map((finding) => ({
+            ...finding,
+            success: measured(finding.success, look.rows),
+          })),
+        },
       };
       writeRetro(host.paths, retro);
       return { ok: true, retro };

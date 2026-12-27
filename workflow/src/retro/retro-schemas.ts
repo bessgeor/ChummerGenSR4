@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jobKinds } from "../agents/agent-job.js";
 import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { MeasuredSuccessSchema, successErrors, SuccessSchema, type Row } from "./success.js";
 import { retroTopics, type RetroSubject } from "./task-kinds.js";
 
 /** Where a finding goes. */
@@ -22,6 +23,8 @@ const FindingSchema = z.strictObject({
   exit: z.enum(retroExits),
   /** The guidance for the job, what should have come out, or what is missing. */
   proposal: text,
+  /** The number that shows later whether what it asks for has helped. */
+  success: SuccessSchema,
 });
 export type Finding = z.infer<typeof FindingSchema>;
 
@@ -38,11 +41,11 @@ export function exitsOf(topic: RetroSubject): readonly RetroExit[] {
   return retroExits.filter((exit) => exit !== "tuning" || isMeasured);
 }
 
-/** Why an answer cannot be taken; empty when it can. `runs` are the names in the table. */
+/** Why an answer cannot be taken; empty when it can. `rows` are the table's, by their names. */
 export function validateRetro(
   output: RetroOutput,
   topic: RetroSubject,
-  runs: ReadonlySet<string>,
+  rows: ReadonlyMap<string, Row>,
 ): string[] {
   const { outcome, findings } = output;
   if (outcome === "nothing")
@@ -54,15 +57,30 @@ export function validateRetro(
     const where = `finding "${finding.title}"`;
     return [
       ...names
-        .filter((name) => !runs.has(name))
+        .filter((name) => !rows.has(name))
         .map((name) => `${where} names ${name}, which the table does not have`),
       ...(new Set(names).size === names.length ? [] : [`${where} names one twice`]),
       ...(exits.includes(finding.exit)
         ? []
         : [`${where} goes to ${finding.exit}; ${topic} only has ${exits.join(", ")}`]),
+      ...successErrors(
+        finding.success,
+        [...rows.values()],
+        names.flatMap((name) => rows.get(name) ?? []),
+      ).map((error) => `the success of ${where} cannot be measured: ${error}`),
     ];
   });
 }
+
+const StoredFindingSchema = FindingSchema.extend({
+  /** Null for a finding from before findings had a measure. */
+  success: MeasuredSuccessSchema.nullable(),
+});
+export type StoredFinding = z.infer<typeof StoredFindingSchema>;
+
+const StoredAnswerSchema = RetroOutputSchema.extend({
+  findings: z.array(StoredFindingSchema).max(maximumFindings),
+});
 
 const common = {
   retroId: z.string().regex(/^retro-/),
@@ -79,13 +97,35 @@ const common = {
   runs: z.record(z.string(), z.string()),
   /** The names of those it was given in full. */
   read: z.array(z.string()),
-  answer: RetroOutputSchema,
 };
+
+/** Answers from before findings had a measure. */
+const FirstAnswerSchema = RetroOutputSchema.extend({
+  findings: z.array(FindingSchema.omit({ success: true })),
+}).transform(({ findings, ...rest }) => ({
+  ...rest,
+  findings: findings.map((finding) => ({ ...finding, success: null })),
+}));
 
 /** The form from before tasks had retros. */
 const FirstDocumentSchema = z
-  .strictObject({ schemaVersion: z.literal(1), jobKind: z.enum(jobKinds), ...common })
-  .transform(({ jobKind, ...rest }) => ({ ...rest, schemaVersion: 2 as const, topic: jobKind }));
+  .strictObject({
+    schemaVersion: z.literal(1),
+    jobKind: z.enum(jobKinds),
+    ...common,
+    answer: FirstAnswerSchema,
+  })
+  .transform(({ jobKind, ...rest }) => ({ ...rest, schemaVersion: 3 as const, topic: jobKind }));
+
+/** The form from before findings had a measure. */
+const SecondDocumentSchema = z
+  .strictObject({
+    schemaVersion: z.literal(2),
+    topic: z.enum(retroTopics),
+    ...common,
+    answer: FirstAnswerSchema,
+  })
+  .transform((retro) => ({ ...retro, schemaVersion: 3 as const }));
 
 const TopicSchema = z.union([
   z.enum(retroTopics),
@@ -94,7 +134,13 @@ const TopicSchema = z.union([
 
 /** `retro.json` of a retro: what it looked at and what it found. */
 export const RetroDocumentSchema = z.union([
-  z.strictObject({ schemaVersion: z.literal(2), topic: TopicSchema, ...common }),
+  z.strictObject({
+    schemaVersion: z.literal(3),
+    topic: TopicSchema,
+    ...common,
+    answer: StoredAnswerSchema,
+  }),
+  SecondDocumentSchema,
   FirstDocumentSchema,
 ]);
 export type RetroDocument = z.infer<typeof RetroDocumentSchema>;

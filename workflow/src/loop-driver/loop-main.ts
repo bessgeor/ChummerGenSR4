@@ -127,7 +127,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       ...programIn(selfFolder), agents: context.agents, createScratchFolder: context.createScratchFolder, now, log, store: context.store,
       settings: context.agentSettings(), selfFolder,
       quota: new QuotaWaiter(loopId, sleepUnlessStopped(() => stopRequested(paths, loopId)), log),
-      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair,
+      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, openSpec: processOpenSpecCli(harnessRoot),
       runFiles: (id: string) => ({ folders, loopJson: textOf(paths.document(id)) }),
       sleep: (milliseconds: number) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, loopId), signal,
     };
@@ -172,7 +172,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, signal,
     sleep: (milliseconds) => delay(milliseconds, undefined, { signal }).catch(() => undefined),
     repair: (failure) => withProgram(failure.loopId, readLoop(failure.loopId)?.iterations.at(-1)?.thread,
-      (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self"), openSpec: processOpenSpecCli(harnessRoot) }, failure)),
+      (program) => repairAfter({ ...program, newRepairId: () => newThreadId(now(), "self") }, failure)),
     develop: (request) => develop(request, signal),
   };
   return superviseLoop(args, dashboard === null ? dependencies : withDashboard(dependencies, dashboard));
