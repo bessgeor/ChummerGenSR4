@@ -1,0 +1,65 @@
+name: Prototype original debug build
+# Not for merging: builds the original from its last commit before 2026 and tries coverlet on it.
+on:
+  push:
+    branches: [prototype/original-debug-build]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 856457e1cee02b8cf1f55326c3a72446b0003b5a
+          path: orig
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the original with both compilers
+        shell: pwsh
+        run: |
+          $pack = 'microsoft.netframework.referenceassemblies.net40'
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$pack/1.0.3/$pack.1.0.3.nupkg" -OutFile pack.zip
+          Expand-Archive pack.zip pack
+          $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
+          $common = @('orig/Chummer/Chummer.csproj', '-t:Rebuild', '-p:Configuration=Release', "-p:TargetFrameworkRootPath=$PWD\pack\build\", '-v:m', '-nologo', '-clp:ErrorsOnly')
+          & $msbuild @common "-p:OutputPath=$PWD\new\" '-p:DebugType=portable'
+          "new compiler: $LASTEXITCODE"
+          & $msbuild @common "-p:OutputPath=$PWD\old\" '-p:DebugType=pdbonly' "-p:CscToolPath=$env:windir\Microsoft.NET\Framework\v4.0.30319" '-p:UseSharedCompilation=false'
+          "old compiler: $LASTEXITCODE"
+          Get-ChildItem new, old | Format-Table Name, Length
+          exit 0
+      - name: Compare them with the original
+        shell: pwsh
+        run: |
+          foreach ($kind in 'new', 'old') { "== $kind"; dotnet run --project workflow/prototypes/original-debug-build/compare -- "$PWD\bin\ChummerGenSR4.exe" "$PWD\$kind\ChummerGenSR4.exe" }
+          exit 0
+      - name: Count with coverlet and with ours
+        shell: pwsh
+        run: |
+          dotnet tool install coverlet.console --version 10.1.1 --tool-path tool
+          dotnet build parity/src/Parity.ModelReach -c Release -o reach
+          $script = "$PWD\workflow\prototypes\original-debug-build\run-app.ps1"
+          foreach ($kind in 'new', 'old') { foreach ($end in 'close', 'kill') {
+            "== coverlet, $kind compiler, $end"
+            $app = "$PWD\app-$kind-$end"
+            Copy-Item bin $app -Recurse
+            Copy-Item "$kind\*" $app -Recurse -Force
+            tool/coverlet "$app\ChummerGenSR4.exe" --include-test-assembly --target pwsh --targetargs "-NoProfile -File $script -Exe $app\ChummerGenSR4.exe -End $end" --output "$PWD\$kind-$end.json"
+            if (Test-Path "$kind-$end.json") { $hit = 0; $all = 0; (Get-Content "$kind-$end.json" | ConvertFrom-Json -AsHashtable).Values | ForEach-Object { $_.Values | ForEach-Object { $_.Values | ForEach-Object { $_.Values | ForEach-Object { $all++; if (($_.Lines.Values | Measure-Object -Sum).Sum -gt 0) { $hit++ } } } } }; "methods run: $hit of $all" }
+          } }
+          foreach ($end in 'close', 'kill') {
+            "== ours on the original, $end"
+            $app = "$PWD\app-ours-$end"
+            Copy-Item bin $app -Recurse
+            dotnet reach/Parity.ModelReach.dll --app $app --library ChummerGenSR4.exe --output "$app-methods.json"
+            pwsh -NoProfile -File $script -Exe "$app\ChummerGenSR4.exe" -End $end
+            Get-ChildItem "$app\reach" | ForEach-Object { "methods run: $((Get-Content $_).Count - 1)" }
+          }
+          exit 0
