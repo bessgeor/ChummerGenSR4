@@ -17,6 +17,11 @@ export type WideningScript = {
   readonly observe?: (request: LevelCaptureRequest, caseName: string, capture: string, baseline: boolean) => Observed | undefined;
   /** What a level's retake observes; without it a retake shows what its level showed. */
   readonly retake?: (request: LevelCaptureRequest, caseName: string, capture: string) => Observed | undefined;
+  /**
+   * Whether one cluster's fix solves the others too, so its runs show their captures passing. By default those runs show
+   * nothing of the other clusters' captures: whether they match is not known, and each cluster is widened itself.
+   */
+  readonly solvesOthers?: boolean;
   /** The exit status of a capture, or "hang" to run until its signal stops it; by default 1 with a failing row, else 0. */
   readonly status?: (request: LevelCaptureRequest, baseline: boolean) => 0 | 1 | 2 | "hang" | undefined;
   /** Cases a run covers besides the requested ones, as the runner does when a case name matches another fixture's file name. */
@@ -29,6 +34,9 @@ export class FakeWideningHost {
   /** What each build's `Chummer/frmCreate.cs` held when it started. */
   readonly builtSources: string[] = [];
   readonly captures: { readonly request: LevelCaptureRequest; readonly baseline: boolean; readonly runFolder: string }[] = [];
+
+  /** The captures of each cluster as `case/capture`, by cluster. */
+  targets: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
   constructor(private readonly root: string, private readonly captureNames: (caseName: string) => readonly string[], public script: WideningScript = {}) {}
 
@@ -56,6 +64,7 @@ export class FakeWideningHost {
       const observed = retake && this.script.retake !== undefined ? this.script.retake(request, caseName, capture)
         : this.script.observe?.(retake ? { ...request, label: request.label.replace(/ retake \d$/, "") } : request, caseName, capture, baseline);
       if (observed === "missing") return [];
+      if (observed === undefined && this.script.solvesOthers !== true && this.ofAnother(request, `${caseName}/${capture}`)) return [];
       return [observed === undefined ? { case: caseName, capture, passed: true } : { case: caseName, capture, passed: false, candidate: observed.candidate ?? [] }];
     }));
     writeRun(runFolder, rows, 0.05);
@@ -67,6 +76,12 @@ export class FakeWideningHost {
     writeFileSync(join(runFolder, "coverage.json"), JSON.stringify(coverage));
     return { status: exit, runFolder };
   };
+
+  /** Whether a capture is another cluster's than the one the request widens. */
+  private ofAnother(request: LevelCaptureRequest, target: string): boolean {
+    const own = request.label.split(" ")[1];
+    return [...this.targets].some(([cluster, targets]) => cluster !== own && targets.has(target)) && this.targets.get(own ?? "")?.has(target) !== true;
+  }
 
   /** The labels of the captures, in order. */
   labels(): string[] {
