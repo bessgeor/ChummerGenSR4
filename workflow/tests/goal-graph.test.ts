@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { adapter } from "../src/adapter.js";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
@@ -646,4 +647,47 @@ test("a thread without a goal never enters the stage", async () => {
   });
   equal(await without.start(), 1);
   equal((await without.state(without.threadId())).goalWork, null);
+});
+
+test("a step whose methods no quick test runs goes back, and what belongs to windows does not count", async () => {
+  const method = (name: string, file: string, isWindow = false) => ({
+    ...{ file, method: name, isNew: true, isWindow },
+  });
+  const methods = [
+    method("Model.Load(String)", "Core.dll"),
+    method("Model.Show(Form)", "Core.dll", true),
+    method("Loader.Read()", adapter.executable),
+    method("Window.Click()", adapter.executable, true),
+  ];
+  const asked: string[] = [];
+  const run = goalHarness({
+    options: { steps: 1, rounds: 3 },
+    replies: {
+      "goal-plan": () => ({ answer: goalPlan({ preparatory: true }) }),
+      "goal-dev": (_call, attempt) =>
+        changed({ "Core/New.cs": `class New${attempt} { }\r\n` })(_call),
+    },
+    script: {
+      changedMethods: () => methods,
+      reached: ({ project, instrumented }) => {
+        asked.push(`${project} ${instrumented}`);
+        const library = ["Model.Load(String)", "Model.Show(Form)"];
+        if (instrumented === "Core.dll") return asked.length < 3 ? library.slice(1) : library;
+        return asked.length < 5 ? [] : ["Loader.Read()"];
+      },
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const [step] = run.goal().steps;
+  deepStrictEqual([step!.outcome, step!.rounds], ["promoted", 3], step!.reason ?? "");
+  const both = ["tests/Unit.csproj Core.dll", "tests/Unit.csproj null"];
+  deepStrictEqual(asked, [...both, ...both, ...both]);
+  const [first, second, third] = run.agents.calls
+    .filter((call) => call.kind === "goal-dev")
+    .map((call) => call.prompt);
+  match(first!, /changes in the library must be run by a test without a window/);
+  match(second!, /No test without a window runs these methods/);
+  match(second!, /- Core\.dll: Model\.Load\(String\)/);
+  match(third!, /:\n- \S+\.exe: Loader\.Read\(\)(\n|$)/);
+  ok(!`${second}${third}`.includes("Window.Click"));
 });

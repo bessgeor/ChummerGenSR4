@@ -10,6 +10,7 @@ import { changedTests, countTests, guardStep, privateLines, testSources } from "
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
 import { wholePlan } from "./goal-task.js";
+import { untestedMethods } from "./goal-reach.js";
 import { runGoalTests } from "./goal-tests.js";
 import { assessReport, describeAssessment, noProgress } from "./model-assessment.js";
 import {
@@ -28,7 +29,7 @@ import { adapter } from "../adapter.js";
 export class GoalStepProof extends GoalStepBase {
   /**
    * Builds the step's source beside the accepted one and measures it: the patch rules, the build,
-   * the progress and the tests.
+   * the progress, the tests and what they run.
    */
   async check(input: GoalInput): Promise<GoalState> {
     const work = this.work(input);
@@ -113,9 +114,17 @@ export class GoalStepProof extends GoalStepBase {
     if (problem !== null)
       return this.back(work, { source: "progress", text: problem, folders: [] }, measured);
     const tested = await this.tests(input, step, false);
-    return "failed" in tested
-      ? this.back(work, tested.failed, measured)
-      : this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
+    if ("failed" in tested) return this.back(work, tested.failed, measured);
+    const untested = await untestedMethods(this.dependencies, input, {
+      label: `goal ${step.id}`,
+      source,
+      before: join(input.accepted.build!, "bin"),
+      after: join(build, "bin"),
+      output: `${step.folder}-methods.json`,
+    });
+    if (untested !== null)
+      return this.back(work, { source: "tests", text: untested, folders: [] }, measured);
+    return this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
   }
 
   /** The goal's test projects that need the desktop, or those that do not, on the step's source. */

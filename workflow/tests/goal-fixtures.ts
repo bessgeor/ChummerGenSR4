@@ -1,7 +1,15 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { SourceGoalSchema, type SourceGoal } from "../src/goal/goal-file.js";
-import type { ClosureRequest, GoalHost, TestOutcome, TestRequest } from "../src/goal/goal-host.js";
+import type {
+  ChangesRequest,
+  ClosureRequest,
+  GoalHost,
+  ReachedRequest,
+  TestOutcome,
+  TestRequest,
+} from "../src/goal/goal-host.js";
+import type { ChangedMethod } from "../src/goal/goal-reach.js";
 import type { GoalPlan } from "../src/goal/goal-schemas.js";
 import type { ClosureReport } from "../src/goal/model-assessment.js";
 import type { GoalSteps } from "../src/graph/workflow-graph.js";
@@ -70,6 +78,10 @@ export type GoalScript = {
    * What the tests of a project show in the `n`-th run of any tests, from 1; passed when absent.
    */
   readonly test?: (request: TestRequest, n: number) => TestOutcome | undefined;
+  /** The methods that the `n`-th checked change adds or changes, from 1; none when absent. */
+  readonly changedMethods?: (n: number) => readonly ChangedMethod[];
+  /** The methods that the tests run. */
+  readonly reached?: (request: ReachedRequest) => readonly string[];
   /**
    * What the build saved for a character in the `n`-th saves run, from 1; what the released app
    * saved when absent.
@@ -115,6 +127,7 @@ export class FakeGoalHost implements GoalHost {
   readonly saves: string[] = [];
   readonly stopped: string[] = [];
   readonly closures: string[] = [];
+  readonly compared: ChangesRequest[] = [];
   prepared = 0;
 
   constructor(
@@ -208,6 +221,15 @@ export class FakeGoalHost implements GoalHost {
     }
     return { ...captured, status };
   };
+
+  async changedMethods(request: ChangesRequest): Promise<readonly ChangedMethod[]> {
+    this.compared.push(request);
+    return this.script.changedMethods?.(this.compared.length) ?? [];
+  }
+
+  async reached(request: ReachedRequest): Promise<readonly string[]> {
+    return this.script.reached?.(request) ?? [];
+  }
 
   stopTests(source: string): void {
     this.stopped.push(source);
