@@ -56,8 +56,8 @@ const contract = /^contracts\/(?:schemas|examples)\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\
 const generated = /^contracts\/generated\/(?:csharp|typescript)\/[A-Za-z0-9.-]+\.(?:cs|ts)$/;
 export const isContract = (path: string) => contract.test(path) || generated.test(path);
 
-/** The tests an ability may adjust: not the known differences, nor those of the adapter, of the two roots, of the settings, of the engine, of this folder, of the supervisor and of publishing. */
-const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|(?:harness|project)-root\.|harness-settings\.|gsd-path\.|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
+/** The tests an ability may adjust: not the known differences, nor those of the adapter, of the two roots, of the settings, of the engine, of the blocks, of this folder, of the supervisor and of publishing. */
+const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|(?:harness|project)-root\.|harness-settings\.|gsd-path\.|block-|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
 
 /** The OpenSpec change of a proposal or an ability: new files in a folder of its own. The specs themselves and other changes are out of reach. */
 const recordFile = /^openspec\/changes\/((?:proposal|ability)-[a-z0-9-]+)\/(?:\.openspec\.yaml|(?:proposal|design|tasks|verification)\.md|specs\/[a-z0-9-]+\/spec\.md)$/;
