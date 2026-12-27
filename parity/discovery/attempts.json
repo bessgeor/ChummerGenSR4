@@ -17,6 +17,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T035803Z-f7172265",
           "attemptedUtc": "2026-12-27T04:26:34.720Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "ContactControl#cmdGroup_Click": [
@@ -781,6 +786,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T035803Z-f7172265",
           "attemptedUtc": "2026-12-27T04:26:34.720Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCareer#cmdAddPet_Click": [
@@ -827,6 +837,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T035803Z-f7172265",
           "attemptedUtc": "2026-12-27T04:26:34.720Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCareer#cmdAddSpell_Click": [
@@ -1091,6 +1106,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T034957Z-e2c245f7",
           "attemptedUtc": "2026-12-26T04:23:23.197Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCareer#cmdDeleteMetamagic_Click": [
@@ -1178,6 +1198,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T212255Z-d398dbab",
           "attemptedUtc": "2026-12-26T23:22:28.207Z"
+        },
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCareer#cmdEdgeGained_Click": [
@@ -1225,6 +1250,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T042300Z-fa6503c2",
           "attemptedUtc": "2026-12-24T04:54:42.780Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCareer#cmdGearIncreaseQty_Click": [
@@ -2733,6 +2763,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T173917Z-f49f465a",
           "attemptedUtc": "2026-12-26T01:14:40.991Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCreate#cmdAddPet_Click": [
@@ -2893,6 +2928,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T170111Z-60f515e9",
           "attemptedUtc": "2026-12-25T17:31:57.725Z"
+        },
+        {
+          "outcome": "no-new-proof",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCreate#cmdDeleteMetamagic_Click": [
@@ -2952,6 +2992,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T065329Z-ef2d0a64",
           "attemptedUtc": "2026-12-26T07:27:35.430Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmCreate#cmdReduceInitiation_Click": [
@@ -4680,6 +4725,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T035803Z-f7172265",
           "attemptedUtc": "2026-12-27T04:26:34.720Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+          "attemptedUtc": "2026-12-27T05:09:55.486Z"
         }
       ],
       "frmSelectQuality#cmdOK_Click": [
