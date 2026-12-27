@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { jobKinds, type JobKind } from "../agents/agent-job.js";
+import { jobKinds } from "../agents/agent-job.js";
 import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { retroTopics, type RetroTopic } from "./task-kinds.js";
 
 /** Where a finding goes. */
 export const retroExits = ["tuning", "eval-case", "tooling-debt"] as const;
@@ -14,7 +15,7 @@ const FindingSchema = z.strictObject({
   title: text,
   /** What keeps happening, and what it costs. */
   problem: text,
-  /** The runs that show it, by the names of the table, each with what went wrong there. */
+  /** The runs or tasks that show it, by the names of the table, each with what went wrong there. */
   runs: z.array(z.strictObject({ run: text, why: text })).min(1),
   /** How many runs of the table it holds for, and how that was checked. */
   extent: text,
@@ -31,56 +32,64 @@ export const RetroOutputSchema = z.strictObject({
 });
 export type RetroOutput = z.infer<typeof RetroOutputSchema>;
 
-/** The exits a job kind has: only a kind that evals measure can be tuned. */
-export function exitsOf(jobKind: JobKind): readonly RetroExit[] {
-  const isMeasured = (evaluatedJobKinds as readonly string[]).includes(jobKind);
+/** The exits a kind of job or task has: only a job that evals measure can be tuned. */
+export function exitsOf(topic: RetroTopic): readonly RetroExit[] {
+  const isMeasured = (evaluatedJobKinds as readonly string[]).includes(topic);
   return retroExits.filter((exit) => exit !== "tuning" || isMeasured);
 }
 
 /** Why an answer cannot be taken; empty when it can. `runs` are the names in the table. */
 export function validateRetro(
   output: RetroOutput,
-  jobKind: JobKind,
+  topic: RetroTopic,
   runs: ReadonlySet<string>,
 ): string[] {
   const { outcome, findings } = output;
   if (outcome === "nothing")
     return findings.length === 0 ? [] : ["the outcome is nothing, but there are findings"];
   if (findings.length === 0) return ["the outcome is findings, but there are none"];
-  const exits = exitsOf(jobKind);
+  const exits = exitsOf(topic);
   return findings.flatMap((finding) => {
     const names = finding.runs.map((shown) => shown.run);
     const where = `finding "${finding.title}"`;
     return [
       ...names
         .filter((name) => !runs.has(name))
-        .map((name) => `${where} names the run ${name}, which the table does not have`),
-      ...(new Set(names).size === names.length ? [] : [`${where} names a run twice`]),
+        .map((name) => `${where} names ${name}, which the table does not have`),
+      ...(new Set(names).size === names.length ? [] : [`${where} names one twice`]),
       ...(exits.includes(finding.exit)
         ? []
-        : [`${where} goes to ${finding.exit}; ${jobKind} jobs only have ${exits.join(", ")}`]),
+        : [`${where} goes to ${finding.exit}; ${topic} only has ${exits.join(", ")}`]),
     ];
   });
 }
 
-/** `retro.json` of a retro: what it looked at and what it found. */
-export const RetroDocumentSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+const common = {
   retroId: z.string().regex(/^retro-/),
-  jobKind: z.enum(jobKinds),
-  /** A try on chosen runs or with another model: the next retro of the job kind ignores it. */
+  /** A try on chosen runs or with another model: the next retro of the kind ignores it. */
   trial: z.boolean(),
   endedUtc: z.string(),
   /** The eval record of the retro's own job. */
   record: z.string().min(1),
-  /** When the last run finished that counted: the next retro starts after it. */
+  /** When the last run or task finished that counted: the next retro starts after it. */
   lastUtc: z.string(),
-  /** The runs until then that had not ended, which the next retro still takes. */
+  /** The runs or tasks until then that had not ended, which the next retro still takes. */
   open: z.array(z.string()),
-  /** The eval records of the table's rows, by their names there. */
+  /** The eval records, or tasks, of the table's rows, by their names there. */
   runs: z.record(z.string(), z.string()),
-  /** The names of the runs it was given in full. */
+  /** The names of those it was given in full. */
   read: z.array(z.string()),
   answer: RetroOutputSchema,
-});
+};
+
+/** The form from before tasks had retros. */
+const FirstDocumentSchema = z
+  .strictObject({ schemaVersion: z.literal(1), jobKind: z.enum(jobKinds), ...common })
+  .transform(({ jobKind, ...rest }) => ({ ...rest, schemaVersion: 2 as const, topic: jobKind }));
+
+/** `retro.json` of a retro: what it looked at and what it found. */
+export const RetroDocumentSchema = z.union([
+  z.strictObject({ schemaVersion: z.literal(2), topic: z.enum(retroTopics), ...common }),
+  FirstDocumentSchema,
+]);
 export type RetroDocument = z.infer<typeof RetroDocumentSchema>;

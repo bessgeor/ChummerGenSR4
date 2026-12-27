@@ -4,13 +4,13 @@ import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { fixtureCaseFile } from "../cases/case-plan.js";
 import { recordedCandidateSha256 } from "../diagnosis/candidate-source.js";
 import { HostSteps } from "../host-steps.js";
-import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
 import { hostLanePool } from "../lanes/host-lanes.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
 import { startAgentWithRider } from "../lanes/rider-dispatch.js";
+import { machineCpuPool } from "../options/machine-limits.js";
 import { localDataFolder, type Environment, type Profile } from "../options/profile.js";
 import { resolveRunOptions, type RunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
@@ -92,7 +92,7 @@ export function hostScenarioCapture(repositoryRoot: string, profile: () => Profi
     const settings = profile();
     const now = () => new Date();
     const lanes = hostLanePool(laneDefinitions(settings.lanes), localDataFolder(env), log, startAgentWithRider);
-    const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(settings.cpuPool ?? defaultCpuPoolSize(), processMemoryGate(settings.memory, log)), (text) => process.stdout.write(text));
+    const host = new ProcessHostRunner(repositoryRoot, lanes, machineCpuPool(settings, processMemoryGate(settings.memory, log), env), (text) => process.stdout.write(text));
     const store = new StepStore(paths.steps);
     const steps = new HostSteps(paths, host,
       new CaptureStep({ paths, host, store, log, now, createScratchFolder, changedInputs }),

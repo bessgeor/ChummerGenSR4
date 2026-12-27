@@ -4,10 +4,12 @@ import type { WorkflowPaths } from "../paths.js";
 import { costReport } from "../retro/costs.js";
 import { nextRetroOf, readRetros } from "../retro/retro-history.js";
 import type { RetroDocument } from "../retro/retro-schemas.js";
-import { runCounts } from "../retro/run-counts.js";
+import { runCounts, type Counts } from "../retro/run-counts.js";
 import { recordedEnds } from "../retro/run-ends.js";
 import { recordedGoals } from "../retro/run-goals.js";
-import type { LearningView, RetroView } from "./learning-view.js";
+import type { RetroTopic } from "../retro/task-kinds.js";
+import { taskCounts, type Task } from "../retro/tasks.js";
+import type { LearningView, NextRetroView, RetroView } from "./learning-view.js";
 
 export type LearningSources = {
   readonly paths: WorkflowPaths;
@@ -23,7 +25,7 @@ const shownRetros = 20;
 function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
   return {
     retroId: retro.retroId,
-    jobKind: retro.jobKind,
+    topic: retro.topic,
     trial: retro.trial,
     endedUtc: retro.endedUtc,
     runs: Object.keys(runs).length,
@@ -45,16 +47,17 @@ export async function takeLearning(
   const recent = all.filter((record) => Date.parse(record.finishedUtc) >= from);
   const retros = readRetros(paths);
   const numbers = settings();
+  const ends = recordedEnds(paths);
+  const next = <T extends EvalRecord | Task>(counts: Counts<RetroTopic, T>): NextRetroView => ({
+    topic: counts.topic,
+    all: counts.all,
+    counted: counts.counted.length,
+    nextAt: nextRetroOf(counts, numbers, retros),
+  });
   return {
     costs: costReport(recent, recordedGoals(paths)),
-    jobs: runCounts(all, recordedEnds(paths), now())
-      .filter((counts) => counts.all > 0)
-      .map((counts) => ({
-        jobKind: counts.jobKind,
-        runs: counts.all,
-        counted: counts.counted.length,
-        nextAt: nextRetroOf(counts, numbers, retros),
-      })),
+    jobs: runCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
+    tasks: taskCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
     retros: retros.slice(-shownRetros).reverse().map(retroView),
   };
 }

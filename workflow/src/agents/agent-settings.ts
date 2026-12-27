@@ -59,6 +59,7 @@ export const roleModels = { hypothesis: "claude-fable-5-2", repair: "claude-sonn
  * otherwise; repairs on Claude Sonnet, with more effort, and their reviews on Claude Opus; grades, the discovery jobs
  * and tuning proposals on Claude's default model. The jobs of a goal have the same roles: Fable plans, Sonnet writes, Opus
  * challenges, reviews and audits; so have the jobs that repair the workflow's own code.
+ * Retros run on Opus: in a trial it found what Fable found, faster and for less.
  */
 const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   hypothesis: { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
@@ -77,7 +78,7 @@ const defaultChoices: Readonly<Record<JobKind, AgentChoice>> = {
   "self-plan": { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
   "self-dev": { provider: "claude", model: roleModels.repair, effort: "high", timeoutMinutes: 45 },
   "self-review": { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 30 },
-  retro: { provider: "claude", model: roleModels.hypothesis, effort: "high", timeoutMinutes: 30 },
+  retro: { provider: "claude", model: roleModels.review, effort: "high", timeoutMinutes: 30 },
 };
 
 function choice(kind: JobKind, configured: z.infer<typeof ChoiceSchema> | undefined, backend: ClaudeBackend): AgentChoice {
