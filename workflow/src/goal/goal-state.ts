@@ -93,7 +93,36 @@ export type GoalStep = {
     readonly reason: string;
     readonly executionFailure: boolean;
   } | null;
+  /** The only files and folders it may change, for a task whose engine takes in nothing else. */
+  readonly onlyFiles?: readonly string[];
 };
+
+/** A step on which nothing has been done yet. */
+export function newStep(
+  given: Pick<GoalStep, "number" | "id" | "folder" | "sizeLimit" | "keptTests" | "start">,
+): GoalStep {
+  return {
+    ...given,
+    plan: null,
+    challenges: [],
+    tip: null,
+    unchecked: false,
+    rounds: 0,
+    summary: null,
+    reply: null,
+    feedback: null,
+    reviews: [],
+    after: null,
+    change: null,
+    style: null,
+    testCounts: {},
+    records: [],
+    devRecord: null,
+    savesRun: null,
+    spentMs: 0,
+    rejection: null,
+  };
+}
 
 /** A finished step, as the thread's outcome, the planner and the loop see it. */
 export type GoalStepSummary = {
