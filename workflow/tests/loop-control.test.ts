@@ -208,6 +208,7 @@ test("a paused loop starts no thread: its graph is interrupted on entry, and aft
       throw new Error("no thread to resume");
     },
     readyGoals: () => [],
+    blockGoal: () => {},
     publish: async () => ({ failure: null, fixes: [] }),
     threadSummary: () => ({ outcome: "verified_for_scope", fixed: [], merged: [], sourceChanged: false, admitted: [] }),
     tuningStarted: () => false,

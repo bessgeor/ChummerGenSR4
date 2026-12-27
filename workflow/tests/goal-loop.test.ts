@@ -145,6 +145,19 @@ test("a loop that takes the goals in order leaves one it cannot meet for the nex
   equal(decide(loop(given), ready).left, undefined);
 });
 
+test("a goal whose steps broke the same met goal in every thread is blocked by it", () => {
+  const broke = (...breaks: string[]) => goal({ breaks });
+  const ready = ["plain-model", "other"];
+  const blocked = decide(loop([broke("a", "b"), broke("a"), broke("a")], null, true), ready);
+  deepStrictEqual(blocked.blocked, { goal: "plain-model", by: ["a"] });
+  deepStrictEqual([blocked.next, blocked.left], ["thread", "plain-model"]);
+  match(blocked.reasons.join(), /its steps would break a, already met: a person has to decide/);
+  // A thread without the conflict, or one that merged a step before, says that there is a way.
+  equal(decide(loop([broke("a"), goal(), broke("a")], null, true), ready).blocked, undefined);
+  equal(decide(loop([broke("a"), broke("a")], null, true), ready).blocked, undefined);
+  deepStrictEqual(decide(loop([broke("a"), broke("a"), broke("a")])).blocked?.by, ["a"]);
+});
+
 test("a thread whose goal is held discovers although a difference is left", () => {
   const held = { coverage: { met: false } } as unknown as GoalState;
   const options = { goal: goalOptions, discovery: { caseFile: "c", targets: 10 } } as never;

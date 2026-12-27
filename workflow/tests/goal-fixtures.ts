@@ -106,7 +106,7 @@ const lostCase = (name: string, side: "candidate") => ({
 });
 
 /**
- * A fake host for a goal: the closure counts the word `Xml` in the `Core/` files of the source an
+ * A fake host for a goal: the closure counts the last word of the first forbidden namespace, `Xml`, in the `Core/` files of the source an
  * app was built from, and the target framework is .NET Standard once a file there says so.
  * Everything else of a widening is the widening's fake.
  */
@@ -136,6 +136,8 @@ export class FakeGoalHost implements GoalHost {
       name,
       text: readFileSync(join(core, name), "utf8"),
     }));
+    const [forbidden] = request.goal.measure.forbiddenNamespaces;
+    const word = new RegExp(forbidden!.split(".").at(-1)!, "g");
     const report: ClosureReport = {
       schemaVersion: 1,
       root: request.goal.measure.root,
@@ -145,11 +147,11 @@ export class FakeGoalHost implements GoalHost {
         ? ".NETStandard,Version=v2.0"
         : ".NETFramework,Version=v4.8.1",
       findings: files.flatMap((file) =>
-        [...file.text.matchAll(/Xml/g)].map(() => ({
+        [...file.text.matchAll(word)].map(() => ({
           type: file.name,
           member: "Load",
           kind: "reference" as const,
-          target: "System.Xml.XmlNode",
+          target: `${forbidden}.Used`,
         })),
       ),
       implementers: [],
