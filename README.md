@@ -37,4 +37,4 @@ The workflow uses one local interactive desktop by default. A local workflow pro
 License
 -------
 
-The app (`Chummer/`, `Core/`, `bin/`) is under the GNU GPL v3, as its author published it. The harness (`workflow/`, `parity/` and their tooling) is not under the GPL: all rights are reserved, and no license for it has been granted yet. [LICENSE.md](LICENSE.md) says which file belongs to which, and what neither covers.
+The app (`Chummer/`, `Core/`, `tests/`, `bin/`) is under the GNU GPL v3, as its author published it. The harness (`workflow/`, `parity/` and their tooling) is not under the GPL: all rights are reserved, and no license for it has been granted yet. [LICENSE.md](LICENSE.md) says which file belongs to which, and what neither covers.

@@ -16,12 +16,9 @@ It starts the app as a separate program. It comes without warranty of any kind.
 
 Copyright 2012-2013 Keith Rudolph; copyright later contributors, who are named in the git history
 
-The app is Chummer: `Chummer/`, `Core/`, `ChummerGenSR4.sln`, the program in `bin/` and the archives in `base_data/`. Keith Rudolph published it on [Google Code](https://code.google.com/archive/p/chummer) under the GNU GPL v3, as that project's record says. Every change made to it here, by a person or by the harness, is under the same [license](LICENSES/GPL-3.0.txt). It comes without warranty.
+The app is Chummer: `Chummer/`, `Core/`, its tests in `tests/`, `ChummerGenSR4.sln`, the program in `bin/` and the archives in `base_data/`. Keith Rudolph published it on [Google Code](https://code.google.com/archive/p/chummer) under the GNU GPL v3, as that project's record says. Every change made to it here, by a person or by the harness, is under the same [license](LICENSES/GPL-3.0.txt). It comes without warranty.
 
-These parts among the harness's files belong to the app too, and are under its license:
-
-- in `parity/tests/Parity.Tests/` and `parity/tests/Parity.Hosted.Tests/`, the tests of the app's own code. Both projects compile files of the app in, so a built copy of them may be passed on only under the GNU GPL v3, and none is offered here;
-- lines and patches of the app that are quoted, such as those in `workflow/evals/benchmark/`.
+Lines and patches of the app that the harness's files quote, such as those in `workflow/evals/benchmark/`, belong to the app too, and are under its license.
 
 The app's icons are from the Silk icon set by Mark James, under its own terms.
 
