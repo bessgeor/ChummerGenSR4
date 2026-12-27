@@ -34,7 +34,7 @@ const tools = {
   "looks-same-default": async (a, b) => look(await looksSame(a, b, { shouldCluster: true, clustersSize: 18 })),
   "looks-same-strict": async (a, b) => look(await looksSame(a, b, { strict: true, ignoreAntialiasing: false, ignoreCaret: false, shouldCluster: true, clustersSize: 18 })),
   "blazediff-default": async (a, b) => blazed(await blaze(a, b)),
-  "blazediff-strict": async (a, b) => blazed(await blaze(a, b, { threshold: 0, includeAA: true })),
+  "blazediff-strict": async (a, b) => blazed(await blaze(a, b, { threshold: 0, antialiasing: false })),
 };
 const flat = (r) => ({ outcome: r.match ? "same" : r.reason === "layout-diff" ? "size" : "differs", pixels: r.diffCount, box: r.diffCols?.length ? [r.diffCols[0], r.diffLines[0], r.diffCols.at(-1) + 1, r.diffLines.at(-1) + 1] : undefined });
 const look = (r) => ({ outcome: r.equal ? "same" : "differs", regions: r.equal ? 0 : r.diffClusters?.map(box), pixels: r.differentPixels });
