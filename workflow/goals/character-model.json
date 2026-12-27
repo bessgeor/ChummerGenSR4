@@ -41,5 +41,5 @@
     "Moving XML behind an interface or a delegate that the model calls only hides it. The model should hold plain data and rules; what loads and saves it calls the model.",
     "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
   ],
-  "approved": { "date": "2026-12-27", "pullRequest": 215 }
+  "approved": { "date": "2026-12-27", "pullRequest": 262 }
 }
