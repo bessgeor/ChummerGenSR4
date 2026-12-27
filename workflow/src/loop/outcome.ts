@@ -116,6 +116,7 @@ export function describeOutcome(document: OutcomeDocument, path: string): string
     const head = `Loop ${end.clusterId}: ${end.disposition} after ${attemptCount(end.attempts)}`;
     const parts = [
       ...(end.stage === null && end.reason === null ? [] : [`${end.stage ?? "-"}: ${end.reason ?? "-"}`]),
+      ...(end.coveredBy === undefined ? [] : [`solved by the fix of ${end.coveredBy}`]),
       ...(end.commit === null ? [] : [end.mergeCommit === null ? end.commit : `${end.commit} merged as ${end.mergeCommit}`]),
     ];
     return parts.length === 0 ? head : `${head}; ${parts.join("; ")}`;

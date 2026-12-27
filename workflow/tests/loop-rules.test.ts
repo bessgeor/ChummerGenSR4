@@ -154,6 +154,13 @@ test("each cluster ends at the stage where its route stopped", () => {
   const failed = clusterEnd("d-1", { ...promoted, budgetBlocked: [], merges: { "d-1": { merged: false, mergeCommit: null, reason: "the rebase onto master conflicts in Chummer/frmCreate.cs" } } });
   deepStrictEqual([failed.disposition, failed.attempts, failed.stage, failed.reason, failed.commit, failed.mergeCommit], ["merge_failed", 1, "merge", "the rebase onto master conflicts in Chummer/frmCreate.cs", "c0ffee", null]);
   throws(() => clusterEnd("d-1", { ...promoted, budgetBlocked: [], merges: {} }), /promoted but not merged/);
+  // A cluster another one's fix solved too ends as that fix does.
+  const covered = { ...promoted, budgetBlocked: [], widenings: { "d-1": { ...widening("covered"), coveredBy: "d-0", commit: "c0ffee" } } };
+  const solved = clusterEnd("d-1", { ...covered, merges: { "d-0": { merged: true, mergeCommit: "m0", reason: null } } });
+  deepStrictEqual([solved.disposition, solved.coveredBy, solved.commit, solved.mergeCommit], ["fixed", "d-0", "c0ffee", "m0"]);
+  const unsolved = clusterEnd("d-1", { ...covered, merges: { "d-0": { merged: false, mergeCommit: null, reason: "conflict" } } });
+  deepStrictEqual([unsolved.disposition, unsolved.reason], ["merge_failed", "conflict"]);
+  deepStrictEqual(retryPlan(covered.repairs, covered.widenings, { maxAttempts: 9, budgetSpent: false }), { retry: [], budget: [] });
   throws(() => end({ clusters: { "d-1": diagnosis("pending") } }), /is pending when the thread concludes/);
   throws(() => end({ ...confirmed, repairs: { "d-1": repair("pending", null) } }), /is pending when the thread concludes/);
   throws(() => end({ ...confirmed, repairs: { "d-1": repair("passed", attempt(1, null)) }, widenings: { "d-1": widening("verified") } }), /is verified when the thread concludes/);
