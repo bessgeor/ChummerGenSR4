@@ -35,7 +35,7 @@ import { LoopService } from "../src/loop/loop-service.js";
 import { recordThreadPause } from "../src/loop/thread-pauses.js";
 import type { PauseGate } from "../src/loop/loop-control.js";
 import { fixesRootOf, openSpecArchiver, processOpenSpecCli, type FixChangeArchiver } from "../src/fixes/fix-archiver.js";
-import { plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
+import { clusterId, plannedCase, readReport, repository, runFolders, scratch, triageDocument, type Spot } from "./diagnosis-fixtures.js";
 import type { DispatchedTuning } from "../src/tuning/tuning.js";
 import { noDiscovery } from "./thread-discovery-fixtures.js";
 import { readCoverageGoal } from "../src/coverage/coverage-goal.js";
@@ -297,6 +297,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   const allCases = [...cases, ...(options.widening?.extraCases ?? []).map((name) => plannedCase(root, name))];
   const caseCaptures = (caseName: string) => captureNames(allCases.find((item) => item.name === caseName)!);
   const wideningHost = options.widening?.host(root, caseCaptures) ?? new FakeWideningHost(root, caseCaptures);
+  wideningHost.targets = new Map(options.spots.map((spot) => [clusterId(spot.x), new Set(options.spots.filter((other) => other.x === spot.x).map((other) => `${other.case}/${other.capture}`))]));
   const widening = new WideningService({
     threadFolder: (threadId) => join(root, "threads", threadId), build: wideningHost.build, capture: wideningHost.capture, allCases: () => allCases,
     git: branchGit, worktrees, now: () => new Date("2026-10-01T13:00:00Z"), log,
