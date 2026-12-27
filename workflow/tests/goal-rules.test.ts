@@ -21,6 +21,7 @@ import { countTests, guardStep } from "../src/goal/goal-guard.js";
 import {
   describeHistory,
   goalHistory,
+  GoalHistoryEntrySchema,
   goalNames,
   mayPrepare,
   recordStep,
@@ -237,8 +238,8 @@ const entry = (change: Partial<GoalHistoryEntry> = {}): GoalHistoryEntry => ({
   outcome: "promoted",
   stage: null,
   reason: null,
-  usesBefore: 10,
-  usesAfter: 4,
+  leftBefore: 10,
+  leftAfter: 4,
   changedLines: 120,
   sizeLimit: 1600,
   rounds: 1,
@@ -276,7 +277,7 @@ test("the history keeps every step over all threads, oldest first, and its repor
       concludedUtc: "2026-10-02T10:00:00Z",
       outcome: "rejected",
       stage: "tests",
-      usesAfter: 10,
+      leftAfter: 10,
     }),
   );
   await recordStep(store, entry());
@@ -288,7 +289,7 @@ test("the history keeps every step over all threads, oldest first, and its repor
   );
   deepStrictEqual(await goalNames(store), ["another", "plain-model"]);
   const text = describeHistory("plain-model", history).join("\n");
-  match(text, /1 of 2 steps promoted \(50%\), 6 forbidden uses removed, 20 model minutes/);
+  match(text, /1 of 2 steps promoted \(50%\), 6 fewer left, 20 model minutes/);
   match(text, /Rejected at: tests 1\./);
 });
 
@@ -405,6 +406,12 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
   deepStrictEqual(args.slice(args.indexOf("--forbid"), args.indexOf("--output")), [
     ...["--forbid", "System.Xml"],
   ]);
+});
+
+test("a step stored in the words of the first measure is read in those of any", () => {
+  const { leftBefore, leftAfter, ...rest } = entry();
+  const old = { ...rest, usesBefore: leftBefore, usesAfter: leftAfter };
+  deepStrictEqual(GoalHistoryEntrySchema.parse(old), entry());
 });
 
 test("tests pass only in a run that is clean from start to end", async () => {

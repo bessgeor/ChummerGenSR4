@@ -21,7 +21,8 @@ const OutcomeSchema = z.looseObject({
 });
 
 /**
- * Reads the goal of a job from its thread's `outcome.json`. A discovery, and an ability the
+ * Reads the goal of a job from its record, or from its thread's `outcome.json` when the record was
+ * stored before it named the goal. A discovery, and an ability the
  * harness builds because its cases cannot reach something, work for the coverage goal while the
  * thread's goal waits for it. A repair of the harness's own code, a tuning and an eval work for
  * no goal.
@@ -42,6 +43,7 @@ export function recordedGoals(paths: WorkflowPaths): RunGoals {
     return outcome;
   };
   return (record) => {
+    if (record.goal !== undefined) return record.goal;
     const ability = threads.get(record.threadId);
     if (record.origin !== "workflow" || ["tune", "retro"].includes(record.jobKind)) return null;
     if (record.subject.kind === "self-repair" && ability === undefined) return null;

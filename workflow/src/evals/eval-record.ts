@@ -3,6 +3,7 @@ import { z } from "zod";
 import { efforts, failureKinds, jobKinds, providers } from "../agents/agent-job.js";
 import { SetupError } from "../host/setup-error.js";
 import { MeasuredUnderSchema } from "./capture-conditions.js";
+import { readsOldWords } from "../goal/goal-left.js";
 
 export const checkLabels = ["confirmed", "refuted", "undecided"] as const;
 export type CheckLabel = (typeof checkLabels)[number];
@@ -69,16 +70,16 @@ export const goalStages = ["plan", "job", "budget", "patch", "build", "progress"
 export type GoalStage = (typeof goalStages)[number];
 
 /** What became of the step toward a goal a job worked on: automatic, never gold. */
-const GoalLabelSchema = z.strictObject({
+const GoalLabelSchema = readsOldWords(z.strictObject({
   goal: z.string().min(1),
   outcome: z.enum(["promoted", "rejected"]), stage: z.enum(goalStages).nullable(), reason: z.string().nullable(),
-  /** The forbidden uses in the compiled model before the step and after it; null when it was never built. */
-  usesBefore: z.number().int().nonnegative(), usesAfter: z.number().int().nonnegative().nullable(),
+  /** What the goal's measure still found before the step and after it; null when it was never built. */
+  leftBefore: z.number().int().nonnegative(), leftAfter: z.number().int().nonnegative().nullable(),
   rounds: z.number().int().nonnegative(),
   /** The step ended because its captures failed to run: nothing is known about its change. False in a label stored before it was kept. */
   executionFailure: z.boolean().default(false),
   labelledUtc: z.string(),
-});
+}));
 
 /** The labels of a record, each from its own source; only hindsight and review verdicts are gold. */
 const LabelsSchema = z.strictObject({
@@ -132,6 +133,8 @@ export const EvalRecordSchema = z.strictObject({
   schemaVersion: z.literal(2),
   ...common,
   origin: z.enum(origins),
+  /** The goal the job worked for, or null for none; absent in a record stored before it was kept. */
+  goal: z.string().min(1).nullable().optional(),
   /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, a step toward a goal, a repair of the workflow's own code, or the job kind a retro looks back on. */
   subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step", "self-repair", "job-kind", "task-kind"]), id: z.string().min(1) }),
   /** For a workflow challenge: the ID of the hypothesis record it challenged; null for every other job. */

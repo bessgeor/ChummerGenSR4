@@ -84,8 +84,8 @@ export class GoalStepEnd extends GoalStepBase {
     const stage = step.rejection?.stage ?? null;
     const reason = step.rejection?.reason ?? null;
     const executionFailure = step.rejection?.executionFailure ?? false;
-    const usesBefore = goal.assessment!.uses;
-    const usesAfter = step.after?.uses ?? null;
+    const leftBefore = goal.assessment!.uses;
+    const leftAfter = step.after?.uses ?? null;
     const models: StepModels = { plan: null, challenge: null, develop: null, review: null };
     for (const recordId of step.records) {
       const record = await findRecord(store, recordId);
@@ -99,8 +99,8 @@ export class GoalStepEnd extends GoalStepBase {
           outcome,
           stage,
           reason,
-          usesBefore,
-          usesAfter,
+          leftBefore,
+          leftAfter,
           rounds: step.rounds,
           executionFailure,
           labelledUtc: concludedUtc,
@@ -118,8 +118,8 @@ export class GoalStepEnd extends GoalStepBase {
       stage,
       reason,
       executionFailure,
-      usesBefore,
-      usesAfter,
+      leftBefore,
+      leftAfter,
       changedLines: step.change === null ? null : step.change.added + step.change.removed,
       sizeLimit: step.sizeLimit,
       rounds: step.rounds,

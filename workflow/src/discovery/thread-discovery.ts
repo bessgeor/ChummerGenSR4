@@ -2,6 +2,7 @@ import type { Pause, PauseGate } from "../loop/loop-control.js";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import { CoverageRecordSchema, OutOfReachSchema, type DiscoveryCoverage, type TargetCoverage } from "../loop/coverage-record.js";
+import { goalName } from "../options/goal-name.js";
 import type { RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
@@ -54,6 +55,8 @@ export function threadDiscoveryOptions(workflowThread: string, options: RunOptio
     from: workflowThread, caseFile: settings.caseFile, settingsOverlay: options.settingsOverlay, threshold: options.threshold, canonicalCache: options.canonicalCache,
     canonicalCacheSource: options.canonicalCacheSource, targets: settings.targets, unattended: options.unattended, agents: options.agents, certificates: options.certificates,
     ...(options.tuning === undefined ? {} : { tuning }),
+    // A thread that covers discovers for the coverage goal its own goal waits for.
+    goal: options.goal?.coverage?.name ?? goalName(options),
   };
 }
 

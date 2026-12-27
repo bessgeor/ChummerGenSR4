@@ -182,7 +182,7 @@ export function goalWork(document: LoopProgress): { readonly goOn: boolean; read
     if (goal?.coverage?.met === false) continue;
     if (goal !== null || changes(iteration).length === 0) fruitless++;
   }
-  const reason = `the goal ${last.name} is NOT met (${last.usesAfter ?? "unknown"} uses left): ${last.reason ?? "no reason"}`;
+  const reason = `the goal ${last.name} is NOT met (${last.leftAfter ?? "unknown"} left): ${last.reason ?? "no reason"}`;
   const row = `${fruitless} of ${goalPatience} threads in a row had no step merged`;
   return { goOn: fruitless < goalPatience, reason: `${reason}; ${row}` };
 }
