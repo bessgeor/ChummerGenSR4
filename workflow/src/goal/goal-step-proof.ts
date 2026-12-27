@@ -6,9 +6,10 @@ import { commitPatch } from "../repair/patch.js";
 import type { ClusterWidening } from "../widening/cluster-widening.js";
 import { readResults } from "../widening/attribution.js";
 import { buildErrors } from "./goal-host.js";
-import { guardStep, privateLines, testsOf } from "./goal-guard.js";
+import { changedTests, countTests, guardStep, privateLines, testSources } from "./goal-guard.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
+import { wholePlan } from "./goal-task.js";
 import { runGoalTests } from "./goal-tests.js";
 import { assessReport, describeAssessment, noProgress } from "./model-assessment.js";
 import {
@@ -48,7 +49,11 @@ export class GoalStepProof extends GoalStepBase {
       const blob = worktrees.blob(side === "before" ? step.start : step.tip!, path);
       return blob === null ? null : worktrees.read(blob).toString("utf8");
     };
+    const testsBefore = testSources(worktrees, step.start, goal.goal);
+    const testsAfter = testSources(worktrees, step.tip!, goal.goal);
+    const kept = (step.keptTests ?? []).map((test) => test.name);
     const change = {
+      changedTests: changedTests(kept, testsBefore, testsAfter),
       change: { files: patch.files.length, added: patch.added, removed: patch.removed },
       style: styleOf(goal.goal, patch, text),
       after: null,
@@ -58,8 +63,8 @@ export class GoalStepProof extends GoalStepBase {
       patch,
       goal.goal,
       step.sizeLimit,
-      testsOf(worktrees, step.start, goal.goal),
-      testsOf(worktrees, step.tip!, goal.goal),
+      countTests(testsBefore),
+      countTests(testsAfter),
     );
     const machine = privateLines(patch.text, [repositoryRoot, homedir(), tmpdir()]);
     if (machine.length > 0)
@@ -121,6 +126,7 @@ export class GoalStepProof extends GoalStepBase {
       folder: join(step.folder, "tests"),
       desktop,
       before: input.goal.testBaseline ?? {},
+      required: [...(step.keptTests ?? []), ...wholePlan(step.plan!).tests],
     });
   }
 

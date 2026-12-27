@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { inAreas, type SourceGoal } from "./goal-file.js";
 import { unsafePath } from "../repair/repair-schemas.js";
+import { sentenceId } from "./goal-task.js";
+
+/** A test that shows a task is done. Once the task is accepted, later ones have to keep it. */
+export const PlannedTestSchema = z.strictObject({
+  /** The test project, as the goal names it. */
+  project: z.string(),
+  /** Its full name: namespace, class and method. */
+  name: z.string(),
+});
+export type PlannedTest = z.infer<typeof PlannedTestSchema>;
 
 /** The planner's answer: the next task toward the goal, or why it knows none. */
 export const GoalPlanSchema = z.strictObject({
@@ -10,7 +20,13 @@ export const GoalPlanSchema = z.strictObject({
   /** The task in a few words; it becomes the commit's subject. Empty when stuck. */
   title: z.string(),
   instructions: z.array(z.string()),
-  /** The files and folders the task is about. */
+  /** The goal's sentences that the task serves, by their names. */
+  serves: z.array(z.string()),
+  /** What must be true once the task is done, each something that can be checked. */
+  acceptance: z.array(z.string()),
+  /** The tests that show it, there already or to be written. */
+  tests: z.array(PlannedTestSchema),
+  /** The files and folders the task may touch. */
   files: z.array(z.string()),
   /** Whether the task only prepares later ones, so that it need not lower the number of uses. */
   preparatory: z.boolean(),
@@ -32,6 +48,23 @@ export const GoalChangeSchema = z.strictObject({
 export type GoalChange = z.infer<typeof GoalChangeSchema>;
 
 export const maximumTitleLength = 72;
+export const maximumPlannedTests = 5;
+
+const testName = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?:\+[A-Za-z_]\w*)*\.[A-Za-z_]\w*$/;
+
+function testErrors(tests: readonly PlannedTest[], goal: SourceGoal): string[] {
+  const projects = goal.acceptance.tests.map((test) => test.project);
+  const errors: string[] = [];
+  if (tests.length === 0 && projects.length > 0) errors.push("tests is empty");
+  if (tests.length > maximumPlannedTests)
+    errors.push(`tests has ${tests.length} tests, more than ${maximumPlannedTests}`);
+  for (const { project, name } of tests) {
+    if (!projects.includes(project))
+      errors.push(`tests: '${project}' is none of ${projects.join(", ")}`);
+    if (!testName.test(name)) errors.push(`tests: '${name}' is no Namespace.Class.Method`);
+  }
+  return errors;
+}
 
 /** The errors of a plan, given what it was told; empty when it may be used. */
 export function validatePlan(
@@ -50,6 +83,14 @@ export function validatePlan(
   }
   if (plan.instructions.every((item) => item.trim().length === 0))
     errors.push("instructions are empty");
+  const sentences = goal.statements.map((_, index) => sentenceId(index));
+  if (plan.serves.length === 0) errors.push("serves is empty");
+  for (const name of plan.serves) {
+    if (!sentences.includes(name))
+      errors.push(`serves: '${name}' is none of ${sentences.join(", ")}`);
+  }
+  if (plan.acceptance.every((item) => item.trim().length === 0)) errors.push("acceptance is empty");
+  errors.push(...testErrors(plan.tests, goal));
   if (plan.files.length === 0) errors.push("files is empty");
   for (const path of plan.files) {
     const problem = unsafePath(path.replace(/\/$/, ""));

@@ -27,7 +27,7 @@ import {
   type CoverageGoal,
   type SourceGoal,
 } from "./goal-file.js";
-import { goalHistory, mayPrepare, tunedSize } from "./goal-history.js";
+import { goalHistory, mayPrepare, plannedTests, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
 import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
 import {
@@ -240,6 +240,7 @@ export class GoalService {
             this.dependencies,
             input,
             join(this.folder(input.threadId), "baseline"),
+            plannedTests(await goalHistory(store, input.goal.goal.name)),
           ),
         };
       case "plan_step":
@@ -353,6 +354,7 @@ export class GoalService {
       plan: null,
       challenges: [],
       sizeLimit: tunedSize(history),
+      keptTests: goal.plannedTests ?? [],
       start: acceptedCommit(input.accepted),
       tip: null,
       unchecked: false,

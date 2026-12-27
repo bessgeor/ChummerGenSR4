@@ -11,6 +11,13 @@ import type { LevelCapture } from "../src/widening/level-capture.js";
 import type { JobCall, Reply } from "./diagnosis-harness.js";
 import type { FakeWideningHost } from "./widening-fixtures.js";
 
+/** The outcome of test projects whose tests pass, the one the fixture's plan names among them. */
+export const passedTests = (tests = 3, ...names: string[]): TestOutcome => ({
+  passed: true,
+  tests,
+  names: ["Unit.ModelTests.Loads", ...names],
+});
+
 const off = () => Promise.reject(new Error("the goal is off"));
 
 /** The goal steps of a graph whose threads have no goal. */
@@ -208,7 +215,7 @@ export class FakeGoalHost implements GoalHost {
 
   async test(request: TestRequest): Promise<TestOutcome> {
     this.tests.push(request);
-    return this.script.test?.(request, this.tests.length) ?? { passed: true, tests: 3 };
+    return this.script.test?.(request, this.tests.length) ?? passedTests();
   }
 }
 
@@ -217,6 +224,9 @@ export const goalPlan = (change: Partial<GoalPlan> = {}): GoalPlan => ({
   reason: "It is the smallest step.",
   title: "Load the model outside of it",
   instructions: ["Move the loading out."],
+  serves: ["SC1"],
+  acceptance: ["The model loads nothing itself."],
+  tests: [{ project: "tests/Unit.csproj", name: "Unit.ModelTests.Loads" }],
   files: ["Core/XmlManager.cs"],
   preparatory: false,
   cases: ["build-alpha"],

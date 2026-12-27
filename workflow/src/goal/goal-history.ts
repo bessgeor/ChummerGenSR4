@@ -2,6 +2,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import { goalStages } from "../evals/eval-record.js";
 import { readsOldWords } from "./goal-left.js";
+import { PlannedTestSchema, type PlannedTest } from "./goal-schemas.js";
 
 /** The model of each kind of job of a step, the last one's; null when the step had none. */
 export const StepModelsSchema = z.strictObject({
@@ -23,6 +24,8 @@ export const GoalHistoryEntrySchema = readsOldWords(z.strictObject({
   step: z.string().min(1),
   title: z.string().nullable(),
   preparatory: z.boolean(),
+  /** The tests its plan named; absent in an entry stored before plans named any. */
+  tests: z.array(PlannedTestSchema).optional(),
   outcome: z.enum(["promoted", "rejected"]),
   stage: z.enum(goalStages).nullable(),
   reason: z.string().nullable(),
@@ -88,6 +91,16 @@ export async function goalHistory(store: BaseStore, goal: string): Promise<GoalH
     if (items.length < page) break;
   }
   return entries.sort((left, right) => (left.concludedUtc < right.concludedUtc ? -1 : 1));
+}
+
+/** The tests that the accepted steps named, each once. */
+export function plannedTests(
+  history: readonly Pick<GoalHistoryEntry, "outcome" | "tests">[],
+): PlannedTest[] {
+  const tests = history
+    .filter((entry) => entry.outcome === "promoted")
+    .flatMap((entry) => entry.tests ?? []);
+  return [...new Map(tests.map((test) => [`${test.project} ${test.name}`, test])).values()];
 }
 
 /** The goals that steps were taken toward. */

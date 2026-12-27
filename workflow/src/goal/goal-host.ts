@@ -36,7 +36,12 @@ export type TestRequest = {
 
 /** What a test project showed: passed, or why not. */
 export type TestOutcome =
-  | { readonly passed: true; readonly tests: number }
+  | {
+      readonly passed: true;
+      readonly tests: number;
+      /** The full names of the methods whose tests passed. */
+      readonly names: readonly string[];
+    }
   | {
       readonly passed: false;
       readonly stage: "build" | "tests";
@@ -90,23 +95,40 @@ const plain = (text: string) =>
 export function readTestResults(trx: string): {
   readonly tests: number;
   readonly failed: ReadonlyMap<string, string>;
+  /** The full names of the methods whose tests all passed. */
+  readonly passed: readonly string[];
 } {
+  // A result shows a test's display name; its definition says which method it is.
+  const methods = new Map<string, string>();
+  for (const [unit] of trx.matchAll(/<UnitTest\b[\s\S]*?<\/UnitTest>/g)) {
+    const id = /^<UnitTest\b[^>]*\sid="([^"]*)"/.exec(unit)?.[1];
+    const method = /<TestMethod\b[^>]*/.exec(unit)?.[0] ?? "";
+    const className = /\sclassName="([^"]*)"/.exec(method)?.[1];
+    const name = /\sname="([^"]*)"/.exec(method)?.[1];
+    if (id !== undefined && className !== undefined && name !== undefined)
+      methods.set(id, plain(`${className}.${name}`));
+  }
+  const passed = new Set<string>();
+  const others = new Set<string>();
   const failed = new Map<string, string>();
   let tests = 0;
   for (const found of trx.matchAll(
     /<UnitTestResult\b([^>]*?)(\/>|>([\s\S]*?)<\/UnitTestResult>)/g,
   )) {
     const [, attributes = "", , body = ""] = found;
+    const method = methods.get(/\btestId="([^"]*)"/.exec(attributes)?.[1] ?? "");
+    const isPassed = /\boutcome="Passed"/.test(attributes);
+    if (method !== undefined) (isPassed ? passed : others).add(method);
     if (/\boutcome="NotExecuted"/.test(attributes)) continue;
     tests++;
-    if (/\boutcome="Passed"/.test(attributes)) continue;
+    if (isPassed) continue;
     const name = plain(/\btestName="([^"]*)"/.exec(attributes)?.[1] ?? "a test without a name");
     failed.set(
       name,
       plain(/<Message>([\s\S]*?)<\/Message>/.exec(body)?.[1] ?? "no message").trim(),
     );
   }
-  return { tests, failed };
+  return { tests, failed, passed: [...passed].filter((name) => !others.has(name)) };
 }
 
 /** The tests that a run which crashed or was stopped had begun, from its sequence files. */
@@ -254,8 +276,8 @@ export class ProcessGoalHost implements GoalHost {
     const failures: ReadonlyMap<string, string>[] = [];
     let shown: [string, string][] = [];
     for (let round = 1; round <= testRounds; round++) {
-      const { tests, failed } = await this.run(request, name, round);
-      if (failed.size === 0) return { passed: true, tests };
+      const { tests, failed, passed } = await this.run(request, name, round);
+      if (failed.size === 0) return { passed: true, tests, names: passed };
       failures.push(failed);
       const always = [...failed].filter(([test]) => failures.every((run) => run.has(test)));
       shown = always.length > 0 ? always : [...failed];
@@ -316,14 +338,14 @@ export class ProcessGoalHost implements GoalHost {
     if (status !== 0 && request.desktop) await this.stopOnLanes(request);
     const read = existsSync(results)
       ? readTestResults(readFileSync(results, "utf8"))
-      : { tests: 0, failed: new Map<string, string>() };
+      : { tests: 0, failed: new Map<string, string>(), passed: [] };
     const failed = new Map(read.failed);
     for (const test of unfinishedTests(folder))
       failed.set(test, `did not finish: it crashed or was stopped after ${hangTimeout}`);
     if (read.tests === 0 && failed.size === 0) failed.set(name, `no test ran (exit ${status})`);
     if (status !== 0 && failed.size === 0)
       failed.set(name, `the test run exited with ${status} although no test failed`);
-    return { tests: read.tests, failed };
+    return { tests: read.tests, failed, passed: read.passed };
   }
 
   /** Stops what a failed run left on another lane, whose session only a command there can reach. */
