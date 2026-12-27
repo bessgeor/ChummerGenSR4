@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { CoverageMeasureSchema } from "../coverage/coverage-measure.js";
+import { CoverageMeasureSchema, items } from "../coverage/coverage-measure.js";
 import { SetupError } from "../host/setup-error.js";
 import { readDocument } from "../steps/read-document.js";
 
@@ -22,15 +22,18 @@ const ModelMeasureSchema = z.strictObject({
   targetFramework: z.string().min(1),
 });
 
+const statement = z.strictObject({
+  says: z.string().min(1),
+  proof: z.enum(["measure", "comparison"]),
+});
+
 /** What every goal has. */
 const shared = {
   schemaVersion: z.literal(2),
   name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   title: z.string().min(1),
   /** The goal in sentences, each of which must hold, and what proves it. */
-  statements: z
-    .array(z.strictObject({ says: z.string().min(1), proof: z.enum(["measure", "comparison"]) }))
-    .min(1),
+  statements: z.array(statement).min(1),
   /** The goal, another file of the folder, that must be met before this one starts. */
   after: z.string().min(1).optional(),
   notes: z.array(z.string().min(1)),
@@ -51,30 +54,54 @@ export const CoverageGoalSchema = z.strictObject({
 export type CoverageGoal = z.infer<typeof CoverageGoalSchema>;
 
 /** A goal whose steps are changes of the source that agents plan, write and review. */
-export const SourceGoalSchema = z.strictObject({
-  ...shared,
-  step: z.literal("develop"),
-  measure: ModelMeasureSchema,
-  /** What must pass besides the measure. */
-  acceptance: z.strictObject({
+export const SourceGoalSchema = z
+  .strictObject({
+    ...shared,
     /**
-     * What a build does before the first step, in the cases of the goal this one comes after; each
-     * step is then compared, too.
+     * The goal in sentences, and what keeps each true once the goal is met: CI measures every later
+     * change again, or quick tests run the code. The goal is met only once that is in place.
      */
-    comparison: z.string().min(1),
-    /** The app's test projects; one that drives real windows needs the desktop. */
-    tests: z.array(z.strictObject({ project: z.string().min(1), desktop: z.boolean() })),
-  }),
-  /** What new and moved code should look like. A step is judged by it, not refused for it. */
-  preferences: z.strictObject({
-    maximumFileLines: z.number().int().positive(),
-    maximumLineWidth: z.number().int().positive(),
-    /** Each type in one file of its own: no partial types. */
-    wholeTypes: z.boolean(),
-  }),
-  /** The folders a step may change. */
-  areas: z.array(folder).min(1),
-});
+    statements: z.array(statement.extend({ kept: z.enum(["measure", "quick-tests"]) })).min(1),
+    /** What a sentence kept by quick tests needs: tests without a model and a window. */
+    quickTests: z
+      .strictObject({
+        /** The percentage of the methods with code of their own that such tests have to run. */
+        atLeast: z.number().min(1).max(100),
+        /** What a person agreed to leave out. */
+        exceptions: z.array(z.strictObject({ reason: z.string().min(1), methods: items })),
+      })
+      .optional(),
+    step: z.literal("develop"),
+    measure: ModelMeasureSchema,
+    /** What must pass besides the measure. */
+    acceptance: z.strictObject({
+      /**
+       * What a build does before the first step, in the cases of the goal this one comes after; each
+       * step is then compared, too.
+       */
+      comparison: z.string().min(1),
+      /** The app's test projects; one that drives real windows needs the desktop. */
+      tests: z.array(z.strictObject({ project: z.string().min(1), desktop: z.boolean() })),
+    }),
+    /** What new and moved code should look like. A step is judged by it, not refused for it. */
+    preferences: z.strictObject({
+      maximumFileLines: z.number().int().positive(),
+      maximumLineWidth: z.number().int().positive(),
+      /** Each type in one file of its own: no partial types. */
+      wholeTypes: z.boolean(),
+    }),
+    /** The folders a step may change. */
+    areas: z.array(folder).min(1),
+  })
+  .refine(
+    (goal) =>
+      goal.statements.some((item) => item.kept === "quick-tests") === (goal.quickTests !== undefined),
+    "quickTests says what the sentences kept by quick tests need, and only they have it",
+  )
+  .refine(
+    (goal) => goal.quickTests === undefined || goal.acceptance.tests.some((item) => !item.desktop),
+    "a goal kept by quick tests needs a test project without a desktop",
+  );
 export type SourceGoal = z.infer<typeof SourceGoalSchema>;
 
 /**

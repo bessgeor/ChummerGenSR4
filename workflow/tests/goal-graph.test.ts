@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { adapter } from "../src/adapter.js";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { CoverageGoalSchema, type CoverageGoal, type SourceGoal } from "../src/goal/goal-file.js";
@@ -37,6 +38,7 @@ import {
   revise,
   type GoalReplies,
   type GoalScript,
+  testedGoal,
 } from "./goal-fixtures.js";
 import { FakeRepairHost } from "./repair-fixtures.js";
 import { FakeWideningHost, type WideningScript } from "./widening-fixtures.js";
@@ -683,4 +685,83 @@ test("a thread without a goal never enters the stage", async () => {
   });
   equal(await without.start(), 1);
   equal((await without.state(without.threadId())).goalWork, null);
+});
+
+test("a step that takes quick tests from a met goal goes back with the methods they no longer run", async () => {
+  let rounds = 0;
+  const kept: SourceGoal = { ...testedGoal, name: "tested" };
+  const run = goalHarness({
+    options: { file: fixtureGoal, steps: 1, rounds: 2 },
+    guarded: [kept],
+    replies: {
+      "goal-dev": (call, attempt) => {
+        rounds = attempt;
+        return changed({ "Core/XmlManager.cs": `class Manager${attempt} { /* netstandard */ }\r\n` })(call);
+      },
+    },
+    script: {
+      methods: [{ file: "Core.dll", method: "Model.Load(String)", isWindow: false }],
+      reached: () => (rounds === 1 ? [] : ["Model.Load(String)"]),
+    },
+  });
+  await run.start();
+  const [step] = run.goal().steps;
+  deepStrictEqual([step!.outcome, step!.rounds, "breaks" in step!], ["promoted", 2, false], run.lines.join("\n"));
+  const [, second] = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  match(second!.prompt, /tested was met and is kept by quick tests[^]*Core\.dll: Model\.Load/);
+});
+
+test("a goal kept by quick tests is met only once they run what it asks for", async () => {
+  const method = (file: string, name: string, isWindow = false) => ({ file, method: name, isWindow });
+  let isTested = false;
+  const run = goalHarness({
+    options: { file: testedGoal, steps: 2, rounds: 2 },
+    replies: {
+      "goal-dev": (call, attempt) => {
+        // The first step removes the XML. The second one's first round adds no test.
+        if (attempt === 1)
+          return changed({ "Core/XmlManager.cs": "class Manager { /* netstandard */ }\r\n" })(call);
+        isTested = attempt === 3;
+        return changed({ "tests/New.cs": `class New${attempt} { }\r\n` })(call);
+      },
+    },
+    script: {
+      methods: [
+        method("Core.dll", "Model.Load(String)"),
+        method("Core.dll", "Model.Unused()"),
+        method(adapter.executable, "Loader.Read()"),
+        method(adapter.executable, "Window.Click()", true),
+      ],
+      reached: ({ project, instrumented }) => {
+        equal(project, "tests/Unit.csproj");
+        if (instrumented === "Core.dll") return ["Model.Load(String)"];
+        return isTested ? ["Loader.Read()", "Unit.Tests.Reads()"] : [];
+      },
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const goal = run.goal();
+  deepStrictEqual(
+    goal.steps.map((step) => [step.outcome, step.after, step.rounds]),
+    [
+      ["promoted", 0, 1],
+      ["promoted", 0, 2],
+    ],
+    run.lines.join("\n"),
+  );
+  equal(goal.status, "met");
+  deepStrictEqual(goal.quickTests, { methods: 2, untested: [] });
+  equal(run.kinds().filter((kind) => kind === "goal-audit").length, 1, "only the kept goal is audited");
+  equal(run.kinds().at(-1), "goal-audit");
+  const prompts = (kind: string) =>
+    run.agents.calls.filter((call) => call.kind === kind).map((call) => call.prompt);
+  const [first, second] = prompts("goal-plan");
+  match(first!, /quick tests keep SC1 true/);
+  match(first!, /run 1 of 2 methods \(50 %, 90 % needed\)\. No quick test runs:\n {2}\S+\.exe: Loader/);
+  match(first!, /must lower the number of uses/);
+  match(second!, /must lower the number of methods that no quick test runs/);
+  ok(!`${first}${second}`.includes("Window.Click"));
+  match(prompts("goal-dev")[2]!, /No quick test runs 1 methods, and 1 before the change/);
+  match(prompts("goal-audit")[0]!, /a test that checks nothing does so, too: tests\/Unit\.csproj/);
+  ok(run.lines.some((line) => line.includes("nothing keeps it yet: quick tests run 1 of 2")));
 });

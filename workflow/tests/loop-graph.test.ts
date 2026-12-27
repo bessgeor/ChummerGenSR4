@@ -305,6 +305,18 @@ test("two promoted fixes are merged into the branch the thread started on, one m
   equal(outcome.outcome, "verified_for_scope");
 });
 
+test("a cluster another one's fix solved too ends fixed with that fix's commit and its one merge", async () => {
+  const run = harness({ spots: twoClusters, script: { solvesOthers: true } });
+  equal(await run.start(), 1);
+  const outcome = outcomeOf(run.root, run.threadId());
+  const { commit, mergeCommit } = outcome.clusters[0]!;
+  deepStrictEqual(outcome.clusters.map((item) => [item.clusterId, item.disposition, item.coveredBy, item.commit, item.mergeCommit]),
+    [[first, "fixed", undefined, commit, outcome.merge!.after], [second, "fixed", first, commit, mergeCommit]]);
+  deepStrictEqual(outcome.merge!.fixes.map((fix) => fix.clusterId), [first]);
+  deepStrictEqual([outcome.outcome, outcome.measures.fixed], ["verified_for_scope", 2]);
+  ok(run.lines.includes(`Loop ${second}: fixed after 1 attempt; solved by the fix of ${first}; ${commit} merged as ${mergeCommit}`));
+});
+
 test("a fix that does not rebase onto the moved branch is not merged, nor the fix promoted after it", async () => {
   let moved = "";
   const run = harness({

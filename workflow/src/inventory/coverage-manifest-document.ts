@@ -73,6 +73,19 @@ const PromptStatusSchema = z.discriminatedUnion("status", [
 ]);
 export type PromptStatus = z.infer<typeof PromptStatusSchema>;
 
+/**
+ * A tooltip of the source inventory, `<Class>.<control>` or for a tree view's nodes `<Class>.<tree>.nodes`. It is shown by a
+ * performed `hover` on its control whose next capture, with only `wait` and `waitFor` between, has a tooltip in its tree; the
+ * proof names that capture and the hover.
+ */
+const tooltipFields = { name: z.string().min(1), class: z.string().min(1) };
+const TooltipStatusSchema = z.discriminatedUnion("status", [
+  z.strictObject({ ...tooltipFields, status: z.literal("shown"), proofs: z.array(ActionProofSchema).min(1) }),
+  z.strictObject({ ...tooltipFields, status: z.literal("unshown") }),
+  z.strictObject({ ...tooltipFields, status: z.literal("deferred"), reason }),
+]);
+export type ManifestTooltip = z.infer<typeof TooltipStatusSchema>;
+
 const interactionFields = {
   id: z.string().min(1), class: z.string().min(1), target: z.string().min(1).nullable(), event: z.string().min(1),
   handler: z.string().min(1), handlerFile: z.string().min(1), handlerLine: z.number().int().positive(),
@@ -97,6 +110,8 @@ export const CoverageManifestSchema = z.strictObject({
   classes: z.array(ClassSummarySchema),
   controls: z.array(ControlSchema),
   interactions: z.array(InteractionSchema),
+  /** Absent in a manifest written before tooltips could be shown, which means that none was. */
+  tooltips: z.array(TooltipStatusSchema).optional(),
   unresolved: z.array(UnresolvedSchema),
   totals: z.strictObject({
     classes: count,

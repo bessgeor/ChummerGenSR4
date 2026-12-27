@@ -3,7 +3,7 @@ import type { ActivityLine } from "../loop/loop-control.js";
 import { timedStage } from "./stages.js";
 import { stageIds, type Count, type Duration, type StageId, type StageStats } from "./snapshot.js";
 
-/** What a thread's documents contribute: its triage totals and its clusters' dispositions, each null when the document is absent. */
+/** What a thread's documents contribute: its triage totals and the dispositions of its clusters with a route of their own (not one another cluster's fix solved too), each null when the document is absent. */
 export type ThreadFacts = {
   readonly thread: string;
   readonly triage: { readonly discrepancies: number; readonly clusters: number; readonly newClusters: number } | null;

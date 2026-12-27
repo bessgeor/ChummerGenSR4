@@ -39,6 +39,7 @@ export class GoalStepEnd extends GoalStepBase {
         steps: [...goal.steps, summaryOf(work, "promoted", commit, models)],
         savesBaseline: { commit, run: step.savesRun! },
         testBaseline: step.testCounts,
+        quickTests: step.quickTests ?? null,
         plannedTests: [...(goal.plannedTests ?? []), ...wholePlan(step.plan!).tests],
       },
     };

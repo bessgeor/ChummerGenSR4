@@ -89,7 +89,7 @@ public sealed class UiTreeRecordingTests : IDisposable
     {
         StagedRun staged = new(
             Path.Combine(_root, "canonical.exe"),
-            CanonicalExecutableGuard.PinnedSha256,
+            AppUnderTest.Original.Sha256,
             Path.Combine(_root, "candidate.exe"),
             new string('1', 64),
             null,

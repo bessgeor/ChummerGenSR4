@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Parity.Capture.Ui;
 
 /// <summary>Starts the app with the character path as its only argument, from the executable's own folder.</summary>
-internal sealed class ChummerUiDriver(
+internal sealed class AppUiDriver(
     WindowFinder finder,
     WindowActivator activator,
     WindowGeometry geometry,
@@ -21,12 +21,13 @@ internal sealed class ChummerUiDriver(
     ControlActions controls,
     SaveReloader reloader,
     MessageRoundTrip roundTrip,
+    HoverActions hovers,
     Func<DialogSafeCaller> newCaller) : IUiDriver
 {
     public IAppSession Launch(string executablePath, string characterPath, UiTiming timing)
     {
         Process process = Start(executablePath, characterPath);
-        ChummerSession session = new(
+        AppSession session = new(
             process,
             () => Start(executablePath, characterPath),
             characterPath,
@@ -48,6 +49,7 @@ internal sealed class ChummerUiDriver(
             controls,
             reloader,
             roundTrip,
+            hovers,
             newCaller());
         try
         {

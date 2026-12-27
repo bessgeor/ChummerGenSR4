@@ -14,7 +14,6 @@ namespace Parity.Capture.Cache;
 /// </summary>
 internal sealed class CacheEnvironmentReader(FileHasher hasher)
 {
-    private const string AppOptionsKey = @"Software\Chummer";
     private const string DwmKey = @"Software\Microsoft\Windows\DWM";
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string SystemColorsKey = @"Control Panel\Colors";
@@ -27,7 +26,7 @@ internal sealed class CacheEnvironmentReader(FileHasher hasher)
     private const uint MonitorDefaultToNearest = 2;
     private const int EffectiveDpi = 0;
 
-    public CacheEnvironment Read(IReadOnlyList<ScreenInfo> screens)
+    public CacheEnvironment Read(IReadOnlyList<ScreenInfo> screens, AppRegistryOptions options)
     {
         List<string> lines = screens
             .Select(screen => $"screen:{screen.DeviceName}:{(screen.Primary ? "primary" : "secondary")}:{Rect(screen.Bounds)}:{Rect(screen.WorkingArea)}")
@@ -44,21 +43,12 @@ internal sealed class CacheEnvironmentReader(FileHasher hasher)
         lines.AddRange(Values(Registry.CurrentUser, WindowMetricsKey, "window-metric", name => true));
         lines.AddRange(Values(Registry.CurrentUser, TextScaleKey, "text-scale", name => name == "TextScaleFactor"));
         lines.AddRange(Values(Registry.CurrentUser, HighContrastKey, "high-contrast", name => name == "Flags"));
-        lines.AddRange(Values(Registry.CurrentUser, AppOptionsKey, "app-option", IsAppOption));
+        lines.AddRange(Values(Registry.CurrentUser, options.Key, "app-option", options.IsOption));
         lines.AddRange(Directory.EnumerateFiles(AppContext.BaseDirectory, "Parity.*.dll")
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(file => $"runner:{Path.GetFileName(file)}:{hasher.Sha256(file)}"));
         return new CacheEnvironment(lines);
     }
-
-    /// <summary>
-    /// The app's options decide what it draws (the language, the start-up window); the recently used
-    /// files it rewrites on every run and the Omae account are not options and stay out of the key.
-    /// </summary>
-    internal static bool IsAppOption(string name) =>
-        !name.StartsWith("mru", StringComparison.OrdinalIgnoreCase)
-        && !name.StartsWith("stickymru", StringComparison.OrdinalIgnoreCase)
-        && !name.StartsWith("omae", StringComparison.OrdinalIgnoreCase);
 
     private static string MonitorDpi(ScreenRect bounds)
     {

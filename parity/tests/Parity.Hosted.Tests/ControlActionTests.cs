@@ -358,6 +358,8 @@ public sealed class ControlActionTests
         Assert.Equal(ActionFailureKind.WrongType, FormHost.KindOf(() => host.Actions.SetValue(host.Context, "cmdPlain", "x")));
         Assert.Equal(ActionFailureKind.WrongType, FormHost.KindOf(() => host.Actions.SetValue(host.Context, "cboList", "Beta")));
         Assert.Equal(ActionFailureKind.NoItem, FormHost.KindOf(() => host.Actions.SelectItem(host.Context, "lstGear", "Armor")));
+        Assert.Equal(ActionFailureKind.NoItem, FormHost.KindOf(() => host.Actions.SelectItem(host.Context, "cboList", "Beta")));
+        Assert.False(host.Read<ComboBox, bool>("cboList", list => list.DroppedDown));
         Assert.Equal(ActionFailureKind.NoMessageBox, FormHost.KindOf(() => host.Actions.AnswerMessageBox(host.Context, MessageBoxButtonRole.OK)));
         Assert.Equal(ActionFailureKind.Other, FormHost.KindOf(() => host.Actions.SetValue(host.Context, "nudKarma", "50")));
         host.Activate();

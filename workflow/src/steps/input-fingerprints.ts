@@ -7,9 +7,14 @@ import { recordedCandidateSource } from "../diagnosis/candidate-source.js";
 import { fingerprintFiles, fingerprintFolder, listFiles, sha256File, sha256Lines } from "./fingerprint.js";
 import { adapter } from "../adapter.js";
 
-/** The folders and files the capture runner's stager copies from the canonical app folder. */
-const supportFolders = ["data", "lang", "settings", "sheets", "export"];
-const supportFiles = ["manifestdata.xml", "manifestlang.xml"];
+/** The files the capture runner's stager copies from the canonical app folder, with those of its folders. */
+function supportFiles(canonicalApp: string): string[] {
+  return adapter.supportFiles.flatMap((name) => {
+    const path = join(canonicalApp, name);
+    if (!existsSync(path)) throw new SetupError(`The canonical file or folder is missing: ${path}`);
+    return statSync(path).isDirectory() ? listFiles(path, true).map((file) => `${name}/${file}`) : [name];
+  });
+}
 
 /** The settings files a fixture can name, which the stager adds to both apps' settings. */
 function fixtureSettings(paths: WorkflowPaths): { readonly folder: string; readonly files: readonly string[] } {
@@ -18,28 +23,14 @@ function fixtureSettings(paths: WorkflowPaths): { readonly folder: string; reado
 }
 
 async function canonicalSupport({ canonicalApp }: WorkflowPaths, extra: ReturnType<typeof fixtureSettings>): Promise<string> {
-  const paths: string[] = [];
-  for (const folder of supportFolders) {
-    paths.push(...listFiles(join(canonicalApp, folder), true).map((path) => `${folder}/${path}`));
-  }
-  for (const file of supportFiles) {
-    if (!existsSync(join(canonicalApp, file))) throw new SetupError(`The canonical file is missing: ${join(canonicalApp, file)}`);
-    paths.push(file);
-  }
-  const canonical = await fingerprintFiles(canonicalApp, paths);
+  const canonical = await fingerprintFiles(canonicalApp, supportFiles(canonicalApp));
   return extra.files.length === 0 ? canonical : sha256Lines([canonical, await fingerprintFiles(extra.folder, extra.files)]);
 }
 
 /** Like `canonicalSupport`, from sizes and modification times: cheap enough to repeat before every step. */
 function canonicalSupportStat({ canonicalApp }: WorkflowPaths, extra: ReturnType<typeof fixtureSettings>): string {
   const lines: string[] = [];
-  for (const folder of supportFolders) {
-    for (const path of listFiles(join(canonicalApp, folder), true)) {
-      const info = statSync(join(canonicalApp, folder, path));
-      lines.push(`${folder}/${path}\t${info.size}\t${info.mtimeMs}`);
-    }
-  }
-  for (const file of supportFiles) {
+  for (const file of supportFiles(canonicalApp)) {
     const info = statSync(join(canonicalApp, file));
     lines.push(`${file}\t${info.size}\t${info.mtimeMs}`);
   }

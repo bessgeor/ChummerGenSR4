@@ -143,7 +143,7 @@ public sealed class KnownDifferencesTests : IDisposable
         string character = Path.Combine(_run.Root, $"{side}.chum");
         File.WriteAllText(character, difference);
         string app = Path.Combine(AppContext.BaseDirectory, "Parity.KnownDifferencesApp.exe");
-        SideRun run = new SideExecutor(_services.GetRequiredService<ChummerUiDriver>()).Run(
+        SideRun run = new SideExecutor(_services.GetRequiredService<AppUiDriver>()).Run(
             side, app, parityCase, character, Timing, null, name => Path.Combine(_run.Root, $"{side}-{name}.png"));
         Assert.Null(run.Failure);
         return run;

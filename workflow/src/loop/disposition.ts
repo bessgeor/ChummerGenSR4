@@ -23,6 +23,8 @@ export type ClusterEnd = {
   readonly commit: string | null;
   /** The merge commit of a fix on the branch the thread started on; null when it was not merged by one. */
   readonly mergeCommit: string | null;
+  /** The cluster whose fix `commit` is, when it solved this one too; absent when the fix is this cluster's own. */
+  readonly coveredBy?: string;
 };
 
 /** How a promoted fix fared when it was merged into the branch the thread started on. */
@@ -53,11 +55,14 @@ export function clusterEnd(clusterId: string, input: DispositionInput): ClusterE
   const oneOff = input.notReproduced?.[clusterId];
   if (oneOff !== undefined) return end("not_reproduced", "retake", oneOff);
   const rejection = repair === undefined ? null : latestRejection(repair, widening);
-  if (widening?.status === "promoted") {
-    if (input.merges === null) return end("fixed", null, null, widening.commit);
-    const merge = input.merges[clusterId];
-    if (merge === undefined) throw new Error(`Cluster ${clusterId}'s fix was promoted but not merged when the thread concludes.`);
-    return merge.merged ? end("fixed", null, null, widening.commit, merge.mergeCommit) : end("merge_failed", "merge", merge.reason, widening.commit);
+  if (widening?.status === "promoted" || widening?.status === "covered") {
+    const covered = widening.coveredBy === undefined ? {} : { coveredBy: widening.coveredBy };
+    if (input.merges === null) return { ...end("fixed", null, null, widening.commit), ...covered };
+    // A covered cluster is as fixed as the fix that covers it.
+    const fixOf = widening.coveredBy ?? clusterId;
+    const merge = input.merges[fixOf];
+    if (merge === undefined) throw new Error(`Cluster ${fixOf}'s fix was promoted but not merged when the thread concludes.`);
+    return { ...(merge.merged ? end("fixed", null, null, widening.commit, merge.mergeCommit) : end("merge_failed", "merge", merge.reason, widening.commit)), ...covered };
   }
   // A next attempt that could not start leaves no latest attempt: the rejection it followed is the last of the earlier ones.
   const followed = rejection ?? (repair?.earlier ?? []).at(-1) ?? null;
