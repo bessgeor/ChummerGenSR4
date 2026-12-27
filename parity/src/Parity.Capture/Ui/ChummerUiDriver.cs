@@ -21,6 +21,7 @@ internal sealed class ChummerUiDriver(
     ControlActions controls,
     SaveReloader reloader,
     MessageRoundTrip roundTrip,
+    HoverActions hovers,
     Func<DialogSafeCaller> newCaller) : IUiDriver
 {
     public IAppSession Launch(string executablePath, string characterPath, UiTiming timing)
@@ -48,6 +49,7 @@ internal sealed class ChummerUiDriver(
             controls,
             reloader,
             roundTrip,
+            hovers,
             newCaller());
         try
         {
