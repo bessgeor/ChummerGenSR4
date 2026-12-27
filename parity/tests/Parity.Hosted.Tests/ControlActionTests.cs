@@ -127,6 +127,28 @@ public sealed class ControlActionTests
         Assert.True(host.Read<RadioButton, bool>("radMale", radio => radio.Checked));
     }
 
+    [Fact]
+    public void SelectItem_opens_a_list_again_that_closed_before_its_item_was_found()
+    {
+        ComboBox combo = new() { Name = "cboList", DropDownStyle = ComboBoxStyle.DropDownList, Items = { "Alpha", "Beta" } };
+        int opened = 0;
+        combo.DropDown += (_, _) =>
+        {
+            // As when the window loses the foreground: the list is closed before anything can look into it.
+            if (++opened == 1)
+            {
+                combo.BeginInvoke(() => combo.DroppedDown = false);
+                combo.BeginInvoke(() => Thread.Sleep(200));
+            }
+        };
+        using FormHost host = new(form => Add(form, combo));
+
+        host.Actions.SelectItem(host.Context, "cboList", "Beta");
+
+        Assert.Equal("Beta", host.Read<ComboBox, object?>("cboList", list => list.SelectedItem));
+        Assert.False(host.Read<ComboBox, bool>("cboList", list => list.DroppedDown));
+    }
+
     [Theory]
     [InlineData("ComboBox")]
     [InlineData("ListBox")]
