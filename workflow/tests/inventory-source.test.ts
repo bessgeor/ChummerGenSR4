@@ -32,9 +32,9 @@ const designer = `namespace Chummer
             this.cboList.Items.AddRange(new object[] {
             "first",
             "second"});
-            this.splitMain.Panel1.Controls.Add(this.panSkills);
-            this.splitMain.Panel1.Resize += new System.EventHandler(this.splitMain_Panel1_Resize);
-            this.Controls.Add(this.splitMain);
+            this.splitHalves.Panel1.Controls.Add(this.panSkills);
+            this.splitHalves.Panel1.Resize += new System.EventHandler(this.splitHalves_Panel1_Resize);
+            this.Controls.Add(this.splitHalves);
             this.Name = "frmSample";
             this.Load += new System.EventHandler(this.frmSample_Load);
         }
@@ -45,7 +45,7 @@ const designer = `namespace Chummer
         private System.Windows.Forms.ToolStripMenuItem tsNotes;
         private System.Windows.Forms.ToolStripMenuItem tsDelete;
         private System.Windows.Forms.ComboBox cboList;
-        private System.Windows.Forms.SplitContainer splitMain;
+        private System.Windows.Forms.SplitContainer splitHalves;
     }
 }
 `;
@@ -60,7 +60,7 @@ const code = `namespace Chummer
 
         private void tsNotes_Click(object sender, EventArgs e) { }
 
-        private void splitMain_Panel1_Resize(object sender, EventArgs e) { }
+        private void splitHalves_Panel1_Resize(object sender, EventArgs e) { }
     }
 }
 `;
@@ -81,11 +81,11 @@ test("a designer file gives its controls, containment, strings and bindings with
   deepStrictEqual(control("cmdAdd"), {
     name: "cmdAdd", type: "System.Windows.Forms.Button", parent: "panSkills", line: 29, text: "Add \"Skill\"", tag: "Button_AddSkill", contextMenu: "cmsSkill", dialogResult: null, dropDownStyle: null,
   });
-  deepStrictEqual(["panSkills", "tsNotes", "tsDelete", "cboList", "splitMain"].map((name) => control(name)?.parent), ["splitMain", "cmsSkill", "cmsSkill", null, "(self)"]);
+  deepStrictEqual(["panSkills", "tsNotes", "tsDelete", "cboList", "splitHalves"].map((name) => control(name)?.parent), ["splitHalves", "cmsSkill", "cmsSkill", null, "(self)"]);
   deepStrictEqual(parsed.interactions.map((item) => [item.id, item.target, item.member, item.event, item.handler, item.handlerLine, item.designerLine]), [
     ["frmSample.cmdAdd.Click", "cmdAdd", null, "Click", "cmdAdd_Click", 7, 13],
     ["frmSample.tsNotes.Click", "tsNotes", null, "Click", "tsNotes_Click", 9, 17],
-    ["frmSample.splitMain.Panel1.Resize", "splitMain", "Panel1", "Resize", "splitMain_Panel1_Resize", 11, 22],
+    ["frmSample.splitHalves.Panel1.Resize", "splitHalves", "Panel1", "Resize", "splitHalves_Panel1_Resize", 11, 22],
     ["frmSample.(self).Load", null, null, "Load", "frmSample_Load", 5, 25],
   ]);
   equal(parsed.interactions[0]?.handlerFile, "Chummer/frmSample.cs");
@@ -106,10 +106,10 @@ test("every construct the parser cannot account for fails it with its file and l
   failsWith(designer, code.replace("frmSample : Form", "frmSample"), /class frmSample declares no base type/);
   failsWith(designer.replace("this.tsNotes.Click += new System.EventHandler(this.tsNotes_Click);",
     "this.cmdAdd.Click += new System.EventHandler(this.tsNotes_Click);"), code, /the interaction frmSample\.cmdAdd\.Click is bound twice/);
-  failsWith(designer.replace("this.Controls.Add(this.splitMain);", "this.Controls.Add(this.splitMain);\n            this.Controls.Add(this.panSkills);"),
-    code, /panSkills is added to splitMain and to \(self\)/);
+  failsWith(designer.replace("this.Controls.Add(this.splitHalves);", "this.Controls.Add(this.splitHalves);\n            this.Controls.Add(this.panSkills);"),
+    code, /panSkills is added to splitHalves and to \(self\)/);
   failsWith(designer.replace("            this.tsDelete});", "            this.tsDelete, 7});"), code, /cannot read this line of cmsSkill's item list/);
-  failsWith(designer.replace("this.Controls.Add(this.splitMain);", "this.Controls.AddRange(new System.Windows.Forms.Control[] { this.splitMain });"),
+  failsWith(designer.replace("this.Controls.Add(this.splitHalves);", "this.Controls.AddRange(new System.Windows.Forms.Control[] { this.splitHalves });"),
     code, /:23: cannot read this item list/);
 });
 
@@ -136,10 +136,10 @@ test("a string assignment may continue over lines, and one that is not a string 
 });
 
 test("an item list of the class itself holds controls of the class", () => {
-  const parsed = parseDesigner(source(designer.replace("this.Controls.Add(this.splitMain);",
-    "this.Controls.AddRange(new System.Windows.Forms.Control[] {\n            this.splitMain,\n            this.cboList});")));
+  const parsed = parseDesigner(source(designer.replace("this.Controls.Add(this.splitHalves);",
+    "this.Controls.AddRange(new System.Windows.Forms.Control[] {\n            this.splitHalves,\n            this.cboList});")));
   ok(parsed !== null);
-  deepStrictEqual(["splitMain", "cboList"].map((name) => parsed.controls.find((item) => item.name === name)?.parent), ["(self)", "(self)"]);
+  deepStrictEqual(["splitHalves", "cboList"].map((name) => parsed.controls.find((item) => item.name === name)?.parent), ["(self)", "(self)"]);
 });
 
 test("the inventory lists every class of a source folder with the hash of what it read", () => {
@@ -196,7 +196,7 @@ ${body}    }
   userControl("PetControl", "        private void Load() { ContactControl objContact = new Chummer.ContactControl(); }\n");
   userControl("ContactControl");
   const hostDesigner = designer
-    .replace("        private System.Windows.Forms.SplitContainer splitMain;", "        private System.Windows.Forms.SplitContainer splitMain;\n        private Chummer.SpiritControl ucSpirit;");
+    .replace("        private System.Windows.Forms.SplitContainer splitHalves;", "        private System.Windows.Forms.SplitContainer splitHalves;\n        private Chummer.SpiritControl ucSpirit;");
   write("Chummer/frmSample.Designer.cs", hostDesigner);
   write("Chummer/frmSample.cs", code.replace("private void cmdAdd_Click(object sender, EventArgs e) { }",
     "private void cmdAdd_Click(object sender, EventArgs e) { SkillControl objSkill = new SkillControl(); }"));

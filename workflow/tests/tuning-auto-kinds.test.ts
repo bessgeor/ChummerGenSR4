@@ -24,8 +24,8 @@ const plan = { outcome: "plan", reason: "r", plan: {
 } };
 const abstention = { outcome: "abstain", reason: "r", plan: null };
 const rankings = { rankings: [
-  { targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
-  { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
+  { targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
+  { targetId: "frmCreate.tabAllPages#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
 ] };
 const candidate = { outcome: "candidate", reason: "It gave up.", guidance: ["Always give a plan."], context: "inline" };
 
@@ -83,7 +83,7 @@ test("a candidate that gives up where the prompt in use reaches is not taken", a
 });
 
 test("a tuning without an item in a partition ends without a model job, and the next one is counted anew", async () => {
-  const missing = partition("frmCreate/tabSkills") === "test" ? "development" : "test";
+  const missing = partition("frmCreate/tabRanks") === "test" ? "development" : "test";
   const harness = await provenThreads([]);
   const context = contextOf(harness, due(1));
   equal(await runEvalCommand(["tune", "auto"], context), 0, context.lines.join("\n"));
@@ -157,7 +157,7 @@ test("a candidate that is better on development and reaches less on the test ite
     const tuned = /^PROMPT_VERSION=\S+\+tuned-/.test(job.prompt);
     const target = /copy for (frmCreate\/tab\d+)/.exec(job.prompt)?.[1];
     answered.add(target ?? "original");
-    const isTest = target === undefined ? partition("frmCreate/tabSkills") === "test" : partition(target) === "test";
+    const isTest = target === undefined ? partition("frmCreate/tabRanks") === "test" : partition(target) === "test";
     return { answer: isTest ? (tuned && target === tests[0] ? abstention : plan) : tuned ? plan : abstention };
   });
   const context = evalContext({ store: harness.store, agents: () => fake, paths: workflowPaths(harness.out), otherAutoTunings: () => due(6) });

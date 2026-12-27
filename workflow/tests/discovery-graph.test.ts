@@ -12,8 +12,8 @@ import { getRecord } from "../src/evals/eval-record.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { baselineThread, discoveryHarness, discoveryRepository, fixtureCase, formTree, threadOf, type Reply } from "./discovery-harness.js";
 
-const skills = "frmCreate/tabSkills";
-const selection = "frmCreate.tabCharacterTabs#selection";
+const skills = "frmCreate/tabRanks";
+const selection = "frmCreate.tabAllPages#selection";
 const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan = (tab = "Skills"): Plan => ({
   case: fixtureCase, expect: [],
@@ -42,8 +42,8 @@ test("a proven scenario is admitted with its proofs, its records are labelled an
   deepStrictEqual(document.targets.selected, [skills]);
   const [scenario] = document.scenarios;
   deepStrictEqual([scenario!.outcome, scenario!.execution, scenario!.visual?.outcome, scenario!.admission], ["proven", "executed", "clear", "admitted"]);
-  deepStrictEqual(scenario!.proofs, { controls: ["frmCreate.tabSkills", "frmCreate.lblKarma"], interactions: ["frmCreate.tabCharacterTabs.SelectedIndexChanged"] });
-  match(scenario!.case!, /^build-Alpha@frmcreate-tabskills-[0-9a-f]{8}$/);
+  deepStrictEqual(scenario!.proofs, { controls: ["frmCreate.tabRanks", "frmCreate.lblPoints"], interactions: ["frmCreate.tabAllPages.SelectedIndexChanged"] });
+  match(scenario!.case!, /^build-Alpha@frmcreate-tabranks-[0-9a-f]{8}$/);
   deepStrictEqual(harness.capture.calls.map((call) => call.cases), [[scenario!.case]]);
   deepStrictEqual([document.coverage.before!.controls.observed + 2, document.coverage.before!.interactions.exercised + 1],
     [document.coverage.after!.controls.observed, document.coverage.after!.interactions.exercised]);
@@ -64,7 +64,7 @@ test("a proven scenario is admitted with its proofs, its records are labelled an
 });
 
 test("two plans with the same fixture case and actions run side by side and the second is a duplicate", async () => {
-  const harness = await discoveryHarness(replies((job) => ({ answer: { outcome: "plan", reason: "r", plan: { ...plan(), expect: job.label.endsWith(skills) ? ["lblKarma"] : ["tabCharacterTabs"] } } })));
+  const harness = await discoveryHarness(replies((job) => ({ answer: { outcome: "plan", reason: "r", plan: { ...plan(), expect: job.label.endsWith(skills) ? ["lblPoints"] : ["tabAllPages"] } } })));
   strictEqual(await harness.run(), 0, harness.lines.join("\n"));
   const document = documentOf(harness.out, harness.lines);
   deepStrictEqual(document.scenarios.map((item) => [item.targetId, item.outcome, item.admission]), [[skills, "proven", "admitted"], [selection, "proven", "duplicate"]]);
@@ -104,7 +104,7 @@ test("a rank answer that leaves a target out fails the rank job and no scenario 
   strictEqual(await harness.run(), 2);
   const document = documentOf(harness.out, harness.lines);
   deepStrictEqual([document.rank.status, document.scenarios.length, harness.agents.calls.length], ["failed", 0, 1]);
-  match(JSON.stringify(document.rank.failure), /targets not ranked: frmCreate\.tabCharacterTabs#selection/);
+  match(JSON.stringify(document.rank.failure), /targets not ranked: frmCreate\.tabAllPages#selection/);
 });
 
 test("an infeasible target is not selected", async () => {
@@ -193,7 +193,7 @@ test("a register step that runs again finds its own admissions and decides the s
   const state = (await harness.graph.getState({ configurable: { thread_id: threadOf(harness.lines) } })).values as Parameters<typeof harness.scenarioRun.register>[0];
   const again = await harness.scenarioRun.register(state, harness.store);
   deepStrictEqual([again.admitted, again.duplicates, again.registryEntries, again.coveredTargets], [state.registered!.admitted, [], 1, state.registered!.coveredTargets]);
-  deepStrictEqual(Object.values(again.proofs).map((proof) => proof.proofs.controls), [["frmCreate.tabSkills", "frmCreate.lblKarma"]]);
+  deepStrictEqual(Object.values(again.proofs).map((proof) => proof.proofs.controls), [["frmCreate.tabRanks", "frmCreate.lblPoints"]]);
   deepStrictEqual((await getRecord(harness.store, "scenario", state.scenarios[skills]!.answer!.recordId)).labels.discovery?.outcome, "proven");
 });
 

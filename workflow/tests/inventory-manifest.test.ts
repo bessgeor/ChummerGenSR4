@@ -48,16 +48,16 @@ const streetGear: CaseSpec = {
 
 test("nodes match declared controls in the context of their class, including class instances", () => {
   const match = matchTree(formTree("Skills", null, [["cmdAdd", 4], ["SkillControl", 4], ["cmdImprove", 7], ["lblDynamic", 7], ["cmdOK", 4]]), index);
-  deepStrictEqual([...match.controls].sort(), ["SkillControl.cmdImprove", "frmCreate.cmdAdd", "frmCreate.tabCharacterTabs", "frmCreate.tabSkills"]);
+  deepStrictEqual([...match.controls].sort(), ["SkillControl.cmdImprove", "frmCreate.cmdAdd", "frmCreate.tabAllPages", "frmCreate.tabRanks"]);
   deepStrictEqual(match.unresolved, ["cmdOK", "lblDynamic"]);
-  deepStrictEqual([...match.pages], [["frmCreate.tabCharacterTabs", "Skills"]]);
+  deepStrictEqual([...match.pages], [["frmCreate.tabAllPages", "Skills"]]);
 });
 
 test("a control is not matched outside its class's subtree, and a tab control showing two pages has no page", () => {
   const match = matchTree(nodes([
-    ["frmMain", null], ["cmdAdd", 0], ["frmCreate", 0], ["tabCharacterTabs", 2], tabItem("Skills", 3), tabItem("Street Gear", 3), ["131074", 4], ["131075", 5],
+    ["frmMain", null], ["cmdAdd", 0], ["frmCreate", 0], ["tabAllPages", 2], tabItem("Skills", 3), tabItem("Street Gear", 3), ["131074", 4], ["131075", 5],
   ]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabCharacterTabs", "frmCreate.tabSkills", "frmCreate.tabStreetGear"]);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabAllPages", "frmCreate.tabRanks", "frmCreate.tabStreetGear"]);
   deepStrictEqual(match.unresolved, ["cmdAdd"]);
   equal(match.pages.size, 0);
 });
@@ -66,44 +66,44 @@ test("only WinForms windows with a name carry control names; other elements are 
   const part = (id: string, parent: number, className = ""): readonly [string, number, { className: string }] => [id, parent, { className }];
   const match = matchTree(nodes([
     ["frmMain", null], part("TitleBar", 0), part("Close", 1), ["921320", 0], ["frmCreate", 3], ["527868", 4],
-    ["tabCharacterTabs", 5], part("Vertical ScrollBar", 4), part("SmallIncrement", 7), part("1001", 4, "Edit"), part("cmdAdd", 5),
+    ["tabAllPages", 5], part("Vertical ScrollBar", 4), part("SmallIncrement", 7), part("1001", 4, "Edit"), part("cmdAdd", 5),
   ]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabCharacterTabs"]);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabAllPages"]);
   deepStrictEqual(match.unresolved, []);
 });
 
 test("a node outside the bounds of a window above it is not shown, with its subtree; a tab item clips nothing", () => {
   const at = (y: number, height = 10) => ({ bounds: { x: 0, y, width: 10, height } });
   const match = matchTree(nodes([
-    ["frmMain", null, at(0, 100)], ["frmCreate", 0, at(0, 100)], ["tabCharacterTabs", 1, at(0, 50)],
+    ["frmMain", null, at(0, 100)], ["frmCreate", 0, at(0, 100)], ["tabAllPages", 1, at(0, 50)],
     ["", 2, { name: "Skills", controlType: "ControlType.TabItem", className: "", bounds: { x: 0, y: 0, width: 10, height: 2 } }],
     ["panSkills", 3, at(5, 40)], ["cmdAdd", 4, at(50)], ["lblHidden", 4, at(60)], ["lblChild", 6, at(10)], ["lblShown", 4, at(40)],
   ]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.panSkills", "frmCreate.tabCharacterTabs", "frmCreate.tabSkills"]);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.panSkills", "frmCreate.tabAllPages", "frmCreate.tabRanks"]);
   deepStrictEqual(match.unresolved, ["lblShown"]);
-  deepStrictEqual([...match.pages], [["frmCreate.tabCharacterTabs", "Skills"]]);
+  deepStrictEqual([...match.pages], [["frmCreate.tabAllPages", "Skills"]]);
 });
 
 test("an element that is not a window and has no rectangle is shown with its parent; a window without area is not", () => {
   const none = { bounds: { x: 0, y: 0, width: 0, height: 0 } };
   const match = matchTree(nodes([
-    ["frmMain", null], ["frmCreate", 0], ["tabCharacterTabs", 1], ["", 2, { name: "Skills", controlType: "ControlType.TabItem", className: "", ...none }],
+    ["frmMain", null], ["frmCreate", 0], ["tabAllPages", 1], ["", 2, { name: "Skills", controlType: "ControlType.TabItem", className: "", ...none }],
     ["cmdAdd", 3], ["panSkills", 3, none], ["lblInside", 5],
   ]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.cmdAdd", "frmCreate.tabCharacterTabs", "frmCreate.tabSkills"]);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.cmdAdd", "frmCreate.tabAllPages", "frmCreate.tabRanks"]);
   deepStrictEqual(match.unresolved, []);
-  deepStrictEqual([...match.pages], [["frmCreate.tabCharacterTabs", "Skills"]]);
+  deepStrictEqual([...match.pages], [["frmCreate.tabAllPages", "Skills"]]);
 });
 
 test("a shown tab item whose text no single tab page has gives the page without matching a tab page", () => {
-  const match = matchTree(nodes([["frmMain", null], ["frmCreate", 0], ["tabCharacterTabs", 1], tabItem("Initiation", 2), ["131074", 3], tabItem("Skills", 2)]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabCharacterTabs"]);
-  deepStrictEqual([...match.pages], [["frmCreate.tabCharacterTabs", "Initiation"]]);
+  const match = matchTree(nodes([["frmMain", null], ["frmCreate", 0], ["tabAllPages", 1], tabItem("Initiation", 2), ["131074", 3], tabItem("Skills", 2)]), index);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabAllPages"]);
+  deepStrictEqual([...match.pages], [["frmCreate.tabAllPages", "Initiation"]]);
 });
 
 test("a shown tab item without text gives no page, so it can never prove a page change", () => {
-  const match = matchTree(nodes([["frmMain", null], ["frmCreate", 0], ["tabCharacterTabs", 1], tabItem("", 2), ["131074", 3]]), index);
-  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabCharacterTabs"]);
+  const match = matchTree(nodes([["frmMain", null], ["frmCreate", 0], ["tabAllPages", 1], tabItem("", 2), ["131074", 3]]), index);
+  deepStrictEqual([...match.controls].sort(), ["frmCreate.tabAllPages"]);
   equal(match.pages.size, 0);
 });
 
@@ -122,7 +122,7 @@ test("the manifest records tuples, observations, proven tab changes and deferral
     handler: "tabStreetGearTabs_SelectedIndexChanged", handlerFile: "Chummer/frmCreate.cs", handlerLine: 11, status: "exercised",
     proofs: [{ case: "build-a", from: "lifestyle", to: "armor", fromPage: "Lifestyle", toPage: "Armor" }], prompts: [],
   });
-  equal(interaction("frmCreate.tabCharacterTabs.SelectedIndexChanged").status, "unexercised");
+  equal(interaction("frmCreate.tabAllPages.SelectedIndexChanged").status, "unexercised");
   equal(interaction("frmCreate.cmdAdd.Click").status, "unexercised");
   deepStrictEqual(interaction("frmCreate.(self).Load"), { ...interaction("frmCreate.(self).Load"), status: "deferred", reason: "lifecycle" });
   deepStrictEqual(interaction("frmSelectGear.cmdOK.Click"), { ...interaction("frmSelectGear.cmdOK.Click"), status: "deferred", reason: "opened by a button" });
@@ -170,7 +170,7 @@ test("a page change without a selectTab between the captures, or a tab control m
   const result = manifest(plan(["build-a", ["lifestyle", "armor", "skills", "gear"]]), run);
   const exercised = result.interactions.filter((item) => item.status === "exercised");
   deepStrictEqual(exercised.map((item) => item.status === "exercised" ? [item.id, item.proofs.map((proof) => ("from" in proof ? `${proof.from}>${proof.to}` : proof.action))] : []), [
-    ["frmCreate.tabCharacterTabs.SelectedIndexChanged", ["armor>skills", "skills>gear"]],
+    ["frmCreate.tabAllPages.SelectedIndexChanged", ["armor>skills", "skills>gear"]],
   ]);
 });
 
@@ -199,7 +199,7 @@ const richInventory = {
   ...inventory,
   classes: inventory.classes.map((item) => item.name !== "frmCreate" ? item : {
     ...item,
-    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: "TextBox", nodeMenus: [] }],
+    controls: [...item.controls, { name: "txtName", type: "System.Windows.Forms.TextBox", parent: "tabRanks", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null, dropDownStyle: null, formsType: "TextBox", nodeMenus: [] }],
     interactions: [...item.interactions, ...["TextChanged", "Leave"].map((event, offset) => ({
       id: `frmCreate.txtName.${event}`, target: "txtName", member: null, event, handlerType: "System.EventHandler",
       handler: `txtName_${event}`, handlerFile: "Chummer/frmCreate.cs", handlerLine: 20 + offset, designerLine: 20 + offset, opens: [], prompts: [], effects: [], closes: false,
@@ -314,15 +314,15 @@ const menuInventory = {
     ...item,
     controls: [
       ...item.controls,
-      formControl("cmdDeleteGear", "Button", "tabSkills", { contextMenu: "cmsDeleteGear" }),
+      formControl("cmdDeleteGear", "Button", "tabRanks", { contextMenu: "cmsDeleteGear" }),
       formControl("cmsDeleteGear", "ContextMenuStrip", null),
       formControl("tsDeleteSell", "ToolStripMenuItem", "cmsDeleteGear", { text: "&Sell Item" }),
       formControl("tsDeleteUndo", "ToolStripMenuItem", "cmsDeleteGear", { text: "Undo" }),
-      formControl("chkJoinGroup", "CheckBox", "tabSkills"),
-      formControl("treGear", "TreeView", "tabSkills", { nodeMenus: ["cmsGear"] }),
+      formControl("chkJoinGroup", "CheckBox", "tabRanks"),
+      formControl("treGear", "TreeView", "tabRanks", { nodeMenus: ["cmsGear"] }),
       formControl("cmsGear", "ContextMenuStrip", null),
       formControl("tsGearSell", "ToolStripMenuItem", "cmsGear", { text: "&Sell Item" }),
-      formControl("treVehicles", "TreeView", "tabSkills", { nodeMenus: ["cmsGear", "cmsVehicle"] }),
+      formControl("treVehicles", "TreeView", "tabRanks", { nodeMenus: ["cmsGear", "cmsVehicle"] }),
       formControl("cmsVehicle", "ContextMenuStrip", null),
       formControl("tsVehicleSell", "ToolStripMenuItem", "cmsVehicle", { text: "Sell Item" }),
       formControl("tsVehicleName", "ToolStripMenuItem", "cmsVehicle", { text: "&Name" }),

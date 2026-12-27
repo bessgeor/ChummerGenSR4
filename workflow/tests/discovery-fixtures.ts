@@ -21,7 +21,7 @@ export const inventory: SourceInventory = {
       ...item.controls,
       control("lblArmorCost", "System.Windows.Forms.Label", "tabArmor", "Cost:"),
       control("lblArmorAvail", "System.Windows.Forms.Label", "tabArmor", "Avail:"),
-      control("lblKarma", "System.Windows.Forms.Label", "(self)", "Karma"),
+      control("lblPoints", "System.Windows.Forms.Label", "(self)", "Karma"),
     ],
   })),
 };

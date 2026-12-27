@@ -48,8 +48,8 @@ const answer = (actions: PlanAction[] | null) => (actions === null
   ? { outcome: "abstain", reason: "r", plan: null }
   : { outcome: "plan", reason: "r", plan: { case: fixtureCase, expect: [], actions } });
 const rankAnswer = { rankings: [
-  { targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
-  { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
+  { targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
+  { targetId: "frmCreate.tabAllPages#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
 ] };
 
 /** A finished discovery thread whose one scenario was proven. */

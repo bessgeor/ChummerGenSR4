@@ -90,8 +90,8 @@ test("a rank answer must rank every target once with a score, a known case or no
 
 test("a scenario answer names a fixture case and expects only the target's controls; an abstention has no plan", () => {
   deepStrictEqual(validateScenario({ outcome: "plan", reason: "r", plan: valid }, { target: armor, fixtures }), []);
-  deepStrictEqual(validateScenario({ outcome: "plan", reason: "r", plan: { ...valid, case: "x", expect: ["lblKarma"] } }, { target: armor, fixtures }), [
-    "the case 'x' is not a fixture case", "expected controls outside the target frmCreate/tabStreetGear/tabArmor: lblKarma",
+  deepStrictEqual(validateScenario({ outcome: "plan", reason: "r", plan: { ...valid, case: "x", expect: ["lblPoints"] } }, { target: armor, fixtures }), [
+    "the case 'x' is not a fixture case", "expected controls outside the target frmCreate/tabStreetGear/tabArmor: lblPoints",
   ]);
   deepStrictEqual(validateScenario({ outcome: "plan", reason: "r", plan: { ...valid, expect: ["tabStreetGearTabs", "tabArmor"] } }, { target: selection, fixtures }), []);
   deepStrictEqual(validateScenario({ outcome: "plan", reason: "r", plan: null }, { target: armor, fixtures }), ["outcome plan needs a plan"]);

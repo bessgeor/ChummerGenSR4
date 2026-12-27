@@ -27,8 +27,8 @@ const plan = (tab = "Skills") => ({
   case: fixtureCase, expect: [], actions: [act("capture", { name: "common" }), act("selectTab", { name: tab }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })],
 });
 const rankAnswer = { rankings: [
-  { targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
-  { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
+  { targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "r" },
+  { targetId: "frmCreate.tabAllPages#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "r" },
 ] };
 const reply = (scenario: unknown = { outcome: "plan", reason: "r", plan: plan() }) => (job: AgentJob<unknown>): Reply => ({ answer: job.kind === "rank" ? rankAnswer : scenario });
 
@@ -51,9 +51,9 @@ async function freeze(harness: Harness, jobKind: "rank" | "scenario", name = job
 test("frozen scenario and rank items carry copies of their contexts and gold from the thread's labels", async () => {
   const harness = await provenThread();
   const scenario = await freeze(harness, "scenario");
-  deepStrictEqual(scenario.dataset.items.map((item) => [item.key, item.gold]), [["frmCreate/tabSkills", { kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"], actedControls: [] }]]);
+  deepStrictEqual(scenario.dataset.items.map((item) => [item.key, item.gold]), [["frmCreate/tabRanks", { kind: "scenario", case: fixtureCase, selectedTabs: ["Skills"], actedControls: [] }]]);
   const rank = await freeze(harness, "rank");
-  deepStrictEqual(rank.dataset.items[0]!.gold, { kind: "rank", proven: ["frmCreate/tabSkills"], notProven: [] });
+  deepStrictEqual(rank.dataset.items[0]!.gold, { kind: "rank", proven: ["frmCreate/tabRanks"], notProven: [] });
   equal(rank.dataset.items[0]!.key, rank.dataset.items[0]!.contextHash);
   const loaded = await loadDiscoveryDataset(scenario.folder);
   equal(loaded.contexts.get(scenario.dataset.items[0]!.itemId)!.kind, "scenario");

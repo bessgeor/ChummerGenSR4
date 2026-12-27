@@ -22,19 +22,19 @@ function targetsOf(observed: readonly string[], proved: { controls?: readonly st
 }
 
 test("unobserved controls are grouped by class and page chain, and a tab page belongs to its own chain", () => {
-  const document = targetsOf(["frmCreate.tabCharacterTabs", "frmCreate.tabSkills", "frmCreate.cmdAdd", "frmCreate.panSkills", "frmCreate.tabStreetGear", "frmCreate.tabStreetGearTabs", "frmCreate.tabLifestyle"]);
+  const document = targetsOf(["frmCreate.tabAllPages", "frmCreate.tabRanks", "frmCreate.cmdAdd", "frmCreate.panSkills", "frmCreate.tabStreetGear", "frmCreate.tabStreetGearTabs", "frmCreate.tabLifestyle"]);
   const ids = document.targets.map((target) => target.id);
   deepStrictEqual(ids, [
-    "SkillControl#cmdImprove_Click", "SkillControl/-", "frmCreate#cmdAdd_Click", "frmCreate.tabCharacterTabs#selection", "frmCreate.tabStreetGearTabs#selection",
+    "SkillControl#cmdImprove_Click", "SkillControl/-", "frmCreate#cmdAdd_Click", "frmCreate.tabAllPages#selection", "frmCreate.tabStreetGearTabs#selection",
     "frmCreate/-", "frmCreate/tabStreetGear/tabArmor", "frmMain/-",
   ]);
   const armor = document.targets.find((target) => target.id === "frmCreate/tabStreetGear/tabArmor")!;
   deepStrictEqual(armor.controls.map((control) => control.name), ["tabArmor", "lblArmorCost", "lblArmorAvail"]);
   deepStrictEqual(armor.pages, [
-    { tabControl: "tabCharacterTabs", page: "tabStreetGear", text: "Street Gear" }, { tabControl: "tabStreetGearTabs", page: "tabArmor", text: "Armor" },
+    { tabControl: "tabAllPages", page: "tabStreetGear", text: "Street Gear" }, { tabControl: "tabStreetGearTabs", page: "tabArmor", text: "Armor" },
   ]);
   deepStrictEqual([armor.kind, armor.mode, armor.tabControl], ["controls", "build", null]);
-  deepStrictEqual(document.targets.find((target) => target.id === "frmCreate/-")!.controls.map((control) => control.name), ["lblKarma"]);
+  deepStrictEqual(document.targets.find((target) => target.id === "frmCreate/-")!.controls.map((control) => control.name), ["lblPoints"]);
   deepStrictEqual(document.targets.find((target) => target.id === "SkillControl/-")!.mode, null);
 });
 
@@ -43,14 +43,14 @@ test("a tab control with an unexercised selection binding is a selection target 
   deepStrictEqual(selection.kind, "selection");
   deepStrictEqual(selection.interactions, ["frmCreate.tabStreetGearTabs.SelectedIndexChanged"]);
   deepStrictEqual(selection.tabControl, { name: "tabStreetGearTabs", pages: [{ name: "tabLifestyle", text: "Lifestyle" }, { name: "tabArmor", text: "Armor" }] });
-  deepStrictEqual(selection.pages, [{ tabControl: "tabCharacterTabs", page: "tabStreetGear", text: "Street Gear" }]);
+  deepStrictEqual(selection.pages, [{ tabControl: "tabAllPages", page: "tabStreetGear", text: "Street Gear" }]);
 });
 
 test("deferred classes and events are no targets, and exercised bindings are none", () => {
-  const manifest = manifestWith([], [["frmCreate.tabCharacterTabs.SelectedIndexChanged", { case: "build-Alpha", from: "common", to: "skills", fromPage: "Common", toPage: "Skills" }]]);
+  const manifest = manifestWith([], [["frmCreate.tabAllPages.SelectedIndexChanged", { case: "build-Alpha", from: "common", to: "skills", fromPage: "Common", toPage: "Skills" }]]);
   const document = computeTargets({ baselineThread: "wf-1", inventory, manifest, provedControls: none, provedInteractions: none });
   deepStrictEqual(document.outOfReach, { total: 0, events: [], types: [] });
-  deepStrictEqual(document.targets.some((target) => target.class === "frmSelectGear" || target.id === "frmCreate.tabCharacterTabs#selection"), false);
+  deepStrictEqual(document.targets.some((target) => target.class === "frmSelectGear" || target.id === "frmCreate.tabAllPages#selection"), false);
   deepStrictEqual(document.sourceSha256, inventory.sourceSha256);
 });
 
@@ -72,10 +72,10 @@ function binding(className: string, target: string | null, event: string, handle
 const career: InventoryClass = {
   name: "frmCareer", namespace: "Chummer", baseType: "Form", designerFile: "Chummer/frmCareer.Designer.cs", codeFile: "Chummer/frmCareer.cs", instanceName: "frmCareer", hosts: [],
   controls: [
-    formControl("tabCharacterTabs", "TabControl", "(self)"),
-    formControl("tabAttributes", "TabPage", "tabCharacterTabs", { text: "Attributes" }),
-    formControl("tabGear", "TabPage", "tabCharacterTabs", { text: "Gear" }),
-    formControl("tabArmor", "TabPage", "tabCharacterTabs", { text: "Armor" }),
+    formControl("tabAllPages", "TabControl", "(self)"),
+    formControl("tabAttributes", "TabPage", "tabAllPages", { text: "Attributes" }),
+    formControl("tabGear", "TabPage", "tabAllPages", { text: "Gear" }),
+    formControl("tabArmor", "TabPage", "tabAllPages", { text: "Armor" }),
     formControl("treArmor", "TreeView", "tabArmor", { nodeMenus: ["cmsGear"] }),
     formControl("cmdImproveBOD", "Button", "tabAttributes", { type: "Chummer.SplitButton" }),
     formControl("cmdImproveAGI", "Button", "tabAttributes"),
@@ -127,7 +127,7 @@ test("a karma button's click is a target of its handler, with every control that
   const karma = careerTargets().targets.find((target) => target.id === "frmCareer#cmdImproveBOD_Click")!;
   deepStrictEqual(karma, {
     id: "frmCareer#cmdImproveBOD_Click", kind: "handler", class: "frmCareer", mode: "career",
-    pages: [{ tabControl: "tabCharacterTabs", page: "tabAttributes", text: "Attributes" }],
+    pages: [{ tabControl: "tabAllPages", page: "tabAttributes", text: "Attributes" }],
     controls: [{ name: "cmdImproveBOD", type: "Chummer.SplitButton", text: null }, { name: "cmdImproveAGI", type: "System.Windows.Forms.Button", text: null }],
     tabControl: null,
     interactions: ["frmCareer.cmdImproveBOD.Click", "frmCareer.cmdImproveAGI.Click"], prompts: [],
@@ -164,7 +164,7 @@ test("a node menu's item and opening are targets on the pages every tree that op
   ]);
   // The code gives the menu to the nodes of both trees, which lie on different pages.
   deepStrictEqual(sell.pages, []);
-  deepStrictEqual(targets.find((target) => target.id === "frmCareer#tsDeleteSell_Click")!.pages, [{ tabControl: "tabCharacterTabs", page: "tabGear", text: "Gear" }]);
+  deepStrictEqual(targets.find((target) => target.id === "frmCareer#tsDeleteSell_Click")!.pages, [{ tabControl: "tabAllPages", page: "tabGear", text: "Gear" }]);
   deepStrictEqual(targets.find((target) => target.id === "frmCareer#cmsGear_Opening")!.interactions, ["frmCareer.cmsGear.Opening"]);
   deepStrictEqual(targets.find((target) => target.id === "frmCareer#treGear_AfterSelect")!.interactions, ["frmCareer.treGear.AfterSelect"]);
   deepStrictEqual(targets.find((target) => target.id === "frmCareer#cmdDeleteGear_Click")!.interactions, ["frmCareer.cmdDeleteGear.Click"]);
@@ -196,8 +196,8 @@ test("a provable binding the registry proved is covered, and its handler's targe
 });
 
 test("what the registry proved for this source is covered, and a target left with nothing is dropped", () => {
-  const document = targetsOf(["frmCreate.tabCharacterTabs"], {
-    controls: ["frmCreate.lblKarma", "frmCreate.lblArmorCost"], interactions: ["frmCreate.tabStreetGearTabs.SelectedIndexChanged"],
+  const document = targetsOf(["frmCreate.tabAllPages"], {
+    controls: ["frmCreate.lblPoints", "frmCreate.lblArmorCost"], interactions: ["frmCreate.tabStreetGearTabs.SelectedIndexChanged"],
   });
   deepStrictEqual(document.targets.some((target) => target.id === "frmCreate/-" || target.id === "frmCreate.tabStreetGearTabs#selection"), false);
   deepStrictEqual(document.targets.find((target) => target.id === "frmCreate/tabStreetGear/tabArmor")!.controls.map((control) => control.name), ["tabArmor", "lblArmorAvail"]);
@@ -207,7 +207,7 @@ test("what the registry proved for this source is covered, and a target left wit
 test("known tab texts are designer texts, Tab_ strings and the baseline's proven pages of the class; labels add every string", () => {
   const root = languageRoot([["Tab_Initiation", "Initiation"], ["Label_Karma", "Karma &amp; Nuyen"], ["String_BP", "BP"]]);
   const strings = readLanguageStrings(root);
-  const manifest = manifestWith([], [["frmCreate.tabCharacterTabs.SelectedIndexChanged", { case: "build-Alpha", from: "common", to: "skills", fromPage: "Common", toPage: "Skills" }]]);
+  const manifest = manifestWith([], [["frmCreate.tabAllPages.SelectedIndexChanged", { case: "build-Alpha", from: "common", to: "skills", fromPage: "Common", toPage: "Skills" }]]);
   deepStrictEqual(knownTabTexts("frmCreate", inventory, manifest, strings), ["Armor", "Common", "Initiation", "Lifestyle", "Skills", "Street Gear"]);
   const labels = knownLabels(inventory, manifest, strings);
   deepStrictEqual(["Karma & Nuyen", "BP", "Cost:", "File"].every((label) => labels.includes(label)), true);

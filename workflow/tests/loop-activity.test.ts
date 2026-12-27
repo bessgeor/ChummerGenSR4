@@ -282,8 +282,8 @@ const plan: Plan = {
 };
 const discoveryReply = (job: AgentJob<unknown>): Reply => job.kind === "rank"
   ? { answer: { rankings: [
-    { targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "Selecting the Skills tab shows it." },
-    { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "Two captures around a tab change." },
+    { targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "Selecting the Skills tab shows it." },
+    { targetId: "frmCreate.tabAllPages#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "Two captures around a tab change." },
   ] } }
   : { answer: { outcome: "plan", reason: "Select Skills.", plan } };
 
@@ -307,7 +307,7 @@ test("a discovery thread the loop runs gets a line per task, with its target as 
     activity.map(brief).join("\n"));
   const nodes = activity.map((line) => line.node);
   for (const node of ["prepare", "rank", "select", "scenario", "validate", "execute", "register", "conclude"]) ok(nodes.includes(node), `${node}: ${nodes.join(", ")}`);
-  deepStrictEqual(activity.filter((line) => line.node === "scenario").map((line) => line.subject), ["frmCreate/tabSkills"]);
+  deepStrictEqual(activity.filter((line) => line.node === "scenario").map((line) => line.subject), ["frmCreate/tabRanks"]);
   deepStrictEqual(threads, [{ thread: threadId, graph: "discovery", startedUtc: now().toISOString(), endedUtc: now().toISOString(), reason }]);
 });
 
