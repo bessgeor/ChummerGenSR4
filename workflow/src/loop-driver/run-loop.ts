@@ -6,7 +6,7 @@ import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import type { ComposedWorkflow } from "../compose-workflow.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { graphEnded } from "../graph/graph-ended.js";
-import { goalsMetHere, goalsReady } from "../goal/goals-here.js";
+import { blockGoal, goalsMetHere, goalsReady } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
@@ -85,6 +85,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
     readyGoals: () => goalsReady(evalContext.paths),
+    blockGoal: (blocked) => blockGoal(evalContext.paths, blocked, loopId, now()),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),
     tuningStarted: (tuningId) => startedAutoTuning(evalContext.paths.evalsFolder, tuningId),
     tune: async (onStart, recorded, reason) => {

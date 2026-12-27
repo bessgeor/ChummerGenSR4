@@ -34,6 +34,7 @@ export type GoalFeedback = {
     | "patch"
     | "build"
     | "progress"
+    | "guard"
     | "tests"
     | "review"
     | "saves"
@@ -67,6 +68,8 @@ export type GoalStep = {
   readonly feedback: GoalFeedback | null;
   readonly reviews: readonly ReviewOutput[];
   readonly after: ModelAssessment | null;
+  /** The met goals that the last build broke; absent when it broke none. */
+  readonly breaks?: readonly string[];
   readonly change: {
     readonly files: number;
     readonly added: number;
@@ -111,6 +114,8 @@ export type GoalStepSummary = {
   readonly records: readonly string[];
   readonly models: StepModels;
   readonly savesCompared: boolean;
+  /** The met goals it could not be built without breaking; absent when that is not why it ended. */
+  readonly breaks?: readonly string[];
   /** Whether captures failed to run, which needs a person; the change is then not to blame. */
   readonly executionFailure: boolean;
 };

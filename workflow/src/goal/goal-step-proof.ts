@@ -7,6 +7,7 @@ import type { ClusterWidening } from "../widening/cluster-widening.js";
 import { readResults } from "../widening/attribution.js";
 import { buildErrors } from "./goal-host.js";
 import { changedTests, countTests, guardStep, privateLines, testSources } from "./goal-guard.js";
+import { brokenGoal } from "./guarded-goals.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalFeedback, GoalState, GoalStep } from "./goal-state.js";
 import { wholePlan } from "./goal-task.js";
@@ -57,9 +58,10 @@ export class GoalStepProof extends GoalStepBase {
       change: { files: patch.files.length, added: patch.added, removed: patch.removed },
       style: styleOf(goal.goal, patch, text),
       after: null,
+      breaks: [],
       unchecked: false,
     };
-    const broken = guardStep(
+    const refused = guardStep(
       patch,
       goal.goal,
       step.sizeLimit,
@@ -68,9 +70,9 @@ export class GoalStepProof extends GoalStepBase {
     );
     const machine = privateLines(patch.text, [repositoryRoot, homedir(), tmpdir()]);
     if (machine.length > 0)
-      broken.push(`the change names a folder of this machine: ${machine.slice(0, 5).join(" ")}`);
-    if (broken.length > 0)
-      return this.back(work, { source: "patch", text: broken.join("\n"), folders: [] }, change);
+      refused.push(`the change names a folder of this machine: ${machine.slice(0, 5).join(" ")}`);
+    if (refused.length > 0)
+      return this.back(work, { source: "patch", text: refused.join("\n"), folders: [] }, change);
     const started = now().getTime();
     const buildLog = join(step.folder, "build.log");
     const status = await host.build({
@@ -112,10 +114,41 @@ export class GoalStepProof extends GoalStepBase {
     const problem = noProgress(goal.assessment!, after, step.plan!.preparatory);
     if (problem !== null)
       return this.back(work, { source: "progress", text: problem, folders: [] }, measured);
+    const broken = await this.brokenGoals(input, step);
+    if (broken.length > 0) {
+      const text = broken.map((item) => item.text).join("\n");
+      const breaks = broken.map((item) => item.goal);
+      return this.back(work, { source: "guard", text, folders: [] }, { ...measured, breaks });
+    }
     const tested = await this.tests(input, step, false);
     return "failed" in tested
       ? this.back(work, tested.failed, measured)
       : this.next(work, { ...measured, feedback: null, testCounts: tested.counts }, "review");
+  }
+
+  /** The met goals that the step's build breaks, each with what breaks it. */
+  private async brokenGoals(
+    input: GoalInput,
+    step: GoalStep,
+  ): Promise<{ readonly goal: string; readonly text: string }[]> {
+    const { host, guarded } = this.dependencies;
+    const broken = [];
+    for (const met of guarded()) {
+      if (met.name === input.goal.goal.name) continue;
+      const report = await host.closure({
+        label: `goal ${step.id} keeps ${met.name}`,
+        app: join(step.folder, "build", "bin"),
+        goal: met,
+        output: `${step.folder}-${met.name}.json`,
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+      });
+      const text =
+        typeof report === "string"
+          ? `The goal ${met.name} was met, and now ${report}`
+          : brokenGoal(met, report);
+      if (text !== null) broken.push({ goal: met.name, text });
+    }
+    return broken;
   }
 
   /** The goal's test projects that need the desktop, or those that do not, on the step's source. */

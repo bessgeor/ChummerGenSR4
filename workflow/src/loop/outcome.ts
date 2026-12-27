@@ -87,6 +87,8 @@ export type GoalOutcome = {
   readonly promoted: readonly string[];
   readonly unmerged: Readonly<Record<string, string>>;
   readonly rejected: readonly string[];
+  /** The met goals that its steps could not be built without breaking; absent when there was none. */
+  readonly breaks?: readonly string[];
   /** What the cases compare with the original app, when the goal waited for that. */
   readonly coverage?: CoverageOutcome;
 };

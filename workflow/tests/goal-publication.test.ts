@@ -1,9 +1,9 @@
 import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { GoalFile } from "../src/goal/goal-file.js";
-import { goalsMetHere, standingLines } from "../src/goal/goals-here.js";
+import { blockGoal, goalsMetHere, goalsReady, standingLines } from "../src/goal/goals-here.js";
 import { goalSha256, readGoals, recordMet } from "../src/goal/met-goal.js";
 import { publishGoals } from "../src/publication/goal-publication.js";
 import type { Publication } from "../src/publication/publication-document.js";
@@ -165,6 +165,18 @@ test("a goal is proposed, waiting, approved or guarded, and a changed goal is gu
   const record = { schemaVersion: 1, goal: "first", ...met };
   writeFileSync(join(root, "workflow/goals/met/first.json"), JSON.stringify(record));
   equal(standingLines(paths)[0], "Goal first: guarded");
+  // A met goal in the way blocks another until a person changes one of them or takes the guard off.
+  const now = new Date(0);
+  blockGoal(paths, { goal: "second", by: ["first"] }, "loop-1", now);
+  match(standingLines(paths)[1]!, /^Goal second: blocked by first, .*a person has to decide$/);
+  deepStrictEqual(goalsReady(paths), []);
+  write(goalFile("second", { title: "Other" }));
+  deepStrictEqual(goalsReady(paths), ["second"]);
+  blockGoal(paths, { goal: "second", by: ["first"] }, "loop-1", now);
+  deepStrictEqual(goalsReady(paths), []);
+  rmSync(join(root, "workflow/goals/met/first.json"));
+  deepStrictEqual(goalsReady(paths), ["first", "second"]);
+  write(goalFile("second", { after: "first" }));
   write(goalFile("first", { after: "second" }));
   throws(() => readGoals(root), /waits for itself/);
 });

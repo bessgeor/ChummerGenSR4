@@ -55,13 +55,64 @@ export function recordMet(folder: string, goal: GoalFile, thread: string, now: D
   writeDocument(path, met);
 }
 
+/** That met goals stand in the way of a goal, as this machine keeps it: `<goal>-blocked.json`. */
+const BlockedSchema = z.strictObject({
+  goalSha256: z.string(),
+  by: z.array(z.strictObject({ goal: z.string().min(1), goalSha256: z.string() })).min(1),
+  loop: z.string().min(1),
+  blockedUtc: z.string(),
+});
+
+function blockedPath(folder: string, goal: Pick<GoalFile, "name">): string {
+  return join(folder, `${goal.name}-blocked.json`);
+}
+
+/** Records that the goal cannot be reached without breaking the met goals `by`. */
+export function recordBlocked(
+  folder: string,
+  goal: GoalFile,
+  by: readonly GoalFile[],
+  loop: string,
+  now: Date,
+): void {
+  writeDocument(blockedPath(folder, goal), {
+    goalSha256: goalSha256(goal),
+    by: by.map((met) => ({ goal: met.name, goalSha256: goalSha256(met) })),
+    loop,
+    blockedUtc: now.toISOString(),
+  });
+}
+
+/**
+ * The met goals that stand in the goal's way. The record holds until a person changes the goal or
+ * one of those, takes the guard off one, or deletes the file to have the goal tried again.
+ */
+export function blockers(
+  folder: string,
+  goal: GoalFile,
+  goals: ReadonlyMap<string, GoalFile>,
+  isMet: (goal: GoalFile) => boolean,
+): readonly string[] {
+  const path = blockedPath(folder, goal);
+  if (!existsSync(path)) return [];
+  const blocked = readDocument(path, BlockedSchema);
+  if (blocked.goalSha256 !== goalSha256(goal)) return [];
+  const holds = blocked.by.every((item) => {
+    const met = goals.get(item.goal);
+    return met !== undefined && goalSha256(met) === item.goalSha256 && isMet(met);
+  });
+  return holds ? blocked.by.map((item) => item.goal) : [];
+}
+
 /**
  * Where a goal stands: `proposed` until a person approved its measure, `waiting` while the goal it
- * comes after is not guarded, then `approved`, and `guarded` once it was met.
+ * comes after is not guarded, `blocked` while met goals stand in its way, then `approved`, and
+ * `guarded` once it was met.
  */
 export type GoalStanding =
   | { readonly state: "proposed" | "approved" | "guarded" }
-  | { readonly state: "waiting"; readonly after: string };
+  | { readonly state: "waiting"; readonly after: string }
+  | { readonly state: "blocked"; readonly by: readonly string[] };
 
 /** Every goal of the repository by its name; one that comes after itself is a setup error. */
 export function readGoals(repositoryRoot: string): ReadonlyMap<string, GoalFile> {
@@ -85,10 +136,11 @@ export function readGoals(repositoryRoot: string): ReadonlyMap<string, GoalFile>
   return goals;
 }
 
-/** Where every goal stands; `isMet` tells whether a goal was met as it is now. */
+/** Where every goal stands; `isMet` tells whether a goal was met as it is now, `blockedBy` what blocks it. */
 export function goalStandings(
   goals: ReadonlyMap<string, GoalFile>,
   isMet: (goal: GoalFile) => boolean,
+  blockedBy: (goal: GoalFile) => readonly string[],
 ): ReadonlyMap<string, GoalStanding> {
   const standing = (goal: GoalFile): GoalStanding => {
     if (goal.approved === undefined) return { state: "proposed" };
@@ -96,6 +148,8 @@ export function goalStandings(
     const { after } = goal;
     if (after !== undefined && standing(goals.get(after)!).state !== "guarded")
       return { state: "waiting", after };
+    const by = blockedBy(goal);
+    if (by.length > 0) return { state: "blocked", by };
     return { state: "approved" };
   };
   return new Map([...goals].map(([name, goal]) => [name, standing(goal)]));
@@ -109,8 +163,12 @@ export function isRecorded(repositoryRoot: string, goal: GoalFile): boolean {
 }
 
 export function describeStanding(name: string, standing: GoalStanding): string {
-  const after = standing.state === "waiting" ? ` for ${standing.after}` : "";
-  return `Goal ${name}: ${standing.state}${after}`;
+  if (standing.state === "waiting") return `Goal ${name}: waiting for ${standing.after}`;
+  if (standing.state === "blocked") {
+    const by = standing.by.join(", ");
+    return `Goal ${name}: blocked by ${by}, which was met; a person has to decide`;
+  }
+  return `Goal ${name}: ${standing.state}`;
 }
 
 /** The goals that work may start on, the one approved first first; pull requests of a day go by number. */

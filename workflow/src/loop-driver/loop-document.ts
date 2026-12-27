@@ -81,6 +81,8 @@ const GoalSummarySchema = readsOldWords(z.strictObject({
   /** Accepted steps that did not merge, with the reason. */
   unmerged: z.record(z.string(), z.string()),
   rejected: z.array(z.string()),
+  /** The met goals that steps could not be built without breaking; absent when there was none. */
+  breaks: z.array(z.string()).optional(),
   /** What the cases compare with the original app, when the goal waited for that. */
   coverage: CoverageOutcomeSchema.optional(),
 }));
@@ -121,6 +123,8 @@ const DecisionSchema = z.strictObject({
   reasons: z.array(z.string().min(1)),
   /** The goal the loop leaves unmet, with nothing more to try: it takes the next one, and this one no more. */
   left: z.string().optional(),
+  /** The goal that a met one stands in the way of, and those met ones: a person has to decide. */
+  blocked: z.strictObject({ goal: z.string(), by: z.array(z.string()).min(1) }).optional(),
 });
 export type Decision = z.infer<typeof DecisionSchema>;
 

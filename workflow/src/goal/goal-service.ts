@@ -27,6 +27,7 @@ import {
   GoalFileSchema,
   type CoverageGoal,
   type GoalFile,
+  type SourceGoal,
 } from "./goal-file.js";
 import { goalHistory, mayPrepare, plannedTests, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
@@ -66,6 +67,8 @@ export type GoalDependencies = GoalJobDependencies & {
     WideningService,
     "firstAccepted" | "acceptedBuild" | "widen" | "promote" | "rollBack" | "finish"
   >;
+  /** The goals that were met and that no step may break. */
+  readonly guarded: () => readonly SourceGoal[];
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
 };
 
