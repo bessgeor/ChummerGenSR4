@@ -6,6 +6,7 @@ import { childEnvironment } from "../agents/child-environment.js";
 import type { Worktrees } from "../git/worktrees.js";
 import { killTree } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
+import { projectVariable } from "../project-root.js";
 
 export type Ran = { readonly passed: boolean; readonly output: string };
 
@@ -21,8 +22,8 @@ export function processNode(signal?: AbortSignal): RunNode {
   return (folder, args, program = "node") =>
     new Promise((resolve, reject) => {
       const child = spawn(program === "node" ? process.execPath : program, [...args], {
-        // A build server that outlives the build would keep files of the source tree open.
-        cwd: folder, env: childEnvironment(process.env, secrets, { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+        // The source tree is its own project, as in CI. A build server that outlives the build would keep files of the source tree open.
+        cwd: folder, env: childEnvironment(process.env, [...secrets, projectVariable], { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       });
       let output = "";
       const add = (text: string) => {
@@ -72,6 +73,8 @@ export type CheckRequest = {
 const typecheck = ["node_modules/typescript/bin/tsc", "-p", "workflow"];
 const toolTests = "parity/tests/Parity.Tests/Parity.Tests.csproj";
 const buildTools = ["build", toolTests, "-c", "Release", "-p:UseSharedCompilation=false"];
+/** The parity tools with all their tests, as CI builds them. */
+const buildAllTools = ["build", "parity/Parity.slnx", ...buildTools.slice(2)];
 const isTool = (test: string) => test.endsWith(".cs");
 
 /** Compiles the program, and the parity tools with their tests when a new test is one of theirs; null or what did not compile. */
@@ -115,6 +118,37 @@ export async function inTree<T>(request: Pick<CheckRequest, "worktrees" | "repos
   }
 }
 
+type Compiled = Pick<CheckRequest, "worktrees" | "repositoryRoot" | "folder" | "base" | "tip" | "node">;
+
+/** A setup error when a build fails without the change, too: then the machine is at fault. */
+function buildsUnchanged(request: Compiled, build: readonly string[]): Promise<void> {
+  return inTree(request, "unchanged", request.base, async (folder) => {
+    const built = await request.node(folder, build, "dotnet");
+    if (!built.passed) throw new SetupError(`the parity tools do not build here even without the change:\n${built.output.slice(-1000)}`);
+  });
+}
+
+/**
+ * What of a change to `paths` does not compile, or null: the program, and with C# the parity tools with all their tests, those on
+ * windows too. It runs nothing of the change, so it needs no review before it.
+ */
+export async function compileProblem(request: Compiled, paths: readonly string[]): Promise<string | null> {
+  const { node } = request;
+  return await inTree(request, "compiled", request.tip, async (folder) => {
+    const types = await node(folder, typecheck);
+    const problems = types.passed ? [] : [`The program does not compile:\n${types.output}`];
+    // Both, since a round learns only what it is told.
+    if (paths.some(isTool)) {
+      const built = await node(folder, buildAllTools, "dotnet");
+      if (!built.passed) {
+        await buildsUnchanged(request, buildAllTools);
+        problems.push(`The parity tools or their tests do not compile:\n${built.output}`);
+      }
+    }
+    return problems.length === 0 ? null : problems.join("\n");
+  });
+}
+
 /**
  * Whether the repair's tests show the failure and its end: on the source as it was they compile and fail, and with the
  * repair everything compiles and they pass. Null, or what did not hold. The whole test suite is CI's work.
@@ -125,10 +159,7 @@ export async function checkRepair(request: CheckRequest): Promise<string | null>
   const after = await inTree(request, "after", request.tip, async (folder) => {
     const problem = await compile(node, folder, all);
     if (problem !== null) {
-      if (all.some(isTool)) await inTree(request, "unchanged", request.base, async (unchanged) => {
-        const built = await node(unchanged, buildTools, "dotnet");
-        if (!built.passed) throw new SetupError(`the parity tools do not build here even without the change:\n${built.output.slice(-1000)}`);
-      });
+      if (all.some(isTool)) await buildsUnchanged(request, buildTools);
       return `The repaired source does not compile:\n${problem}`;
     }
     for (const test of all) {

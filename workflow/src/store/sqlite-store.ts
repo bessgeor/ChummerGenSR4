@@ -94,6 +94,11 @@ export class SqliteStore extends BaseStore {
     throw new Error("SqliteStore does not support listing namespaces.");
   }
 
+  /** Every item under a prefix, read at once for a caller that cannot wait. */
+  items(namespacePrefix: string[]): Item[] {
+    return this.apply({ namespacePrefix, limit: Number.MAX_SAFE_INTEGER }) as SearchItem[];
+  }
+
   /** A number that changes when another connection changed the store, for a reader that keeps what it read. */
   version(): number {
     return this.db.pragma("data_version", { simple: true }) as number;

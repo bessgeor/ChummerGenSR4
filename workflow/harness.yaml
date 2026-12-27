@@ -3,6 +3,8 @@
 
 # When a kind of model job looks back on its own runs and on what followed them: after each of
 # the counts in `after`, then after every `thenEvery` runs more. A young job looks back often.
+# A kind of task (fix, goal-step, discovery, harness-change) looks back the same way on whole
+# tasks with all their jobs; one named under `tasks` can have numbers of its own.
 retro:
   default:
     after: [5, 10, 20, 40]

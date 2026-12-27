@@ -11,7 +11,7 @@ import type { SharedSlots } from "../host/shared-slots.js";
 /** The agent runner for a thread's agent settings. */
 export type AgentRunners = (settings: AgentSettings) => AgentRunner;
 
-/** One runner, and so one model pool, per distinct agent settings; a thread keeps the settings it started with. `slots` holds all processes of a checkout to the pool's size together. */
+/** One runner, and so one model pool, per distinct agent settings; a thread keeps the settings it started with. `slots` holds all processes of the machine to the pool's size together. */
 export function agentRunners(environment: NodeJS.ProcessEnv, memory: MemoryGate = MemoryGate.open(), slots?: SharedSlots): AgentRunners {
   const runners = new Map<string, AgentRunner>();
   return (settings) => {

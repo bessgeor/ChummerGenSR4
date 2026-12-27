@@ -8,20 +8,25 @@ const day = 86_400_000;
 /** After how many days a run whose work never recorded an end counts as ended: it was cut off. */
 export const cutOffDays = 2;
 
-/** The harness's own runs of one job kind, sorted by whether a retro can look at them. */
-export type RunCounts = {
-  readonly jobKind: JobKind;
-  /** Every run of the harness's own work, from the first on. */
+/** The harness's own runs, or tasks, of one kind, sorted by whether a retro can look at them. */
+export type Counts<Topic, Piece> = {
+  readonly topic: Topic;
+  /** All of the harness's own work, from the first on. */
   readonly all: number;
   /** Ended by a usage limit or by the machine: they say nothing about the job. */
   readonly cutShort: number;
   /** Made by an earlier prompt version or another model. */
   readonly earlier: number;
   /** Something that follows from them is still running or waits for an answer. */
-  readonly open: readonly EvalRecord[];
+  readonly open: readonly Piece[];
   /** What counts toward the next retro, the oldest first. */
-  readonly counted: readonly EvalRecord[];
+  readonly counted: readonly Piece[];
 };
+export type RunCounts = Counts<JobKind, EvalRecord>;
+
+/** Whether a usage limit or the machine ended a run, which then says nothing about the job. */
+export const wasCutShort = ({ result }: EvalRecord): boolean =>
+  result.status === "infra" || result.status === "quota_exhausted";
 
 const oldestFirst = (left: EvalRecord, right: EvalRecord): number =>
   left.finishedUtc.localeCompare(right.finishedUtc) ||
@@ -53,19 +58,17 @@ function startOfPresent(runs: readonly EvalRecord[]): number {
 export function runCounts(records: readonly EvalRecord[], ends: RunEnds, now: Date): RunCounts[] {
   const hasEnded = (run: EvalRecord): boolean =>
     ends(run) ?? now.getTime() - Date.parse(run.finishedUtc) >= cutOffDays * day;
-  return jobKinds.map((jobKind) => {
+  return jobKinds.map((topic) => {
     const all = records
-      .filter((record) => record.jobKind === jobKind && record.origin === "workflow")
+      .filter((record) => record.jobKind === topic && record.origin === "workflow")
       .sort(oldestFirst);
-    const answered = all.filter(
-      (run) => run.result.status !== "infra" && run.result.status !== "quota_exhausted",
-    );
+    const answered = all.filter((run) => !wasCutShort(run));
     const start = startOfPresent(answered);
     const present = answered.slice(start);
     const counted = present.filter(hasEnded);
     const open = present.filter((run) => !counted.includes(run));
     return {
-      jobKind,
+      topic,
       all: all.length,
       cutShort: all.length - answered.length,
       earlier: start,
