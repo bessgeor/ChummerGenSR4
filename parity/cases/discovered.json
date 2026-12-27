@@ -10618,6 +10618,117 @@
     {
       "path": "../fixtures/characters/spirit.chum",
       "mode": "build",
+      "scenario": "contactcontrol-nudloyalty-valuechanged-886fa56a",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+6: 1000+ Members"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAreaOfInfluence",
+          "item": "+6: Global"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+6: Vast magical resources"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "capture",
+          "name": "enemy-at-limit"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "enemy-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Gremlins (Rating 3)"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "capture",
+          "name": "qualities-at-limit"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-limit-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/spirit.chum",
+      "mode": "build",
       "scenario": "frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
       "actions": [
         {
@@ -11584,6 +11695,114 @@
         {
           "type": "capture",
           "name": "accessory-add-more"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "contactcontrol-nudconnection-valuechanged-cf7daed5",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "6"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "enemies-added"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "enemy-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Simsense Vertigo (Tech)"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-added"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-limit"
         }
       ]
     },
@@ -17877,6 +18096,61 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-59df5d00",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-1-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-2-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-boxes-cleared"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-chkstuncm-checkedchanged-1f274df6",
       "actions": [
         {
@@ -19488,6 +19762,79 @@
         {
           "type": "capture",
           "name": "create-spell-modifier5"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-a9d41c4b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-health"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-1"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-2"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
         }
       ]
     },
@@ -24451,6 +24798,104 @@
     {
       "path": "../fixtures/characters/test_adept.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-cda33549",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Stun"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Stun boxes"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-track-twelve"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-four"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM11"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-eleven"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-twelve"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdaddpower-click-aee41597",
       "actions": [
         {
@@ -25170,6 +25615,105 @@
         {
           "type": "capture",
           "name": "armor-after-bundle"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddbioware-click-bc3b39ef",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "bioware-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "bioware-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Platelet Factories"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "bioware-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddcyberware-click-c23bc06f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page-after-cancel"
         }
       ]
     },
@@ -26207,6 +26751,49 @@
         {
           "type": "capture",
           "name": "metamagic-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdedgegained-click-b8f0f43a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "click",
+          "control": "cmdEdgeGained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-regain-edge"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "after-message"
         }
       ]
     },
