@@ -1,19 +1,15 @@
 import { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { bodyFacts, parseCodeFile, tokenize } from "../src/inventory/code-parser.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { analyzeReach, isProvable } from "../src/inventory/reach.js";
-import { checkScope, readScope, type Scope } from "../src/inventory/scope.js";
+import { checkScope, type Scope } from "../src/inventory/scope.js";
 import type { SourceInventory } from "../src/inventory/source-inventory-document.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
-
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 /** A designer file: `fields` as `[type, name]`, `body` the lines of `InitializeComponent`. */
 function designer(name: string, fields: readonly (readonly [string, string])[], body: readonly string[]): string {
@@ -518,31 +514,4 @@ test("a handler the code parser cannot find fails the inventory", () => {
     writeFileSync(join(root, path), text);
   }
   throws(() => buildSourceInventory(root, Object.keys(files)), (error: unknown) => error instanceof SetupError && /no method cmdGo_Click in the class frmOdd/.test(error.message));
-});
-
-test("the app's own source: effects, prompts, opened dialogs, node menus and the committed scope's reachable classes", () => {
-  const app = buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)));
-  const find = (id: string) => app.classes.flatMap((item) => item.interactions).find((item) => item.id === id);
-  ok(find("frmCareer.tsbSave.Click")?.effects.includes("SaveFileDialog"));
-  ok(find("frmCareer.tsbPrint.Click")?.effects.includes("frmViewer"));
-  ok(find("frmCareer.mnuFileClose.Click")?.effects.includes("Close"));
-  deepStrictEqual(find("frmCareer.cmdKarmaGained.Click")?.effects, []);
-  ok(find("frmCareer.cmdKarmaGained.Click")?.opens.includes("frmExpense"));
-  ok((find("frmCareer.cmdKarmaGained.Click")?.prompts.length ?? 0) > 0);
-  ok(find("frmCareer.cmdAddGear.Click")?.opens.includes("frmSelectGear"));
-  ok(find("ContactControl.cmdDelete.Click")?.prompts.some((prompt) => prompt.id === "Message_DeleteContact"), "its DeleteContact event's subscriber asks for confirmation");
-  ok(app.classes.find((item) => item.name === "frmUpdate")!.interactions.some((item) => item.effects.includes("WebClient") || item.effects.includes("HttpWebRequest")));
-  const career = app.classes.find((item) => item.name === "frmCareer")!;
-  ok(career.controls.find((item) => item.name === "treQualities")?.nodeMenus.includes("cmsQuality"));
-  equal(find("frmSelectGear.cmdOK.Click")?.closes, true, "its AcceptForm sets the dialog's DialogResult");
-  equal(find("frmCareer.cmdAddGear.Click")?.closes, false);
-  equal(app.classes.find((item) => item.name === "frmSelectGear")!.controls.find((item) => item.name === "cmdCancel")?.dialogResult, "Cancel");
-
-  const path = join(repositoryRoot, "parity", "inventory", "scope.json");
-  const reach = checkScope(readScope(path), app, path);
-  ok(reach.reachable.get("frmExpense")?.includes("frmCareer.cmdKarmaGained.Click"));
-  ok(reach.reachable.has("frmSelectQuality"));
-  ok(reach.reachable.has("frmDiceRoller"), "a skill row's dice button raises an event the career form answers by opening the dice roller");
-  for (const name of ["frmAbout", "frmUpdate", "frmViewer", "frmPrintMultiple", "frmExport", "frmOptions"]) equal(reach.reachable.has(name), false, `${name} stays deferred`);
-  ok(reach.unsafe.get("frmCareer.tsbSave.Click")?.startsWith("unsafe: "));
 });

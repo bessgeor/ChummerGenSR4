@@ -5,9 +5,11 @@ import { test } from "node:test";
 import { fixChangeFiles, renderProposal, renderTasks, renderVerification } from "../src/fixes/fix-documents.js";
 import { fixArchiveInRepository, fixArchiveOf, fixesRootOf, openSpecArchiver, processOpenSpecCli, type OpenSpecCli } from "../src/fixes/fix-archiver.js";
 import { fixChangeName, FixRecordSchema } from "../src/fixes/fix-record.js";
+import { harnessRoot } from "../src/harness-root.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { projectRoot } from "../src/project-root.js";
 import { scratch } from "./diagnosis-fixtures.js";
-import { fixRecord, repositoryRoot } from "./fix-fixtures.js";
+import { fixRecord } from "./fix-fixtures.js";
 
 test("a fix change's name joins the cluster and the thread's last eight characters", () => {
   equal(fixChangeName("d-14297e69d59676fd", "wf-20261002T044028Z-6ce809b5"), "fix-d-14297e69d59676fd-6ce809b5");
@@ -49,8 +51,8 @@ test("the real CLI creates, validates and archives a fix change in a staging roo
   const staging = join(scratch("workflow-fix-"), "staging");
   const record = fixRecord();
   const files = fixChangeFiles(record);
-  const cli = processOpenSpecCli(repositoryRoot);
-  const archived = openSpecArchiver(cli)({ fixesRoot: fixesRootOf(repositoryRoot), staging, name: record.name, files });
+  const cli = processOpenSpecCli(harnessRoot);
+  const archived = openSpecArchiver(cli)({ fixesRoot: fixesRootOf(projectRoot), staging, name: record.name, files });
   match(basename(archived), new RegExp(`^\\d{4}-\\d{2}-\\d{2}-${record.name}$`));
   deepStrictEqual(readdirSync(archived).sort(), [".openspec.yaml", "fix.json", "proposal.md", "tasks.md", "verification.md"]);
   deepStrictEqual(FixRecordSchema.parse(JSON.parse(readFileSync(join(archived, "fix.json"), "utf8"))), record);
@@ -62,8 +64,8 @@ test("the real CLI creates, validates and archives a fix change in a staging roo
 test("the CLI's archived validation fails on an archived fix change with an open task and names the change", () => {
   const staging = join(scratch("workflow-fix-"), "staging");
   const record = fixRecord();
-  const cli = processOpenSpecCli(repositoryRoot);
-  const archived = openSpecArchiver(cli)({ fixesRoot: fixesRootOf(repositoryRoot), staging, name: record.name, files: fixChangeFiles(record) });
+  const cli = processOpenSpecCli(harnessRoot);
+  const archived = openSpecArchiver(cli)({ fixesRoot: fixesRootOf(projectRoot), staging, name: record.name, files: fixChangeFiles(record) });
   const tasks = join(archived, "tasks.md");
   writeFileSync(tasks, readFileSync(tasks, "utf8").replace("- [x]", "- [ ]"));
   throws(() => cli(["validate", "--archived"], staging), (error: Error) => error instanceof SetupError && /exit 1/.test(error.message) && error.message.includes(record.name));
@@ -77,9 +79,9 @@ test("a fix change with an open task is refused before the CLI runs", () => {
   };
   const record = fixRecord();
   const files = { ...fixChangeFiles(record), "tasks.md": "# Tasks\n\n- [x] 1.1 Done\n- [ ] 1.2 Not done\n" };
-  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(repositoryRoot), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files }),
+  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(projectRoot), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files }),
     (error: Error) => error instanceof SetupError && /open tasks - \[ \] 1\.2 Not done/.test(error.message));
-  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(repositoryRoot), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files: { ...files, "tasks.md": "# Tasks\n" } }),
+  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(projectRoot), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files: { ...files, "tasks.md": "# Tasks\n" } }),
     /no checked task/);
   deepStrictEqual(calls, []);
 });
@@ -87,14 +89,14 @@ test("a fix change with an open task is refused before the CLI runs", () => {
 test("a CLI failure is a setup error with the CLI's output, and nothing is archived after it", () => {
   const staging = join(scratch("workflow-fix-"), "staging");
   const calls: string[] = [];
-  const real = processOpenSpecCli(repositoryRoot);
+  const real = processOpenSpecCli(harnessRoot);
   const cli: OpenSpecCli = (args, cwd) => {
     calls.push(args[0]!);
     if (args[0] === "validate") throw new SetupError("openspec validate failed (exit 1): proposal is invalid");
     return real(args, cwd);
   };
   const record = fixRecord();
-  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(repositoryRoot), staging, name: record.name, files: fixChangeFiles(record) }), /proposal is invalid/);
+  throws(() => openSpecArchiver(cli)({ fixesRoot: fixesRootOf(projectRoot), staging, name: record.name, files: fixChangeFiles(record) }), /proposal is invalid/);
   deepStrictEqual(calls, ["new", "validate"]);
   throws(() => real(["validate", "no-such-change", "--strict", "--no-interactive"], staging), (error: Error) => error instanceof SetupError && /exit 1/.test(error.message));
 });
@@ -107,6 +109,6 @@ test("a fix commit puts an archived change where retrieval reads the archive", (
 
 test("a fixes root without the schema is a setup error", () => {
   const record = fixRecord();
-  throws(() => openSpecArchiver(processOpenSpecCli(repositoryRoot))({ fixesRoot: scratch("workflow-fix-"), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files: fixChangeFiles(record) }),
+  throws(() => openSpecArchiver(processOpenSpecCli(harnessRoot))({ fixesRoot: scratch("workflow-fix-"), staging: join(scratch("workflow-fix-"), "s"), name: record.name, files: fixChangeFiles(record) }),
     /has no openspec\/config\.yaml/);
 });

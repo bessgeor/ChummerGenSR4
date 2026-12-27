@@ -31,7 +31,7 @@ async function command(source: string, args: readonly string[], named: string) {
 }
 
 test("the project is the harness's own folder unless the variable names another", () => {
-  equal(projectRoot, harnessRoot);
+  equal(projectRoot, projectRootOf(process.env));
   equal(projectRootOf({}), harnessRoot);
   equal(projectRootOf({ [projectVariable]: "" }), harnessRoot);
   equal(projectRootOf({ [projectVariable]: project }), project);

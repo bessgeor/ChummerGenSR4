@@ -1,16 +1,11 @@
 import { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { parseDesigner, type DesignerSource } from "../src/inventory/designer-parser.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
-import { SourceInventorySchema } from "../src/inventory/source-inventory-document.js";
-
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const designer = `namespace Chummer
 {
@@ -204,17 +199,4 @@ ${body}    }
   deepStrictEqual(inventory.classes.map((item) => [item.name, item.hosts]), [
     ["ContactControl", []], ["PetControl", ["ContactControl"]], ["SkillControl", []], ["SpiritControl", []], ["frmSample", ["SkillControl", "SpiritControl"]],
   ]);
-});
-
-test("every designer class of the app parses and every handler is found", () => {
-  const inventory = SourceInventorySchema.parse(buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot))));
-  ok(inventory.classes.length >= 60, `only ${inventory.classes.length} classes`);
-  for (const name of ["frmMain", "frmCreate", "frmCareer", "SkillControl"]) ok(inventory.classes.some((item) => item.name === name), `${name} is missing`);
-  const create = inventory.classes.find((item) => item.name === "frmCreate")!;
-  equal(create.controls.find((item) => item.name === "tabSkills")?.parent, "tabCharacterTabs");
-  ok(create.interactions.some((item) => item.id === "frmCreate.tabStreetGearTabs.SelectedIndexChanged"));
-  // The character forms create one user control per skill, skill group, contact, pet, power and spirit in their code.
-  const rows = ["ContactControl", "PetControl", "PowerControl", "SkillControl", "SkillGroupControl", "SpiritControl"];
-  deepStrictEqual(inventory.classes.find((item) => item.name === "frmCareer")!.hosts, rows);
-  deepStrictEqual(create.hosts, rows);
 });

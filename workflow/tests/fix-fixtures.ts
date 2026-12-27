@@ -1,11 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { fixChangeFiles } from "../src/fixes/fix-documents.js";
 import { fixChangeName, type FixRecord } from "../src/fixes/fix-record.js";
 
-/** The repository this checkout is: its `fixes/` root holds the `fix` schema the CLI tests use. */
-export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 export type FixShape = {
   readonly clusterId?: string;

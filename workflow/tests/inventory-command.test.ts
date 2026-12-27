@@ -1,17 +1,16 @@
 import { deepStrictEqual, equal, ok, rejects, throws } from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { captureNames, planCases } from "../src/cases/case-plan.js";
 import { compiledSourceIdentity, processGit } from "../src/diagnosis/source-snapshot.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { CoverageManifestSchema } from "../src/inventory/coverage-manifest-document.js";
 import { parseInventoryArguments, runInventoryCommand, type InventoryCommandDependencies } from "../src/inventory/inventory-command.js";
 import { SourceInventorySchema } from "../src/inventory/source-inventory-document.js";
+import { projectRoot as repositoryRoot } from "../src/project-root.js";
 import { nodes, scratch, writeRun } from "./inventory-fixtures.js";
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const git = processGit(repositoryRoot);
 const source = compiledSourceIdentity(repositoryRoot, git);
 const diego = "build-Diego_v_alpha2_by_bessgeor";

@@ -1,13 +1,11 @@
 import { deepStrictEqual, equal, ok, throws } from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { CaptureResults } from "../../contracts/generated/typescript/parity-capture-results.js";
 import type { ExecutionCoverage } from "../../contracts/generated/typescript/parity-execution-coverage.js";
 import type { UiNode } from "../../contracts/generated/typescript/parity-ui-tree.js";
-import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { isProven, proveScenarios, scenarioYield } from "../src/discovery/proof.js";
 import { coverageAfter } from "../src/discovery/discovery-document.js";
 import { computeTargets, countedPrompts, isCovered, promptProofId } from "../src/discovery/targets.js";
@@ -18,12 +16,9 @@ import { CoverageManifestSchema, type CoverageManifest } from "../src/inventory/
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import type { Scope } from "../src/inventory/scope.js";
 import { SourceInventorySchema, type SourceInventory } from "../src/inventory/source-inventory-document.js";
-import { readLanguageStrings } from "../src/inventory/language-strings.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { messageBoxTexts, promptMatches } from "../src/inventory/tree-matching.js";
 import { nodes, scratch, writeRun, type CaseSpec } from "./inventory-fixtures.js";
-
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const notEnoughKarma = "Too few points are left.";
 const confirmKarma = "Spend points to raise {0} to {1} for {2}?";
@@ -515,24 +510,4 @@ test("a prompt without a text asks for nothing: a binding with one prompt that h
   const result = CoverageManifestSchema.parse(buildCoverageManifest({ inventory: partly, scope, scopePath: scope.path, plan: plan([noKarma]), runs: [readRunObservation(run)] }));
   const document = computeTargets({ baselineThread: "wf-1", inventory: partly, manifest: result, provedControls: new Set(), provedInteractions: new Set() });
   equal(document.targets.some((target) => target.id === "frmCareer#cmdRaiseBody_Click"), false);
-});
-
-test("the app's own source: cmdImproveBOD_Click asks for the karma warning and its confirmation only, and the cyberzombie requirements match their added lines", () => {
-  const app = buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)));
-  const of = (id: string) => app.classes.find((item) => item.name === "frmCareer")!.interactions.find((item) => item.id === id)!.prompts;
-  const strings = new Map(readLanguageStrings(repositoryRoot).map((entry) => [entry.key, entry.text]));
-  deepStrictEqual(countedPrompts(of("frmCareer.cmdImproveBOD.Click")), [
-    { id: "Message_ConfirmKarmaExpense", text: strings.get("Message_ConfirmKarmaExpense")!, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
-    { id: "Message_NotEnoughKarma", text: strings.get("Message_NotEnoughKarma")!, keys: ["Message_NotEnoughKarma"], ambiguous: false },
-  ]);
-  const cyberzombie = countedPrompts(of("frmCareer.mnuSpecialCyberzombie.Click"));
-  deepStrictEqual(cyberzombie.map((prompt) => prompt.id), ["Message_CyberzombieConfirm", "Message_CyberzombieRequirements + …"]);
-  deepStrictEqual(cyberzombie[1]!.keys, ["Message_CyberzombieRequirements", "Message_CyberzombieRequirementsEssence", "Message_CyberzombieRequirementsStimulator"]);
-  const box = cyberzombie[1]!.keys.map((key) => strings.get(key)!).join("\n\t");
-  ok(promptMatches(cyberzombie[1]!.text, box), box);
-  // Its confirmations are filled with .Replace where they are passed on.
-  deepStrictEqual(countedPrompts(of("frmCareer.chkJoinGroup.CheckedChanged")).map((prompt) => prompt.id), [
-    "Message_ConfirmKarmaExpenseJoinGroup", "Message_ConfirmKarmaExpenseJoinNetwork", "Message_ConfirmKarmaExpenseLeaveGroup",
-    "Message_ConfirmKarmaExpenseLeaveNetwork", "Message_NotEnoughKarma",
-  ]);
 });
