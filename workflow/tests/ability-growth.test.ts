@@ -310,7 +310,7 @@ test("an ability reaches the contracts and the tests that deny it, but no goal, 
   deepStrictEqual(windowed("namespace Parity.Hosted.Tests;\ninternal class Knob;\npublic sealed class TwistTests"), []);
   for (const text of ["namespace Parity.Tests;\nclass TwistTests", "namespace Parity.Hosted.Tests;\nclass KnobTests", "namespace Parity.Hosted.Tests;\nclass TwistTests\nclass KnobTests"]) match(windowed(text).join(), /its one test class is TwistTests/);
   for (const given of [
-    file("workflow/goals/coverage.json"), file(".github/workflows/ci.yml"), file("workflow/tests/known-differences.test.ts"), file("workflow/tests/ability-growth.test.ts"), file("workflow/tests/self-repair.test.ts"),
+    file("workflow/goals/coverage.json"), file(".github/workflows/ci.yml"), file("workflow/tests/known-differences.test.ts"), file("workflow/tests/adapter.test.ts"), file("workflow/tests/app-names.test.ts"), file("workflow/tests/ability-growth.test.ts"), file("workflow/tests/self-repair.test.ts"),
     file("workflow/tests/tuning-publication.test.ts"), file("workflow/tests/fix-evidence.test.ts"), file("parity/tests/Parity.Hosted.Tests/KnownDifferencesTests.cs"), file(oldTest, "deleted"), file(schema, "deleted"), file("contracts/scripts/generate.mjs"),
     file("contracts/tests/round-trip.test.ts"), file("workflow/src/self/self-scope.ts"), file("package.json"), file("parity/inventory/scope.json"),
   ]) ok(guard([...good, given]).length > 0, given.path);

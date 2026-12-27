@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "../cases/case-plan.js";
 import { heldReason, type CoverageService } from "../coverage/coverage-service.js";
+import { libraryFolder } from "../compiled-source.js";
 import { requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { createSourceSnapshot, type Git } from "../diagnosis/source-snapshot.js";
@@ -349,7 +350,7 @@ export class GoalService {
     const { worktrees, log, quota } = this.dependencies;
     const assessment = goal.assessment!;
     const long = [...worktrees.blobs(assessment.commit)]
-      .filter(([path]) => path.startsWith("Core/") && path.endsWith(".cs"))
+      .filter(([path]) => path.startsWith(libraryFolder) && path.endsWith(".cs"))
       .map(([path, blob]) => ({
         path,
         lines: worktrees.read(blob).toString("utf8").split("\n").length,

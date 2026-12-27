@@ -28,7 +28,7 @@ export interface HostRunner {
   run(command: HostCommand): Promise<number>;
 }
 
-/** Ends a child and everything it started; a capture run owns Chummer processes that must not outlive it. */
+/** Ends a child and everything it started; a capture run owns processes of the app that must not outlive it. */
 export function killTree(child: ChildProcess): void {
   if (child.pid === undefined) return;
   if (process.platform === "win32") {

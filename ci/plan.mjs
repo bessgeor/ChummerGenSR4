@@ -38,6 +38,7 @@ export const CHECKOUT_READS = {
   "workflow/src/adapter.ts": [], // names workflow/adapter.json itself
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
   "workflow/src/dashboard/dashboard-main.ts": [],
+  "workflow/tests/app-names.test.ts": ["workflow/src/"],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],
@@ -67,6 +68,12 @@ export const CHECKOUT_READS = {
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
   "workflow/tests/widening-fixtures.ts": ["contracts/examples/"],
 };
+
+/**
+ * Tests that only look through the text of the folders they declare. A change there runs them, but it does not make a file
+ * tested: one that no other test reaches still runs everything.
+ */
+const SCANS = new Set(["workflow/tests/app-names.test.ts"]);
 
 /** Seconds of the slow test files on a hosted machine, to spread them evenly; any other file counts as `otherSeconds`. */
 const slowSeconds = {
@@ -152,7 +159,7 @@ export function plan({ files: tracked, read, changed, maxShards = 4 }) {
   const files = new Set([...tracked, ...(changed ?? [])]);
   const tests = testFiles(tracked);
   const reached = new Map(tests.map((test) => [test, reach(test, files, read)]));
-  const isReached = (file) => tests.some((test) => reaches(reached.get(test), file));
+  const isReached = (file) => tests.some((test) => (SCANS.has(test) ? reached.get(test).files.has(file) : reaches(reached.get(test), file)));
   const isPlaced = (file) => Object.values(areas).some((patterns) => matches(patterns, file)) || file.startsWith("workflow/") || matches(harmless, file);
   const cause = changed === null ? "a full run" : changed.find((file) => matches(everything, file) || !isPlaced(file));
   const unreached = changed?.find((file) => file.startsWith("workflow/") && !file.endsWith(".md") && !isReached(file));
