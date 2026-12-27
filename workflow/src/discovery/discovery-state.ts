@@ -12,6 +12,8 @@ import type { WrittenAhead } from "./ahead.js";
 
 /** Everything a discovery thread runs with; stored in its state so a resumed thread uses the same options. */
 export type DiscoveryOptions = {
+  /** The goal the discovery works for, or null for none; absent when it was started by hand or before this was kept. */
+  readonly goal?: string | null;
   /** The finished workflow thread whose inventory is the baseline. */
   readonly from: string;
   readonly caseFile: string;

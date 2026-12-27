@@ -2,9 +2,9 @@ import type { CoverageOutcome } from "../coverage/coverage-report.js";
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { GoalStage } from "../evals/eval-record.js";
 import type { ReviewOutput } from "../repair/review.js";
-import type { GoalFile } from "./goal-file.js";
+import type { GoalFile, SourceGoal } from "./goal-file.js";
 import type { StepModels } from "./goal-history.js";
-import type { GoalPlan } from "./goal-schemas.js";
+import type { GoalPlan, PlannedTest } from "./goal-schemas.js";
 import type { TestCounts } from "./goal-tests.js";
 import type { ModelAssessment } from "./model-assessment.js";
 import type { StyleReport } from "./style-report.js";
@@ -73,6 +73,10 @@ export type GoalStep = {
     readonly removed: number;
   } | null;
   readonly style: StyleReport | null;
+  /** The tests that accepted steps named, which this one has to keep; absent in an older thread. */
+  readonly keptTests?: readonly PlannedTest[];
+  /** Those of them whose text the change alters. */
+  readonly changedTests?: readonly string[];
   /** How many tests of each project ran on the change. */
   readonly testCounts: TestCounts;
   /** The records of the step's jobs, and the last one of the developer. */
@@ -117,9 +121,12 @@ export type GoalStepSummary = {
  */
 export type GoalStatus = "working" | "met" | "unmet";
 
-/** Where a thread's work on its goal stands; checkpointed with the thread. */
-export type GoalState = {
-  readonly goal: GoalFile;
+/**
+ * Where a thread's work on its goal stands; checkpointed with the thread. A goal of discoveries ends
+ * where it is measured, so only one that changes the source gets as far as steps.
+ */
+export type GoalState<Goal extends GoalFile = SourceGoal> = {
+  readonly goal: Goal;
   readonly status: GoalStatus;
   readonly reason: string | null;
   readonly next: GoalPhase;
@@ -141,6 +148,8 @@ export type GoalState = {
   readonly steps: readonly GoalStepSummary[];
   /** How many tests ran on the accepted source; null until the thread's first step. */
   readonly testBaseline: TestCounts | null;
+  /** The tests that the accepted steps toward the goal named; absent in an older thread. */
+  readonly plannedTests?: readonly PlannedTest[];
   /**
    * The run whose candidate side saved the characters with the accepted build, once one was
    * needed.

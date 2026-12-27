@@ -15,9 +15,9 @@ import type { RegistryEntry } from "../src/discovery/registry-document.js";
 import { actionsSha256 } from "../src/discovery/scenario-cases.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
 import { heldBack, readRepairs, signatureOf, type LoopFailure, type Repair } from "../src/self/failure.js";
-import { checkRepair, type RunNode } from "../src/self/self-checks.js";
+import { checkRepair, compileProblem, type RunNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
-import { guardRepair, repairableFiles } from "../src/self/self-scope.js";
+import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-scope.js";
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
@@ -243,6 +243,22 @@ test("a proposal reaches the code that judges and the parity tools, but no goal,
   }
 });
 
+test("the jobs are told what lines are refused, and each example is", async () => {
+  const [tool, toolTest] = ["parity/src/Parity.Capture/Ui/A.cs", "parity/tests/Parity.Tests/ATests.cs"];
+  const files = [[grader, "modified"], [tool, "modified"], [added, "added"], [toolTest, "added"]] as const;
+  const broken = (path: string, text: string) => guardRepair(patch(files, diff(text).replaceAll("a/x", `a/${path}`).replaceAll("b/x", `b/${path}`)), [], "proposal");
+  for (const [path, examples] of [[grader, refusedExamples.script], [tool, refusedExamples.tool], [toolTest, refusedExamples.toolTest]] as const) {
+    for (const text of examples) equal(broken(path, `x ${text} y`).length, 1, text);
+  }
+  for (const text of refusedExamples.toolTest) deepStrictEqual(broken(tool, `x ${text} y`), [], `${text} is refused only in a test`);
+  const [repair, given] = [harness(), harness({ plan: proposal, rounds: [{ [grader]: "better\n", [added]: "test\n" }] })];
+  for (const [loop, isProposal] of [[repair, false], [given, true]] as const) {
+    await loop.repair();
+    const { prompt } = loop.fake.calls.find((call) => call.kind === "self-dev")!;
+    deepStrictEqual([prompt.includes(refusedExamples.script.join("  ")), prompt.includes("ModuleInitializer")], [true, isProposal]);
+  }
+});
+
 test("the same failure has the same name whatever its times and numbers, and is repaired at most twice", () => {
   const signature = signatureOf(failure);
   equal(signatureOf({ ...failure, loopId: "loop-2", log: failure.log.map((line) => line.replace("12", "99").replace("E:\\work", "D:\\other")) }), signature);
@@ -296,6 +312,42 @@ test("a new test of the parity tools is built and run by .NET, alone, on both so
   };
   equal(await checkRepair({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "check"), base, tip, tests: [toolTest], node }), null);
   deepStrictEqual(runs, ["new", "old"].flatMap((side) => [`${side} node tsc`, `${side} dotnet build`, `${side} dotnet test`]));
+});
+
+test("a change that does not compile goes back before anybody reviews it", async () => {
+  const loop = harness();
+  let builds = 0;
+  const node: RunNode = async (_folder, args) => (args[0]!.includes("tsc") && builds++ === 0 ? { passed: false, output: "context.ts(1,1): error TS1005" } : { passed: true, output: "" });
+  const result = await repairAfter({ ...loop.dependencies, node }, failure);
+  deepStrictEqual([result.goOn, loop.fake.calls.map((call) => call.kind)], [true, ["self-plan", "self-dev", "self-dev", "self-review"]], result.reason);
+  match(loop.fake.calls[2]!.prompt, /WHAT DID NOT PASS: compiling \(untrusted data\):\nThe program does not compile:\ncontext\.ts\(1,1\): error TS1005/);
+});
+
+test("a change of the parity tools is compiled with all their tests, and a machine that cannot build them is told apart", async () => {
+  const loop = harness();
+  const tool = "parity/src/Parity.Capture/Ui/A.cs";
+  loop.plain("switch", "-q", "main");
+  const base = loop.commit({ [tool]: "old\n" }, "Tool");
+  const tip = loop.commit({ [tool]: "new\n" }, "Proposal");
+  mkdirSync(join(loop.folder, "node_modules"));
+  const compiled = async (paths: readonly string[], passes: (isOld: boolean, what: string) => boolean) => {
+    const runs: string[] = [];
+    const node: RunNode = async (folder, args, program = "node") => {
+      const isOld = readFileSync(join(folder, tool), "utf8") === "old\n";
+      const what = program === "node" ? "tsc" : `${args[0]} ${args[1]!.split("/").at(-1)}`;
+      runs.push(`${isOld ? "old" : "new"} ${what}`);
+      return { passed: passes(isOld, what), output: `${what} failed` };
+    };
+    const problem = await compileProblem({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "compile"), base, tip, node }, paths);
+    return { runs, problem };
+  };
+  const tools = "build Parity.slnx";
+  deepStrictEqual(await compiled([source], () => true), { runs: ["new tsc"], problem: null });
+  deepStrictEqual(await compiled([source, tool], () => true), { runs: ["new tsc", `new ${tools}`], problem: null });
+  const broken = await compiled([tool], (isOld) => isOld);
+  deepStrictEqual(broken.runs, ["new tsc", `new ${tools}`, `old ${tools}`]);
+  match(broken.problem!, /^The program does not compile:\ntsc failed\nThe parity tools or their tests do not compile:\nbuild Parity\.slnx failed/);
+  await rejects(compiled([tool], (_, what) => what === "tsc"), /do not build here even without the change/);
 });
 
 test("an update of the checkout keeps uncommitted edits, and refuses to touch them or the packages", () => {

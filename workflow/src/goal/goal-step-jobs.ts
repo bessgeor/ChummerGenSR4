@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { threadBranches } from "../git/thread-source.js";
@@ -23,6 +23,7 @@ import type { PlanBrief } from "./goal-prompts.js";
 import { GoalChangeSchema, GoalPlanSchema, validateChange, validatePlan } from "./goal-schemas.js";
 import type { GoalInput } from "./goal-service.js";
 import type { GoalState, GoalStep } from "./goal-state.js";
+import { taskFile } from "./goal-task.js";
 import { restoreLineEndings } from "./line-endings.js";
 import { goalRules, GoalStepBase, type StepWork } from "./goal-step-base.js";
 
@@ -126,6 +127,7 @@ export class GoalStepJobs extends GoalStepBase {
       history,
       sizeLimit: step.sizeLimit,
       mayPrepare: mayPrepare(history),
+      keptTests: (step.keptTests ?? []).map((test) => test.name),
       cases: this.dependencies.allCases(options.caseFile).map((item) => item.name),
       earlier:
         step.plan === null || challenge?.verdict !== "revise"
@@ -153,7 +155,10 @@ export class GoalStepJobs extends GoalStepBase {
       return this.reject(asked.work, "job", `the planner failed: ${asked.reason}`);
     const plan = asked.output;
     if (plan.outcome === "stuck") return this.reject(asked.work, "plan", plan.reason);
-    this.dependencies.log(`Goal step ${asked.work.step.id}: planned "${plan.title}".`);
+    const { id, number, folder } = asked.work.step;
+    // Beside the step's folder, which each check empties.
+    writeFileSync(`${folder}-task.md`, taskFile(brief.goal, number, plan));
+    this.dependencies.log(`Goal step ${id}: planned "${plan.title}".`);
     return this.next(asked.work, { plan }, "challenge");
   }
 
@@ -164,7 +169,7 @@ export class GoalStepJobs extends GoalStepBase {
       input,
       store,
       {
-        asked: { kind: "goal-challenge", brief, plan: step.plan! },
+        asked: { kind: "goal-challenge", brief, plan: step.plan!, step: step.number },
         source: { commit: step.start, branch: null },
         context: this.modelContext(input.goal),
         schema: ReviewOutputSchema,

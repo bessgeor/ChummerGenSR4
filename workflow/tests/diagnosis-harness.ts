@@ -1,3 +1,4 @@
+import { recordMet } from "../src/goal/met-goal.js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -313,6 +314,7 @@ export function diagnosisHarness(options: HarnessOptions) {
       return integrate(branchGit, worktrees, request);
     },
     removeWorktree: (folder) => worktrees.remove(folder),
+    recordMet: (goal, threadId) => recordMet(join(root, "goals"), goal, threadId, new Date("2026-10-01T14:00:00Z")),
   });
   const goalHost = options.goal?.host(wideningHost, sourceRepository) ?? null;
   // The candidate the thread captured, which a saves baseline runs.
@@ -322,7 +324,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   }
   const goal = goalHost === null ? null : new GoalService({
     repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), host: goalHost, capturedApp: join(root, "candidate"),
-    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(goalsFolder(sourceRepository), name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
+    coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(sourceRepository, name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
     agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
     createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
   });

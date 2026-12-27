@@ -11,7 +11,8 @@ import type {
   InventoryInteraction,
   SourceInventory,
 } from "../inventory/source-inventory-document.js";
-import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
+import { Exceptions } from "./coverage-goal.js";
+import type { CoverageMeasure } from "./coverage-measure.js";
 
 /** One capture of a case: where it stands among the case's actions, and whether it matched. */
 export type ComparedCapture = {
@@ -25,7 +26,7 @@ export type ScreenCoverageInput = {
   readonly manifest: CoverageManifest;
   /** The captures of each case, compared with the original app. */
   readonly compared: ReadonlyMap<string, readonly ComparedCapture[]>;
-  readonly goal: Pick<CoverageGoal, "exceptions">;
+  readonly goal: Pick<CoverageMeasure, "exceptions">;
 };
 
 type OutOfReach = {
@@ -59,8 +60,6 @@ export type ScreenCoverage = {
 const cannotDo = "a case cannot do it:";
 
 const noWindow = "It has no window of its own that a capture could show, such as a menu item.";
-
-const noHover = "A case cannot rest the mouse on a control, so no capture shows a tooltip.";
 
 /** Why no case covers a message yet, from the least to the most that a case can do for it. */
 const unseen = [
@@ -225,12 +224,17 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
     if (!texts.has(name)) silent.set(reason, [...(silent.get(reason) ?? []), name]);
 
   const tooltips = new Tally();
+  const hovered = new Map((manifest.tooltips ?? []).map((tooltip) => [tooltip.name, tooltip]));
+  // A class that stays deferred keeps its tooltips out of reach, as its controls are.
+  const deferred = new Map(manifest.controls.flatMap((control) => (control.status === "deferred" ? [[control.class, control.reason] as const] : [])));
   for (const item of inventory.classes) {
     // Written before tooltips were read: they stay uncovered until a new thread lists them.
     if (item.tooltips === undefined) tooltips.add(`${item.name}: not listed`, false, null);
     for (const tooltip of item.tooltips ?? []) {
       const name = `${item.name}.${tooltip}`;
-      if (exceptions.tooltips.take(name) === null) tooltips.add(name, false, noHover);
+      if (exceptions.tooltips.take(name) !== null) continue;
+      const found = hovered.get(name);
+      tooltips.add(name, found?.status === "shown" && found.proofs.some(isCompared), deferred.get(item.name) ?? null);
     }
   }
   return {

@@ -15,13 +15,14 @@ import { threadBranches, threadSource } from "../git/thread-source.js";
 import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
+import { goalName } from "../options/goal-name.js";
 import { maximumTries, triesOf, usesFixChanges, type RunOptions } from "../options/run-options.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptDeadline } from "./attempt-deadline.js";
 import { AttemptProgress } from "./attempt-progress.js";
 import { attemptFolder, tryFolderName, writeArchive, type AttemptDocument, type TryDocument, type TrySummary } from "./attempt-archive.js";
 import { checkNarrowly, type AttemptBuild, type CheckRow, type NarrowCheck } from "./attempt-host.js";
-import type { AttemptSummary, CheckExecution, ClusterRepair, EarlierAttempt, RepairStatus, RepairUpdate } from "./cluster-repair.js";
+import { noPatchReason, type AttemptSummary, type CheckExecution, type ClusterRepair, type EarlierAttempt, type RepairStatus, type RepairUpdate } from "./cluster-repair.js";
 import { commitPatch, type Patch } from "./patch.js";
 import { guardPatch } from "./patch-guard.js";
 import { PlannedAttempt, type JobsOutcome } from "./planned-attempt.js";
@@ -267,7 +268,7 @@ export class RepairService {
     const source = this.sourceCommit(input.threadId, input.diagnosis);
     const progress = await AttemptProgress.from(store, kept);
     const jobs: RepairJobs = {
-      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, choice, progress,
+      runner: this.dependencies.agents(options.agents), store, threadId: input.threadId, clusterId, contextHash: input.diagnosis.contextHash, goal: goalName(options), choice, progress,
       now: this.dependencies.now, budgetSpent, charge: (milliseconds) => this.charge(input.threadId, input.spentMs, milliseconds),
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };
@@ -605,7 +606,7 @@ export class RepairService {
     if (failure !== null) return rejected(failure.kind === "timeout" ? "deadline" : "model", `${failure.kind}: ${failure.message}`);
     if (jobs.rejection !== null) return rejected(jobs.rejection.stage, jobs.rejection.reason);
     if (answer === null) throw new Error(`${label}: a finished job without a failure has an answer.`);
-    if (answer.outcome === "no_patch") return rejected("model", `no_patch: ${answer.reason}`);
+    if (answer.outcome === "no_patch") return rejected("model", noPatchReason(answer.reason));
     const guard = guardPatch(patch, answer.files);
     if (guard.length > 0) return rejected("patch", guard.join("; "), { guard });
     const remaining = deadline - this.dependencies.now().getTime();

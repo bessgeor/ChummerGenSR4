@@ -5,16 +5,16 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { CaptureResult } from "../../contracts/generated/typescript/parity-capture-results.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
+import { goalSha256, metGoalsFolder, recordMet } from "../src/goal/met-goal.js";
+import { goalsReady } from "../src/goal/goals-here.js";
 import {
   coverageFolder,
-  coverageGoalSha256,
-  CoverageGoalSchema,
   Exceptions,
   readCoverageGoal,
   wasCompared,
   wasMet,
-  type CoverageGoal,
 } from "../src/coverage/coverage-goal.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
 import type { ComparisonReport, CoverageReport } from "../src/coverage/coverage-report.js";
 import {
   CoverageService,
@@ -32,6 +32,7 @@ import type { CoverageManifest } from "../src/inventory/coverage-manifest-docume
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { tooltipsIn } from "../src/inventory/tooltips.js";
+import { workflowPaths } from "../src/paths.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { LevelCaptureRequest } from "../src/widening/level-capture.js";
@@ -47,36 +48,41 @@ import {
 const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const goal: CoverageGoal = CoverageGoalSchema.parse({
-  schemaVersion: 1,
+  schemaVersion: 2,
   name: "coverage",
   title: "Compare everything",
-  objective: "Cases compare the app.",
-  library: "Core.dll",
-  measuredOn: "original",
-  counts: {
-    controls: "shown",
-    actions: "done",
-    messages: "shown",
-    tooltips: "shown",
-    methods: "ran",
-    properties: "used",
-    characters: "saved",
-  },
-  handsOver: "The build is compared first.",
-  atLeast: {
-    controls: 0,
-    actions: 50,
-    messages: 0,
-    tooltips: 0,
-    methods: 50,
-    properties: 50,
-    characters: 100,
-  },
+  statements: [{ says: "Cases compare the app.", proof: "measure" }],
+  step: "discover",
   targetsPerThread: 10,
-  exceptions: [
-    { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
-  ],
-  blindSpots: ["Printing is not compared."],
+  notes: [],
+  approved: { date: "2026-12-27", pullRequest: 1 },
+  measure: {
+    tool: "coverage",
+    library: "Core.dll",
+    measuredOn: "original",
+    counts: {
+      controls: "shown",
+      actions: "done",
+      messages: "shown",
+      tooltips: "shown",
+      methods: "ran",
+      properties: "used",
+      characters: "saved",
+    },
+    atLeast: {
+      controls: 0,
+      actions: 50,
+      messages: 0,
+      tooltips: 0,
+      methods: 50,
+      properties: 50,
+      characters: 100,
+    },
+    exceptions: [
+      { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
+    ],
+    blindSpots: ["Printing is not compared."],
+  },
 });
 
 const methodList = {
@@ -351,12 +357,17 @@ test("on the original alone the cases count for the screens they show, the actio
     "Maybe?",
     "strText",
   ]);
-  deepStrictEqual(report.outOfReach.tooltips[0]!.items, ["frmCreate.cmdAdd"]);
+  deepStrictEqual(report.outOfReach.tooltips, []);
+  // A case can reach it, so it counts, and nothing has shown it yet.
+  deepStrictEqual(
+    [outcome.measures.tooltips?.covered, outcome.measures.tooltips?.total],
+    [0, 1],
+  );
   deepStrictEqual(report.exceptions, [
     { measure: "controls", reason: "a tool for developers", items: ["frmMain.mnuFile"] },
     { measure: "methods", reason: "a tool for developers", items: ["Chummer.Gear.Print()"] },
   ]);
-  deepStrictEqual(report.blindSpots, goal.blindSpots);
+  deepStrictEqual(report.blindSpots, goal.measure.blindSpots);
 
   // The thread's captures say it all: only the test characters are saved, and no build runs.
   deepStrictEqual([labels(run), run.instrumented], [["coverage saves"], []]);
@@ -528,7 +539,7 @@ test("an action whose own capture differs is not covered by a later screen that 
   const actions = (matches: boolean) =>
     screenCoverage({
       inventory: app,
-      goal,
+      goal: goal.measure,
       manifest: read("coverage-manifest.json") as CoverageManifest,
       compared: compared(matches),
     }).actions.uncovered.includes("frmCreate.cmdAdd.Click");
@@ -569,7 +580,7 @@ test("a message the discovery does not aim at is out of reach, one of a left out
   equal(measured("^nothing$", older).tooltips.uncovered.length, app.classes.length);
 
   // A thread that began before the goal's format changed is measured with the goal as it is now.
-  const { exceptions: _, ...before } = goal;
+  const { measure: _, ...before } = goal;
   const { goal: name, measures } = await run.measure({ goal: before as CoverageGoal });
   deepStrictEqual([name, measures.messages.total], [goal.name, 4]);
 });
@@ -587,7 +598,10 @@ test("a goal stays met when the source changes, and not when the goal does", asy
   equal(wasMet(run.folder, goal), false);
   await run.measure();
   equal(wasMet(run.folder, goal), true);
-  equal(wasMet(run.folder, { ...goal, atLeast: { ...goal.atLeast, controls: 99 } }), false);
+  equal(wasMet(run.folder, {
+    ...goal,
+    measure: { ...goal.measure, atLeast: { ...goal.measure.atLeast, controls: 99 } },
+  }), false);
 });
 
 test("the notes are read by the case in the app's command line, over every start of the app", async () => {
@@ -611,13 +625,13 @@ test("the notes are read by the case in the app's command line, over every start
 });
 
 test("the goal asks for everything but what a person agreed to leave out, which the source has", () => {
-  const real = readCoverageGoal(goalsFolder(checkout), "coverage");
-  deepStrictEqual([...new Set(Object.values(real.atLeast))], [100]);
+  const real = readCoverageGoal(checkout, "coverage");
+  deepStrictEqual([...new Set(Object.values(real.measure.atLeast))], [100]);
   const source = buildSourceInventory(
     checkout,
     compiledSourcePaths(checkout, processGit(checkout)),
   );
-  const left = { controls: new Exceptions(real, "controls"), actions: new Exceptions(real, "actions") };
+  const left = { controls: new Exceptions(real.measure, "controls"), actions: new Exceptions(real.measure, "actions") };
   for (const item of source.classes) {
     for (const control of item.controls) left.controls.take(`${item.name}.${control.name}`);
     for (const interaction of item.interactions) left.actions.take(interaction.id);
@@ -627,12 +641,12 @@ test("the goal asks for everything but what a person agreed to leave out, which 
   deepStrictEqual([...left.actions.found.values()].map((items) => items.length), [7, 3, 1]);
   // Only the menus' separators are put off; everything else stays out.
   deepStrictEqual(
-    real.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
+    real.measure.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
     [...left.controls.found.values()].at(-1)!.sort(),
   );
   // Members are named one by one, so that a new one is never left out with them.
   for (const measure of ["methods", "properties"] as const) {
-    const named = real.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
+    const named = real.measure.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
     ok(named.length === 1 && Array.isArray(named[0]) && new Set(named[0]).size === named[0].length);
   }
 });
@@ -650,6 +664,40 @@ test("a control's tooltip counts once, and a tree whose nodes get one", () => {
   }`;
   const declared = new Set(["lblSource", "lblOld", "treItems"]);
   deepStrictEqual(tooltipsIn("a.cs", code, declared), ["lblSource", "treItems.nodes"]);
+});
+
+test("a goal of discoveries can be worked on by itself, and a goal waits for any other", () => {
+  const root = scratch();
+  const goals = goalsFolder(root);
+  mkdirSync(goals, { recursive: true });
+  const read = (name: string) => JSON.parse(readFileSync(join(goalsFolder(checkout), `${name}.json`), "utf8")) as Record<string, unknown>;
+  const write = (goal: Record<string, unknown>) => writeFileSync(join(goals, `${String(goal["name"])}.json`), JSON.stringify(goal));
+  const model = read("character-model");
+  write(read("coverage"));
+  write(model);
+  write({ ...model, name: "later", after: "character-model" });
+  const resolved = (name: string) => {
+    const start = parseArguments(["--goal", name]);
+    if (start.kind !== "start") throw new Error("expected a start");
+    return resolveRunOptions(start.arguments, {}, { LOCALAPPDATA: root }, root).goal!;
+  };
+  const paths = workflowPaths(root, root);
+  const covering = resolved("coverage");
+  deepStrictEqual([covering.file.name, covering.coverage?.name, covering.comparison], ["coverage", "coverage", null]);
+  throws(() => resolved("later"), /later waits for the goal character-model/);
+  deepStrictEqual(goalsReady(paths), ["coverage"]);
+
+  recordMet(coverageFolder(paths.workflowFolder), covering.file, "wf-1", new Date(0));
+  deepStrictEqual(goalsReady(paths), ["character-model"]);
+  recordMet(metGoalsFolder(paths.workflowFolder), resolved("character-model").file, "wf-2", new Date(0));
+  deepStrictEqual(goalsReady(paths), ["later"]);
+  deepStrictEqual([resolved("later").coverage, resolved("later").comparison], [null, null]);
+
+  // Of several that are ready the one a person approved first comes first.
+  write({ ...model, name: "a", after: undefined, approved: { date: "2027-01-02", pullRequest: 1 } });
+  write({ ...model, name: "b", after: undefined, approved: { date: "2027-01-01", pullRequest: 10 } });
+  write({ ...model, name: "c", after: undefined, approved: { date: "2027-01-01", pullRequest: 9 } });
+  deepStrictEqual(goalsReady(paths), ["later", "c", "b", "a"]);
 });
 
 test("--goal character-model waits for the coverage goal and discovers more, until a thread met it", () => {
@@ -687,7 +735,7 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
     );
   record("another goal's");
   equal(resolved().goal!.coverage!.name, "coverage");
-  record(coverageGoalSha256(due.goal!.coverage!));
+  record(goalSha256(due.goal!.coverage!));
   equal(resolved().goal!.coverage, null);
   equal(resolved().discovery!.targets, 3);
   // The build is compared in every case before a step, until a thread found it like the original.
@@ -702,4 +750,11 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   );
   equal(resolved().goal!.comparison, null);
   deepStrictEqual(parted().cases, ["a"]);
+  // Without a person's approval a goal is a proposal, which no thread works toward.
+  for (const name of ["coverage", "character-model"]) {
+    const path = join(goals, `${name}.json`);
+    const { approved: _, ...proposed } = JSON.parse(readFileSync(path, "utf8")) as CoverageGoal;
+    writeFileSync(path, JSON.stringify(proposed));
+    throws(resolved, new RegExp(`${name} is only proposed`));
+  }
 });

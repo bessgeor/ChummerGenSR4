@@ -1,4 +1,4 @@
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import type { Patch } from "../repair/patch.js";
 import { parsePatch } from "../evals/benchmark.js";
 
@@ -28,7 +28,7 @@ const partials = (text: string) =>
  * Reads the changed C# files with `text`, which gives a file's text before and after the change.
  */
 export function styleOf(
-  goal: GoalFile,
+  goal: SourceGoal,
   patch: Patch,
   text: (path: string, side: "before" | "after") => string | null,
 ): StyleReport {

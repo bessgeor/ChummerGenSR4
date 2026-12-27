@@ -109,7 +109,7 @@ export class DiscoveryJobs {
     const finished = this.dependencies.now();
     const durationMs = measuredDuration(job.label, result);
     await putRecord(store, {
-      schemaVersion: 2, recordId, jobKind: job.kind, origin: "workflow", threadId: input.threadId, subject: job.subject, challenged: null,
+      schemaVersion: 2, recordId, jobKind: job.kind, origin: "workflow", ...(options.goal === undefined ? {} : { goal: options.goal }), threadId: input.threadId, subject: job.subject, challenged: null,
       contextHash: job.contextHash, promptVersion: job.promptVersion, agent: { provider: choice.provider, model: choice.model, effort: choice.effort },
       startedUtc: started.toISOString(), finishedUtc: finished.toISOString(), durationMs, usage: result.usage,
       result: result.ok ? { status: "succeeded", message: null } : { status: result.failure.kind, message: result.failure.message },

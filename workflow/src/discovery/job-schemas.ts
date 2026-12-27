@@ -5,7 +5,14 @@ export const scenarioPromptVersion = "scenario-v6";
 
 export const feasibilities = ["feasible", "uncertain", "infeasible"] as const;
 /** The case-file actions a plan may use; `planActions` in the plan validator gives each its fields, its rule and its case-file action. */
-export const planActionTypes = ["selectTab", "waitFor", "wait", "capture", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload"] as const;
+export const planActionTypes = ["selectTab", "waitFor", "wait", "capture", "setValue", "click", "selectItem", "contextMenu", "answerMessageBox", "saveReload", "hover"] as const;
+/** What the answer schema says about `hover`, which the versioned prompt texts do not list. */
+const hoverDescription = "hover takes control: it rests the mouse pointer on a control that vocabulary.json marks with tooltip (a tree view: on its "
+  + "selected node, which must have a note, as the note is the tooltip, so select a node with a note first) until the tooltip shows, and "
+  + "fails when none shows or a tree only repeats the node's name. It changes nothing in the app. Follow it "
+  + "directly with a capture, which shows the tooltip and is what compares it: any other action but wait and waitFor moves the pointer away. "
+  + "The tooltip hides part of the window, so that capture proves the tooltip only: capture what else should count, and what an earlier "
+  + "action or tab selection did, before the hover.";
 /** The case-file actions a plan may not use, each with its reason. */
 export const planExclusions = { include: "a plan writes its actions out instead of naming a sequence of the case file" } as const satisfies Record<string, string>;
 /** The roles of the message box buttons `answerMessageBox` presses. */
@@ -14,7 +21,7 @@ export const messageBoxButtons = ["OK", "Cancel", "Yes", "No", "Abort", "Retry",
 const answerActionTypes = [...planActionTypes, ...Object.keys(planExclusions) as (keyof typeof planExclusions)[]] as const;
 
 /*
- * As with the diagnosis jobs, the schemas carry types, enums and nullability only: both structured-output
+ * As with the diagnosis jobs, the schemas carry types, enums, nullability and descriptions only: both structured-output
  * implementations accept them. Counts, ranges, references and the action vocabulary are checked afterwards.
  */
 
@@ -32,7 +39,7 @@ export const RankOutputSchema = z.strictObject({ rankings: z.array(RankingSchema
 
 /** A case-file action as a plan states it; the plan validator decides which fields each type takes. */
 export const PlanActionSchema = z.strictObject({
-  type: z.enum(answerActionTypes),
+  type: z.enum(answerActionTypes).describe(hoverDescription),
   name: z.string().nullable(),
   label: z.string().nullable(),
   milliseconds: z.number().nullable(),

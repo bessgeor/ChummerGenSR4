@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { GoalFileSchema, type GoalFile } from "../src/goal/goal-file.js";
+import { SourceGoalSchema, type SourceGoal } from "../src/goal/goal-file.js";
 import type { ClosureRequest, GoalHost, TestOutcome, TestRequest } from "../src/goal/goal-host.js";
 import type { GoalPlan } from "../src/goal/goal-schemas.js";
 import type { ClosureReport } from "../src/goal/model-assessment.js";
@@ -10,6 +10,13 @@ import type { ReviewOutput } from "../src/repair/review.js";
 import type { LevelCapture } from "../src/widening/level-capture.js";
 import type { JobCall, Reply } from "./diagnosis-harness.js";
 import type { FakeWideningHost } from "./widening-fixtures.js";
+
+/** The outcome of test projects whose tests pass, the one the fixture's plan names among them. */
+export const passedTests = (tests = 3, ...names: string[]): TestOutcome => ({
+  passed: true,
+  tests,
+  names: ["Unit.ModelTests.Loads", ...names],
+});
 
 const off = () => Promise.reject(new Error("the goal is off"));
 
@@ -23,12 +30,14 @@ export const noGoal: GoalSteps = {
   },
 };
 
-export const fixtureGoal: GoalFile = GoalFileSchema.parse({
-  schemaVersion: 1,
+export const fixtureGoal: SourceGoal = SourceGoalSchema.parse({
+  schemaVersion: 2,
   name: "plain-model",
   title: "A model without XML",
-  objective: ["The model has no XML."],
-  model: {
+  statements: [{ says: "The model has no XML.", proof: "measure" }],
+  step: "develop",
+  measure: {
+    tool: "model-closure",
     assembly: "Core.dll",
     root: "Model",
     forbiddenNamespaces: ["System.Xml"],
@@ -36,11 +45,15 @@ export const fixtureGoal: GoalFile = GoalFileSchema.parse({
   },
   preferences: { maximumFileLines: 5, maximumLineWidth: 40, wholeTypes: true },
   areas: ["Core/", "Chummer/", "tests/"],
-  tests: [
-    { project: "tests/Unit.csproj", desktop: false },
-    { project: "tests/Windows.csproj", desktop: true },
-  ],
+  acceptance: {
+    comparison: "The build shows the same.",
+    tests: [
+      { project: "tests/Unit.csproj", desktop: false },
+      { project: "tests/Windows.csproj", desktop: true },
+    ],
+  },
   notes: [],
+  approved: { date: "2026-12-27", pullRequest: 1 },
 });
 
 export const goalOptions: GoalOptions = {
@@ -125,7 +138,7 @@ export class FakeGoalHost implements GoalHost {
     }));
     const report: ClosureReport = {
       schemaVersion: 1,
-      root: request.goal.model.root,
+      root: request.goal.measure.root,
       assemblies: ["Core"],
       types: files.map((file) => file.name),
       targetFramework: files.some((file) => file.text.includes("netstandard"))
@@ -202,7 +215,7 @@ export class FakeGoalHost implements GoalHost {
 
   async test(request: TestRequest): Promise<TestOutcome> {
     this.tests.push(request);
-    return this.script.test?.(request, this.tests.length) ?? { passed: true, tests: 3 };
+    return this.script.test?.(request, this.tests.length) ?? passedTests();
   }
 }
 
@@ -211,6 +224,9 @@ export const goalPlan = (change: Partial<GoalPlan> = {}): GoalPlan => ({
   reason: "It is the smallest step.",
   title: "Load the model outside of it",
   instructions: ["Move the loading out."],
+  serves: ["SC1"],
+  acceptance: ["The model loads nothing itself."],
+  tests: [{ project: "tests/Unit.csproj", name: "Unit.ModelTests.Loads" }],
   files: ["Core/XmlManager.cs"],
   preparatory: false,
   cases: ["build-alpha"],

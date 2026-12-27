@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,11 +8,20 @@ import { SetupError } from "../src/host/setup-error.js";
 import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { resolveRunOptions } from "../src/options/run-options.js";
 import type { Patch } from "../src/repair/patch.js";
-import { inAreas, readGoal } from "../src/goal/goal-file.js";
-import { countTests, guardStep } from "../src/goal/goal-guard.js";
+import {
+  currentGoal,
+  goalsFolder,
+  GoalFileSchema,
+  inAreas,
+  readGoal,
+  SourceGoalSchema,
+  type SourceGoal,
+} from "../src/goal/goal-file.js";
+import { changedTests, countTests, guardStep } from "../src/goal/goal-guard.js";
 import {
   describeHistory,
   goalHistory,
+  GoalHistoryEntrySchema,
   goalNames,
   mayPrepare,
   recordStep,
@@ -45,8 +54,8 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
     maximumLineWidth: 100,
     wholeTypes: true,
   });
-  equal(goal.model.targetFramework, ".NETStandard,");
-  ok(goal.model.forbiddenNamespaces.includes("System.Xml"));
+  equal(goal.measure.targetFramework, ".NETStandard,");
+  ok(goal.measure.forbiddenNamespaces.includes("System.Xml"));
   // No agent may change the goal, its measure, the released app or what the screens are compared
   // with.
   for (const path of [
@@ -59,6 +68,27 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
   }
   throws(() => readGoal(checkout, "no-such-goal"), SetupError);
   throws(() => readGoal(checkout, "../goals/character-model"), SetupError);
+});
+
+test("every goal file has the one shape, a proof for each sentence and a person's approval", () => {
+  const files = readdirSync(goalsFolder(checkout)).filter((file) => file.endsWith(".json"));
+  const goals = files.map((file) =>
+    GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(checkout), file), "utf8"))),
+  );
+  deepStrictEqual(goals.map((goal) => `${goal.name}.json`), files);
+  for (const goal of goals) {
+    ok(goal.statements.some((item) => item.proof === "measure"), goal.name);
+    ok(goal.after === undefined || goals.some((other) => other.name === goal.after), goal.name);
+  }
+  throws(() => readGoal(checkout, "coverage"), SetupError, "it is no goal of the source");
+});
+
+test("a thread keeps its goal, except one of a shape that an earlier program wrote", () => {
+  const goal = readGoal(checkout, "character-model");
+  const kept = { ...goal, title: "As it was at the start" };
+  equal(currentGoal(checkout, kept, SourceGoalSchema), kept);
+  const old = { schemaVersion: 1, name: goal.name, objective: [] } as unknown as SourceGoal;
+  deepStrictEqual(currentGoal(checkout, old, SourceGoalSchema), goal);
 });
 
 function start(args: string[]): Arguments {
@@ -196,6 +226,27 @@ test("a plan names a task inside the areas with known cases, and lowers the uses
   match(errors({ title: "a\nb" })[0]!, /not one line/);
   match(errors({ title: "x".repeat(73) })[0]!, /73 characters/);
   match(errors({ preparatory: true }, false)[0]!, /must lower/);
+  match(errors({ serves: ["SC2"] })[0]!, /'SC2' is none of SC1/);
+  match(errors({ serves: [] })[0]!, /serves is empty/);
+  match(errors({ acceptance: [" "] })[0]!, /acceptance is empty/);
+  match(errors({ tests: [] })[0]!, /tests is empty/);
+  const named = (name: string, project = "tests/Unit.csproj") => errors({ tests: [{ project, name }] });
+  deepStrictEqual(named("Unit.Outer+Inner.Works"), []);
+  match(named("Works")[0]!, /no Namespace\.Class\.Method/);
+  match(named('Unit.Tests.Works" && del')[0]!, /no Namespace\.Class\.Method/);
+  match(named("Unit.Tests.Works", "tests/Other.csproj")[0]!, /is none of tests\/Unit\.csproj/);
+});
+
+test("a planned test counts as changed when its body, its data or its place changed", () => {
+  const source = (body: string, data = "1", other = "") =>
+    `class ATests {\n  void Other() { ${other} }\n  [Theory, InlineData(${data})]\n` +
+    `  public void Works(int x)\n  {\n    if (x > 0) { ${body} }\n  }\n}`;
+  const changed = (after: string[]) =>
+    changedTests(["Unit.ATests.Works"], [source("Check(x);")], after);
+  deepStrictEqual(changed([source("Check(x);", "1", "Else();").replaceAll("\n", "\r\n")]), []);
+  deepStrictEqual(changed([source("")]), ["Unit.ATests.Works"]);
+  deepStrictEqual(changed([source("Check(x);", "2")]), ["Unit.ATests.Works"]);
+  deepStrictEqual(changed([]), ["Unit.ATests.Works"]);
 });
 
 const entry = (change: Partial<GoalHistoryEntry> = {}): GoalHistoryEntry => ({
@@ -208,8 +259,8 @@ const entry = (change: Partial<GoalHistoryEntry> = {}): GoalHistoryEntry => ({
   outcome: "promoted",
   stage: null,
   reason: null,
-  usesBefore: 10,
-  usesAfter: 4,
+  leftBefore: 10,
+  leftAfter: 4,
   changedLines: 120,
   sizeLimit: 1600,
   rounds: 1,
@@ -247,7 +298,7 @@ test("the history keeps every step over all threads, oldest first, and its repor
       concludedUtc: "2026-10-02T10:00:00Z",
       outcome: "rejected",
       stage: "tests",
-      usesAfter: 10,
+      leftAfter: 10,
     }),
   );
   await recordStep(store, entry());
@@ -259,7 +310,7 @@ test("the history keeps every step over all threads, oldest first, and its repor
   );
   deepStrictEqual(await goalNames(store), ["another", "plain-model"]);
   const text = describeHistory("plain-model", history).join("\n");
-  match(text, /1 of 2 steps promoted \(50%\), 6 forbidden uses removed, 20 model minutes/);
+  match(text, /1 of 2 steps promoted \(50%\), 6 fewer left, 20 model minutes/);
   match(text, /Rejected at: tests 1\./);
 });
 
@@ -269,6 +320,19 @@ test("test results name the failed tests with their messages, and a build log it
     <UnitTestResult testName="C" outcome="NotExecuted"></UnitTestResult></Results>`;
   const { tests, failed } = readTestResults(trx);
   equal(tests, 2, "a skipped test did not run");
+  // As xUnit writes it: a test's name for people, and the method in its definition.
+  const result = (id: string, name: string, outcome = "Passed") =>
+    `<UnitTestResult testId="${id}" testName="${name}" outcome="${outcome}" />`;
+  const unit = (id: string, className: string, name: string) =>
+    `<UnitTest name="shown" storage="t.dll" id="${id}"><Execution id="x" />` +
+    `<TestMethod codeBase="T.dll" className="${className}" name="${name}" /></UnitTest>`;
+  const results =
+    result("1", "nice name") + result("2", "N.A.Two(x: 1)") + result("3", "N.A.Two(x: 2)", "Failed") +
+    result("4", "N.A+In.Four") + result("5", "N.A.Five", "NotExecuted");
+  const definitions =
+    unit("1", "N.A", "One") + unit("2", "N.A", "Two") + unit("3", "N.A", "Two") +
+    unit("4", "N.A+In", "Four") + unit("5", "N.A", "Five");
+  deepStrictEqual(readTestResults(results + definitions).passed, ["N.A.One", "N.A+In.Four"]);
   deepStrictEqual([...failed], [['B(x: "1")', "Expected <3>"]]);
   equal(
     buildErrors("ok\nA.cs(1,2): error CS1: no\nA.cs(1,2): error CS1: no\nend"),
@@ -368,7 +432,7 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
   const never = () => Promise.reject(new Error("not used"));
   const paths = { harnessRoot: "harness" } as WorkflowPaths;
   const goal = fixtureGoal;
-  writeFileSync(join(root, goal.model.assembly), "");
+  writeFileSync(join(root, goal.measure.assembly), "");
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
   const report = await goalHost.closure({ label: "measure", goal, app: root, output });
   ok(typeof report !== "string");
@@ -378,9 +442,15 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
   ]);
 });
 
+test("a step stored in the words of the first measure is read in those of any", () => {
+  const { leftBefore, leftAfter, ...rest } = entry();
+  const old = { ...rest, usesBefore: leftBefore, usesAfter: leftAfter };
+  deepStrictEqual(GoalHistoryEntrySchema.parse(old), entry());
+});
+
 test("tests pass only in a run that is clean from start to end", async () => {
-  deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2 }, runs: 1 });
-  deepStrictEqual(await testRuns(["A"], []), { outcome: { passed: true, tests: 2 }, runs: 2 });
+  deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2, names: [] }, runs: 1 });
+  deepStrictEqual(await testRuns(["A"], []), { outcome: { passed: true, tests: 2, names: [] }, runs: 2 });
   for (const runs of [
     [["A"], "crash", "crash"],
     ["crash", ["A"], ["A"]],

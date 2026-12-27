@@ -4,9 +4,14 @@ import { fixtureCaseFile } from "../cases/case-plan.js";
 import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
 import { workflowPaths } from "../paths.js";
 import { SetupError } from "../host/setup-error.js";
-import type { Arguments, NodeName } from "./arguments.js";
-import { coverageFolder, readCoverageGoal, wasCompared, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
-import { goalsFolder, readGoal, type GoalFile } from "../goal/goal-file.js";
+import { partialSuite, type Arguments, type NodeName } from "./arguments.js";
+import {
+  coverageFolder,
+  wasCompared,
+  wasMet,
+} from "../coverage/coverage-goal.js";
+import { wasGoalMet } from "../goal/goals-here.js";
+import { GoalFileSchema, readGoalFile, type CoverageGoal, type GoalFile } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
 import { localDataFolder, type Environment, type Profile } from "./profile.js";
@@ -57,7 +62,7 @@ export type RunOptions = {
 export type GoalOptions = {
   readonly file: GoalFile;
   /**
-   * The coverage goal that must be met first; null when the goal names none or an earlier thread met it. A thread that has
+   * The coverage goal to work on: the goal itself, or the one that must be met first; null when the goal names none or an earlier thread met it. A thread that has
    * one only covers: it runs the original app alone and fixes nothing.
    */
   readonly coverage?: CoverageGoal | null;
@@ -139,10 +144,24 @@ function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<
   return { canonicalCache: join(localDataFolder(env), "canonical-cache"), canonicalCacheSource: "default" };
 }
 
-/** What a goal waits for: the coverage goal it names, then a build like the original in the cases of that goal. */
+/** A goal whose measure nobody approved is only a proposal: no thread works toward it. */
+function approved<Goal extends GoalFile>(goal: Goal): Goal {
+  if (goal.approved === undefined) throw new SetupError(`The goal ${goal.name} is only proposed: a person has to approve its measure in its file.`);
+  return goal;
+}
+
+/**
+ * What a goal waits for: the coverage goal it names, then a build like the original in the cases of that goal. A thread
+ * covers for the goal that waits, but no thread takes the steps of another goal: that one has to be met before.
+ */
 function due(goal: GoalFile, repositoryRoot: string): Pick<GoalOptions, "coverage" | "comparison"> {
-  if (goal.after === undefined) return { coverage: null, comparison: null };
-  const named = readCoverageGoal(goalsFolder(repositoryRoot), goal.after);
+  const own = { coverage: goal.step === "discover" ? goal : null, comparison: null };
+  if (goal.after === undefined) return own;
+  const named = approved(readGoalFile(repositoryRoot, goal.after, GoalFileSchema));
+  if (named.step === "develop" || goal.step === "discover") {
+    if (wasGoalMet(workflowPaths(repositoryRoot), named)) return own;
+    throw new SetupError(`The goal ${goal.name} waits for the goal ${named.name}, which no thread met yet: work toward that one first.`);
+  }
   const folder = coverageFolder(workflowPaths(repositoryRoot).workflowFolder);
   if (!wasMet(folder, named)) return { coverage: named, comparison: null };
   return { coverage: null, comparison: wasCompared(folder, named) ? null : named };
@@ -150,11 +169,7 @@ function due(goal: GoalFile, repositoryRoot: string): Pick<GoalOptions, "coverag
 
 /** Both are about every case and the usual threshold; a part of them could never meet the goal, or would hide a difference. */
 function requireWholeSuite(args: Arguments): void {
-  const partial = [
-    ...(args.cases.length > 0 ? ["--case"] : []), ...(args.captures.length > 0 ? ["--capture"] : []),
-    ...(args.caseFile === null ? [] : ["--case-file"]), ...(args.threshold === null ? [] : ["--threshold"]),
-    ...(args.noDiscovery ? ["--no-discovery"] : []),
-  ];
+  const partial = partialSuite(args);
   if (partial.length > 0) {
     throw new SetupError(`--goal ${args.goal} waits for its coverage goal, which needs every case and discovery: leave out ${partial.join(", ")}.`);
   }
@@ -165,7 +180,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
   const absolute = (path: string | null): string | null => (path === null ? null : resolve(repositoryRoot, path));
   const cache = cacheFolder(args, profile, env);
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
-  const goal = args.goal === null ? null : readGoal(repositoryRoot, args.goal);
+  const goal = args.goal === null ? null : approved(readGoalFile(repositoryRoot, args.goal, GoalFileSchema));
   const { coverage = null, comparison = null } = goal === null ? {} : due(goal, repositoryRoot);
   if (coverage !== null || comparison !== null) requireWholeSuite(args);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null

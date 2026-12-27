@@ -180,6 +180,27 @@ const acting: Rule = (action, where, state, vocabulary) => {
   return { next: [{ stack: [...stays.stack, { classes: opened, openerPrompts: prompts, openerOpens: opened }], messageBox: prompts }, stays] };
 };
 
+/** The events the mouse raises on a control it rests on, comes to and leaves. */
+const pointerEvents: readonly string[] = ["MouseEnter", "MouseHover", "MouseMove", "MouseLeave"];
+
+/**
+ * The rule of `hover`: a control of the window, its own or a hosted one, that has a tooltip, and no unsafe binding on the
+ * mouse events resting on it raises. It opens and changes nothing, so the plan stays where it was, in the classes that have it.
+ */
+const hovering: Rule = (action, where, state) => {
+  const name = action.control;
+  if (name === null) return same(state);
+  const window = top(state);
+  const found = window.classes.flatMap((item) => [item, ...item.hosted].flatMap((owner) => (
+    owner.controls.some((entry) => entry.name === name && entry.tooltip === true) ? [{ item, owner }] : []
+  )));
+  if (found.length === 0) return { reasons: [`${where}: ${names(window)} has no control '${name}' with a tooltip`] };
+  const unsafe = found.flatMap(({ owner }) => owner.bindings.filter((binding) => binding.control === name && binding.unsafe !== null && pointerEvents.includes(binding.event)));
+  if (unsafe.length > 0) return { reasons: unsafe.map((binding) => `${where}: it raises the unsafe binding ${binding.id} (${binding.unsafe})`), forbidden: true };
+  const classes = [...new Set(found.map((entry) => entry.item))];
+  return { next: [{ ...state, stack: [...state.stack.slice(0, -1), { ...window, classes }] }] };
+};
+
 /** Every plan action, with its fields, its rule and its case-file action. */
 export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
   selectTab: {
@@ -228,6 +249,7 @@ export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
     },
     caseAction: () => ({ type: "saveReload" }),
   },
+  hover: { fields: ["control"], rule: hovering, caseAction: (action) => ({ type: "hover", control: action.control! }) },
 };
 
 /**
@@ -325,10 +347,10 @@ export function selectedTabNames(actions: readonly { readonly type: string; read
   return [...new Set(actions.filter((action) => action.type === "selectTab").map((action) => action.name ?? ""))];
 }
 
-/** The actions that act on a control by its name. */
-const controlActions: ReadonlySet<string> = new Set(["setValue", "click", "selectItem", "contextMenu"]);
+/** The actions that act on a control by its name, `hover` with the pointer only. */
+const controlActions: ReadonlySet<string> = new Set(["setValue", "click", "selectItem", "contextMenu", "hover"]);
 
-/** The controls some actions act on (`setValue`, `click`, `selectItem`, `contextMenu`), in order, each once. */
+/** The controls some actions act on (`setValue`, `click`, `selectItem`, `contextMenu`, `hover`), in order, each once. */
 export function actedControlNames(actions: readonly { readonly type: string; readonly control?: string | null | undefined }[]): string[] {
   return [...new Set(actions.filter((action) => controlActions.has(action.type) && typeof action.control === "string").map((action) => action.control!))];
 }

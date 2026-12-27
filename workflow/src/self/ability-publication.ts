@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import type { BranchGit } from "../git/branch-git.js";
 import type { MergeDependencies } from "../publication/merge-once-passed.js";
 import type { PullRequest } from "../publication/pull-request-host.js";
@@ -65,13 +66,13 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
 
 export function commitAbility(git: BranchGit, { abilityId, plan }: AbilityEvidence, base: string, tip: string): string {
   const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
-  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${plan.title.trim()}\n\nThe loop's proposal for an ability it lacks.\n\nLoop-Ability: ${abilityId}\n` }).trim();
+  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${plan.title.trim()}\n\nThe loop's proposal for an ability it lacks.\n\nLoop-Ability: ${abilityId}\n${evolutionTrailer}\n` }).trim();
 }
 
 /** Commits a revision on top of the commit the pull request shows. */
 export function commitRevision(git: BranchGit, { abilityId, plan, revised }: AbilityEvidence, on: string, tip: string): string {
   const tree = git(["rev-parse", "--verify", `${tip}^{tree}`]).trim();
-  return git(["commit-tree", tree, "-p", on, "-F", "-"], { input: `Revise: ${plan.title.trim()}\n\nThe loop's revision for ${revised!.at(-1)}.\n\nLoop-Ability: ${abilityId}\n` }).trim();
+  return git(["commit-tree", tree, "-p", on, "-F", "-"], { input: `Revise: ${plan.title.trim()}\n\nThe loop's revision for ${revised!.at(-1)}.\n\nLoop-Ability: ${abilityId}\n${evolutionTrailer}\n` }).trim();
 }
 
 const titleOf = (evidence: AbilityEvidence) => `Loop proposal: ${evidence.plan.title.trim()}`;

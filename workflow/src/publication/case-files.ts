@@ -22,7 +22,8 @@ export type NewCases = {
   readonly withheld: readonly { readonly case: string; readonly reason: string }[];
 };
 
-function parsed<T>(git: BranchGit, commit: string, path: string, schema: z.ZodType<T>): T | null {
+/** A JSON file of a commit, or null when it has none. */
+export function parsedFile<T>(git: BranchGit, commit: string, path: string, schema: z.ZodType<T>): T | null {
   if (git(["ls-tree", commit, "--", `:(literal)${path}`]).trim().length === 0) return null;
   const result = schema.safeParse(JSON.parse(git(["cat-file", "blob", `${commit}:${path}`])));
   if (!result.success) throw new SetupError(`${path} at ${commit} is invalid: ${z.prettifyError(result.error)}`);
@@ -31,11 +32,11 @@ function parsed<T>(git: BranchGit, commit: string, path: string, schema: z.ZodTy
 
 /** The cases of a commit; one without the files has none, with the timings of `local`. */
 export function casesAt(git: BranchGit, commit: string, local: Registry): Cases {
-  const registry = parsed(git, commit, caseFilePaths.registry, RegistrySchema) ?? { ...local, entries: [] };
+  const registry = parsedFile(git, commit, caseFilePaths.registry, RegistrySchema) ?? { ...local, entries: [] };
   if (registry.startupDelaySeconds !== local.startupDelaySeconds || registry.settleMilliseconds !== local.settleMilliseconds) {
     throw new SetupError(`The registry at ${commit} has other timings than the one here, so its cases were not proven alike.`);
   }
-  return { registry, attempts: parsed(git, commit, caseFilePaths.attempts, AttemptsDocumentSchema) ?? { schemaVersion: 1, sources: {} } };
+  return { registry, attempts: parsedFile(git, commit, caseFilePaths.attempts, AttemptsDocumentSchema) ?? { schemaVersion: 1, sources: {} } };
 }
 
 /** Whether `base` would take the entry: it lacks it, and has no newer one under its name or with its actions. */

@@ -3,7 +3,7 @@ import { delay } from "./desktop-lane.js";
 import { tryExclusiveLock } from "./exclusive-lock.js";
 import { SetupError } from "./setup-error.js";
 
-/** Places that the processes of one checkout share, each a lock that ends with the process that holds it. */
+/** Places that processes share, each a lock that ends with the process that holds it. */
 export class SharedSlots {
   constructor(private readonly folder: string, private readonly name: string, private readonly pollMilliseconds = 1000) {}
 

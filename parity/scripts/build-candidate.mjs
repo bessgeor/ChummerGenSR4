@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ownRepository = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-// Same value as CanonicalExecutableGuard.PinnedSha256 and AGENTS.md; Parity.Tests fails when they differ.
+// Same value as `originalSha256` in workflow/adapter.json and AGENTS.md; Parity.Tests fails when they differ.
 const pinnedSha256 = "9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56";
 
 function setupError(message) {

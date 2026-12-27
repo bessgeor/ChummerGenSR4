@@ -10,6 +10,7 @@ import { threadOutcomes } from "../loop/outcome.js";
 import { PublicationSchema } from "../publication/publication-document.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
+import { readsOldWords } from "../goal/goal-left.js";
 
 /** Where loops keep their checkpoints and folders, relative to the repository root. */
 export type LoopPaths = {
@@ -70,19 +71,19 @@ export const defaultSaturation = 2;
 export const loopStatuses = ["running", "converged", "limit", "stopped", "failed"] as const;
 export type LoopStatus = (typeof loopStatuses)[number];
 
-const GoalSummarySchema = z.strictObject({
+const GoalSummarySchema = readsOldWords(z.strictObject({
   name: z.string().min(1),
   status: z.enum(["met", "unmet"]),
   reason: z.string().nullable(),
-  usesBefore: z.number().int().nonnegative().nullable(),
-  usesAfter: z.number().int().nonnegative().nullable(),
+  leftBefore: z.number().int().nonnegative().nullable(),
+  leftAfter: z.number().int().nonnegative().nullable(),
   promoted: z.array(z.string()),
   /** Accepted steps that did not merge, with the reason. */
   unmerged: z.record(z.string(), z.string()),
   rejected: z.array(z.string()),
   /** What the cases compare with the original app, when the goal waited for that. */
   coverage: CoverageOutcomeSchema.optional(),
-});
+}));
 
 /** What a thread changed that the next thread would see, read from its `outcome.json`. */
 const ThreadSummarySchema = z.strictObject({
@@ -118,12 +119,16 @@ export type TuningStep = z.infer<typeof TuningStepSchema>;
 const DecisionSchema = z.strictObject({
   next: z.enum(["thread", "converged", "limit", "failed", "stopped"]),
   reasons: z.array(z.string().min(1)),
+  /** The goal the loop leaves unmet, with nothing more to try: it takes the next one, and this one no more. */
+  left: z.string().optional(),
 });
 export type Decision = z.infer<typeof DecisionSchema>;
 
 const IterationSchema = z.strictObject({
   /** The workflow thread's ID, recorded before the thread starts. */
   thread: z.string().min(1),
+  /** The goal the loop chose for the thread, null when none was ready; absent without `--goals`. */
+  goal: z.string().nullable().optional(),
   startedUtc: z.string(),
   endedUtc: z.string().nullable(),
   exitStatus: z.number().int().nullable(),
@@ -145,9 +150,10 @@ export const LoopDocumentSchema = z.strictObject({
   /**
    * The options every thread is started with, as given, the most threads the loop runs, and how many discoveries in a row
    * that admit nothing end it (absent in a loop started before it was recorded, which takes the default), and whether it
-   * publishes its fixes and discovered cases as pull requests (absent when not).
+   * publishes its fixes and discovered cases as pull requests (absent when not), and whether it takes the repository's goals in
+   * order (absent when not).
    */
-  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional(), pullRequests: z.boolean().optional() }),
+  options: z.strictObject({ arguments: z.array(z.string()), maxRuns: z.number().int().positive().nullable(), saturation: z.number().int().positive().optional(), pullRequests: z.boolean().optional(), goals: z.boolean().optional() }),
   status: z.enum(loopStatuses),
   iterations: z.array(IterationSchema),
   /** The threads the loop ran, in the order they started: workflow threads, their discovery threads and tunings. */

@@ -1,4 +1,5 @@
 import { SetupError } from "../host/setup-error.js";
+import { appOptions } from "../steps/app-options.js";
 
 export const nodeNames = ["capture", "compare", "triage", "diagnose"] as const;
 export type NodeName = (typeof nodeNames)[number];
@@ -72,7 +73,9 @@ export const usage = `Usage: npm start -- [options]
 Exit status: 0 all passed, 1 differences, 2 execution or analysis failures, 3 setup error.`;
 
 /** Options the workflow sets itself when it runs the capture runner. */
-const workflowOwned = new Set(["--canonical-exe", "--candidate-exe", "--runs-dir", "--run-folder-file", "--repo-root"]);
+const workflowOwned = new Set([
+  ...appOptions.filter((option) => option.startsWith("--")), "--candidate-exe", "--runs-dir", "--run-folder-file", "--repo-root",
+]);
 
 function value(args: readonly string[], index: number): string {
   const next = args[index + 1];
@@ -100,6 +103,27 @@ function nodeName(text: string): NodeName {
     throw new SetupError(`--only must be one of ${nodeNames.join(", ")}, got '${text}'.`);
   }
   return match;
+}
+
+/** Refuses, with the `option` that asks for work toward goals, what leaves out a part of that work. */
+export function allowGoal(option: string, args: Arguments): void {
+  const contradicting = [
+    ["--only", args.only !== null], ["--no-diagnosis", args.noDiagnosis], ["--no-repair", args.noRepair],
+    ["--no-widening", args.noWidening], ["--unattended", args.unattended],
+  ].filter(([, given]) => given).map(([name]) => name);
+  if (contradicting.length > 0) {
+    throw new SetupError(`${option} and ${contradicting.join(", ")} contradict each other: a goal's steps are accepted as fixes are, `
+      + "and no certificate covers their jobs.");
+  }
+}
+
+/** The given options that leave out a part of the cases, their comparison or the discovery. */
+export function partialSuite(args: Arguments): string[] {
+  return [
+    ...(args.cases.length > 0 ? ["--case"] : []), ...(args.captures.length > 0 ? ["--capture"] : []),
+    ...(args.caseFile === null ? [] : ["--case-file"]), ...(args.threshold === null ? [] : ["--threshold"]),
+    ...(args.noDiscovery ? ["--no-discovery"] : []),
+  ];
 }
 
 /**
@@ -166,15 +190,6 @@ export function parseArguments(args: readonly string[], helpCommand = "npm start
   if (parsed.fixChanges && parsed.unattended) {
     throw new SetupError("--fix-changes and --unattended contradict each other: no certificate covers the prompts fix changes add.");
   }
-  if (parsed.goal !== null) {
-    const contradicting = [
-      ["--only", parsed.only !== null], ["--no-diagnosis", parsed.noDiagnosis], ["--no-repair", parsed.noRepair],
-      ["--no-widening", parsed.noWidening], ["--unattended", parsed.unattended],
-    ].filter(([, given]) => given).map(([option]) => option);
-    if (contradicting.length > 0) {
-      throw new SetupError(`--goal and ${contradicting.join(", ")} contradict each other: a goal's steps are accepted as fixes are, `
-        + "and no certificate covers their jobs.");
-    }
-  }
+  if (parsed.goal !== null) allowGoal("--goal", { ...parsed, cases, captures });
   return { kind: "start", arguments: { ...parsed, cases, captures } };
 }

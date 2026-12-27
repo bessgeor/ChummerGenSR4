@@ -113,6 +113,8 @@ test("a job's goal is its thread's, and the coverage goal's while that one waits
     equal(of("wf-waits"), "model");
     equal(of("wf-none"), null);
     equal(of("wf-running"), undefined);
+    equal(of("wf-running", { goal: "model" }), "model");
+    equal(of("wf-waits", { goal: null }), null);
     const own = { jobKind: "self-dev" as const, subject: { kind: "self-repair" as const, id: "x" } };
     equal(of("ability-1", own), "coverage");
     equal(of("self-1", own), null);
@@ -135,7 +137,7 @@ test("the command prints the costs, of the last days when asked", async () => {
     goals: () => () => "model",
     retros: () => [],
     retro: () => Promise.reject(new Error("no retro was asked for")),
-    settings: () => ({ retro: { default: { after: [5], thenEvery: 5 }, jobs: {} } }),
+    settings: () => ({ retro: { default: { after: [5], thenEvery: 5 }, jobs: {}, tasks: {} } }),
     now: () => new Date("2026-10-09T00:00:00.000Z"),
     log: (line: string) => void lines.push(line),
   };

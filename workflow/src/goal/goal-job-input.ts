@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { sha256Text } from "../steps/fingerprint.js";
 import { writeDocument } from "../steps/write-document.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import {
   auditPrompt,
   challengePrompt,
@@ -19,22 +19,28 @@ import type { ModelAssessment } from "./model-assessment.js";
 /** What a goal's job is asked: all its prompt is made of, besides the files of its context. */
 export type GoalQuestion =
   | { readonly kind: "goal-plan"; readonly brief: PlanBrief }
-  | { readonly kind: "goal-challenge"; readonly brief: PlanBrief; readonly plan: GoalPlan }
+  | {
+      readonly kind: "goal-challenge";
+      readonly brief: PlanBrief;
+      readonly plan: GoalPlan;
+      /** The step's number. */
+      readonly step: number;
+    }
   | {
       readonly kind: "goal-dev";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly assessment: ModelAssessment;
       readonly step: GoalStep;
     }
   | {
       readonly kind: "goal-review";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly before: ModelAssessment;
       readonly step: GoalStep;
     }
   | {
       readonly kind: "goal-audit";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly assessment: ModelAssessment;
       readonly longFiles: readonly string[];
     };
@@ -52,7 +58,7 @@ export function goalPrompt(
     case "goal-plan":
       return planPrompt(asked.brief, paths);
     case "goal-challenge":
-      return challengePrompt(asked.brief, asked.plan, paths);
+      return challengePrompt(asked.brief, asked.plan, asked.step, paths);
     case "goal-dev":
       return developPrompt(asked.goal, asked.assessment, asked.step, paths);
     case "goal-review": {

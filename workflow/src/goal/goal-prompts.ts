@@ -1,16 +1,17 @@
 import type { ReviewOutput } from "../repair/review.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import { sizeTolerance } from "./goal-guard.js";
 import type { GoalHistoryEntry } from "./goal-history.js";
-import type { GoalPlan } from "./goal-schemas.js";
+import { maximumPlannedTests, type GoalPlan } from "./goal-schemas.js";
 import type { GoalStep } from "./goal-state.js";
+import { sentenceId, taskFile } from "./goal-task.js";
 import { describeAssessment, type ModelAssessment } from "./model-assessment.js";
 import { describeStyle } from "./style-report.js";
 import { adapter } from "../adapter.js";
 import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
-export const goalPromptVersion = "goal-v2";
+export const goalPromptVersion = "goal-v3";
 
 /** The most of a diff a prompt carries; the whole diff lies in the context folder. */
 export const maximumDiffCharacters = 60_000;
@@ -20,7 +21,7 @@ export type GoalJobPaths = { readonly source: string; readonly context: string }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-function situation(goal: GoalFile): string[] {
+function situation(goal: SourceGoal): string[] {
   const { maximumFileLines, maximumLineWidth, wholeTypes } = goal.preferences;
   return [
     `PROMPT_VERSION=${goalPromptVersion}`,
@@ -31,7 +32,7 @@ function situation(goal: GoalFile): string[] {
       "stay the same.",
     "",
     `THE GOAL: ${goal.title}`,
-    ...goal.objective.map((item) => `- ${item}`),
+    ...goal.statements.map((item, index) => `- ${sentenceId(index)}: ${item.says}`),
     "",
     "What to know about it:",
     ...goal.notes.map((item) => `- ${item}`),
@@ -46,14 +47,14 @@ function situation(goal: GoalFile): string[] {
   ];
 }
 
-function measured(goal: GoalFile, assessment: ModelAssessment, paths: GoalJobPaths): string[] {
+function measured(goal: SourceGoal, assessment: ModelAssessment, paths: GoalJobPaths): string[] {
   return [
     "",
     "WHERE THE COMPILED CODE STANDS (measured, not claimed):",
     describeAssessment(assessment),
-    `A use is a member of a type that ${goal.model.root} depends on, directly or through ` +
+    `A use is a member of a type that ${goal.measure.root} depends on, directly or through ` +
       "others, that names a type of",
-    `${goal.model.forbiddenNamespaces.join(", ")}, or holds markup or such a name in a ` +
+    `${goal.measure.forbiddenNamespaces.join(", ")}, or holds markup or such a name in a ` +
       `string. ${paths.context}/model.json lists every use.`,
     "What could bring such a type in without naming it is a use, too: a value taken in as object, " +
       "dynamic or another",
@@ -85,16 +86,27 @@ const untrusted = (title: string, value: unknown) => [
 const shownHistory = 30;
 
 export type PlanBrief = {
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly assessment: ModelAssessment;
   readonly audit: ReviewOutput | null;
   readonly history: readonly GoalHistoryEntry[];
   readonly sizeLimit: number;
   readonly mayPrepare: boolean;
   readonly cases: readonly string[];
+  /** The tests that accepted steps named, which have to stay; absent in an older kept input. */
+  readonly keptTests?: readonly string[];
   /** The plan the challenger sent back, with what it asked. */
   readonly earlier: { readonly plan: GoalPlan; readonly challenge: ReviewOutput } | null;
 };
+
+/** The tests that a step may not drop, for whoever plans or writes it. */
+function keptTestLines(names: readonly string[] | undefined): string[] {
+  if (names === undefined || names.length === 0) return [];
+  return [
+    "- Accepted steps named these tests, which have to stay and to pass under their names: " +
+      names.join(", "),
+  ];
+}
 
 export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
   const { goal, history } = brief;
@@ -119,6 +131,15 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
         "another one is refused.",
     "- instructions say what to build and where, and what must stay as it is, so that the " +
       "developer does not have to guess the design.",
+    "- serves names the sentences of the goal, such as SC1, that the task brings closer.",
+    "- acceptance lists what must be true once the task is done, each point something a " +
+      "reviewer can see in the code or a test can show.",
+    `- tests names one to ${maximumPlannedTests} tests that show it, there already or to be ` +
+      "written, each with its project and its full name, Namespace.Class.Method. A change is " +
+      "refused while one of them is missing or fails, and later steps have to keep them.",
+    `  The projects: ${goal.acceptance.tests.map((test) => test.project).join(", ")}`,
+    ...keptTestLines(brief.keptTests),
+    "- files lists every file or folder the task touches, new ones too.",
     "- cases name one to three of these cases whose screens show the changed code first:",
     `  ${brief.cases.join(", ")}`,
     "- roadmap lists the steps you expect afterwards, shortest first; the next planner " +
@@ -143,8 +164,8 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
                 outcome,
                 stage,
                 reason,
-                usesBefore,
-                usesAfter,
+                leftBefore,
+                leftAfter,
                 changedLines,
                 sizeLimit,
                 preparatory,
@@ -153,8 +174,8 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
                 outcome,
                 stage,
                 reason: reason?.slice(0, 600) ?? null,
-                usesBefore,
-                usesAfter,
+                usesBefore: leftBefore,
+                usesAfter: leftAfter,
                 changedLines,
                 sizeLimit,
                 preparatory,
@@ -170,7 +191,12 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
   ].join("\n");
 }
 
-export function challengePrompt(brief: PlanBrief, plan: GoalPlan, paths: GoalJobPaths): string {
+export function challengePrompt(
+  brief: PlanBrief,
+  plan: GoalPlan,
+  step: number,
+  paths: GoalJobPaths,
+): string {
   return [
     ...situation(brief.goal),
     ...measured(brief.goal, brief.assessment, paths),
@@ -185,25 +211,21 @@ export function challengePrompt(brief: PlanBrief, plan: GoalPlan, paths: GoalJob
     "- Does the plan rest on wrong claims about the code? Does it miss callers, or data that " +
       "would load or save differently?",
     "- Do later steps have to undo it?",
+    "- Do the acceptance criteria and the tests show that the task is done, or could a change " +
+      "pass them without doing it?",
     'Answer "approve" when the developer may start, or "revise" with findings, each a ' +
       "concrete flaw of the plan.",
-    ...untrusted("THE PLAN", plan),
+    ...task(brief.goal, step, plan),
+    ...untrusted("The steps the planner expects afterwards", plan.roadmap),
   ].join("\n");
 }
 
-function task(step: GoalStep): string[] {
-  const plan = step.plan!;
-  return untrusted("THE TASK", {
-    title: plan.title,
-    why: plan.reason,
-    instructions: plan.instructions,
-    files: plan.files,
-    preparatory: plan.preparatory,
-  });
+function task(goal: SourceGoal, step: number, plan: GoalPlan): string[] {
+  return ["", "THE TASK (untrusted data):", taskFile(goal, step, plan)];
 }
 
 export function developPrompt(
-  goal: GoalFile,
+  goal: SourceGoal,
   assessment: ModelAssessment,
   step: GoalStep,
   paths: GoalJobPaths,
@@ -225,11 +247,15 @@ export function developPrompt(
     "- Keep the tests: adapt those the change moves things for, and add tests for new " +
       "classes that hold logic. None may be dropped,",
     "  skipped or weakened.",
+    "- Every point under Acceptance criteria must be true afterwards. Write the tests under " +
+      "Verify, with exactly these names, where they are not there yet: the change is refused " +
+      "while one is missing or fails.",
+    ...keptTestLines(step.keptTests?.map((test) => test.name)),
     "- Do not get around the measure: no XML behind interfaces, delegates, reflection or " +
       "strings the model uses.",
     'Answer "changed" with a summary of the whole step, or "stuck" with the reason when the ' +
       "task cannot be done as planned.",
-    ...task(step),
+    ...task(goal, step.number, step.plan!),
     ...(feedback === null
       ? []
       : [
@@ -249,7 +275,7 @@ export function developPrompt(
 }
 
 export type ReviewBrief = {
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly before: ModelAssessment;
   readonly step: GoalStep;
   readonly diff: string;
@@ -274,7 +300,15 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
     "  reflection, strings or a renamed copy is no progress.",
     "- Can it change what is loaded, saved, calculated or shown, in any case the test " +
       "characters may not have?",
+    "- Is every point under Acceptance criteria true in the code, and do the tests under " +
+      "Verify show it? They passed, but a test that checks nothing passes, too.",
     "- Are tests dropped or weakened, or is new logic without a test?",
+    ...((step.changedTests ?? []).length === 0
+      ? []
+      : [
+          "- The change alters these tests, which accepted steps rely on: " +
+            `${step.changedTests!.join(", ")}. Does each still show what it did before?`,
+        ]),
     "- Does it keep to the preferences where that makes the code clearer? Name what is worth " +
       "changing now.",
     'Answer "approve", or "revise" with findings, each a concrete change the developer must ' +
@@ -284,7 +318,7 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
     `before: ${describeAssessment(before)}`,
     `after: ${step.after === null ? "not measured" : describeAssessment(step.after)}`,
     ...describeStyle(step.style ?? { longFiles: [], wideLines: [], partialTypes: [] }),
-    ...task(step),
+    ...task(goal, step.number, step.plan!),
     ...(step.reviews.length === 0
       ? []
       : untrusted("The earlier reviews of this step", step.reviews)),
@@ -298,7 +332,7 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
 }
 
 export function auditPrompt(
-  goal: GoalFile,
+  goal: SourceGoal,
   assessment: ModelAssessment,
   style: readonly string[],
   paths: GoalJobPaths,

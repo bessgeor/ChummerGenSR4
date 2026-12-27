@@ -10,6 +10,7 @@ import { workflowPaths } from "../src/paths.js";
 import { runRetroCommand } from "../src/retro/retro-commands.js";
 import { nextRetroAt, runCounts } from "../src/retro/run-counts.js";
 import { recordedEnds } from "../src/retro/run-ends.js";
+import { taskKinds } from "../src/retro/task-kinds.js";
 import { recordAbility, type Ability } from "../src/self/ability-history.js";
 import { recordRepair, type Repair } from "../src/self/failure.js";
 import { record } from "./eval-fixtures.js";
@@ -26,7 +27,7 @@ const run = (n: number, overrides: Partial<EvalRecord> = {}): EvalRecord =>
     ...overrides,
   });
 const countsOf = (records: readonly EvalRecord[], jobKind: EvalRecord["jobKind"] = "hypothesis") => {
-  const found = runCounts(records, () => true, now).find((counts) => counts.jobKind === jobKind)!;
+  const found = runCounts(records, () => true, now).find((counts) => counts.topic === jobKind)!;
   return { ...found, counted: found.counted.map((item) => item.recordId) };
 };
 
@@ -48,7 +49,7 @@ test("runs of evals and runs that were cut short do not count, and a failed answ
     run(8, { jobKind: "challenge" }),
   ]);
   deepStrictEqual(counts, {
-    jobKind: "hypothesis",
+    topic: "hypothesis",
     all: 6,
     cutShort: 2,
     earlier: 0,
@@ -134,15 +135,18 @@ test("the command says for every job kind how many runs count and when its retro
     goals: () => () => null,
     retros: () => [],
     retro: () => Promise.reject(new Error("no retro was asked for")),
-    settings: () => ({ retro: { default: numbers, jobs: {} } }),
+    settings: () => ({ retro: { default: numbers, jobs: {}, tasks: {} } }),
     now: () => now,
     log: (line: string) => void lines.push(line),
   };
   equal(await runRetroCommand(["counts"], context), 0);
-  equal(lines.length, jobKinds.length);
-  deepStrictEqual(lines.filter((line) => !line.endsWith(": no runs")), [
+  equal(lines.length, jobKinds.length + taskKinds.length);
+  deepStrictEqual(lines.filter((line) => !/: no (?:runs|tasks)$/.test(line)), [
     "hypothesis: 5 of 6 runs count (1 cut short); a retro is due",
     "rank: 1 of 1 runs count; next retro at 5, 4 to go",
+    // The runs have one thread and one subject.
+    "fix: 1 of 1 tasks count; next retro at 5, 4 to go",
+    "discovery: 1 of 1 tasks count; next retro at 5, 4 to go",
   ]);
   await rejects(runRetroCommand([], context), SetupError);
   await rejects(runRetroCommand(["counts", "--all"], context), SetupError);

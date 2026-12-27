@@ -57,7 +57,9 @@ test("each discovery's cases become a pull request of their own, merged before t
     opened.push(repository.pulls.map((pull) => pull.state).join(" "));
     return "passed";
   } });
-  repository.discovered([entry("late", "disc-2", 9), entry("one", "disc-1", 1), entry("two", "disc-1", 2)],
+  const two = entry("two", "disc-1", 2);
+  const tooltipOnly = { ...two, proofs: { controls: [], interactions: [], tooltips: ["frmCreate.lblTwo"] } };
+  repository.discovered([entry("late", "disc-2", 9), entry("one", "disc-1", 1), tooltipOnly],
     [{ target: "frmCreate#one", thread: "disc-1", at: 3 }, { target: "frmCreate#none", thread: "disc-0", at: 0, outcome: "no-new-proof" }, { target: "frmCreate#late", thread: "disc-2", at: 9 }]);
   repository.onMain({ "Chummer/a.cs": "two\n" });
   const before = [repository.plain("rev-parse", "HEAD"), repository.plain("status", "--porcelain")];
@@ -73,7 +75,7 @@ test("each discovery's cases become a pull request of their own, merged before t
   equal(repository.onDefault("Chummer/a.cs"), "two");
   equal(repository.plain("diff", "--name-only", `${repository.pulls[0]!.headCommit}^`, repository.pulls[0]!.headCommit), "parity/cases/discovered.json\nparity/discovery/attempts.json\nparity/discovery/registry.json");
   const { body } = repository.pulls[0]!;
-  ok(body.startsWith("<!-- parity-loop-cases: disc-1 -->\n") && body.includes("| `build-a@one` | `frmCreate#one` | 2 | 1 | 1 | 1 | alike |") && body.includes("| Chose what to test | model-a |\n| Wrote the test plans | not recorded |"), body);
+  ok(body.startsWith("<!-- parity-loop-cases: disc-1 -->\n") && body.includes("| `build-a@one` | `frmCreate#one` | 2 | 1 | 1 | 1 | 0 | alike |") && body.includes("| `build-a@two` | `frmCreate#two` | 2 | 0 | 0 | 0 | 1 | alike |") && body.includes("| Chose what to test | model-a |\n| Wrote the test plans | not recorded |"), body);
   deepStrictEqual(await repository.publish(), { failure: null, discoveries: [] });
 });
 
@@ -161,7 +163,7 @@ test("the fixes come first, and while one waits for CI no cases are published", 
   repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
   repository.discovered([entry("one", "disc-1", 1)]);
   const publish = () => publishChanges({
-    git: repository.git, host: gitHubHost(repository.git, repository.gh), registry: repository.paths, names: [], sleep: repository.pass, stopRequested: () => false, now: repository.now, modelOf: async () => null, log: () => {}, tuningEvidence: async () => { throw new Error("no tuning was expected"); },
+    git: repository.git, host: gitHubHost(repository.git, repository.gh), registry: repository.paths, names: [], metGoals: () => [], sleep: repository.pass, stopRequested: () => false, now: repository.now, modelOf: async () => null, log: () => {}, tuningEvidence: async () => { throw new Error("no tuning was expected"); },
     evidence: async () => ({ claim: null, summary: "Sets it.", models: [], targets: [], cases: 1, compared: 1, cleared: 0, leftovers: [] }),
   });
   const waiting = PublicationSchema.parse(await publish());

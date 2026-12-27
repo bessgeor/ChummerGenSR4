@@ -6,15 +6,23 @@ Defines how a thread works toward a goal beyond equal screens: the goal's file, 
 ## Requirements
 
 ### Requirement: A goal is a file that says how the compiled code shows it
-`--goal <name>` SHALL read `workflow/goals/<name>.json`: the goal in sentences, the library and root type of the model, the namespaces it may not use, the target framework, the preferences for code (file length, line width, whole types), the folders a step may change, the app's test projects and notes. A goal that does not exist, breaks its schema or names itself otherwise SHALL be a setup error before anything runs. The thread SHALL keep the goal as it was at its start. `--goal` SHALL be refused with `--only`, `--no-diagnosis`, `--no-repair`, `--no-widening` and `--unattended`. No goal's folders SHALL contain the goal files, the measuring tool, the test cases or `bin/`.
+Every goal SHALL be a file `workflow/goals/<name>.json` of one shape: the goal in sentences, each with what proves it; the goal it comes after; its measure, which names the tool that computes it and the tool's settings; the way a step is taken, discovering a case or developing a change; notes; and the date and pull request in which a person approved the measure. A goal without an approval is only proposed: a thread toward it, or toward a goal that comes after it, SHALL be a setup error before anything runs. `--goal <name>` SHALL read a goal whose steps develop changes. Its measure SHALL hold the library and root type of the model, the namespaces it may not use, and the target framework; the file SHALL also hold what must pass besides the measure (the comparison with the released app and the app's test projects), the preferences for code (file length, line width, whole types) and the folders a step may change. A goal that does not exist, breaks its schema or names itself otherwise SHALL be a setup error before anything runs. The thread SHALL keep the goal as it was at its start; a kept goal of a shape that the program no longer reads SHALL be taken as the file has it now. `--goal` SHALL be refused with `--only`, `--no-diagnosis`, `--no-repair`, `--no-widening` and `--unattended`. No goal's folders SHALL contain the goal files, the measuring tool, the test cases or `bin/`.
 
 #### Scenario: The character model
 - **WHEN** a thread starts with `--goal character-model`
 - **THEN** its goal asks for a .NET Standard `Core/` and a `Chummer.Character` whose dependencies hold no XML code, and prefers files of at most 600 lines, lines of at most 100 characters and no partial types
 
+#### Scenario: A goal without a proof
+- **WHEN** a goal file has a sentence without what proves it
+- **THEN** reading it is a setup error, before a build
+
 #### Scenario: An unknown goal
 - **WHEN** `npm start -- --goal nothing` runs
 - **THEN** it exits with 3 naming the file it looked for, before a build
+
+#### Scenario: A proposed goal
+- **WHEN** a thread starts with `--goal` and the file names no approval
+- **THEN** it exits with 3 and says that a person has to approve the measure
 
 ### Requirement: The model's dependencies are measured on the compiled library
 `Parity.ModelClosure` SHALL read the built library, start at the root type and follow every type that a reached type's base types, interfaces, attributes, members, signatures and method bodies name, through the app's assemblies beside it. An assembly SHALL count as the framework's only when it has such a name and is signed. It SHALL report each member that names a type of a forbidden namespace, each string that holds markup or such a name, and each type it cannot resolve, with the library's target framework. It SHALL also report as findings what could bring a forbidden type in unseen:
@@ -67,7 +75,7 @@ A thread with a goal SHALL enter the `goal` stage when none of its clusters may 
 ### Requirement: A step is planned, challenged, written, checked, reviewed and proven
 A step SHALL pass these phases, each a node of the stage: an agent plans one task with the cases that show it first; another challenges the plan, and a second refused plan SHALL end the step; a developer changes a worktree on the step's own branch; the loop applies the change to the accepted source, builds it, measures it and runs the test projects that need no desktop; another agent reviews the change; the loop runs the test projects that need the desktop, compares the saved characters and widens the change over the suite as it does a repair. The planner and the reviewers SHALL not be able to change the source. A job that changed anything outside its folder SHALL end the run as a setup error.
 
-A check SHALL refuse a change that is empty, touches a file outside the goal's folders or one that is no source file, changes more than twice the planned number of lines, drops or skips tests, or adds a line that names the repository's, the user's or the temporary folder of this machine. It SHALL refuse a step after which the model has more forbidden uses, the library left the goal's framework, or nothing was gained, unless the plan declared the step preparatory. More than two preparatory steps in a row SHALL be refused. The preferences SHALL be reported to the reviewer and SHALL refuse nothing. Tests SHALL pass only in a run that ended without a failure, with at least as many tests as ran on the accepted source and without a changed tracked file; a project SHALL run at most three times, and a test that takes 15 minutes SHALL be stopped and count as failed, by its name. The programs of a test run SHALL be stopped with it. A worktree or repository that somebody else has on a step's branch SHALL never be removed: the thread SHALL end with a setup error naming the folder.
+A check SHALL refuse a change that is empty, touches a file outside the goal's folders or one that is no source file, changes more than twice the planned number of lines, drops or skips tests, or adds a line that names the repository's, the user's or the temporary folder of this machine. It SHALL refuse a step after which the model has more forbidden uses, the library left the goal's framework, or nothing was gained, unless the plan declared the step preparatory. More than two preparatory steps in a row SHALL be refused. The preferences SHALL be reported to the reviewer and SHALL refuse nothing. Tests SHALL pass only in a run that ended without a failure, with at least as many tests as ran on the accepted source and without a changed tracked file; a project SHALL run at most three times, and a test that takes 15 minutes SHALL be stopped and count as failed, by its name. The tests that the step's plan names, and those that the plans of accepted steps toward the goal named, SHALL be among the tests that passed. The programs of a test run SHALL be stopped with it. A worktree or repository that somebody else has on a step's branch SHALL never be removed: the thread SHALL end with a setup error naming the folder.
 
 Whatever a phase refuses SHALL go back to the developer with what was found, also when a developer's job stopped before it answered, up to `goal.rounds` (default 6) rounds and `goal.reviewRounds` (default 3) refusing reviews; then, and after `goal.stepMinutes` (default 240) of model time, the step SHALL be given up. A given-up step SHALL leave the accepted source as it was and SHALL keep its branch. What is accepted SHALL be exactly the tree that was checked and reviewed, whatever builds and tests left beside it. A usage limit SHALL be waited for, and the job repeated with what it had left.
 
@@ -91,6 +99,10 @@ Whatever a phase refuses SHALL go back to the developer with what was found, als
 - **WHEN** a change leaves the test projects with fewer tests than before
 - **THEN** it is refused before it is built
 
+#### Scenario: A planned test is missing
+- **WHEN** every test passes, and one that the plan names did not run
+- **THEN** the step goes back to the developer with the test's name, before a review
+
 ### Requirement: Saved characters stay the same
 Before the comparison of the screens, the loop SHALL open every test character of the suite in the released app and in the step's build, change its name, save it and open it again, and compare the two saved files with generated identifiers numbered in their order. When they differ, it SHALL compare them with what the accepted build saves, and only a difference to that SHALL refuse the step. A run that did not save every character SHALL be repeated once. When it fails again only in the step's build, and the accepted build saves them all, the step SHALL go back to the developer; else the step SHALL end as an execution failure and the thread SHALL exit with 2.
 
@@ -110,7 +122,7 @@ When the measure shows no forbidden use and the goal's framework, an agent SHALL
 - **THEN** the goal is not met and the next step is planned to address it
 
 ### Requirement: Steps are remembered, labelled and size the next task
-Every job of a step SHALL be an eval record whose label `goal` holds the step's outcome, the phase and reason of a rejection, the uses before and after, the rounds, and whether it ended because its captures failed to run. Each finished step SHALL be kept with its size, style, models and model time over all threads, and the planner SHALL see them. The planned size SHALL be one of 400, 800, 1600 and 3200 changed lines: 1600 at first, one lower after a rejection of a step that had a change, one higher after two promotions in a row; a step that ended because its captures failed to run SHALL count for neither. A step that was accepted and not merged SHALL count as rejected in this history. The thread's `goal.json` SHALL hold the measures, every step and the reason the stage ended. `npm run eval -- goal` SHALL report the steps of a goal, what they removed and cost, where they were rejected and the next size.
+Every job of a step SHALL be an eval record whose label `goal` holds the step's outcome, the phase and reason of a rejection, the uses before and after, the rounds, and whether it ended because its captures failed to run. Each finished step SHALL be kept with its size, style, models, model time and planned tests over all threads, and the planner SHALL see them. The planned size SHALL be one of 400, 800, 1600 and 3200 changed lines: 1600 at first, one lower after a rejection of a step that had a change, one higher after two promotions in a row; a step that ended because its captures failed to run SHALL count for neither. A step that was accepted and not merged SHALL count as rejected in this history. The thread's `goal.json` SHALL hold the measures, every step and the reason the stage ended. `npm run eval -- goal` SHALL report the steps of a goal, what they removed and cost, where they were rejected and the next size.
 
 #### Scenario: A smaller task after a rejection
 - **WHEN** the first step of a goal is given up because its tests kept failing
@@ -141,3 +153,40 @@ The rounds of developer and reviewer of a step SHALL be decided by the block tha
 #### Scenario: The last review asks for changes
 - **WHEN** the last review that a step may have asks for changes
 - **THEN** the step is given up with the review's findings as the reason
+
+### Requirement: Each goal has a state
+A goal SHALL be `proposed` until a person approved its measure, `waiting` while the goal it comes after is not guarded, `approved` when work on it may start, and `guarded` once a thread met it and merged every accepted step. A goal SHALL be guarded only as long as its file is the one that was met. The first thread that met it SHALL be recorded on the machine, and a record in the repository, `workflow/goals/met/<name>.json`, SHALL count the same. The loop SHALL name the state of every goal in the repository when it starts or resumes. Of several `approved` goals the one whose approval has the earliest date, and then the lowest pull request number, SHALL come first. A goal MAY come after any other goal. A thread that is to work toward a goal whose predecessor was not met SHALL be a setup error that names both, unless the predecessor is a coverage goal, for which the thread then covers (see `coverage-goal`). A goal that comes after itself, or after one that does not exist, SHALL be a setup error.
+
+#### Scenario: A goal waits
+- **WHEN** `character-model` comes after `coverage` and no thread met `coverage`
+- **THEN** the loop says that `coverage` is approved and `character-model` waits for it
+
+#### Scenario: A guarded goal changes
+- **WHEN** a person changes the file of a guarded goal
+- **THEN** the goal is approved and not guarded, until a thread meets it again
+
+#### Scenario: A goal waits for one that changes the source
+- **WHEN** a thread is started for a goal that comes after `character-model`, which no thread met
+- **THEN** the start is refused with the names of both goals
+
+### Requirement: A planned task is a task file of GSD Path
+The planner SHALL give each task a title, the reason, instructions, the files it may touch, the cases that show it first, the goal's sentences it serves, acceptance criteria, and one to five tests that show it, each with one of the goal's test projects and its full name. A plan without one of these, or with a sentence or project the goal does not have, SHALL be refused and asked for again. The loop SHALL write the task as a task file of GSD Path 1.7.1, with one command that runs the named tests, keep it beside the step's folder, and show it to the challenger, the developer and the reviewer. CI SHALL have GSD Path's own checker read such a file on every change of the harness, from the package version and content that a person looked through.
+
+#### Scenario: A plan without a test
+- **WHEN** a planner's task names no test
+- **THEN** the plan is refused, and the planner is asked again
+
+#### Scenario: The format drifts
+- **WHEN** a change of the harness writes a task that GSD Path's checker refuses
+- **THEN** CI fails with what the checker says
+
+### Requirement: The tests of accepted tasks stay
+A test that the plan of an accepted and merged step named SHALL have to pass, under its name, in every later step toward the goal. When a later step alters its text, the reviewer SHALL be told which test it is. A named test that is no longer there when a thread starts its first step SHALL be named in the log and SHALL bind no step of that thread.
+
+#### Scenario: A later step drops a planned test
+- **WHEN** a later step renames a test that an accepted step's plan named, and the number of tests stays the same
+- **THEN** the step goes back to the developer with the test's name
+
+#### Scenario: A later step changes a planned test
+- **WHEN** a later step changes the data or the body of such a test, and it passes
+- **THEN** the reviewer is asked whether the test still shows what it did

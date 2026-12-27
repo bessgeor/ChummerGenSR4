@@ -8,6 +8,7 @@ import { nextRecordId } from "../evals/eval-record.js";
 import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
+import { goalName } from "../options/goal-name.js";
 import type { RunOptions } from "../options/run-options.js";
 import { runRecordedJob } from "../repair/repair-job.js";
 import { WorktreeGuard } from "../repair/workspace.js";
@@ -28,7 +29,7 @@ export type GoalJobDependencies = {
 export type GoalJobRequest<T> = {
   readonly kind: GoalJobKind;
   readonly threadId: string;
-  readonly options: Pick<RunOptions, "agents">;
+  readonly options: Pick<RunOptions, "agents" | "goal">;
   /** The step the job works on, or the audit's name; part of the record's ID. */
   readonly subject: string;
   /** What the subject is and the version of the prompt: a goal's unless given. */
@@ -134,6 +135,8 @@ export async function runGoalJob<T>(
         threadId,
         clusterId: subject,
         contextHash: sha256Text(prompt),
+        // The harness's work on itself runs with a thread's options, but not for its goal.
+        ...(request.work === undefined ? { goal: goalName(options) } : {}),
         choice,
         now,
         budgetSpent: () => false,
