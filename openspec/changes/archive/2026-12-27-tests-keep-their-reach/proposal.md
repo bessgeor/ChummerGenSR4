@@ -1,4 +1,6 @@
-# The app's tests may not reach less of its library
+# The app's tests may not run a smaller share of its library
+
+Origin: explicit
 
 ## Why
 
@@ -6,8 +8,8 @@ The goals move much of the app's library. The only rule for its C# tests is that
 
 ## What Changes
 
-- **BREAKING** for judging, stricter: CI measures with coverlet which methods of the library the app's tests reach, before a pull request and with it. It fails when a method that was reached and is still there is reached no longer, and names it.
-- A method that moved to another class or takes other parameters is held to its tests as well. One that is gone is not missed.
+- **BREAKING** for judging, stricter: CI measures with coverlet which share of the library's code lines the app's tests run, before a pull request and with it. It fails when the share gets smaller. The person chose this over a check method by method.
+- It names the methods that lost their tests, as a hint. A method that moved to another class or takes other parameters is recognised, and one that is gone is not named.
 
 ## Capabilities
 

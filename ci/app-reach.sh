@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Measures with coverlet which methods of the app's library its C# tests reach, before a pull request and with it, and
-# holds the pull request to the first (app-reach.mjs). Runs in CI on the merge commit, whose first parent is the base.
+# Measures with coverlet which code lines of the app's library its C# tests run, before a pull request and with it, and
+# holds the pull request to the first share (app-reach.mjs). Runs in CI on the merge commit, whose first parent is the base.
 #   bash ci/app-reach.sh <coverlet> <empty folder for the reports and the base's checkout>
 set -euo pipefail
 coverlet=$(realpath "$1")

@@ -221,7 +221,7 @@ jobs:
         run: dotnet test parity/Parity.slnx -c Release --no-build
       - name: Tests of the app
         run: dotnet test tests/AppTests.slnx -c Release
-      - name: The app's tests reach what they reached before
+      - name: The app's tests run no smaller share of its library
         if: github.event_name == 'pull_request'
         run: |
           dotnet tool install coverlet.console --version 10.1.1 --tool-path "$RUNNER_TEMP/tools"

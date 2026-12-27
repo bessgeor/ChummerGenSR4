@@ -1,16 +1,16 @@
 ## ADDED Requirements
 
-### Requirement: The app's tests keep their reach
-For a pull request that changes the app or its tests, CI SHALL measure which methods of the app's library the C# tests of the app reach, on the commit the change is merged into and on the merged result. It SHALL fail when a method that was reached before is still there and reached no longer, and SHALL name every such method. A method that is gone SHALL count by the only new method with the same name and parameters, or else with the same class and name, and otherwise SHALL NOT be missed. A measure without a result SHALL fail.
+### Requirement: The app's tests keep their share of its library
+For a pull request that changes the app or its tests, CI SHALL measure which share of the code lines of the app's library the C# tests of the app run, on the commit the change is merged into and on the merged result. It SHALL fail when the second share is smaller, by however little, and SHALL print both. It SHALL name the methods that tests ran before, that are still there and that no test runs now, also when the share is kept; such a method alone SHALL NOT fail it. A method that is gone SHALL count by the only new method with the same name and parameters, or else with the same class and name. A measure without a result SHALL fail.
 
 #### Scenario: A test is emptied
-- **WHEN** a pull request changes a test so that no test reaches `Gear.Load` any more, and `Gear.Load` is still there
-- **THEN** the job fails and names `Gear.Load`
+- **WHEN** a pull request changes a test so that no test runs `Gear.Load` any more, and nothing else
+- **THEN** the job fails, prints both shares and names `Gear.Load`
 
-#### Scenario: Code moves
-- **WHEN** a pull request moves a tested method to another class and a test reaches it there
-- **THEN** the job passes
+#### Scenario: Other tests make up for it
+- **WHEN** no test runs `Gear.Load` any more and new tests run as many other lines
+- **THEN** the job passes and names `Gear.Load`
 
-#### Scenario: Code is removed
-- **WHEN** a pull request removes a tested method and its tests
-- **THEN** the job passes
+#### Scenario: Untested code is added
+- **WHEN** a pull request adds code to the library that no test runs, and no test
+- **THEN** the job fails
