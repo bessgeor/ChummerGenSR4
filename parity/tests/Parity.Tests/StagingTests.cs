@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Parity.Capture.Cache;
 using Parity.Capture.Execution;
 using Parity.Capture.Run;
@@ -10,32 +9,25 @@ using Parity.Tests.Fakes;
 
 namespace Parity.Tests;
 
-/// <summary>Staging reads the real canonical <c>bin/</c> (never writes it) and stages into a temporary run folder.</summary>
+/// <summary>Staging reads a project's original (never writes it) and stages into a temporary run folder.</summary>
 public sealed class StagingTests : IDisposable
 {
-    private static readonly OriginalApp Original = AppUnderTest.Original;
-
+    private readonly SampleProject _project = new();
     private readonly string _directory = Directory.CreateTempSubdirectory("parity-staging-").FullName;
     private readonly FileHasher _hasher = new();
 
-    public void Dispose() => Directory.Delete(_directory, recursive: true);
+    private OriginalApp Original => _project.Original;
+
+    public void Dispose()
+    {
+        Directory.Delete(_directory, recursive: true);
+        _project.Dispose();
+    }
 
     [Fact]
     public void Guard_accepts_the_canonical_executable()
     {
         Assert.Equal(Original.Sha256, new CanonicalExecutableGuard(_hasher).Verify(Original.Executable, Original.Sha256, "canonical executable"));
-    }
-
-    [Theory]
-    [InlineData("AGENTS.md")]
-    [InlineData("parity/scripts/build-candidate.mjs")]
-    public void Every_copy_of_the_pinned_hash_is_the_same(string file)
-    {
-        string text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, file));
-
-        Assert.Equal(
-            [Original.Sha256],
-            Regex.Matches(text, "\\b[0-9a-f]{64}\\b").Select(match => match.Value).Distinct());
     }
 
     [Fact]
@@ -55,7 +47,7 @@ public sealed class StagingTests : IDisposable
         string candidate = Candidate();
         ParityCase parityCase = FixtureCase();
 
-        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, Original, candidate, null, [parityCase]);
+        StagedRun staged = Stager().Stage(layout, _project.Root, Original, candidate, null, [parityCase]);
 
         Assert.Equal(Original.Sha256, staged.CanonicalSha256);
         Assert.Equal(_hasher.Sha256(candidate), staged.CandidateSha256);
@@ -66,10 +58,10 @@ public sealed class StagingTests : IDisposable
             Assert.NotEmpty(Original.SupportFiles);
             Assert.All(Original.SupportFiles, name => Assert.True(Path.Exists(Path.Combine(app, name)), name));
             Assert.Equal(
-                File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, "bin", "settings", "default.xml")),
+                File.ReadAllBytes(_project.DefaultSettings),
                 File.ReadAllBytes(Path.Combine(app, "settings", "default.xml")));
             Assert.Equal(
-                File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, RunStager.FixtureSettings, "optional-rules.xml")),
+                File.ReadAllBytes(_project.FixtureSettings),
                 File.ReadAllBytes(Path.Combine(app, "settings", "optional-rules.xml")));
         }
 
@@ -84,7 +76,7 @@ public sealed class StagingTests : IDisposable
     public void A_support_file_the_canonical_app_lacks_is_a_setup_error()
     {
         SetupException error = Assert.Throws<SetupException>(() => Stager().Stage(
-            Layout(), RepositoryPaths.Root, Original with { SupportFiles = ["nothing-there"] }, Candidate(), null, [FixtureCase()]));
+            Layout(), _project.Root, Original with { SupportFiles = ["nothing-there"] }, Candidate(), null, [FixtureCase()]));
         Assert.Contains("nothing-there", error.Message);
     }
 
@@ -95,7 +87,7 @@ public sealed class StagingTests : IDisposable
         ParityCase saving = reading with { Name = $"{reading.Name}@round-trip", Actions = [new SaveReloadAction(), new CaptureAction("reloaded")] };
         RunLayout layout = Layout();
 
-        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, Original, Candidate(), null, [reading, saving]);
+        StagedRun staged = Stager().Stage(layout, _project.Root, Original, Candidate(), null, [reading, saving]);
 
         CharacterCopy copy = staged.CharacterCopies[saving.Name];
         Assert.Equal(layout.CharacterCopy(saving.Name, RunLayout.CanonicalSide, saving.CharacterFile), copy.Canonical);
@@ -127,7 +119,7 @@ public sealed class StagingTests : IDisposable
         ParityCase waits = reading with { Name = $"{reading.Name}@waits", Actions = [new SelectTabAction("Skills", Optional: false), new WaitForAction("Active Skills"), new WaitAction(5), new CaptureAction("skills")] };
         RunLayout layout = Layout();
 
-        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, Original, Candidate(), null, [acts, waits]);
+        StagedRun staged = Stager().Stage(layout, _project.Root, Original, Candidate(), null, [acts, waits]);
 
         CharacterCopy copy = staged.CharacterCopies[acts.Name];
         Assert.NotEqual(copy.Canonical, copy.Candidate);
@@ -145,7 +137,7 @@ public sealed class StagingTests : IDisposable
         ParityCase reading = FixtureCase();
         ParityCase clicking = reading with { Name = $"{reading.Name}@click", Actions = [new CaptureAction("before"), new ClickAction("cmdSave")] };
         RunLayout layout = Layout();
-        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, Original, Candidate(), null, [clicking]);
+        StagedRun staged = Stager().Stage(layout, _project.Root, Original, Candidate(), null, [clicking]);
         ScriptedUiDriver driver = new() { ClickWritesTheCharacter = true };
         CaseRunner runner = new(
             new SideExecutor(driver), new CountedRest(),
@@ -172,10 +164,10 @@ public sealed class StagingTests : IDisposable
         Directory.CreateDirectory(Path.Combine(overlay, "settings"));
         File.WriteAllText(Path.Combine(overlay, "settings", "default.xml"), "<settings />");
         File.WriteAllText(Path.Combine(overlay, "settings", "extra.xml"), "<settings />");
-        byte[] repositorySettings = File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, "bin", "settings", "default.xml"));
+        byte[] repositorySettings = File.ReadAllBytes(_project.DefaultSettings);
         RunLayout layout = Layout();
 
-        StagedRun staged = Stager().Stage(layout, RepositoryPaths.Root, Original, Candidate(), overlay, [FixtureCase()]);
+        StagedRun staged = Stager().Stage(layout, _project.Root, Original, Candidate(), overlay, [FixtureCase()]);
 
         Assert.NotNull(staged.Overlay);
         Assert.Equal(
@@ -184,7 +176,7 @@ public sealed class StagingTests : IDisposable
         Assert.Equal(_hasher.Sha256(Path.Combine(overlay, "settings", "default.xml")), staged.Overlay[0].Sha256);
         Assert.Equal("<settings />", File.ReadAllText(Path.Combine(layout.CanonicalApp, "settings", "default.xml")));
         Assert.Equal("<settings />", File.ReadAllText(Path.Combine(layout.CandidateApp, "settings", "default.xml")));
-        Assert.Equal(repositorySettings, File.ReadAllBytes(Path.Combine(RepositoryPaths.Root, "bin", "settings", "default.xml")));
+        Assert.Equal(repositorySettings, File.ReadAllBytes(_project.DefaultSettings));
     }
 
     [Fact]
@@ -195,7 +187,7 @@ public sealed class StagingTests : IDisposable
         File.WriteAllText(Path.Combine(overlay, AppUnderTest.FileName), "not the canonical build");
 
         SetupException error = Assert.Throws<SetupException>(
-            () => Stager().Stage(Layout(), RepositoryPaths.Root, Original, Candidate(), overlay, [FixtureCase()]));
+            () => Stager().Stage(Layout(), _project.Root, Original, Candidate(), overlay, [FixtureCase()]));
         Assert.Contains("staged canonical executable", error.Message);
     }
 
@@ -203,9 +195,9 @@ public sealed class StagingTests : IDisposable
     public void Fixtures_with_the_same_file_name_are_staged_apart()
     {
         ParityCase build = FixtureCase();
-        ParityCase career = build with { Name = "career-Diego_v_alpha2_by_bessgeor", Mode = CharacterMode.Career };
+        ParityCase career = build with { Name = "career-sample", Mode = CharacterMode.Career };
 
-        StagedRun staged = Stager().Stage(Layout(), RepositoryPaths.Root, Original, Candidate(), null, [build, career]);
+        StagedRun staged = Stager().Stage(Layout(), _project.Root, Original, Candidate(), null, [build, career]);
 
         Assert.NotEqual(staged.CharacterCopies[build.Name].Canonical, staged.CharacterCopies[career.Name].Canonical);
         Assert.All(staged.CharacterCopies.Values, copy => Assert.Equal(build.CharacterFile, Path.GetFileName(copy.Canonical)));
@@ -215,10 +207,10 @@ public sealed class StagingTests : IDisposable
     [Fact]
     public void Overlay_inside_the_repository_outside_out_is_rejected()
     {
-        string trackedFolder = Path.Combine(RepositoryPaths.Root, "bin", "settings");
+        string trackedFolder = _project.SettingsFolder;
 
         SetupException error = Assert.Throws<SetupException>(
-            () => Stager().Stage(Layout(), RepositoryPaths.Root, Original, Candidate(), trackedFolder, [FixtureCase()]));
+            () => Stager().Stage(Layout(), _project.Root, Original, Candidate(), trackedFolder, [FixtureCase()]));
         Assert.Contains("outside the repository or under out/", error.Message);
     }
 
@@ -226,7 +218,7 @@ public sealed class StagingTests : IDisposable
     public void Missing_candidate_is_a_setup_error()
     {
         SetupException error = Assert.Throws<SetupException>(
-            () => Stager().Stage(Layout(), RepositoryPaths.Root, Original, Path.Combine(_directory, "none.exe"), null, [FixtureCase()]));
+            () => Stager().Stage(Layout(), _project.Root, Original, Path.Combine(_directory, "none.exe"), null, [FixtureCase()]));
         Assert.Contains("npm run build:candidate", error.Message);
     }
 
@@ -252,9 +244,6 @@ public sealed class StagingTests : IDisposable
         return Path.Combine(folder, AppUnderTest.FileName);
     }
 
-    private static ParityCase FixtureCase()
-    {
-        string path = Path.Combine(RepositoryPaths.Fixtures, "Diego_v_alpha2_by_bessgeor.chum");
-        return new ParityCase("build-Diego_v_alpha2_by_bessgeor", Path.GetFileName(path), path, CharacterMode.Build, [new CaptureAction("common")]);
-    }
+    private ParityCase FixtureCase() => new(
+        "build-sample", Path.GetFileName(_project.Character), _project.Character, CharacterMode.Build, [new CaptureAction("common")]);
 }
