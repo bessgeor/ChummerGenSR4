@@ -14,7 +14,7 @@ import {
 } from "../repair/develop-review.js";
 import { allOpen, joined, type FindingRules } from "../repair/open-findings.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
-import type { checkRepair, RunNode } from "./self-checks.js";
+import { compileProblem, type checkRepair, type RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
 import { guardRepair, isChangedTest, isNewTest, outsideScope, sizeOf, weakenedSince, type Reach, type Size } from "./self-scope.js";
 
@@ -78,7 +78,7 @@ export type SelfWorkInput = {
 };
 
 /** The steps a round passes, in this order. */
-const steps = ["the rules", "the generated code", "review", "checks", "its use in the real app"] as const;
+const steps = ["the rules", "the generated code", "compiling", "review", "checks", "its use in the real app"] as const;
 type Step = (typeof steps)[number];
 const severalParts: readonly Step[] = ["checks", "its use in the real app"];
 
@@ -226,7 +226,7 @@ export class SelfWork {
 
   /** What a program can say of the change before anyone reads it; it also adds what is made from the change. */
   private async keepRules<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<SelfRound<C> | Refusal> {
-    const { worktrees, names, log } = this.dependencies;
+    const { worktrees, names, log, node, repositoryRoot } = this.dependencies;
     const { id, base, folder } = this.input;
     const { rounds: round, tip } = work;
     const revised = task.from;
@@ -241,8 +241,21 @@ export class SelfWork {
     }
     const completed = await task.complete?.(tip, patch, round) ?? { tip };
     if ("problem" in completed) return { source: "the generated code", problem: completed.problem };
-    if (completed.tip === tip) return { ...work, patch, since };
-    return { ...work, tip: completed.tip, patch: commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`)), since };
+    const whole = completed.tip === tip ? patch : commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`));
+    // Compiling runs nothing of the change, and a review of what does not compile would be paid for in vain.
+    const request = { worktrees, repositoryRoot, folder: join(folder, `compile-${round}`), base, tip: completed.tip, node };
+    const problem = await this.onMachine(compileProblem(request, whole.files.map((file) => file.path)));
+    if (problem !== null) return { source: "compiling", problem, tip: completed.tip };
+    return { ...work, tip: completed.tip, patch: whole, since };
+  }
+
+  /** What a step on this machine finds; a machine that cannot do it ends the work. */
+  private onMachine(found: Promise<string | null>): Promise<string | null> {
+    return found.catch((error: unknown) => {
+      if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
+      // Recorded: the same machine would fail again after the same paid work.
+      throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
+    });
   }
 
   /** Read before it runs: the checks execute the change on this machine. */
@@ -264,11 +277,7 @@ export class SelfWork {
     const files = work.patch!.files;
     const tests = files.filter(isNewTest).map((file) => file.path);
     const existing = files.filter(isChangedTest).map((file) => file.path);
-    const problem = await check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }).catch((error: unknown) => {
-      if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
-      // Recorded: the same machine would fail again after the same paid work.
-      throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
-    });
+    const problem = await this.onMachine(check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }));
     if (problem !== null) return { source: "checks", problem };
     const unproven = await task.prove?.(tip, work.last!, round) ?? null;
     return unproven === null ? work : { source: "its use in the real app", problem: unproven };

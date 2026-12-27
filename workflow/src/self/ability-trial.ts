@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 import { caseName, type PlannedCase } from "../cases/case-plan.js";
+import { sideFailures } from "../discovery/proof.js";
 import { fixtureReference } from "../discovery/scenario-cases.js";
 import { readDocument } from "../steps/read-document.js";
 import { differingShare, readPng } from "../widening/png-pixels.js";
@@ -21,7 +22,15 @@ export function writeTrialCases(path: string, trial: Trial, cases: readonly Plan
 }
 
 // Read loosely: the change may have added fields to these files.
-const CoverageSchema = z.looseObject({ valid: z.boolean(), invalidReasons: z.array(z.string()) });
+const SideSchema = z.looseObject({
+  side: z.string(), contiguous: z.boolean(), notRun: z.number(), startupFailure: z.string().optional(),
+  failures: z.array(z.looseObject({ index: z.number(), action: z.string(), reason: z.string(), kind: z.string() })),
+});
+const CoverageSchema = z.looseObject({
+  valid: z.boolean(), invalidReasons: z.array(z.string()),
+  // Only says why a trial failed, so a shape the change gave it decides nothing.
+  cases: z.array(z.looseObject({ sides: z.array(SideSchema) })).catch([]),
+});
 const ResultsSchema = z.looseObject({
   results: z.array(z.looseObject({ capture: z.string(), passed: z.boolean(), canonicalCapture: z.string().optional(), candidateCapture: z.string().optional() })),
 });
@@ -40,7 +49,12 @@ export function judgeTrial(run: { readonly status: number; readonly runFolder: s
 
 function judge(run: { readonly status: number; readonly runFolder: string }): TrialResult {
   const coverage = readDocument(join(run.runFolder, "coverage.json"), CoverageSchema);
-  if (run.status === 2 || !coverage.valid) return { problem: `An action of the trial failed in the real app: ${coverage.invalidReasons.join("; ") || `status ${run.status}`}` };
+  if (run.status === 2 || !coverage.valid) {
+    const failures = coverage.cases.flatMap((item) => item.sides.flatMap(sideFailures));
+    // A reason is only a code and a side; the side's own failures say more, but not of a capture without its file.
+    const reasons = coverage.invalidReasons.filter((reason) => failures.length === 0 || !/^(?:failure|action-gap):/.test(reason));
+    return { problem: `The trial failed in the real app. canonical is the original, candidate the rebuilt app; actions count from 0:\n${[...failures, ...reasons].join("\n") || `status ${run.status}`}` };
+  }
   const { results } = readDocument(join(run.runFolder, "results.json"), ResultsSchema);
   const images: string[] = [];
   for (const name of trialCaptures) {

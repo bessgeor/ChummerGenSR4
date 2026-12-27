@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
-import { ExecutionCoverageSchema, type CaseCoverage, type FailureKind } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
+import { ExecutionCoverageSchema, type CaseCoverage, type FailedAction, type FailureKind, type SideCoverage } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
 import { SetupError } from "../host/setup-error.js";
 import { buildCoverageManifest, type PlannedCaptures } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
@@ -64,13 +64,7 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
   const proofs = input.scenarios.map((scenario): ScenarioProof => {
     const covered = coverage.cases.find((item) => item.case === scenario.name);
     if (covered === undefined) throw new SetupError(`The scenario run ${input.runFolder} has no coverage of ${scenario.name}.`);
-    const failures = covered.sides.flatMap((side) => [
-      // The runner's startup failure says that it is one.
-      ...(side.startupFailure === undefined ? [] : [`${side.side}: ${side.startupFailure}`]),
-      ...side.failures.map((failure) => `${side.side}: ${failure.index} ${failure.action} (${failure.kind}): ${failure.reason}`),
-      ...(side.notRun > 0 ? [`${side.side}: ${side.notRun} actions not run`] : []),
-      ...(side.contiguous ? [] : [`${side.side}: the recorded actions are not contiguous`]),
-    ]);
+    const failures = covered.sides.flatMap(sideFailures);
     // The auditor also calls a run invalid for a capture without its file and a file without its capture, which no side field shows.
     const audited = coverage.invalidReasons.filter((reason) => reason.slice(0, reason.indexOf(":")) !== "failure" && reason.slice(reason.indexOf(":") + 1, reason.lastIndexOf("/")) === scenario.name);
     failures.push(...audited.map((reason) => `coverage: ${reason}`));
@@ -97,6 +91,17 @@ export function proveScenarios(input: ProofInput): { manifest: CoverageManifest;
     return { case: scenario.name, execution: "executed", failures: [], failedAction: null, visual, proofs: { controls, interactions: [...bindings, ...prompts] } };
   });
   return { manifest, proofs };
+}
+
+/** What went wrong on one side of a case, as `side: index action (kind): reason`; also of a side a changed tool wrote, whose kinds may be new. */
+export function sideFailures(side: Pick<SideCoverage, "contiguous" | "notRun"> & { readonly side: string; readonly startupFailure?: string | undefined; readonly failures: readonly (Omit<FailedAction, "kind"> & { readonly kind: string })[] }): string[] {
+  return [
+    // The runner's startup failure says that it is one.
+    ...(side.startupFailure === undefined ? [] : [`${side.side}: ${side.startupFailure}`]),
+    ...side.failures.map((failure) => `${side.side}: ${failure.index} ${failure.action} (${failure.kind}): ${failure.reason}`),
+    ...(side.notRun > 0 ? [`${side.side}: ${side.notRun} actions not run`] : []),
+    ...(side.contiguous ? [] : [`${side.side}: the recorded actions are not contiguous`]),
+  ];
 }
 
 /**

@@ -288,6 +288,27 @@ test("a trial needs a known case and an action between its two captures, and a v
   match(judgeTrial({ status: 0, runFolder: join(folder, "none") }).problem!, /cannot be read/);
 });
 
+test("a failed trial says which action failed on which side and why", () => {
+  const folder = scratch("workflow-trial-");
+  const failed = (name: string, invalidReasons: readonly string[], cases: unknown) => {
+    const run = trialRun(join(folder, name), 1, false);
+    writeFileSync(join(run.runFolder, "coverage.json"), JSON.stringify({ valid: false, invalidReasons, ...(cases === undefined ? {} : { cases }) }));
+    return judgeTrial(run).problem!.split("\n").slice(1);
+  };
+  const side = (name: string, change: object) => ({ side: name, contiguous: true, notRun: 0, failures: [], ...change });
+  const codes = ["failure:build-a/canonical", "capture-without-file:build-a/candidate"];
+  const failure = { index: 1, action: "twist:knobA", kind: "knob-stuck", reason: "No knob 'knobA' turned within 5 s." };
+  // The kind is one the changed tool brought.
+  deepStrictEqual(failed("action", codes, [{ sides: [side("canonical", { failures: [failure], notRun: 1 }), side("candidate", {})] }]), [
+    "canonical: 1 twist:knobA (knob-stuck): No knob 'knobA' turned within 5 s.", "canonical: 1 actions not run", codes[1],
+  ]);
+  deepStrictEqual(failed("startup", ["failure:build-a/candidate"], [{ sides: [side("candidate", { startupFailure: "The app did not start.", notRun: 3 })] }]), [
+    "candidate: The app did not start.", "candidate: 3 actions not run",
+  ]);
+  for (const [name, cases] of [["none", undefined], ["other", [{ sides: "a new shape" }]]] as const) deepStrictEqual(failed(name, codes, cases), codes);
+  deepStrictEqual(failed("silent", [], []), ["status 2"]);
+});
+
 test("an ability reaches the contracts and the tests that deny it, but no goal, known difference, publishing test or CI, and takes no test case away", () => {
   const file = (path: string, change: "added" | "modified" | "deleted" = "modified") => ({ path, change, before: null, after: null, added: 1, removed: 0, binary: false });
   const patch = (files: readonly ReturnType<typeof file>[], text = "") => ({ files, others: [], text, added: files.length, removed: 0 });
