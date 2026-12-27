@@ -12,7 +12,7 @@ const code = (text: string) => `\`${text.replaceAll("`", "'").replaceAll("|", "\
 
 function row(entry: RegistryEntry): string {
   const prompts = entry.proofs.interactions.filter((id) => id.includes("#")).length;
-  return `| ${code(entry.case)} | ${code(entry.target)} | ${entry.actions.length} | ${entry.proofs.controls.length} | ${entry.proofs.interactions.length - prompts} | ${prompts} | ${
+  return `| ${code(entry.case)} | ${code(entry.target)} | ${entry.actions.length} | ${entry.proofs.controls.length} | ${entry.proofs.interactions.length - prompts} | ${prompts} | ${entry.proofs.tooltips?.length ?? 0} | ${
     entry.visual.outcome === "clear" ? "alike" : "differ"} |`;
 }
 
@@ -36,7 +36,7 @@ export async function describeCases(found: NewCases, replaced: readonly string[]
     "**The parity loop wrote these test cases, opened this pull request and merges it once CI passes. Nobody edited the cases by hand.**",
     "", "## Cases", "",
     "Each ran in the released app and in the current one before the loop kept it. The counts are what it reached that no case had reached before.", "",
-    "| Case | Aimed at | Steps | Controls | Events | Messages | The two apps look |", "|---|---|---|---|---|---|---|", ...found.entries.map(row),
+    "| Case | Aimed at | Steps | Controls | Events | Messages | Tooltips | The two apps look |", "|---|---|---|---|---|---|---|---|", ...found.entries.map(row),
     ...(replaced.length === 0 ? [] : ["", `They replace cases that were proven on another version of the source: ${[...new Set(replaced)].map(code).join(", ")}.`]),
     ...(found.withheld.length === 0 ? [] : ["", `The loop keeps ${found.withheld.length} more to itself, because they may hold something private or need a character the repository lacks.`]),
     "", "## Who did what", "", "| Step | Model |", "|---|---|", ...await models(found.entries, modelOf),
