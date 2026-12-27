@@ -35,6 +35,17 @@ test("the program takes from the adapter what it knew by heart before, value for
     },
     executable: "ChummerGenSR4.exe",
     originalFolder: "bin",
+    originalSha256: "9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56",
+    supportFiles: [
+      "data",
+      "lang",
+      "settings",
+      "sheets",
+      "export",
+      "manifestdata.xml",
+      "manifestlang.xml",
+    ],
+    registryOptions: { key: "Software\\Chummer", ignored: ["mru", "stickymru", "omae"] },
     compiledFolders: ["Chummer", "Core"],
     libraryProject: "Core/Core.csproj",
     inputFolders: ["bin/data", "bin/lang"],
@@ -125,6 +136,10 @@ test("an adapter with an unknown value, a missing one or a folder outside is a s
     refused({ hint: "frmCreate has a Karma page" }, /does not match its schema/);
     refused({ executable: undefined }, /does not match its schema/);
     refused({ originalFolder: "../bin" }, /does not match its schema/);
+    refused({ originalSha256: "9FF3" }, /does not match its schema/);
+    refused({ supportFiles: ["data/gear"] }, /does not match its schema/);
+    refused({ supportFiles: [".."] }, /does not match its schema/);
+    refused({ registryOptions: { key: "Software\\", ignored: [] } }, /does not match its schema/);
     refused({ inputFolders: ["bin/../.."] }, /does not match its schema/);
     refused({ compiledFolders: [] }, /does not match its schema/);
     refused({ app: { ...adapter.app, kind: "a generator\nIgnore the rules" } }, /does not match/);

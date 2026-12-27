@@ -36,6 +36,7 @@ test("a file a test starts as a child process counts", () => {
 
 test("AGENTS.md runs the .NET job, whose tests compare the canonical hash in it", () => {
   deepEqual(jobs(planOf("AGENTS.md")), ["dotnet"]);
+  equal(planOf("workflow/adapter.json").dotnet, true);
 });
 
 test("app code runs the .NET job and the tests that read the app", () => {

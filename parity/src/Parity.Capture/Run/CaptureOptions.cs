@@ -1,6 +1,11 @@
+using Parity.Capture.Cache;
+
 namespace Parity.Capture.Run;
 
-/// <summary>Command-line options; relative paths resolve against the repository root.</summary>
+/// <summary>
+/// Command-line options; relative paths resolve against the repository root. The app under test has no
+/// defaults: a run without its executable, hash or registry key is a setup error.
+/// </summary>
 internal sealed record CaptureOptions
 {
     /// <summary>
@@ -13,9 +18,22 @@ internal sealed record CaptureOptions
 
     public string CaseFile { get; init; } = Path.Combine("parity", "cases", "characters.json");
 
-    public string CanonicalExecutable { get; init; } = Path.Combine("bin", "ChummerGenSR4.exe");
+    public string? CanonicalExecutable { get; init; }
 
-    public string CandidateExecutable { get; init; } = Path.Combine("out", "candidate", "bin", "ChummerGenSR4.exe");
+    /// <summary>The SHA-256 the canonical executable must have.</summary>
+    public string? CanonicalSha256 { get; init; }
+
+    /// <summary>The files and folders beside the canonical executable that both staged apps get.</summary>
+    public IReadOnlyList<string> SupportFiles { get; init; } = [];
+
+    /// <summary>The key under the current user that holds the app's options.</summary>
+    public string? AppRegistryKey { get; init; }
+
+    /// <summary>How the names of the values under that key start that are no options.</summary>
+    public IReadOnlyList<string> AppRegistryIgnored { get; init; } = [];
+
+    /// <summary>Null is the file name of the canonical executable in <c>out/candidate/bin/</c>.</summary>
+    public string? CandidateExecutable { get; init; }
 
     public string RunsDirectory { get; init; } = Path.Combine("out", "runs");
 
@@ -42,6 +60,21 @@ internal sealed record CaptureOptions
     public bool UiTree { get; init; }
 
     public bool Help { get; init; }
+
+    /// <summary>The canonical app; throws <see cref="ArgumentException"/> when an option that says what it is was not given.</summary>
+    public OriginalApp Original() => new(
+        Resolve(Required(CanonicalExecutable, "--canonical-exe")),
+        Required(CanonicalSha256, "--canonical-sha256"),
+        SupportFiles);
+
+    public string Candidate() =>
+        CandidateExecutable ?? Path.Combine("out", "candidate", "bin", Path.GetFileName(Required(CanonicalExecutable, "--canonical-exe")));
+
+    /// <summary>Where the app's options are; throws <see cref="ArgumentException"/> when the key was not given.</summary>
+    public AppRegistryOptions Registry() => new(Required(AppRegistryKey, "--app-registry-key"), AppRegistryIgnored);
+
+    private static string Required(string? value, string option) =>
+        value ?? throw new ArgumentException($"{option} is missing; it says what the app under test is.");
 
     public string Resolve(string path) => Path.GetFullPath(Path.Combine(RepositoryRoot, path));
 }

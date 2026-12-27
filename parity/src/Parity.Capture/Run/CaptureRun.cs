@@ -57,7 +57,8 @@ internal sealed class CaptureRun(
         }
 
         DateTimeOffset started = time.GetUtcNow();
-        string canonicalSource;
+        OriginalApp original;
+        AppRegistryOptions registry;
         IReadOnlyList<ParityCase> cases;
         IReadOnlySet<string>? captureFilter;
         CaseSuite suite;
@@ -71,11 +72,12 @@ internal sealed class CaptureRun(
                 UncommittableLocation.Ensure(options.RepositoryRoot, cacheDirectory, "canonical capture cache");
             }
 
-            canonicalSource = options.Resolve(options.CanonicalExecutable);
+            original = options.Original();
+            registry = options.Registry();
             suite = loader.Load(options.Resolve(options.CaseFile));
             cases = SelectCases(suite, options.Cases);
             captureFilter = SelectCaptures(cases, options.Captures);
-            sourceHashBefore = guard.Verify(canonicalSource, "canonical executable");
+            sourceHashBefore = guard.Verify(original.Executable, original.Sha256, "canonical executable");
         }
         catch (Exception error) when (error is CaseFileException or SetupException or ArgumentException)
         {
@@ -105,9 +107,10 @@ internal sealed class CaptureRun(
             Status = RunStatus.SetupError,
             CaseFile = suite.CaseFilePath,
             Threshold = options.Threshold,
-            CanonicalSource = canonicalSource,
+            CanonicalSource = original.Executable,
+            PinnedSha256 = original.Sha256,
             CanonicalSourceSha256Before = sourceHashBefore,
-            CandidateSource = options.Resolve(options.CandidateExecutable),
+            CandidateSource = options.Resolve(options.Candidate()),
             SettingsOverlay = options.SettingsOverlay is null ? null : Path.GetFullPath(options.SettingsOverlay, options.RepositoryRoot),
             UiTrees = options.UiTree,
             Screens = [],
@@ -122,11 +125,11 @@ internal sealed class CaptureRun(
             }
 
             report = report with { Screens = screens.Current() };
-            StagedRun staged = stager.Stage(layout, options.RepositoryRoot, canonicalSource, report.CandidateSource, report.SettingsOverlay, cases);
+            StagedRun staged = stager.Stage(layout, options.RepositoryRoot, original, report.CandidateSource, report.SettingsOverlay, cases);
             report = report with { Staged = staged };
             if (cacheDirectory is not null)
             {
-                report = report with { Cache = cacheSessions.Open(cacheDirectory, layout.CanonicalApp, report.Screens) };
+                report = report with { Cache = cacheSessions.Open(cacheDirectory, layout.CanonicalApp, report.Screens, registry) };
                 Console.WriteLine($"Canonical capture cache: {cacheDirectory}");
             }
 
@@ -138,11 +141,11 @@ internal sealed class CaptureRun(
             }
 
             report = report with { Cases = runs };
-            string sourceAfter = hasher.Sha256(canonicalSource);
+            string sourceAfter = hasher.Sha256(original.Executable);
             string stagedAfter = hasher.Sha256(staged.CanonicalExecutable);
             report = report with { CanonicalSourceSha256After = sourceAfter, CanonicalStagedSha256After = stagedAfter };
             Console.WriteLine($"Canonical SHA-256 after: {sourceAfter} (staged copy {stagedAfter})");
-            if (sourceAfter != CanonicalExecutableGuard.PinnedSha256 || stagedAfter != CanonicalExecutableGuard.PinnedSha256)
+            if (sourceAfter != original.Sha256 || stagedAfter != original.Sha256)
             {
                 throw new SetupException("The canonical executable changed during the run.");
             }
@@ -178,7 +181,7 @@ internal sealed class CaptureRun(
     {
         try
         {
-            File.WriteAllText(options.Resolve(options.EnvironmentFingerprintFile!), environmentReader.Read(screens.Current()).Fingerprint() + "\n");
+            File.WriteAllText(options.Resolve(options.EnvironmentFingerprintFile!), environmentReader.Read(screens.Current(), options.Registry()).Fingerprint() + "\n");
             return 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

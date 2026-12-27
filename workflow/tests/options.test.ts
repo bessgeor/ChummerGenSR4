@@ -36,7 +36,7 @@ test("--fix-changes is stored with the thread, absent means off, and it contradi
 });
 
 test("options the workflow sets itself are rejected", () => {
-  for (const option of ["--canonical-exe", "--candidate-exe", "--runs-dir", "--run-folder-file", "--repo-root"]) {
+  for (const option of ["--canonical-exe", "--canonical-sha256", "--support-files", "--app-registry-key", "--app-registry-ignored", "--candidate-exe", "--runs-dir", "--run-folder-file", "--repo-root"]) {
     throws(() => parseArguments([option, "x"]), (error: Error) => error instanceof SetupError && /set by the workflow/.test(error.message));
   }
 });

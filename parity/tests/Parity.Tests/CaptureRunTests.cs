@@ -21,10 +21,46 @@ public sealed class CaptureRunTests
         CaptureOptions options = new CaptureOptionsParser().Parse([]);
 
         Assert.Equal(Path.Combine("parity", "cases", "characters.json"), options.CaseFile);
-        Assert.Equal(Path.Combine("bin", "ChummerGenSR4.exe"), options.CanonicalExecutable);
-        Assert.Equal(Path.Combine("out", "candidate", "bin", "ChummerGenSR4.exe"), options.CandidateExecutable);
         Assert.Equal(0, options.Threshold);
         Assert.Null(options.SettingsOverlay);
+    }
+
+    [Fact]
+    public void Options_say_what_the_app_under_test_is()
+    {
+        CaptureOptions options = new CaptureOptionsParser().Parse(["--repo-root", RepositoryPaths.Root, .. AppUnderTest.Options]);
+
+        Assert.Equal(AppUnderTest.Original.Executable, options.Original().Executable);
+        Assert.Equal(AppUnderTest.Original.Sha256, options.Original().Sha256);
+        Assert.Equal(AppUnderTest.Original.SupportFiles, options.Original().SupportFiles);
+        Assert.Equal(AppUnderTest.Registry.Key, options.Registry().Key);
+        Assert.Equal(AppUnderTest.Registry.NotOptions, options.Registry().NotOptions);
+        Assert.Equal(Path.Combine("out", "candidate", "bin", AppUnderTest.FileName), options.Candidate());
+        Assert.Equal("other.exe", (options with { CandidateExecutable = "other.exe" }).Candidate());
+    }
+
+    [Theory]
+    [InlineData("--canonical-exe")]
+    [InlineData("--canonical-sha256")]
+    [InlineData("--app-registry-key")]
+    public void A_run_that_lacks_what_the_app_is_is_a_setup_error(string missing)
+    {
+        string runs = Directory.CreateTempSubdirectory("parity-runs-").FullName;
+        try
+        {
+            List<string> options = [.. AppUnderTest.Options];
+            options.RemoveRange(options.IndexOf(missing), 2);
+            using ServiceProvider services = Parity.Capture.Program.BuildServices();
+
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute(["--repo-root", RepositoryPaths.Root, "--runs-dir", runs, .. options]);
+
+            Assert.Equal(3, exitCode);
+            Assert.Empty(Directory.GetFileSystemEntries(runs));
+        }
+        finally
+        {
+            Directory.Delete(runs, recursive: true);
+        }
     }
 
     [Fact]
@@ -47,6 +83,9 @@ public sealed class CaptureRunTests
     [InlineData("--threshold", "2")]
     [InlineData("--capture", "--case")]
     [InlineData("--run-folder-file")]
+    [InlineData("--canonical-sha256", "9ff3")]
+    [InlineData("--support-files", "data,../outside")]
+    [InlineData("--support-files", "data/gear.xml")]
     [InlineData("--environment-fingerprint-file")]
     public void Invalid_options_are_rejected(params string[] args)
     {
@@ -64,7 +103,7 @@ public sealed class CaptureRunTests
 
             // A missing candidate stops the run after its folder exists, before any app starts.
             int exitCode = services.GetRequiredService<CaptureRun>().Execute(
-                ["--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--run-folder-file", runFolderFile, "--candidate-exe", Path.Combine(runs, "missing.exe")]);
+                [.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--run-folder-file", runFolderFile, "--candidate-exe", Path.Combine(runs, "missing.exe")]);
 
             Assert.Equal(3, exitCode);
             string runFolder = File.ReadAllText(runFolderFile);
@@ -86,7 +125,7 @@ public sealed class CaptureRunTests
             string file = Path.Combine(runs, "environment.txt");
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
-            int exitCode = services.GetRequiredService<CaptureRun>().Execute(["--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--environment-fingerprint-file", file]);
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", runs, "--environment-fingerprint-file", file]);
 
             Assert.Equal(0, exitCode);
             string fingerprint = File.ReadAllText(file).Trim();
@@ -130,7 +169,7 @@ public sealed class CaptureRunTests
         {
             using ServiceProvider services = Parity.Capture.Program.BuildServices();
 
-            int exitCode = services.GetRequiredService<CaptureRun>().Execute(["--repo-root", RepositoryPaths.Root, "--runs-dir", file]);
+            int exitCode = services.GetRequiredService<CaptureRun>().Execute([.. AppUnderTest.Options, "--repo-root", RepositoryPaths.Root, "--runs-dir", file]);
 
             Assert.Equal(3, exitCode);
         }
@@ -152,11 +191,12 @@ public sealed class CaptureRunTests
             Status = RunStatus.ExecutionFailures,
             CaseFile = "parity/cases/characters.json",
             Threshold = 0.00004,
-            CanonicalSource = "bin/ChummerGenSR4.exe",
-            CanonicalSourceSha256Before = CanonicalExecutableGuard.PinnedSha256,
-            CanonicalSourceSha256After = CanonicalExecutableGuard.PinnedSha256,
-            CanonicalStagedSha256After = CanonicalExecutableGuard.PinnedSha256,
-            CandidateSource = "out/candidate/bin/ChummerGenSR4.exe",
+            CanonicalSource = "bin/App.exe",
+            PinnedSha256 = AppUnderTest.Original.Sha256,
+            CanonicalSourceSha256Before = AppUnderTest.Original.Sha256,
+            CanonicalSourceSha256After = AppUnderTest.Original.Sha256,
+            CanonicalStagedSha256After = AppUnderTest.Original.Sha256,
+            CandidateSource = "out/candidate/bin/App.exe",
             UiTrees = true,
             Screens = [],
             Cases = [Run(canonicalFailure: "action 1: boom", passed: true)],
