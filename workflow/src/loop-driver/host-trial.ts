@@ -4,7 +4,6 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { childEnvironment } from "../agents/child-environment.js";
 import { ProcessGoalHost } from "../goal/goal-host.js";
-import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
@@ -14,6 +13,7 @@ import type { LanePauses } from "../lanes/lane-pool.js";
 import { laneDefinitions, type LaneDefinition } from "../lanes/lane-settings.js";
 import { startAgentWithRider } from "../lanes/rider-dispatch.js";
 import { readControl } from "../loop/loop-control.js";
+import { machineCpuPool } from "../options/machine-limits.js";
 import { loadProfile, localDataFolder } from "../options/profile.js";
 import { resolveRunOptions, type RunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
@@ -78,7 +78,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     }, stopPollMilliseconds);
     const host = new ProcessHostRunner(
       repositoryRoot, hostLanePool(lanes, localDataFolder(process.env), log, startAgentWithRider, trialPauses(loops.folder(loopId), lanes, log)),
-      new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), processMemoryGate(profile.memory, log)), (text) => {
+      machineCpuPool(profile, processMemoryGate(profile.memory, log), process.env), (text) => {
         output = (output + text).slice(-keptCharacters);
         process.stdout.write(text);
       }, start,
