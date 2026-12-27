@@ -36,6 +36,7 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  */
 export const CHECKOUT_READS = {
   "workflow/src/adapter.ts": [], // names workflow/adapter.json itself
+  "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
   "workflow/src/dashboard/dashboard-main.ts": [],
   "workflow/tests/app-names.test.ts": ["workflow/src/"],

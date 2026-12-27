@@ -1,0 +1,13 @@
+# The harness's settings, the same on every machine. Only a person changes this file.
+# What belongs to one machine is in its local profile instead.
+
+# When a kind of model job looks back on its own runs and on what followed them: after each of
+# the counts in `after`, then after every `thenEvery` runs more. A young job looks back often.
+retro:
+  default:
+    after: [5, 10, 20, 40]
+    thenEvery: 40
+  # A job kind named here replaces the numbers it gives and keeps the others.
+  jobs:
+    scenario:
+      thenEvery: 200

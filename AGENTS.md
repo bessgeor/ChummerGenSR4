@@ -37,6 +37,12 @@
 - `app-names.test.ts` fails when any other file of `workflow/src/` names the app, a folder, form or call of it, or a term of its game, in a comment too. The words `character`, `build` and `career` are left: the case files' contract and recorded runs hold them.
 - Only a person changes the adapter. It is outside the reach of the loop's repairs and proposals, like the goals. The capture tools, the build script and the prompts still hold values of their own.
 
+## Harness settings
+
+- `workflow/harness.yaml` holds the settings of the harness that are the same on every machine; what belongs to one machine stays in its local profile. `workflow/src/harness-settings.ts` reads it, and a file that does not match its schema is a setup error.
+- `retro` says when a kind of model job looks back on its runs: after each count in `after`, then after every `thenEvery` runs more. `jobs` gives a job kind numbers of its own; one it leaves out is the default's.
+- Only a person changes the file. It is outside the reach of the loop's repairs, proposals and abilities, like the adapter.
+
 ## Contracts
 
 - Data read or written by more than one language is defined by a JSON Schema in `contracts/schemas/`. Edit the schema, then run `npm run contracts:generate`; never edit `contracts/generated/` by hand.
