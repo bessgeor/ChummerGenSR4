@@ -1,13 +1,12 @@
 // Composition root of `npm run retro -- <command>`: what the harness's model jobs can learn from
 // their own runs. Exits with 0, 1 or 3 (see --help).
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
 import { readRecord } from "../evals/eval-record.js";
 import { readHarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { workflowPaths } from "../paths.js";
+import { projectRoot } from "../project-root.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { runRetroCommand } from "./retro-commands.js";
 import { readRetros } from "./retro-history.js";
@@ -26,7 +25,7 @@ function interruptSignal(): AbortSignal {
 }
 
 async function main(): Promise<number> {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const root = projectRoot;
   const paths = workflowPaths(root);
   const log = (line: string) => console.log(line);
   return runRetroCommand(process.argv.slice(2), {

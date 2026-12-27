@@ -2,8 +2,6 @@
 // prepare → rank → select → scenario jobs → validate → execute → register → conclude and exits with 0, 1, 2 or 3 (see --help).
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import { agentRunners } from "../agents/agent-runners.js";
 import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
@@ -22,6 +20,7 @@ import { createScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
 import { loadProfile, localDataFolder } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
+import { projectRoot } from "../project-root.js";
 import { CaptureStep } from "../steps/capture-step.js";
 import { CompareStep } from "../steps/compare-step.js";
 import { changedInputs } from "../steps/input-fingerprints.js";
@@ -40,7 +39,7 @@ process.on("uncaughtException", (error) => {
 
 async function main(): Promise<number> {
   const log = (line: string) => console.log(line);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repositoryRoot = projectRoot;
   let command;
   let profile;
   try {
