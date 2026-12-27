@@ -72,5 +72,5 @@ if (process.argv[1] !== undefined && pathToFileURL(resolve(process.argv[1])).hre
     console.log("`evolution`: the harness decided the change itself. `explicit`: a person asked for it. A commit says it as a trailer: in the last paragraph of its message, beside lines like Co-Authored-By. See \"OpenSpec workflow\" in AGENTS.md.");
     process.exit(1);
   }
-  console.log(`Every other new commit and proposal says who decided it (${problems.length} warnings).`);
+  console.log(`The new commits and proposals say who decided them, with ${problems.length} warnings.`);
 }
