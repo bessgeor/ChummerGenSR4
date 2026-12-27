@@ -1,3 +1,4 @@
+import type { LearningView } from "../learning-view.js";
 import type { ControlRequest, GraphDrawings, Snapshot } from "../snapshot.js";
 
 const token = document.querySelector<HTMLMetaElement>("meta[name=dashboard-token]")?.content ?? "";
@@ -10,6 +11,11 @@ async function json<T>(response: Response): Promise<T> {
 
 export async function fetchSnapshot(loop: string | null): Promise<Snapshot> {
   return json<Snapshot>(await fetch(loop === null ? "/api/snapshot" : `/api/snapshot?loop=${encodeURIComponent(loop)}`, { cache: "no-store" }));
+}
+
+export async function fetchLearning(days: number | null): Promise<LearningView> {
+  const path = days === null ? "/api/learning" : `/api/learning?days=${days}`;
+  return json<LearningView>(await fetch(path, { cache: "no-store" }));
 }
 
 export async function fetchGraphs(): Promise<GraphDrawings> {

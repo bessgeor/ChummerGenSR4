@@ -2,11 +2,12 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { JobKind } from "../agents/agent-job.js";
 import type { EvalRecord } from "../evals/eval-record.js";
+import { retroNumbers, type HarnessSettings } from "../harness-settings.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import { RetroDocumentSchema, type RetroDocument } from "./retro-schemas.js";
-import type { RunCounts } from "./run-counts.js";
+import { nextRetroAt, type RunCounts } from "./run-counts.js";
 
 const retrosFolder = (paths: WorkflowPaths): string => join(paths.repositoryRoot, "out", "retro");
 
@@ -46,4 +47,14 @@ export function newRuns(counts: RunCounts, retros: readonly RetroDocument[]): Ev
   return counts.counted.filter(
     (run) => run.finishedUtc > last.lastUtc || last.open.includes(run.recordId),
   );
+}
+
+/** At how many counted runs the next retro of a job kind is due; it is when that many count. */
+export function nextRetroOf(
+  counts: RunCounts,
+  settings: HarnessSettings,
+  retros: readonly RetroDocument[],
+): number {
+  const last = counts.counted.length - newRuns(counts, retros).length;
+  return nextRetroAt(retroNumbers(settings, counts.jobKind), last);
 }
