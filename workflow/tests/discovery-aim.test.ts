@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { readAttempts, writeAttempts } from "../src/discovery/attempts.js";
-import { readCharacterFacts } from "../src/discovery/character-facts.js";
 import { parseDiscoverArguments } from "../src/discovery/discover-arguments.js";
 import type { RankContext, ScenarioContext } from "../src/discovery/discovery-context.js";
 import type { DiscoveryDocument } from "../src/discovery/discovery-document.js";
@@ -37,21 +36,6 @@ function documentOf(out: string, lines: readonly string[]): DiscoveryDocument {
 function contextOf<T extends RankContext | ScenarioContext>(out: string, lines: readonly string[], folder: string): T {
   return JSON.parse(readFileSync(join(folderOf(out, lines), folder, "context.json"), "utf8")) as T;
 }
-
-test("the facts of a character file come from the elements under its root, in UTF-8 and in UTF-16", () => {
-  const folder = scratch();
-  // A nested <bp> before the root's own one is not the character's build points.
-  writeFileSync(join(folder, "alpha.chum"), alphaCharacter);
-  deepStrictEqual(readCharacterFacts(join(folder, "alpha.chum")), alphaFacts);
-  writeFileSync(join(folder, "wide.chum"), `\uFEFF${alphaCharacter}`, "utf16le");
-  deepStrictEqual(readCharacterFacts(join(folder, "wide.chum")), alphaFacts);
-  writeFileSync(join(folder, "nested.chum"), "<character><karma>3</karma><created>True</created><nuyen>1</nuyen><buildmethod>BP</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled><gear><bp>7</bp></gear></character>");
-  throws(() => readCharacterFacts(join(folder, "nested.chum")), (error: Error) => error instanceof SetupError && /nested\.chum has no <bp> under its root element/.test(error.message));
-  writeFileSync(join(folder, "odd.chum"), "<character><karma>2.5</karma><created>True</created><nuyen>1</nuyen><bp>1</bp><magenabled>False</magenabled><resenabled>False</resenabled></character>");
-  throws(() => readCharacterFacts(join(folder, "odd.chum")), (error: Error) => error instanceof SetupError && /<karma>2\.5<\/karma>, which is not a whole number/.test(error.message));
-  writeFileSync(join(folder, "flag.chum"), "<character><karma>2</karma><created>yes</created><nuyen>1</nuyen><bp>1</bp><magenabled>False</magenabled><resenabled>False</resenabled></character>");
-  throws(() => readCharacterFacts(join(folder, "flag.chum")), (error: Error) => error instanceof SetupError && /<created>yes<\/created>, which is neither True nor False/.test(error.message));
-});
 
 test("the rank and scenario contexts show each fixture case's facts, and the prompts say what they are", async () => {
   const harness = await discoveryHarness((job: AgentJob<unknown>): Reply => (job.kind === "rank"
@@ -91,12 +75,6 @@ test("--target ranks and selects only the named targets and keeps their attempts
   // The new attempt joins the named target's earlier one; the other target's attempt stays.
   const after = readAttempts(registryPaths(repository.root).attempts).sources[sourceSha256]!;
   deepStrictEqual([after[selection]!.map((attempt) => attempt.thread), after[skills]], [["disc-earlier", threadOf(harness.lines)], [other]]);
-});
-
-test("a character file that names a settings file which is not there is a setup error", () => {
-  const folder = scratch();
-  writeFileSync(join(folder, "lost.chum"), alphaCharacter.replace("<karma>", "<settings>none.xml</settings><karma>"));
-  throws(() => readCharacterFacts(join(folder, "lost.chum")), (error: Error) => error instanceof SetupError && /names the settings file none\.xml, which is not in/.test(error.message));
 });
 
 test("--case shows the jobs only that fixture case, so a plan on another case is no usable answer", async () => {
@@ -155,7 +133,7 @@ test("an unknown target, an unknown case and a character file without its facts 
   for (const [aim, message, repository] of [
     [{ onlyTargets: [selection, "frmCreate#cmdNothing_Click"] }, /--target: 'frmCreate#cmdNothing_Click' is no target of the baseline\./, undefined],
     [{ onlyCase: "build-Nobody" }, /--case names 'build-Nobody', which is no fixture case of .*characters\.json; its cases are: build-Alpha\./, undefined],
-    [{}, /Alpha\.chum has no <resenabled> under its root element/, missing],
+    [{}, /Alpha\.chum has no <resenabled>/, missing],
   ] as const) {
     const harness = await discoveryHarness(() => ({ failure: { kind: "infra", message: "no job may run" } }), undefined, repository === undefined ? {} : { repository });
     strictEqual(await harness.run({ targets: 1, ...aim }), 3, harness.lines.join("\n"));

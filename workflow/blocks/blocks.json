@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "blocks": [
+    {
+      "name": "character-facts",
+      "does": "Reads what each character file says about its character, for the jobs that plan scenarios.",
+      "places": ["read-fixtures"],
+      "command": ["node", "character-facts.mjs"],
+      "files": ["character-facts.mjs"],
+      "minutes": 2
+    }
+  ]
+}

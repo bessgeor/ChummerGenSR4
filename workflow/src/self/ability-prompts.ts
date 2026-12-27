@@ -9,7 +9,7 @@ import { specRules, type SpecsTask } from "./self-specs.js";
 import { judgingFolders, lineRules, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const abilityPromptVersion = "ability-v5";
+export const abilityPromptVersion = "ability-v6";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -97,8 +97,8 @@ const situation = [
 const rules = [
   "RULES, which a program checks:",
   "- The change is a proposal: the loop opens it as a pull request and never merges it. Somebody else reviews it and decides.",
-  `- Of workflow/src/ it changes these files: ${repairableFiles.join(", ")};`,
-  `  and changes or adds .ts files in these folders: ${judgingFolders.join(", ")}.`,
+  `- Of the source it changes these files: ${repairableFiles.join(", ")};`,
+  `  and changes or adds .ts files in these folders of workflow/src/: ${judgingFolders.join(", ")}.`,
   "- It changes or adds .cs files in the projects of parity/src/, and changes contracts/schemas/*.json and contracts/examples/*.json.",
   "  Do not write contracts/generated/: the program generates it from the schemas after you answered.",
   "- It adds at least one new test file workflow/tests/<name>.test.ts, with a name of a-z, 0-9 and -, that runs without network,",

@@ -24,7 +24,7 @@ import {
 } from "./discovery-context.js";
 import { aheadRank, aheadScenario, type WrittenAhead } from "./ahead.js";
 import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
-import { readCharacterFacts } from "./character-facts.js";
+import type { FactsReader } from "./fixture-facts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
@@ -50,6 +50,8 @@ export type DiscoveryDependencies = {
   readonly jobs: DiscoveryJobs;
   /** Builds the capture tools, not the candidate, and fingerprints the thread's inputs. */
   readonly buildTools: (options: RunOptions, signal?: AbortSignal) => Promise<InputFingerprints>;
+  /** The project's reader of its fixture files. */
+  readonly readFacts: FactsReader;
   /** What was written ahead for a thread that starts, or null. */
   readonly takeAhead?: (threadId: string, expected: { readonly sourceSha256: string; readonly caseFileSha256: string }, signal?: AbortSignal) => Promise<WrittenAhead | null>;
   readonly now: () => Date;
@@ -199,7 +201,7 @@ export class DiscoveryService {
       .filter((target) => isCovered(target, proved)).map((target) => target.id);
     const ranked = aimedTargets(targets.targets, coveredTargets, options, options.onlyCase === undefined ? null : shown[0]!.mode);
     // The contexts show the facts of the cases they show; a character file without them stops the thread before the build.
-    if (ranked.length > 0) for (const item of shown) readCharacterFacts(item.fixturePath);
+    if (ranked.length > 0) await this.dependencies.readFacts(shown.map((item) => ({ path: item.fixturePath, original: item.fixturePath })), signal);
     const fingerprints = options.ahead === true ? null : await this.dependencies.buildTools(captureOptions(options), signal);
     writeFileSync(folders.targets, `${JSON.stringify(targets, null, 2)}\n`);
     log(`Discovery: ${targets.targets.length} targets from thread ${options.from}; ${targets.outOfReach.total} bindings out of the actions' reach.`);
@@ -225,7 +227,7 @@ export class DiscoveryService {
       vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
       source: contextSource(snapshot, candidateSha256), targets: [...ranked], fixtures: shown, priors,
       attempts: Object.fromEntries(ranked.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
-    }, folders.rank);
+    }, folders.rank, this.dependencies.readFacts);
     log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
     return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash }, ...(ahead === null ? {} : { ahead }) };
   }
@@ -281,7 +283,7 @@ export class DiscoveryService {
         source: { folder: "../source", identity: prepared.snapshot.identity, commit: prepared.snapshot.commit, candidate: prepared.candidateSha256 },
         target, attempts: [...(attempts[target.id] ?? [])], rank: { score: ranking.score, feasibility: ranking.feasibility, case: ranking.case, reason: ranking.reason },
         fixtures: cases, labels, vocabulary,
-      }, folder);
+      }, folder, this.dependencies.readFacts);
       scenarios[target.id] = {
         ...(aheadScenario(prepared.ahead, { target, fixtures: sealed.context.fixtures }) ?? pendingJob<ScenarioOutput>()), targetId: target.id, index: position + 1, contextFolder: folder, contextHash: sealed.hash, ranking,
         validation: null, case: null, scenario: null,

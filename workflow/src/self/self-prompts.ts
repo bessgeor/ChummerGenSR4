@@ -6,7 +6,7 @@ import { authorRules, reviewerRules, type ReviewRule } from "../repair/review-ru
 import { specRules, type SpecsTask } from "./self-specs.js";
 import { app } from "../app-text.js";
 
-export const selfPromptVersion = "self-v6";
+export const selfPromptVersion = "self-v7";
 
 /** What a change does to a check: it lets less pass, the same, or more. */
 export const effects = ["stricter", "neutral", "more_forgiving"] as const;
@@ -47,7 +47,7 @@ export function validateSelfPlan(plan: SelfPlan, names: readonly string[]): stri
 export type SelfPaths = { readonly source: string; readonly context: string };
 
 /** The version of all prompts of a tool, whose rules are a proposal's. */
-export const toolPromptVersion = "tool-v2";
+export const toolPromptVersion = "tool-v3";
 
 /** Why the program is changed: it stopped with a failure, or a retro of its work found something missing. */
 export type Occasion = "failure" | "finding";

@@ -123,5 +123,35 @@ export function blockFor(
   return block;
 }
 
+/** The one block that a pack or the project lists for a place; none or several is a setup error. */
+export function onlyBlockFor(
+  blocks: ReadonlyMap<string, Block>,
+  place: BlockPlace,
+): ProgramBlock {
+  const found = [...blocks.values()].filter((block): block is ProgramBlock =>
+    block.home !== "core" && block.places.includes(place));
+  if (found.length === 1) return found[0]!;
+  const names = found.map(({ name: own }) => own).join(", ");
+  throw new SetupError(
+    found.length === 0
+      ? `The project lists no block for ${place} in workflow/blocks/blocks.json.`
+      : `The project has several blocks for ${place}: ${names}.`,
+  );
+}
+
 /** Whether a block judges work: every one does that is for more than reading fixture files. */
 export const isJudging = (block: Block) => block.places.some((place) => place !== "read-fixtures");
+
+/**
+ * The files of the project's own blocks, as paths in its folder. A file that a judging block also
+ * uses judges.
+ */
+export function projectBlockFiles(harness: string, project: string) {
+  const own = [...readBlocks(harness, project).values()].filter(
+    (block): block is ProgramBlock => block.home === "project",
+  );
+  const filesOf = (blocks: readonly ProgramBlock[]) =>
+    new Set(blocks.flatMap(({ files }) => files.map((file) => `workflow/blocks/${file}`)));
+  const judging = filesOf(own.filter(isJudging));
+  return { judging: [...judging], others: [...filesOf(own)].filter((file) => !judging.has(file)) };
+}

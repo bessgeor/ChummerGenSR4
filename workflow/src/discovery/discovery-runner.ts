@@ -17,6 +17,7 @@ import { concludeDiscovery } from "./discovery-document.js";
 import { buildDiscoveryGraph, type DiscoverySteps } from "./discovery-graph.js";
 import { DiscoveryJobs } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
+import { blockFactsReader } from "./fixture-facts.js";
 import { DiscoveryService, type DiscoveryDependencies } from "./discovery-service.js";
 import { pendingJob, type Concluded, type DiscoveryOptions, type DiscoveryStateValue } from "./discovery-state.js";
 import type { RegistryPaths } from "./registry.js";
@@ -27,6 +28,7 @@ export type DiscoveryGraph = ReturnType<ReturnType<typeof buildDiscoveryGraph>["
 /** The discovery's work on the host: the capture tools' build, the scenario capture run and the capture inputs it checks. */
 export type DiscoveryHost = {
   readonly buildTools: DiscoveryDependencies["buildTools"];
+  readonly readFacts: DiscoveryDependencies["readFacts"];
   readonly capture: ScenarioRunDependencies["capture"];
   readonly changedInputs: ScenarioRunDependencies["changedInputs"];
   readonly environment: ScenarioRunDependencies["environment"];
@@ -36,6 +38,7 @@ export type DiscoveryHost = {
 export function hostDiscovery(paths: WorkflowPaths, host: HostRunner, steps: HostSteps, createScratchFolder: (prefix: string, parent?: string) => ScratchFolder): DiscoveryHost {
   return {
     buildTools: (options, signal) => steps.build(options, false, signal),
+    readFacts: blockFactsReader(paths.harnessRoot, paths.repositoryRoot),
     capture: (options, cases, signal) => runCaptureRunner({
       paths, host, createScratchFolder, options, selection: { cases, captures: null }, subject: "discovery capture", uiTrees: true, ...(signal === undefined ? {} : { signal }),
     }),
@@ -126,7 +129,7 @@ export function discoveryRunner(graph: DiscoveryGraph, now: () => Date): Discove
 export function discoverySteps(composition: Omit<DiscoveryComposition, "checkpointer" | "store">): DiscoverySteps {
   const { repositoryRoot, paths, folders, registry, git, host, now, log } = composition;
   const jobs = new DiscoveryJobs({ agents: composition.agents, quota: composition.quota, createScratchFolder: composition.createScratchFolder, now, log });
-  const service = new DiscoveryService({ repositoryRoot, paths, folders, registry, git, jobs, buildTools: host.buildTools, now, log, ...(composition.takeAhead === undefined ? {} : { takeAhead: composition.takeAhead }) });
+  const service = new DiscoveryService({ repositoryRoot, paths, folders, registry, git, jobs, buildTools: host.buildTools, readFacts: host.readFacts, now, log, ...(composition.takeAhead === undefined ? {} : { takeAhead: composition.takeAhead }) });
   const scenarioRun = new ScenarioRun({ repositoryRoot, folders, registry, now, log, capture: host.capture, changedInputs: host.changedInputs, environment: host.environment });
   return {
     prepare: (threadId, options, signal) => service.prepare(threadId, options, signal),

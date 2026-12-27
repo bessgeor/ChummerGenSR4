@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import {
-  blockFor, coreBlocks, isJudging, packFolder, projectBlocksFolder, readBlocks,
+  blockFor, coreBlocks, isJudging, onlyBlockFor, packFolder, projectBlockFiles,
+  projectBlocksFolder, readBlocks,
 } from "../src/blocks/block-lists.js";
 import { blockPlaces } from "../src/blocks/envelope.js";
 import { SetupError } from "../src/host/setup-error.js";
@@ -91,6 +92,25 @@ test("every block judges but one that only reads fixture files", () => {
     isJudging(homes({}, { blocks: [entry("one", { places })] }).read().get("one")!);
   deepEqual(blockPlaces.filter((place) => !judging([place])), ["read-fixtures"]);
   equal(judging(["read-fixtures", "finish"]), true);
+});
+
+test("the one block for a place is found without its name", () => {
+  const read = (...blocks: object[]) => onlyBlockFor(homes({}, { blocks }).read(), "check-task");
+  equal(read(entry("one"), entry("two", { places: ["finish"] })).name, "one");
+  throws(() => read(), /lists no block for check-task/);
+  throws(() => read(entry("one"), entry("two")), /several blocks for check-task: one, two/);
+});
+
+test("a file of the project's blocks judges when one of the blocks that use it does", () => {
+  const facts = { places: ["read-fixtures"] };
+  const { harness, project } = homes(
+    { dotnet: [entry("tests")] },
+    { packs: ["dotnet"], blocks: [entry("facts", facts), entry("more", facts)] },
+  );
+  const files = ["workflow/blocks/check.mjs"];
+  deepEqual(projectBlockFiles(harness, project), { judging: [], others: files });
+  const shared = homes({}, { blocks: [entry("facts", facts), entry("tests")] });
+  deepEqual(projectBlockFiles(shared.harness, shared.project), { judging: files, others: [] });
 });
 
 test("the loop cannot change how blocks are found and run", () => {

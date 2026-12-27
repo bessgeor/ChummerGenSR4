@@ -7,6 +7,7 @@ import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { processGit } from "../diagnosis/source-snapshot.js";
 import { lacksAhead, writeAhead } from "../discovery/ahead.js";
 import { discoveryPaths, type DiscoveryPaths } from "../discovery/discovery-paths.js";
+import { blockFactsReader } from "../discovery/fixture-facts.js";
 import { composeDiscovery } from "../discovery/discovery-runner.js";
 import { registryPaths } from "../discovery/registry.js";
 import { discoveryThreadId, threadDiscoveryOptions } from "../discovery/thread-discovery.js";
@@ -72,7 +73,7 @@ export function aheadWork(repositoryRoot: string, loopFolder: string, document: 
         const quota = new QuotaWaiter(randomBytes(8).toString("hex"), () => Promise.reject(new SetupError("the usage limit was reached")), log);
         const runner = composeDiscovery({
           repositoryRoot, paths, folders, registry: registryPaths(repositoryRoot), git: processGit(repositoryRoot),
-          host: { buildTools: hasNoHost, capture: hasNoHost, changedInputs: hasNoHost, environment: hasNoHost },
+          host: { readFacts: blockFactsReader(paths.harnessRoot, paths.repositoryRoot), buildTools: hasNoHost, capture: hasNoHost, changedInputs: hasNoHost, environment: hasNoHost },
           agents: guarded(agents, jobsPauseWithLoop(loopFolder, stopRequested, ends)), quota, createScratchFolder, checkpointer, store, now: () => new Date(), log,
         });
         const gate: PauseGate = {

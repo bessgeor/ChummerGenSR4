@@ -1,36 +1,18 @@
-import { existsSync, readFileSync } from "node:fs";
+// What each character file says about its character. The harness starts this as a block of its own:
+//   node character-facts.mjs <request.json> <answer.json>
+// The request's `input.files` names the files, each with the place its copy was made from. The
+// answer's `output.facts` holds an object for each, in the same order. A file that cannot be read
+// so is a finding, and the answer is then `failed`.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { z } from "zod";
-import { SetupError } from "../host/setup-error.js";
 
-/** What a character file says about the character a plan starts from. */
-export const CharacterFactsSchema = z.strictObject({
-  /** `career` when the file records the character as created, else `build`. */
-  mode: z.enum(["build", "career"]),
-  karma: z.number().int(),
-  nuyen: z.number().int(),
-  /** How the character was built: `BP` for build points, else the file's name of the method, such as `Karma`. */
-  buildMethod: z.string().min(1),
-  /** The build points the character was built with (`<bp>`): its allowance, not what is left of it. */
-  buildPoints: z.number().int(),
-  magicEnabled: z.boolean(),
-  resonanceEnabled: z.boolean(),
-  /** Absent from a file without the element, and from a context sealed before the facts held it, as are the two below. */
-  metatype: z.string().optional(),
-  /**
-   * Whether its form shows the initiation or submersion page: always with magic or resonance in career mode or built with
-   * Karma, and only when the file enables it for a character being built with build points.
-   */
-  initiationPageShown: z.boolean().optional(),
-  /** The rules that are on in the settings file it names, as that file calls them; absent for `default.xml`. */
-  rulesOn: z.array(z.string()).optional(),
-});
-export type CharacterFacts = z.infer<typeof CharacterFactsSchema>;
+/** A file that does not say what every character file says. */
+class Unreadable extends Error {}
 
 /** The text of a character file: UTF-16 with its byte order mark, as the app saves it, or UTF-8. */
-function decode(bytes: Buffer, path: string): string {
+function decode(bytes, path) {
   if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
-    if (bytes.length % 2 !== 0) throw new SetupError(`The character file ${path} is UTF-16 with an odd number of bytes: it is cut short.`);
+    if (bytes.length % 2 !== 0) throw new Unreadable(`The character file ${path} is UTF-16 with an odd number of bytes: it is cut short.`);
   }
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.subarray(2).toString("utf16le");
   if (bytes[0] === 0xfe && bytes[1] === 0xff) {
@@ -43,11 +25,11 @@ function decode(bytes: Buffer, path: string): string {
 }
 
 /** The text content of each element directly under the root element, first occurrence by name; elements with children are left out. */
-function rootFields(text: string): Map<string, string> {
-  const fields = new Map<string, string>();
+function rootFields(text) {
+  const fields = new Map();
   const tag = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[?!][^>]*>|<(\/?)([A-Za-z_][\w.:-]*)[^>]*?(\/?)>/g;
   let depth = 0;
-  let open: { name: string; start: number; leaf: boolean } | null = null;
+  let open = null;
   for (let match = tag.exec(text); match !== null; match = tag.exec(text)) {
     const [whole, closing, name, selfClosing] = match;
     if (name === undefined) continue;
@@ -69,42 +51,42 @@ function rootFields(text: string): Map<string, string> {
   return fields;
 }
 
-function unescape(value: string): string {
+function unescape(value) {
   return value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
 }
 
 /** The rules a fixture settings file turns on. The app opens no character whose settings file is missing. */
-function rulesOn(path: string, settings: string, settingsFolder: string): string[] {
+function rulesOn(path, settings, settingsFolder) {
   const file = join(settingsFolder, settings);
-  if (!/^[\w -]+\.xml$/.test(settings) || !existsSync(file)) throw new SetupError(`The character file ${path} names the settings file ${settings}, which is not in ${settingsFolder}.`);
+  if (!/^[\w -]+\.xml$/.test(settings) || !existsSync(file)) throw new Unreadable(`The character file ${path} names the settings file ${settings}, which is not in ${settingsFolder}.`);
   return [...rootFields(decode(readFileSync(file), file))].filter(([, value]) => value.trim().toLowerCase() === "true").map(([name]) => name).sort();
 }
 
 /**
  * Reads the facts of a character file from the elements under its root: `created`, `karma`, `nuyen`, `buildmethod`, `bp`,
- * `magenabled` and `resenabled`. A file without one of them, or with a value that is not a whole number or `True`/`False`, is a setup error.
+ * `magenabled` and `resenabled`. A file without one of them, or with a value that is not a whole number or `True`/`False`, is unreadable.
  * `metatype` and `initiationoverride` are read when the file has them, and the rules of a settings file other than `default.xml` from
  * `settingsFolder`, which is beside the folder of the character files.
  */
-export function readCharacterFacts(path: string, settingsFolder = join(dirname(path), "..", "settings")): CharacterFacts {
+function readCharacterFacts(path, settingsFolder) {
   const fields = rootFields(decode(readFileSync(path), path));
-  const field = (name: string): string => {
+  const field = (name) => {
     const value = fields.get(name);
-    if (value === undefined) throw new SetupError(`The character file ${path} has no <${name}> under its root element.`);
+    if (value === undefined) throw new Unreadable(`The character file ${path} has no <${name}> under its root element.`);
     return unescape(value);
   };
-  const whole = (name: string): number => {
+  const whole = (name) => {
     const value = field(name);
-    if (!/^-?\d+$/.test(value)) throw new SetupError(`The character file ${path} has <${name}>${value}</${name}>, which is not a whole number.`);
+    if (!/^-?\d+$/.test(value)) throw new Unreadable(`The character file ${path} has <${name}>${value}</${name}>, which is not a whole number.`);
     return Number(value);
   };
-  const flag = (name: string): boolean => {
+  const flag = (name) => {
     const value = field(name).toLowerCase();
-    if (value !== "true" && value !== "false") throw new SetupError(`The character file ${path} has <${name}>${field(name)}</${name}>, which is neither True nor False.`);
+    if (value !== "true" && value !== "false") throw new Unreadable(`The character file ${path} has <${name}>${field(name)}</${name}>, which is neither True nor False.`);
     return value === "true";
   };
   const facts = {
-    mode: flag("created") ? "career" as const : "build" as const, karma: whole("karma"), nuyen: whole("nuyen"), buildMethod: field("buildmethod"), buildPoints: whole("bp"),
+    mode: flag("created") ? "career" : "build", karma: whole("karma"), nuyen: whole("nuyen"), buildMethod: field("buildmethod"), buildPoints: whole("bp"),
     magicEnabled: flag("magenabled"), resonanceEnabled: flag("resenabled"),
   };
   const settings = fields.has("settings") ? field("settings") : "default.xml";
@@ -116,3 +98,20 @@ export function readCharacterFacts(path: string, settingsFolder = join(dirname(p
     ...(settings === "default.xml" ? {} : { rulesOn: rulesOn(path, settings, settingsFolder) }),
   };
 }
+
+const [requestFile, answerFile] = process.argv.slice(-2);
+const { input } = JSON.parse(readFileSync(requestFile, "utf8"));
+const facts = [];
+const findings = [];
+for (const { path, original } of input.files) {
+  try {
+    facts.push(readCharacterFacts(path, join(dirname(original), "..", "settings")));
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    findings.push({ says: error.message });
+  }
+}
+const answer = findings.length === 0
+  ? { outcome: "passed", findings, proof: [], output: { facts } }
+  : { outcome: "failed", findings, proof: [] };
+writeFileSync(answerFile, JSON.stringify({ schemaVersion: 1, ...answer }));

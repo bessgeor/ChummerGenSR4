@@ -11,9 +11,12 @@ import { caseFilePaths, casesAt } from "../publication/case-files.js";
 /** The packages: a change of them needs an install, which cannot replace files the running program uses. */
 const packages = ["package.json", "package-lock.json", "workflow/package.json"];
 
+/** What the program is made of; the blocks are a project's own programs, which it starts. */
+const programFolders = ["workflow/src", "workflow/blocks", "parity/src", "contracts"];
+
 /** Whether the commit brings a change of the program or its tools that the checkout's branch lacks. */
 export function bringsProgram(git: BranchGit, commit: string): boolean {
-  return git(["diff", "--name-only", `HEAD...${commit}`, "--", "workflow/src/", "parity/src/", "contracts/"]).trim().length > 0;
+  return git(["diff", "--name-only", `HEAD...${commit}`, "--", ...programFolders]).trim().length > 0;
 }
 
 type Own = (args: readonly string[]) => string;
@@ -37,8 +40,7 @@ export function updateBlocker(git: BranchGit, folder: string, commit: string, de
 /** The files of the program that are not here as `commit` has them: a failure here then says nothing about the code there. */
 export function programDiffers(git: BranchGit, folder: string, commit: string): string[] {
   const own = ownGit(git, folder);
-  const program = ["workflow/src", "parity/src", "contracts"];
-  return [...names(own(["diff", "--name-only", commit, "--", ...program])), ...names(own(["ls-files", "--others", "--exclude-standard", "--", ...program]))];
+  return [...names(own(["diff", "--name-only", commit, "--", ...programFolders])), ...names(own(["ls-files", "--others", "--exclude-standard", "--", ...programFolders]))];
 }
 
 /** The commits an update goes between, beside the files it set aside. */

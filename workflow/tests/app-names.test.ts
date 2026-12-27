@@ -8,8 +8,6 @@ import { adapter } from "../src/adapter.js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 /** The folders whose code names no app: the workflow and the tools that run and compare any two. */
 const scanned = ["workflow/src", "parity/src"];
-/** The one file that is this app's own code: it reads what a character file says. */
-const ownFile = "workflow/src/discovery/character-facts.ts";
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -58,18 +56,16 @@ function filesBelow(folder: string): string[] {
   });
 }
 
-test("no file of the workflow and the capture tools but the reader of its files names the app", () => {
+test("no file of the workflow and the capture tools names the app", () => {
   const files = scanned.flatMap(filesBelow);
-  for (const known of ["workflow/src/adapter.ts", ownFile, "parity/src/Parity.Capture/Program.cs"]) {
+  for (const known of ["workflow/src/adapter.ts", "parity/src/Parity.Capture/Program.cs"]) {
     ok(files.includes(known), known);
   }
-  const found = files
-    .filter((file) => file !== ownFile)
-    .flatMap((file) =>
-      named(readFileSync(join(root, file), "utf8"), file.endsWith(".cs")).map(
-        ({ line, text }) => `${file}:${line}: ${text}`,
-      ),
-    );
+  const found = files.flatMap((file) =>
+    named(readFileSync(join(root, file), "utf8"), file.endsWith(".cs")).map(
+      ({ line, text }) => `${file}:${line}: ${text}`,
+    ),
+  );
   deepStrictEqual(
     found,
     [],

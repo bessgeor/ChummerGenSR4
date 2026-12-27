@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, extname, join } from "node:path";
+import { extname, join } from "node:path";
 import { z } from "zod";
 import { captureNames, type PlannedCase } from "../cases/case-plan.js";
 import { canonicalJson, ContextActionSchema } from "../diagnosis/context.js";
@@ -8,7 +8,7 @@ import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptSchema } from "./attempts-document.js";
-import { CharacterFactsSchema, readCharacterFacts } from "./character-facts.js";
+import { FixtureFactsSchema, type FactsReader } from "./fixture-facts.js";
 import { feasibilities } from "./job-schemas.js";
 import { selectedTabNames } from "./plan-validator.js";
 import type { VocabularyClass } from "./plan-vocabulary.js";
@@ -26,8 +26,8 @@ const FixtureSchema = z.strictObject({
   captures: z.array(z.string()),
   /** The copy of its character file in the context folder (`fixtures/<file>`), with its SHA-256 so the context hash covers it. */
   copy: z.strictObject({ path: z.string().min(1), sha256: z.string() }),
-  /** What its file says, as the app's reader of facts gives it. */
-  facts: CharacterFactsSchema,
+  /** What its file says, as the project's reader of facts gives it. */
+  facts: FixtureFactsSchema,
   /** Its expanded actions; only a scenario context has them. */
   actions: z.array(ContextActionSchema).optional(),
 });
@@ -118,15 +118,17 @@ export function readLabels(folder: string, context: Pick<ScenarioContext, "label
  * The fixture cases as a context shows them, each character file copied into `fixtures/` under its case name with the facts read from
  * it; with `actions` their expanded actions too.
  */
-async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean, folder: string): Promise<ContextFixture[]> {
+async function sealFixtures(cases: readonly PlannedCase[], withActions: boolean, folder: string, readFacts: FactsReader): Promise<ContextFixture[]> {
   mkdirSync(join(folder, "fixtures"), { recursive: true });
+  const pathOf = (item: PlannedCase) => `fixtures/${item.name}${extname(item.characterFile)}`;
+  for (const item of cases) copyFileSync(item.fixturePath, join(folder, pathOf(item)));
+  const facts = await readFacts(cases.map((item) => ({ path: join(folder, pathOf(item)), original: item.fixturePath })));
   const fixtures: ContextFixture[] = [];
-  for (const item of cases) {
-    const path = `fixtures/${item.name}${extname(item.characterFile)}`;
-    copyFileSync(item.fixturePath, join(folder, path));
+  for (const [index, item] of cases.entries()) {
+    const path = pathOf(item);
     fixtures.push({
       case: item.name, mode: item.mode, form: formOfMode[item.mode], file: item.characterFile, selectedTabs: selectedTabNames(item.actions), captures: captureNames(item),
-      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: readCharacterFacts(join(folder, path), join(dirname(item.fixturePath), "..", "settings")), ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
+      copy: { path, sha256: await sha256File(join(folder, path)) }, facts: facts[index]!, ...(withActions ? { actions: item.actions.map((entry) => ({ ...entry })) } : {}),
     });
   }
   return fixtures;
@@ -190,13 +192,13 @@ export type RankContextInput = Omit<RankContext, "schemaVersion" | "kind" | "pri
 };
 
 /** Writes the rank job's context folder (`context.json`, `vocabulary.json` and `priors/`) and returns its manifest and hash. */
-export async function sealRankContext(input: RankContextInput, folder: string): Promise<{ context: RankContext; hash: string }> {
+export async function sealRankContext(input: RankContextInput, folder: string, readFacts: FactsReader): Promise<{ context: RankContext; hash: string }> {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   const { priors, fixtures, vocabulary, ...rest } = input;
   const sealedPriors = await sealPriors(priors, folder);
   const context = RankContextSchema.parse({
-    schemaVersion: contextSchemaVersion, kind: "rank", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, false, folder),
+    schemaVersion: contextSchemaVersion, kind: "rank", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, false, folder, readFacts),
     ...(sealedPriors === undefined ? {} : { priors: sealedPriors }),
   });
   writeFileSync(join(folder, "context.json"), `${JSON.stringify(context, null, 2)}\n`);
@@ -208,13 +210,13 @@ export type ScenarioContextInput = Omit<ScenarioContext, "schemaVersion" | "kind
 };
 
 /** Writes a scenario job's context folder (`context.json`, `vocabulary.json` and `labels.json`) and returns its manifest and hash. */
-export async function sealScenarioContext(input: ScenarioContextInput, folder: string): Promise<{ context: ScenarioContext; hash: string }> {
+export async function sealScenarioContext(input: ScenarioContextInput, folder: string, readFacts: FactsReader): Promise<{ context: ScenarioContext; hash: string }> {
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
   const { labels, fixtures, vocabulary, ...rest } = input;
   writeFileSync(join(folder, "labels.json"), `${JSON.stringify(labels, null, 2)}\n`);
   const context = ScenarioContextSchema.parse({
-    schemaVersion: contextSchemaVersion, kind: "scenario", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, true, folder), labels: { path: "labels.json", sha256: await sha256File(join(folder, "labels.json")), count: labels.length },
+    schemaVersion: contextSchemaVersion, kind: "scenario", ...rest, vocabulary: await sealVocabulary(vocabulary, folder), fixtures: await sealFixtures(fixtures, true, folder, readFacts), labels: { path: "labels.json", sha256: await sha256File(join(folder, "labels.json")), count: labels.length },
   });
   writeFileSync(join(folder, "context.json"), `${JSON.stringify(context, null, 2)}\n`);
   return { context, hash: discoveryContextHash(context) };

@@ -17,10 +17,12 @@ import { compiledSourceIdentity, compiledSourcePaths, processGit } from "../src/
 import type { DiscoverArguments } from "../src/discovery/discover-arguments.js";
 import { discoveryPaths } from "../src/discovery/discovery-paths.js";
 import { composeDiscovery, type DiscoveryGraph, type DiscoveryHost, type DiscoveryRunner } from "../src/discovery/discovery-runner.js";
+import type { FactsReader } from "../src/discovery/fixture-facts.js";
 import type { DiscoveryOptions } from "../src/discovery/discovery-state.js";
 import { registryPaths } from "../src/discovery/registry.js";
 import { runDiscovery } from "../src/discovery/run-discovery.js";
 import { ScenarioRun } from "../src/discovery/scenario-run.js";
+import { SetupError } from "../src/host/setup-error.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
@@ -76,6 +78,20 @@ export const alphaCharacter = `<?xml version="1.0" encoding="utf-8"?>
 	<resenabled>False</resenabled>
 </character>
 `;
+
+/** Reads the facts of a character like `alphaCharacter`, as a project's own reader does. */
+export const readAlphaFacts: FactsReader = async (files) => files.map(({ path }) => {
+  const text = readFileSync(path, "utf8");
+  const field = (name: string) => {
+    const value = new RegExp(`^\\t?<${name}>(.*)</${name}>$`, "m").exec(text)?.[1];
+    if (value === undefined) throw new SetupError(`${path} has no <${name}>.`);
+    return value;
+  };
+  return {
+    mode: field("created") === "True" ? "career" : "build", karma: Number(field("karma")), nuyen: Number(field("nuyen")), buildMethod: field("buildmethod"),
+    buildPoints: Number(field("bp")), magicEnabled: field("magenabled") === "True", resonanceEnabled: field("resenabled") === "True",
+  };
+});
 
 const code = `namespace Chummer
 {
@@ -272,6 +288,7 @@ export async function discoveryHarness(
     capture?: ConstructorParameters<typeof FakeCapture>[2]; budgetMinutes?: number; repository?: Awaited<ReturnType<typeof discoveryRepository>>; environment?: string;
     /** The active configurations a new thread stores in its options. */
     tuning?: DispatchedTuning;
+    readFacts?: FactsReader;
   } = {},
 ): Promise<Harness> {
   const { root, paths, out } = options.repository ?? await discoveryRepository();
@@ -290,6 +307,7 @@ export async function discoveryHarness(
       builds.count++;
       return fingerprints;
     },
+    readFacts: options.readFacts ?? readAlphaFacts,
     capture: (runOptions, cases) => capture.run(runOptions.caseFile, cases), changedInputs: async () => [],
     environment: async () => options.environment ?? fingerprints.environment,
   };

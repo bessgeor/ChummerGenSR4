@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parsePatch } from "../evals/benchmark.js";
+import { projectBlockFiles } from "../blocks/block-lists.js";
+import { harnessRoot } from "../harness-root.js";
+import { readAtStart } from "../host/setup-exit.js";
+import { isOwnProject, projectRoot } from "../project-root.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import type { Patch } from "../repair/patch.js";
 import { weakenedTests } from "./weakened-tests.js";
@@ -8,14 +12,20 @@ import { weakenedTests } from "./weakened-tests.js";
 const inFolder = (folder: string, names: string) => names.split(" ").map((name) => `workflow/src/${folder}/${name}.ts`);
 
 /**
- * The files of its own code the loop may repair; every other is out of its reach, a new one too. Not listed is what decides
+ * The files of the project's own blocks. A repair is made in the harness's repository, so they are within reach only while the
+ * project lies there too.
+ */
+const blockFiles = readAtStart(() => (isOwnProject(projectRoot) ? projectBlockFiles(harnessRoot, projectRoot) : { judging: [], others: [] }));
+
+/**
+ * The files the loop may repair, of its own code and of the project's blocks that judge nothing; every other is out of its reach, a new one too. Not listed is what decides
  * whether a fix, a case, an answer, a prompt, a thread or a repair is good, what counts as covered or different, which
  * model does what, what a job may touch, and what gets published. A file that starts to do so has to leave the list.
  */
 export const repairableFiles: readonly string[] = [
   ...inFolder("agents", "claude-api-adapter fallback-agent-runner job-log pooled-agent-runner"),
   ...inFolder("diagnosis", "candidate-source cluster-diagnosis context diagnosis-document diagnosis-service job-folder quota-waiter source-snapshot"),
-  ...inFolder("discovery", "character-facts discovery-context discovery-document discovery-graph discovery-jobs discovery-paths discovery-runner discovery-service discovery-state known-texts priors"),
+  ...inFolder("discovery", "discovery-context discovery-document discovery-graph discovery-jobs discovery-paths discovery-runner discovery-service discovery-state known-texts priors"),
   ...inFolder("fixes", "retrieval"),
   ...inFolder("graph", "checkpoint-database checkpointed-thread graph-ended"),
   ...inFolder("graph/stages", "diagnose-stage discovery-stage start-stage"),
@@ -23,6 +33,7 @@ export const repairableFiles: readonly string[] = [
   ...inFolder("lanes", "agent-lane agent-protocol agent-watch host-lanes lane-conflict lane-pool remote-lane rider-dispatch"),
   ...inFolder("loop", "loop-control loop-monitor thread-pauses"),
   ...inFolder("store", "sqlite-store"),
+  ...blockFiles.others,
 ];
 
 /**
@@ -127,7 +138,7 @@ function brokenBy(file: Patch["files"][number], names: readonly string[], given:
   if (isNewTest(file) && (reach === "proposal" || !isTool(file.path))) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
   if (file.path.startsWith("workflow/tests/")) return `${file.path}: a repair may add tests in new files workflow/tests/<name>.test.ts, with a name of a-z, 0-9 and -, and change or remove none`;
   if (reach === "proposal" && file.change === "added" && newToolFake.test(file.path)) return unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
-  if (reach === "proposal" && proposable.test(file.path) && !readsChanges.includes(file.path)) return file.change === "deleted" ? `${file.path}: a proposal may not delete it` : unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
+  if (reach === "proposal" && (proposable.test(file.path) || blockFiles.judging.includes(file.path)) && !readsChanges.includes(file.path)) return file.change === "deleted" ? `${file.path}: a proposal may not delete it` : unpublishable(file.path, names) === null ? null : `${file.path} names this machine or its user`;
   if (!repairableFiles.includes(file.path)) return `${file.path} is out of the loop's reach`;
   return file.change === "modified" ? null : `${file.path}: a repair may not add or delete it`;
 }

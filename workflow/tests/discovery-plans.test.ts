@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { discoveryContextHash, ScenarioContextSchema, sealRankContext, sealScenarioContext, verifyContextFiles } from "../src/discovery/discovery-context.js";
+import type { FactsReader } from "../src/discovery/fixture-facts.js";
 import { readSealed } from "../src/discovery/discovery-service.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import type { Plan, PlanAction } from "../src/discovery/job-schemas.js";
@@ -70,6 +71,7 @@ const fixtures = [{ case: "build-Alpha", mode: "build" as const, form: "frmCreat
   facts: { mode: "build" as const, karma: 0, nuyen: 0, buildMethod: "Karma", buildPoints: 400, magicEnabled: false, resonanceEnabled: false } }];
 const fixtureRoot = mkdtempSync(join(tmpdir(), "discovery-fixture-"));
 writeFileSync(join(fixtureRoot, "Alpha.chum"), "<character><karma>0</karma><created>False</created><nuyen>0</nuyen><bp>400</bp><buildmethod>Karma</buildmethod><magenabled>False</magenabled><resenabled>False</resenabled></character>");
+const readFacts: FactsReader = async (files) => files.map(() => fixtures[0]!.facts);
 const planned: PlannedCase[] = [{
   name: "build-Alpha", characterFile: "Alpha.chum", fixturePath: join(fixtureRoot, "Alpha.chum"), mode: "build", startupDelaySeconds: 3, settleMilliseconds: 300, captureFilter: null,
   actions: [{ type: "capture", name: "common" }, { type: "selectTab", name: "Skills" }, { type: "capture", name: "skills" }],
@@ -109,13 +111,13 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   const base = { baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, targets, fixtures: planned, vocabulary: vocabulary.classes,
     attempts: Object.fromEntries(targets.map((target) => [target.id, target.id === armor.id ? [{ outcome: "no-new-proof" as const, thread: "disc-1", attemptedUtc: "2026-10-03T12:00:00Z" }] : []])) };
   const prior = { name: "2026-10-01-fix-a", folder: fixFolder, record, score: 3, target: armor.id, reasons: ["changes Chummer/frmCreate.cs"] };
-  const { context, hash } = await sealRankContext({ ...base, priors: [prior] }, folder);
+  const { context, hash } = await sealRankContext({ ...base, priors: [prior] }, folder, readFacts);
   strictEqual(context.priors?.[0]?.artifacts.length, 4);
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.actions], ["fixtures/build-Alpha.chum", undefined]);
   strictEqual(existsSync(join(folder, "priors", "2026-10-01-fix-a", "fix.json")), true);
   deepStrictEqual(JSON.parse(readFileSync(join(folder, "context.json"), "utf8")), context);
   strictEqual(hash, discoveryContextHash(context));
-  const without = await sealRankContext({ ...base, priors: [] }, folder);
+  const without = await sealRankContext({ ...base, priors: [] }, folder, readFacts);
   strictEqual(without.context.priors, undefined);
   strictEqual(existsSync(join(folder, "priors")), false);
   notStrictEqual(without.hash, hash);
@@ -125,7 +127,7 @@ test("the rank context is sealed with its priors, and its hash covers what it ho
   match(rankPrompt(context, paths), new RegExp(`in the order of targets\\[\\]: ${targets.length} entries`));
   match(rankPrompt(context, paths), /PRIOR FIXES/);
   strictEqual(rankPrompt(without.context, paths).includes("PRIOR FIXES"), false);
-  await rejects(sealRankContext({ ...base, priors: [{ ...prior, folder: join(archive, "missing") }] }, folder), SetupError);
+  await rejects(sealRankContext({ ...base, priors: [{ ...prior, folder: join(archive, "missing") }] }, folder, readFacts), SetupError);
 });
 
 test("a scenario context holds its labels file with its hash, and the prompt states the plan rules", async () => {
@@ -134,7 +136,7 @@ test("a scenario context holds its labels file with its hash, and the prompt sta
   const { context, hash } = await sealScenarioContext({
     baselineThread: "wf-1", sourceSha256: inventory.sourceSha256, tabTexts: { frmCreate: ["Armor"] }, source, target: armor, attempts: [{ outcome: "failed-plan", thread: "disc-1", attemptedUtc: "2026-10-03T12:00:00Z" }], rank, fixtures: planned, labels: ["Selected Armor", "Cost:"],
     vocabulary: vocabulary.classes,
-  }, folder);
+  }, folder, readFacts);
   deepStrictEqual(JSON.parse(readFileSync(join(folder, "labels.json"), "utf8")), ["Selected Armor", "Cost:"]);
   deepStrictEqual([context.labels.path, context.labels.count], ["labels.json", 2]);
   deepStrictEqual([context.fixtures[0]!.copy.path, context.fixtures[0]!.selectedTabs, context.fixtures[0]!.actions?.length], ["fixtures/build-Alpha.chum", ["Skills"], 3]);
