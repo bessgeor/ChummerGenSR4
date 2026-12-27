@@ -229,7 +229,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The checker of the base branch looks at the proposal, so nothing in the proposal can change what checks it.
-          ref: ${{ github.event.pull_request.base.sha }}
+          # The branch as it is now: GitHub's `base.sha` can stay at the commit the pull request was opened on, with old rules.
+          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0 # with the proposal's commits
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -242,10 +243,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Check its files and its new tests
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           KIND: ${{ startsWith(github.head_ref, 'loop-proposal/ability-') && 'ability' || '' }}
-        run: node --import tsx workflow/src/self/check-proposal.ts "$BASE" "$HEAD" ${KIND:+"$KIND"}
+        run: node --import tsx workflow/src/self/check-proposal.ts HEAD "$HEAD" ${KIND:+"$KIND"}
 
   gate: # also reports the coverage, so that the report needs no machine of its own
     needs: [plan, typecheck, contracts, specs, lines, workflow, dotnet, proposal]
