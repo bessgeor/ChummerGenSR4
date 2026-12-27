@@ -738,6 +738,79 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmselectquality-cmdokadd-click-664fe9b2",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Focused Concentration (Rating 2)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "requirement-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "requirement-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Mystic Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "forbidden-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "forbidden-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmselectvehiclemod-lstmod-selectedindexchanged-970eff61",
       "actions": [
         {
@@ -11557,6 +11630,69 @@
     {
       "path": "../fixtures/characters/technomancer_optional.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmdaddmetamagic-click-e20aad22",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-one"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "additional-echo-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdReduceInitiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-zero"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-select-echo-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
       "scenario": "frmcreate-cmddeletemartialart-click-985e5f68",
       "actions": [
         {
@@ -11705,6 +11841,77 @@
         {
           "type": "capture",
           "name": "echo-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-cmdimproveinitiation-click-1fddac28",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-start"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "submersion-at-limit"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "submersion-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after-message"
         }
       ]
     },
@@ -22294,6 +22501,83 @@
     {
       "path": "../fixtures/characters/rigger_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-ea7ea61e",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Technomancer"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstQualities",
+          "item": "Technomancer [Positive]"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-zero"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-select-echo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdarmorbincrease-click-db90fbba",
       "actions": [
         {
@@ -23707,6 +23991,114 @@
         {
           "type": "capture",
           "name": "vehicle-weapon-after-fire"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdfireweapon-click-0f7a4750",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "2"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "two-rounds-loaded"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "short-burst-short-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "one-round-loaded"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-prompt"
         }
       ]
     },

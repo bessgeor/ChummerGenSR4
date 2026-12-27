@@ -1075,6 +1075,104 @@
       "admittedUtc": "2026-12-26T01:54:06.569Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmselectquality-cmdokadd-click-664fe9b2",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmselectquality-cmdokadd-click-664fe9b2",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Focused Concentration (Rating 2)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "requirement-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "requirement-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Mystic Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "forbidden-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "forbidden-prompt"
+        }
+      ],
+      "actionsSha256": "2b028af5750d2f9227bfd850b6a43ec67a90f6bfa1f23b43957e4383b248054e",
+      "target": "frmSelectQuality#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.cmdOKAdd.Click#Message_SelectQuality_QualityRequirement + …",
+          "frmSelectQuality.cmdOKAdd.Click#Message_SelectQuality_QualityRestriction + strForbidden"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+        "runId": "20261227T045948Z-f6250ff5",
+        "records": [
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/rank/1",
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/frmSelectQuality#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:09:55.486Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmselectvehiclemod-lstmod-selectedindexchanged-970eff61",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -17829,6 +17927,94 @@
       "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
+      "case": "build-technomancer_optional@frmcreate-cmdaddmetamagic-click-e20aad22",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddmetamagic-click-e20aad22",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-one"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "additional-echo-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdReduceInitiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-zero"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-select-echo-prompt"
+        }
+      ],
+      "actionsSha256": "17fe6d07fd98cb33ad8b6fc5c81a1d60464e77aade4ae96dfba31a78bfc59549",
+      "target": "frmCreate#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddMetamagic.Click#Message_AdditionalEcho",
+          "frmCreate.cmdAddMetamagic.Click#Message_CannotSelectEcho"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+        "runId": "20261227T045948Z-f6250ff5",
+        "records": [
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/rank/1",
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/frmCreate#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:09:55.486Z"
+    },
+    {
       "case": "build-technomancer_optional@frmcreate-cmddeletemartialart-click-985e5f68",
       "fixtureCase": "build-technomancer_optional",
       "mode": "build",
@@ -18030,6 +18216,101 @@
         ]
       },
       "admittedUtc": "2026-12-27T03:52:38.369Z"
+    },
+    {
+      "case": "build-technomancer_optional@frmcreate-cmdimproveinitiation-click-1fddac28",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmcreate-cmdimproveinitiation-click-1fddac28",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-start"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "submersion-at-limit"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "submersion-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after-message"
+        }
+      ],
+      "actionsSha256": "f8421871857d4873090b120a61951678a25e0c4c4bd2c43f74d8230273bf657d",
+      "target": "frmCreate#cmdImproveInitiation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdImproveInitiation.Click#Message_CannotIncreaseSubmersionGrade"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+        "runId": "20261227T045948Z-f6250ff5",
+        "records": [
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/rank/1",
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/frmCreate#cmdImproveInitiation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:09:55.486Z"
     },
     {
       "case": "build-technomancer_optional@frmselectmartialartadvantage-cmdok-click-a1522e55",
@@ -34077,6 +34358,107 @@
       "admittedUtc": "2026-12-27T01:46:28.652Z"
     },
     {
+      "case": "career-rigger_optional_career@frmcareer-cmdaddmetamagic-click-ea7ea61e",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-ea7ea61e",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Technomancer"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstQualities",
+          "item": "Technomancer [Positive]"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "capture",
+          "name": "technomancer-quality"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-grade-zero"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-select-echo"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after-prompt"
+        }
+      ],
+      "actionsSha256": "e900790d1448cdd9e829109c7d6a3972f2ba15904615216a9dd9493e2071aef9",
+      "target": "frmCareer#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddMetamagic.Click#Message_CannotSelectEcho"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+        "runId": "20261227T045948Z-f6250ff5",
+        "records": [
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/rank/1",
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/frmCareer#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:09:55.486Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmcareer-cmdarmorbincrease-click-db90fbba",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -36162,6 +36544,139 @@
         ]
       },
       "admittedUtc": "2026-12-25T15:57:58.133Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-cmdfireweapon-click-0f7a4750",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdfireweapon-click-0f7a4750",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "2"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "two-rounds-loaded"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "short-burst-short-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "capture",
+          "name": "one-round-loaded"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-prompt"
+        }
+      ],
+      "actionsSha256": "2da4aa24975411f62f81f4bdc3e5b9d233af18dae1b33c4e01ee75cf9f2eb4b3",
+      "target": "frmCareer#cmdFireWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdFireWeapon.Click#Message_NotEnoughAmmoShortBurstShort",
+          "frmCareer.cmdFireWeapon.Click#Message_NotEnoughAmmoSingleShot"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T043259Z-5cd6cf2b",
+        "runId": "20261227T045948Z-f6250ff5",
+        "records": [
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/rank/1",
+          "disc-wf-20261227T043259Z-5cd6cf2b-ahead/frmCareer#cmdFireWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:09:55.486Z"
     },
     {
       "case": "career-technotest - career@frmcareer-cmdfireweapon-click-5d26070c",
