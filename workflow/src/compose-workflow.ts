@@ -24,8 +24,6 @@ import { GoalService } from "./goal/goal-service.js";
 import { buildWorkflowGraph } from "./graph/workflow-graph.js";
 import { runWorkflow, threadProgress, type RunDependencies, type RunRequest, type ThreadProgress } from "./graph/run-workflow.js";
 import { HostSteps } from "./host-steps.js";
-import { SharedSlots } from "./host/shared-slots.js";
-import { CpuPool, defaultCpuPoolSize } from "./host/cpu-pool.js";
 import { processMemoryGate } from "./host/memory-gate.js";
 import { ProcessHostRunner } from "./host/host-runner.js";
 import { controlFilePauses, hostLanePool } from "./lanes/host-lanes.js";
@@ -40,6 +38,7 @@ import { sqliteCheckpointedThread } from "./graph/checkpointed-thread.js";
 import { LoopService } from "./loop/loop-service.js";
 import { recordThreadPause } from "./loop/thread-pauses.js";
 import type { Command } from "./options/arguments.js";
+import { machineCpuPool, modelSlots } from "./options/machine-limits.js";
 import { localDataFolder, type Profile } from "./options/profile.js";
 import { resolveRunOptions } from "./options/run-options.js";
 import { threadSuite } from "./cases/suite.js";
@@ -84,7 +83,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
   const lanes = hostLanePool(definitions, localDataFolder(process.env), log, startAgentWithRider, pauses);
   // Model jobs, builds and captures wait at one memory gate while free memory is short.
   const memory = processMemoryGate(profile.memory, log);
-  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), memory),
+  const host = new ProcessHostRunner(repositoryRoot, lanes, machineCpuPool(profile, memory, process.env),
     (text) => process.stdout.write(text));
   const stepStore = new StepStore(paths.steps);
   const goalHost = new ProcessGoalHost(paths, host, hostAttemptBuild(paths, host), hostLevelCapture(paths, host, createScratchFolder));
@@ -93,7 +92,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     new CompareStep({ paths, host, store: stepStore, log, now, changedInputs }), stepStore, now, createScratchFolder, goalHost);
 
   // Diagnosis and repair share the model pools and the count of quota waits.
-  const agents = agentRunners(process.env, memory, new SharedSlots(join(paths.workflowFolder, "model-slots"), "model"));
+  const agents = agentRunners(process.env, memory, modelSlots(process.env));
   const quota = new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log);
   const diagnosis = new DiagnosisService({
     repositoryRoot, threadFolder: paths.threadFolder, agents, quota,
