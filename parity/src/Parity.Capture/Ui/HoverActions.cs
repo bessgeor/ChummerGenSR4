@@ -98,7 +98,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
         pointer.MoveTo(spot);
         try
         {
-            TooltipWindow tooltip = Raise(control, area.Bounds, point, spot, processId);
+            TooltipWindow tooltip = Raise(control, area, point, spot, processId);
             // A tree shows the name of a node it cuts off as a tooltip, which is none the app gave the node.
             if (area.Node is { } node && Plain(tooltip.Text) == Plain(node))
             {
@@ -120,7 +120,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     /// The tooltip with a text that shows with the pointer on the point. The failure says whether no tooltip window showed
     /// at all or one whose text could not be read, which never passes.
     /// </summary>
-    private TooltipWindow Raise(string control, Rectangle area, Point point, Point spot, int processId)
+    private TooltipWindow Raise(string control, HoverArea area, Point point, Point spot, int processId)
     {
         // A tooltip still up from before would pass for this one.
         if (!AwaitNoTooltip(processId))
@@ -156,7 +156,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
                     unread
                         ? $"A tooltip window showed with the pointer on '{control}', but its text could not be read."
                         // The rectangle tells whether its middle can miss what has the tooltip, as a tree node's label.
-                        : $"No tooltip window showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{control}', in the middle of {area}.");
+                        : $"No tooltip window showed within {TooltipTimeout.TotalSeconds:0} s of resting on '{control}', in the middle of {area.Bounds}.");
             }
 
             pointer.MoveTo(spot);

@@ -1,7 +1,7 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Forms;
 using Parity.Capture.Interop;
 using Parity.Capture.Ui;
@@ -10,14 +10,14 @@ using Parity.Imaging;
 
 namespace Parity.Hosted.Tests;
 
-/// <summary>
-/// A hover as the capture runner performs it, on real tooltips: the tooltip is in the capture and in its tree, and the
-/// pointer goes back. The form is scaled by Windows as the app's windows are, but for the hovers on a tree (see
-/// <c>Host</c>). These tests show a window and move the pointer, so they need the interactive desktop to themselves.
-/// </summary>
+/// <summary>A hover as the capture runner performs it, on real tooltips: the tooltip is in the capture and in its tree, and the
+/// pointer goes back. These tests show a window and move the pointer, so they need the desktop to themselves.</summary>
 public sealed class HoverTooltipTests
 {
     private static readonly WindowGeometry Geometry = new();
+    private static readonly ConcurrentQueue<string> Seen = new();
+    private static string? _worked;
+    private static uint _formThread;
 
     [Theory]
     [InlineData("lblTipped", "The attributes of the character.")]
@@ -26,24 +26,29 @@ public sealed class HoverTooltipTests
     [InlineData("lblRow", "The row on screen.")]
     public void A_hover_shows_the_tooltip_in_the_capture_and_the_tree_the_same_in_two_runs(string control, string text)
     {
-        (ArgbImage plain, ArgbImage first, UiNode described) = Run(control);
-        (_, ArgbImage second, _) = Run(control);
+        Shot first = Run(control);
 
-        Assert.False(Same(plain, first));
-        Assert.True(Same(first, second));
-        Assert.Equal("ControlType.ToolTip", described.ControlType);
-        Assert.Equal(text, described.Name);
+        Assert.False(Same(first.Plain, first.Hovered));
+        Assert.Equal("ControlType.ToolTip", first.Tooltip.ControlType);
+        Assert.Contains("tooltips_class32", first.Tooltip.ClassName);
+        Assert.Equal(text, first.Tooltip.Name);
+        // Four runs, not the two of the name: pictures have differed in some runs and not in others.
+        for (int run = 2; run <= 4; run++)
+        {
+            Assert.True(Same(first.Hovered, Run(control).Hovered), $"The picture of run {run} differs from the first.");
+        }
     }
 
     [Fact]
     public void A_capture_taken_after_the_tree_has_taken_its_tooltip_down_shows_it_all_the_same()
     {
-        (_, ArgbImage soon, _) = Run("treGear");
+        Shot soon = Run("treGear");
         // Windows takes a tree's tooltip down after ten double-click times, which are 5 s by default.
-        (_, ArgbImage late, UiNode described) = Run("treGear", TimeSpan.FromSeconds(7));
+        Shot late = Run("treGear", TimeSpan.FromSeconds(7));
 
-        Assert.True(Same(soon, late));
-        Assert.Equal("A commlink.", described.Name);
+        Assert.False(Same(late.Plain, late.Hovered));
+        Assert.True(Same(soon.Hovered, late.Hovered), "The picture taken 7 s after the hover differs.");
+        Assert.Equal("A commlink.", late.Tooltip.Name);
     }
 
     [Theory]
@@ -55,30 +60,40 @@ public sealed class HoverTooltipTests
     {
         using AwareThread aware = new();
         using FormHost host = Host(control);
-        host.Activate();
         PointerParker pointer = new();
-        Point spot = pointer.Park(Settled(host.Handle));
+        Point spot = Ready(host, pointer);
         SessionHover session = new(Actions(pointer));
 
         ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(host.Context, control, spot));
 
         Assert.Equal(kind, error.Kind.ToString());
         Assert.Contains(message, error.Message);
-        Assert.Equal(spot, Cursor.Position);
+        Assert.True(NativeMethods.GetCursorPos(out NativeMethods.PointStruct rests));
+        Assert.Equal(spot, new Point(rests.X, rests.Y));
         Assert.Null(session.Resting);
     }
 
     /// <summary>
-    /// The selected node of the narrow tree has no tooltip text, and a name the tree cuts off and shows as a tooltip. The
+    /// The narrow tree's selected node has no tooltip text, and a name the tree cuts off and shows as a tooltip. The
     /// failure must be that of this tooltip, not that none showed, which a tree that never shows one would give too.
     /// </summary>
     [Fact]
     public void A_tree_that_only_shows_the_cut_off_name_of_its_selected_node_fails_as_no_change()
     {
-        ActionFailedException error = Refused("treNarrow");
+        using AwareThread aware = new();
+        using FormHost host = Host("treNarrow");
+        PointerParker pointer = new();
+        Point spot = Ready(host, pointer);
+        SessionHover session = new(Actions(pointer));
+
+        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(host.Context, "treNarrow", spot));
 
         Assert.Equal(ActionFailureKind.NoChange, error.Kind);
-        Assert.Contains("only repeats the name", error.Message);
+        bool cutOff = error.Message.Contains("only repeats the name", StringComparison.Ordinal);
+        Assert.True(cutOff, $"{error.Message} {Facts(host)}");
+        Assert.True(NativeMethods.GetCursorPos(out NativeMethods.PointStruct rests));
+        Assert.Equal(spot, new Point(rests.X, rests.Y));
+        Assert.Null(session.Resting);
     }
 
     /// <summary>A tree Windows scales, as the app's are. Without a hover: one of .NET 10 misses its own node there (see <c>Host</c>).</summary>
@@ -102,35 +117,12 @@ public sealed class HoverTooltipTests
         Assert.True(Math.Abs(found.Y - client.Y - node.Y * scale) <= scale && Math.Abs(found.Height - node.Height * scale) <= scale, where);
     }
 
-    /// <summary>The failure of a hover on the control, after which the pointer is where it was parked.</summary>
-    private static ActionFailedException Refused(string control)
+    private static Shot Run(string control, TimeSpan untilCapture = default)
     {
         using AwareThread aware = new();
         using FormHost host = Host(control);
-        host.Activate();
         PointerParker pointer = new();
-        Point spot = pointer.Park(Settled(host.Handle));
-        SessionHover session = new(Actions(pointer));
-
-        ActionFailedException error = Assert.Throws<ActionFailedException>(() => session.Start(host.Context, control, spot));
-
-        if (!error.Message.Contains("only repeats the name", StringComparison.Ordinal))
-        {
-            Assert.Fail($"{error.Message} {Facts(host, control)}");
-        }
-
-        pointer.EnsureAt(spot);
-        return error;
-    }
-
-    private static (ArgbImage Plain, ArgbImage Hovered, UiNode Tooltip) Run(string control, TimeSpan untilCapture = default)
-    {
-        using AwareThread aware = new();
-        using FormHost host = Host(control);
-        host.Activate();
-        new KeyboardCues().Hide(host.Handle);
-        PointerParker pointer = new();
-        Point spot = pointer.Park(Settled(host.Handle));
+        Point spot = Ready(host, pointer);
         SessionHover session = new(Actions(pointer));
         WindowCapturer capturer = new(Geometry);
         // As the capture runner takes its picture: of settled bounds, once the window has painted.
@@ -142,38 +134,171 @@ public sealed class HoverTooltipTests
         }
 
         using Bitmap plain = Take().Picture;
-        Explained(host, control, () =>
-        {
-            session.Start(host.Context, control, spot);
-            return session.Resting;
-        });
+        Explained(host, () => { session.Start(host.Context, control, spot); return session.Resting; });
         Thread.Sleep(untilCapture);
-        using Bitmap hovered = Explained(host, control, () => session.Capture(Take));
+        using Bitmap hovered = Explained(host, () => session.Capture(Take));
         IReadOnlyList<UiNode> tree = session.Describe(new UiTreeReader().Read(host.Handle));
         session.LeaveCaptured();
-        pointer.EnsureAt(spot);
-        return (ArgbImage.FromBitmap(plain), ArgbImage.FromBitmap(hovered), tree[^1]);
+        Assert.True(NativeMethods.GetCursorPos(out NativeMethods.PointStruct rests));
+        Assert.Equal(spot, new Point(rests.X, rests.Y));
+        return new Shot(ArgbImage.FromBitmap(plain), ArgbImage.FromBitmap(hovered), tree[^1]);
     }
 
-    /// <summary>
-    /// The window rectangle of a form once its visible bounds stay as they are. These tests picture the form and park the
-    /// pointer by the window rectangle, not by the visible bounds as the capture runner does: for such a form Windows can
-    /// go on giving visible bounds that reach above its window rectangle, of which no picture can be taken. So the
-    /// pictures hold the invisible resize borders too, and two runs have the same size whatever those bounds are.
-    /// </summary>
+    /// <summary>What a hover gives. Its failure reports how things stand, what this hover saw and what one that worked saw.</summary>
+    private static T Explained<T>(FormHost host, Func<T> hover)
+    {
+        Seen.Clear();
+        try
+        {
+            T result = hover();
+            _worked = Seen.Any(one => one.StartsWith("tree 200", StringComparison.Ordinal)) ? Log() : _worked;
+            return result;
+        }
+        catch (ActionFailedException error)
+        {
+            // The log is read before the probe clears it, and comes last, as a report may be cut off.
+            string facts = Facts(host);
+            throw new Xunit.Sdk.XunitException($"{error.Message} {Probe(host)} {facts}\nA hover that worked, {_worked ?? Working()}");
+        }
+    }
+
+    /// <summary>How the PC and the form stand now, and what the pointer, the form, its trees and their tooltips saw.</summary>
+    private static string Facts(FormHost host) =>
+        $"{Machine(host)}. In the foreground: {NativeMethods.GetForegroundWindow() == host.Handle}, {Standing()}. This hover, {Log()}";
+
+    /// <summary>What could keep every move from the form: a PC left alone, a screen saver, another session or other screens.</summary>
+    private static string Machine(FormHost host)
+    {
+        int[] last = [8, 0];
+        GetLastInputInfo(last);
+        SystemParametersInfo(0x0072, 0, out int saver, 0);
+        return $"PC: no input for {(Environment.TickCount - last[1]) / 1000} s, screen saver {saver != 0}, remote "
+            + $"{SystemInformation.TerminalServerSession}, screens {string.Join(' ', Screen.AllScreens.Select(one => one.Bounds))}, "
+            + $"form {Geometry.GetWindowRectangle(host.Handle)}";
+    }
+
+    /// <summary>How many moves the form's queue takes after each way of moving the pointer, which then goes back.</summary>
+    private static string Probe(FormHost host)
+    {
+        Rectangle form = Geometry.GetWindowRectangle(host.Handle);
+        NativeMethods.GetCursorPos(out NativeMethods.PointStruct before);
+        int Taken(Action move)
+        {
+            Seen.Clear();
+            move();
+            Thread.Sleep(300);
+            return Seen.Count(one => one.StartsWith("queue", StringComparison.Ordinal));
+        }
+
+        string taken = $"Moves taken after SetCursorPos: {Taken(() => NativeMethods.SetCursorPos(form.Left + form.Width / 2, form.Top + form.Height / 2))}, "
+            + $"after mouse input: {Taken(() => mouse_event(1, 5, 5, 0, UIntPtr.Zero))}.";
+        NativeMethods.SetCursorPos(before.X, before.Y);
+        return taken;
+    }
+
+    private static string Log() => $"seen (messages in hex): {string.Join("; ", Seen.TakeLast(150))}.";
+
+    /// <summary>For a failure before any hover on a tree worked: hovers in further windows until one does.</summary>
+    private static string Working()
+    {
+        for (int window = 1; window <= 5; window++)
+        {
+            try
+            {
+                using FormHost host = Host("treGear");
+                PointerParker pointer = new();
+                HoverActions actions = Actions(pointer);
+                Point spot = Ready(host, pointer);
+                actions.Leave(actions.Start(host.Context, "treGear", spot));
+                return $"in window {window} opened after it, {Log()}";
+            }
+            catch (Exception) { } // Whatever stops one of these must not take the place of the failure reported.
+        }
+
+        return "none, in 5 further windows either.";
+    }
+
+    private static void Note(string what)
+    {
+        if (Seen.LastOrDefault() != what)
+        {
+            Seen.Enqueue(what);
+        }
+    }
+
+    private static string Who(IntPtr window) =>
+        window == IntPtr.Zero ? "none" : Control.FromHandle(window)?.Name is { Length: > 0 } name ? name : $"{window:X}";
+
+    /// <summary>How the form's thread, the one in the foreground and the mouse stand, asked from any thread.</summary>
+    private static string Standing()
+    {
+        NativeMethods.GuiThreadInfo form = new() { Size = Marshal.SizeOf<NativeMethods.GuiThreadInfo>() };
+        NativeMethods.GuiThreadInfo front = form;
+        NativeMethods.GetGUIThreadInfo(_formThread, ref form);
+        NativeMethods.GetGUIThreadInfo(0, ref front);
+        // CURSORINFO: its size, then the flags, which are 1 while the cursor shows and 2 while touch input hides it.
+        int[] cursor = [24, 0, 0, 0, 0, 0];
+        GetCursorInfo(cursor);
+        return $"active {Who(form.Active)}, focus {Who(form.Focus)}, capture {Who(form.Capture)}, flags {form.Flags:X}, "
+            + $"foreground {Who(NativeMethods.GetForegroundWindow())} with capture {Who(front.Capture)}, "
+            + $"cursor {cursor[1]}, buttons held {GetAsyncKeyState(1) < 0}/{GetAsyncKeyState(2) < 0}";
+    }
+
+    /// <summary>How things stand as each pointer move is made, and which moves the form's thread takes from its queue.</summary>
+    private sealed class Noting(PointerParker pointer) : IHoverPointer, IMessageFilter
+    {
+        public void EnsureAt(Point spot) => pointer.EnsureAt(spot);
+
+        public void MoveTo(Point point)
+        {
+            IntPtr over = NativeMethods.WindowFromPoint(new() { X = point.X, Y = point.Y });
+            string stands = Standing();
+            // Told again only when it has changed, so that the report stays short.
+            string? told = Seen.LastOrDefault(one => one.Contains(": active ", StringComparison.Ordinal));
+            Note($"to {point.X},{point.Y} over {Who(over)}{(told?.EndsWith(stands, StringComparison.Ordinal) == true ? "" : $": {stands}")}");
+            pointer.MoveTo(point);
+        }
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (m.Msg == 0x0200)
+            {
+                Note($"queue has a move for {Who(m.HWnd)}");
+            }
+
+            return false;
+        }
+    }
+
+    [DllImport("user32.dll")] private static extern bool GetCursorInfo([In, Out] int[] info);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] private static extern bool GetLastInputInfo([In, Out] int[] info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SystemParametersInfo(int action, int size, out int value, int update);
+    [DllImport("user32.dll")] private static extern void mouse_event(int flags, int x, int y, int data, UIntPtr extra);
+
+    /// <summary>Brings the form to the front, the focus to its status bar and the pointer to its title bar, as the runner does.</summary>
+    private static Point Ready(FormHost host, PointerParker pointer)
+    {
+        host.Activate();
+        new WindowCapturer(Geometry).Focus(host.Read<StatusStrip, IntPtr>("stsStatus", status => status.Handle));
+        new KeyboardCues().Hide(host.Handle);
+        Point spot = pointer.Park(Settled(host.Handle));
+        // What is seen from here on belongs to the hover.
+        Seen.Clear();
+        return spot;
+    }
+
+    /// <summary>The window rectangle once the visible bounds stay: Windows can give those reaching above it.</summary>
     private static Rectangle Settled(IntPtr window)
     {
         Geometry.WaitForStableBounds(() => window, TimeSpan.FromMilliseconds(500));
         return Geometry.GetWindowRectangle(window);
     }
 
-    /// <summary>
-    /// The form to hover the control on. Windows scales it on a screen above 100 %, but not for a tree. A Windows Forms
-    /// tree looks up the node of its tooltip at <c>PointToClient(Cursor.Position)</c>, and on a screen at 200 %
-    /// <c>Cursor.Position</c> of .NET 10 gave screen pixels on a thread Windows scales, where <c>PointToClient</c> takes
-    /// scaled ones. So the trees' form counts in screen pixels, as both then do.
-    /// </summary>
-    private static FormHost Host(string control) => control.StartsWith("tre", StringComparison.Ordinal)
+    /// <summary>The form to hover on. Windows scales it, but not for a tree: a .NET 10 tree finds the node of its tooltip at
+    /// <c>PointToClient(Cursor.Position)</c>, whose pixels differ on a thread scaled at 200 %.</summary>
+    private static FormHost Host(string control) => IsTree(control)
         ? new FormHost(form =>
         {
             // On the form's thread before its window is made, which is what fixes the window's awareness.
@@ -182,87 +307,27 @@ public sealed class HoverTooltipTests
         })
         : new FormHost(Build, scaled: true);
 
-    /// <summary>What <paramref name="hover"/> gives; a tree's failure comes with what tells its causes apart.</summary>
-    private static T Explained<T>(FormHost host, string control, Func<T> hover)
-    {
-        try
-        {
-            return hover();
-        }
-        catch (ActionFailedException error) when (control.StartsWith("tre", StringComparison.Ordinal))
-        {
-            Assert.Fail($"{error.Message} {Facts(host, control)}");
-            throw;
-        }
-    }
-
-    /// <summary>
-    /// Which common controls the tree is of, whether it has a tooltip window, what reached it of the mouse and of that
-    /// tooltip, where it saw the pointer when its text was asked for, where its selected node is, which window is at the
-    /// middle of that node, whether that window stays on top, and where the form is.
-    /// </summary>
-    private static string Facts(FormHost host, string control)
-    {
-        const int getToolTips = 0x1119;
-        const int setExtendedStyle = 0x112C;
-        const int getExtendedStyle = 0x112D;
-        const int doubleBuffer = 0x0004;
-
-        IntPtr tree = host.Read<WatchedTree, IntPtr>(control, watched => watched.Handle);
-        string reached = host.Read<WatchedTree, string>(
-            control,
-            watched => $"{watched.Moves} mouse moves, {watched.TextRequests} requests for a tooltip text and {watched.Shows} tooltips about to show; "
-                + $"at the last request {watched.Asked}; its selected node at {watched.SelectedNode?.Bounds}");
-        IntPtr tooltip = NativeMethods.SendMessage(tree, getToolTips, IntPtr.Zero, IntPtr.Zero);
-        // Only the themed common controls keep an extended style of a tree.
-        NativeMethods.SendMessage(tree, setExtendedStyle, doubleBuffer, doubleBuffer);
-        bool themed = ((int)NativeMethods.SendMessage(tree, getExtendedStyle, IntPtr.Zero, IntPtr.Zero) & doubleBuffer) != 0;
-
-        string under = "no selected node on screen";
-        IReadOnlyList<HoverArea> areas = new Win32HoverWindows(new ControlFinder(), Geometry).FindHoverAreas(() => host.Handle, control);
-        if (areas.Count > 0)
-        {
-            Rectangle area = areas[0].Bounds;
-            Point middle = new(area.Left + area.Width / 2, area.Top + area.Height / 2);
-            IntPtr window = NativeMethods.WindowFromPoint(new NativeMethods.PointStruct { X = middle.X, Y = middle.Y });
-            StringBuilder className = new(256);
-            NativeMethods.GetClassName(window, className, className.Capacity);
-            under = window == tree ? "the tree" : $"a window of class {className}";
-            under += areas[0].Node is null ? " (UI Automation did not see a tree)" : "";
-            const int root = 2;
-            const int extendedStyle = -20;
-            const int topmost = 0x0008;
-            bool onTop = (NativeMethods.GetWindowLong(GetAncestor(window, root), extendedStyle) & topmost) != 0;
-            under += $", which stays on top: {onTop}; the middle is {middle}, the form {Geometry.GetVisibleBounds(host.Handle)}";
-        }
-
-        return $"[themed tree: {themed}; tooltip window of the tree: {tooltip != IntPtr.Zero}; "
-            + $"the tree had {reached}; under the node's middle: {under}; the form is in the foreground: "
-            + $"{NativeMethods.GetForegroundWindow() == host.Handle}]";
-    }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetAncestor(IntPtr window, int flags);
-
     private static HoverActions Actions(PointerParker pointer) =>
-        new(pointer, new Win32HoverWindows(new ControlFinder(), Geometry), new StillPicture(TimeProvider.System), TimeProvider.System);
+        new(new Noting(pointer), new Win32HoverWindows(new ControlFinder(), Geometry),
+            new StillPicture(TimeProvider.System), TimeProvider.System);
 
     private static bool Same(ArgbImage left, ArgbImage right) => left.Size == right.Size && left.Pixels.SequenceEqual(right.Pixels);
 
-    /// <summary>
-    /// A label with a balloon tooltip, a tree whose selected node has one, a label with none, a narrow tree whose selected
-    /// node has none, and a panel scrolled so that its first labels lie over a label above it that has a tooltip too.
-    /// </summary>
+    private static bool IsTree(string control) => control.StartsWith("tre", StringComparison.Ordinal);
+
+    /// <summary>Labels with and without a balloon tooltip, a tree whose selected node has one, a narrow tree whose node has none, a
+    /// panel scrolled so that its first labels lie over one with a tooltip, and a status bar, which takes the focus.</summary>
     private static void Build(Form form)
     {
-        // The mouse must reach the form: another program's window that stays on top, such as a floating video, would
-        // else lie over it even with the form in the foreground.
+        _formThread = NativeMethods.GetCurrentThreadId();
+        Application.AddMessageFilter(new Noting(new PointerParker()));
+        // The mouse must reach the form, so no other program's window that stays on top may lie over it.
         form.TopMost = true;
         ToolTip tips = new() { IsBalloon = true, InitialDelay = 250, AutoPopDelay = 10000 };
         form.Disposed += (_, _) => tips.Dispose();
         Label tipped = new() { Name = "lblTipped", Text = "Attributes", AutoSize = true, Location = new Point(40, 100) };
         tips.SetToolTip(tipped, "The attributes of the character.");
-        TreeView tree = new WatchedTree { Name = "treGear", Location = new Point(40, 180), Size = new Size(220, 120), ShowNodeToolTips = true, HideSelection = false };
+        TreeView tree = new ThemedTree { Name = "treGear", Location = new Point(40, 180), Size = new Size(220, 120), ShowNodeToolTips = true, HideSelection = false };
         TreeNode commlink = tree.Nodes.Add("Commlink");
         commlink.ToolTipText = "A commlink.";
         tree.SelectedNode = commlink;
@@ -270,24 +335,13 @@ public sealed class HoverTooltipTests
         form.Controls.Add(tree);
         // High up, so that a form Windows scales to twice its size still has it on a screen 720 pixels high.
         form.Controls.Add(new Label { Name = "lblPlain", Text = "Plain", AutoSize = true, Location = new Point(40, 140) });
-        // A WinForms tree shows the name of a node without tooltip text only when the node's right edge, in the tree's own
-        // coordinates, lies past the tree's, in its parent's: so the tree sits at the corner of a panel of its own, where
-        // both count from the same place. It is wide enough that the middle of the node is still on it.
-        // Its font and indent are those of 100 %, in pixels, so that the node lies the same way on a screen above it.
+        // A WinForms tree shows a node's name only if the node's right edge, from the tree's corner, lies past the tree's,
+        // from its parent's: hence a panel of its own. The font and indent of 100 %, in pixels, lay it the same at 200 %.
         Font font = new("Segoe UI", 12, GraphicsUnit.Pixel);
         form.Disposed += (_, _) => font.Dispose();
-        TreeView narrow = new WatchedTree
-        {
-            Name = "treNarrow",
-            Size = new Size(120, 80),
-            ShowNodeToolTips = true,
-            HideSelection = false,
-            Font = font,
-            Indent = 19,
-        };
+        TreeView narrow = new ThemedTree { Name = "treNarrow", Size = new Size(120, 80), ShowNodeToolTips = true, HideSelection = false, Font = font, Indent = 19 };
         narrow.SelectedNode = narrow.Nodes.Add("A commlink with a long name");
-        // At the top left: the trees' form, which Windows does not scale, can come out about half the size it asks for,
-        // and what lies further right or lower is then outside it.
+        // At the top left: a form Windows does not scale can come out about half the size it asks for.
         Panel holder = new() { Name = "panNarrow", Location = new Point(40, 0), Size = narrow.Size };
         holder.Controls.Add(narrow);
         form.Controls.Add(holder);
@@ -308,20 +362,22 @@ public sealed class HoverTooltipTests
         Row("lblEnd", 0, 300);
         form.Controls.Add(behind);
         form.Controls.Add(panel);
+        // Last, so that it lies under the others on a form that comes out small.
+        form.Controls.Add(new StatusStrip { Name = "stsStatus" });
         // Added before the host waits for the form to be shown, so the panel is scrolled by then.
         form.Shown += (_, _) => panel.AutoScrollPosition = new Point(0, 40);
     }
 
-    /// <summary>
-    /// A themed tree, as the app's are, that counts what reaches it of the mouse and of its tooltip. Its window is of the
-    /// themed class, and every message is handled with the themed controls in effect, so its tooltip is themed too.
-    /// </summary>
-    private sealed class WatchedTree : TreeView
+    /// <summary>A themed tree, as the app's are, with a themed tooltip. It notes what a failed hover is told apart by.</summary>
+    private sealed class ThemedTree : TreeView
     {
-        public int Moves;
-        public int TextRequests;
-        public int Shows;
-        public string Asked = "none";
+        private const int TvmGetToolTips = 0x1119;
+        private const int TtmGetCurrentTool = 0x043B;
+        private readonly Spy _spy;
+        // Windows has no message that asks a tooltip whether it is active, so what it was last told is kept.
+        private string _activated = "never sent";
+
+        public ThemedTree() => _spy = new Spy(this);
 
         protected override CreateParams CreateParams
         {
@@ -339,42 +395,88 @@ public sealed class HoverTooltipTests
             base.CreateHandle();
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            SpiedTooltip();
+        }
+
         protected override void WndProc(ref Message m)
         {
             using ThemedControls themed = new();
-            const int mouseMove = 0x0200;
-            const int notify = 0x004E;
-            if (m.Msg == mouseMove)
+            // The notifications the tree is sent, but for those of custom drawing.
+            if (m.Msg is 0x004E or 0x204E && Marshal.ReadInt32(m.LParam, 2 * IntPtr.Size) is var code && code != -12)
             {
-                Moves++;
+                Note($"tree notified {code}");
             }
-            else if (m.Msg == notify)
+            else if (m.Msg is 0x0200 or 0x02A1 or 0x02A3)
             {
-                // The notification's code follows the sender's window and number.
-                int code = Marshal.ReadInt32(m.LParam, 2 * IntPtr.Size);
-                if (code is -520 or -530)
-                {
-                    TextRequests++;
-                    // What the tree goes by to find the node whose text it gives.
-                    Asked = $"the pointer at {Cursor.Position}, in the tree {PointToClient(Cursor.Position)}";
-                }
-                else if (code == -521)
-                {
-                    Shows++;
-                }
+                NoteMouse(m);
             }
 
             base.WndProc(ref m);
         }
+
+        /// <summary>The tree's tooltip window, which the spy sits on from then on; zero while it has none.</summary>
+        private IntPtr SpiedTooltip()
+        {
+            IntPtr tip = NativeMethods.SendMessage(Handle, TvmGetToolTips, IntPtr.Zero, IntPtr.Zero);
+            if (tip != IntPtr.Zero && tip != _spy.Handle)
+            {
+                _spy.ReleaseHandle();
+                _spy.AssignHandle(tip);
+            }
+
+            return tip;
+        }
+
+        /// <summary>A mouse message, after how the window and the tooltip stand as it arrives, where that has changed.</summary>
+        private void NoteMouse(Message m)
+        {
+            Point at = new(unchecked((int)m.LParam.ToInt64()));
+            IntPtr tip = SpiedTooltip();
+            string tooltip = tip == IntPtr.Zero
+                ? "none"
+                : $"{tip:X} visible {IsWindowVisible(tip)}, style {NativeMethods.GetWindowLong(tip, NativeMethods.GwlStyle):X}, "
+                    + $"with a tool {NativeMethods.SendMessage(tip, TtmGetCurrentTool, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero}, "
+                    + $"TTM_ACTIVATE {_activated}";
+            Note($"[{Standing()}, tooltip {tooltip}]");
+            Point cursor = PointToClient(Cursor.Position);
+            Note($"tree {m.Msg:X} at {at.X},{at.Y} on '{GetNodeAt(at)?.Text}', cursor {cursor.X},{cursor.Y}");
+        }
+
+        /// <summary>What reaches the tree's tooltip window of showing, timers, the mouse and the tooltip's own messages.</summary>
+        private sealed class Spy(ThemedTree tree) : NativeWindow
+        {
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == 0x0401)
+                {
+                    tree._activated = $"{m.WParam}";
+                }
+
+                if (m.Msg is 0x0018 or 0x0084 or 0x0113 or (>= 0x0200 and < 0x02B0) or (>= 0x0400 and < 0x0500) && m.Msg != TtmGetCurrentTool)
+                {
+                    // TTM_RELAYEVENT holds a MSG, whose second field is the message relayed. WM_TIMER names its timer.
+                    Note(m.Msg == 0x0407 ? $"tip relayed {Marshal.ReadInt32(m.LParam, IntPtr.Size):X}"
+                        : m.Msg is 0x0018 or 0x0113 or 0x0401 ? $"tip {m.Msg:X} {m.WParam}" : $"tip {m.Msg:X}");
+                }
+
+                base.WndProc(ref m);
+                // TTM_WINDOWFROMPOINT: the tooltip asking which window is where the pointer is.
+                if (m.Msg == 0x0410)
+                {
+                    Note($"tip finds the tree there: {m.Result == tree.Handle}");
+                }
+            }
+        }
     }
 
-    /// <summary>
-    /// While it lasts, this thread creates the themed common controls. <c>Application.EnableVisualStyles</c> would not do:
-    /// Windows Forms registers a control's window class once in a process, so it comes too late after an earlier test with
-    /// a tree, and it cannot be undone, so every later test would be themed. So the themed tree's class is registered under
-    /// a name of its own, on which Windows Forms builds its class for these trees only. The name keeps
-    /// <c>SysTreeView32</c>, by which UI Automation can tell what the window is.
-    /// </summary>
+    /// <summary>The pictures and the tooltip node of one hover.</summary>
+    private sealed record Shot(ArgbImage Plain, ArgbImage Hovered, UiNode Tooltip);
+
+    /// <summary>While it lasts, this thread creates the themed common controls. <c>Application.EnableVisualStyles</c> would theme
+    /// every later test and come too late after an earlier tree. The class name keeps <c>SysTreeView32</c> for UI Automation.</summary>
     private sealed class ThemedControls : IDisposable
     {
         private const string ClassName = "SysTreeView32.HoverTooltipTests";
@@ -382,13 +484,7 @@ public sealed class HoverTooltipTests
         private static readonly Lazy<string> Tree = new(RegisterTree);
         private readonly IntPtr _cookie;
 
-        public ThemedControls()
-        {
-            if (!ActivateActCtx(Context, out _cookie))
-            {
-                throw new Win32Exception();
-            }
-        }
+        public ThemedControls() => _cookie = ActivateActCtx(Context, out IntPtr cookie) ? cookie : throw new Win32Exception();
 
         public static string TreeClass() => Tree.Value;
 
@@ -400,14 +496,10 @@ public sealed class HoverTooltipTests
             try
             {
                 File.WriteAllText(manifest, """
-                    <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-                      <dependency>
-                        <dependentAssembly>
-                          <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0"
-                            processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
-                        </dependentAssembly>
-                      </dependency>
-                    </assembly>
+                    <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><dependency><dependentAssembly>
+                      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0"
+                        processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
+                    </dependentAssembly></dependency></assembly>
                     """);
                 ContextSource source = new() { Size = Marshal.SizeOf<ContextSource>(), Source = manifest };
                 IntPtr context = CreateActCtx(ref source);
@@ -447,71 +539,34 @@ public sealed class HoverTooltipTests
             }
         }
 
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct ContextSource
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct ContextSource
         {
-            public int Size;
-            public int Flags;
+            public int Size, Flags;
             public string Source;
-            public short Architecture;
-            public short Language;
-            public IntPtr Directory;
-            public IntPtr Resource;
-            public IntPtr Application;
-            public IntPtr Module;
+            public short Architecture, Language;
+            public IntPtr Directory, Resource, Application, Module;
         }
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct CommonControls
-        {
-            public int Size;
-            public int Classes;
-        }
+        [StructLayout(LayoutKind.Sequential)] private struct CommonControls { public int Size, Classes; }
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct WindowClass
+        [StructLayout(LayoutKind.Sequential)] private struct WindowClass
         {
-            public int Size;
-            public int Style;
+            public int Size, Style;
             public IntPtr Procedure;
-            public int ClassBytes;
-            public int WindowBytes;
-            public IntPtr Instance;
-            public IntPtr Icon;
-            public IntPtr Cursor;
-            public IntPtr Background;
-            public IntPtr MenuName;
-            public IntPtr ClassName;
-            public IntPtr SmallIcon;
+            public int ClassBytes, WindowBytes;
+            public IntPtr Instance, Icon, Cursor, Background, MenuName, ClassName, SmallIcon;
         }
 
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr CreateActCtx(ref ContextSource source);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool ActivateActCtx(IntPtr context, out IntPtr cookie);
-
-        [DllImport("kernel32.dll")]
-        private static extern bool DeactivateActCtx(int flags, IntPtr cookie);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-        private static extern IntPtr GetModuleHandle(IntPtr name);
-
-        [DllImport("comctl32.dll")]
-        private static extern bool InitCommonControlsEx(ref CommonControls wanted);
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool GetClassInfoEx(IntPtr instance, string name, ref WindowClass found);
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern ushort RegisterClassEx(ref WindowClass added);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern IntPtr CreateActCtx(ref ContextSource source);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool ActivateActCtx(IntPtr context, out IntPtr cookie);
+        [DllImport("kernel32.dll")] private static extern bool DeactivateActCtx(int flags, IntPtr cookie);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(IntPtr name);
+        [DllImport("comctl32.dll")] private static extern bool InitCommonControlsEx(ref CommonControls wanted);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern bool GetClassInfoEx(IntPtr instance, string name, ref WindowClass found);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] private static extern ushort RegisterClassEx(ref WindowClass added);
     }
 
-    /// <summary>
-    /// While it lasts, the test's thread is DPI aware, as the capture runner that hovers is: the pointer, the window bounds
-    /// and UI Automation then count in the same pixels on a scaled screen. Only the thread, so that the process stays as its
-    /// other tests find it.
-    /// </summary>
+    /// <summary>While it lasts, the test's thread alone is DPI aware, as the capture runner that hovers is.</summary>
     private sealed class AwareThread : IDisposable
     {
         public static readonly IntPtr PerMonitorAware = new(-3);
