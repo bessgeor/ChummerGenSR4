@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
-import { CoverageGoalSchema, type CoverageGoal } from "../src/coverage/coverage-goal.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
 import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory, tunedSize } from "../src/goal/goal-history.js";

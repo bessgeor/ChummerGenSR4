@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { measureNames, type CoverageGoal, type MeasureName } from "./coverage-goal.js";
+import { measureNames, type MeasureName } from "./coverage-measure.js";
+import type { CoverageGoal } from "../goal/goal-file.js";
 
 const count = z.number().int().nonnegative();
 
@@ -137,5 +138,5 @@ export function measureOf(
   total: number,
   uncovered: number,
 ): Measure {
-  return { covered: total - uncovered, total, atLeast: goal.atLeast[name] };
+  return { covered: total - uncovered, total, atLeast: goal.measure.atLeast[name] };
 }

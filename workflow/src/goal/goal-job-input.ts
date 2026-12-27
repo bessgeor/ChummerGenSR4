@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { sha256Text } from "../steps/fingerprint.js";
 import { writeDocument } from "../steps/write-document.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import {
   auditPrompt,
   challengePrompt,
@@ -22,19 +22,19 @@ export type GoalQuestion =
   | { readonly kind: "goal-challenge"; readonly brief: PlanBrief; readonly plan: GoalPlan }
   | {
       readonly kind: "goal-dev";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly assessment: ModelAssessment;
       readonly step: GoalStep;
     }
   | {
       readonly kind: "goal-review";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly before: ModelAssessment;
       readonly step: GoalStep;
     }
   | {
       readonly kind: "goal-audit";
-      readonly goal: GoalFile;
+      readonly goal: SourceGoal;
       readonly assessment: ModelAssessment;
       readonly longFiles: readonly string[];
     };

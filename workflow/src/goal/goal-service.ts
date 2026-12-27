@@ -21,8 +21,12 @@ import type {
 } from "../widening/cluster-widening.js";
 import type { CandidateRun, WideningService } from "../widening/widening-service.js";
 import { acceptedCommit } from "../widening/widening-service.js";
-import type { CoverageGoal } from "../coverage/coverage-goal.js";
-import type { GoalFile } from "./goal-file.js";
+import {
+  currentGoal,
+  SourceGoalSchema,
+  type CoverageGoal,
+  type SourceGoal,
+} from "./goal-file.js";
 import { goalHistory, mayPrepare, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
 import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
@@ -103,7 +107,7 @@ export type GoalUpdate = {
   readonly widenings?: Readonly<Record<string, WideningUpdate>>;
 };
 
-function startOf(goal: GoalFile, next: GoalPhase): GoalState {
+function startOf(goal: SourceGoal, next: GoalPhase): GoalState {
   return {
     goal,
     status: "working",
@@ -135,6 +139,10 @@ export class GoalService {
     this.end = new GoalStepEnd(dependencies);
   }
 
+  private current(goal: SourceGoal): SourceGoal {
+    return currentGoal(this.dependencies.repositoryRoot, goal, SourceGoalSchema);
+  }
+
   private folder(threadId: string): string {
     return join(this.dependencies.threadFolder(threadId), "goal");
   }
@@ -145,8 +153,9 @@ export class GoalService {
    */
   async prepare(input: GoalPrepareInput): Promise<GoalUpdate> {
     const { threadId, options, signal } = input;
-    const settings = options.goal;
-    if (settings == null) throw new Error("The goal stage ran in a thread without a goal.");
+    if (options.goal == null)
+      throw new Error("The goal stage ran in a thread without a goal.");
+    const settings = { ...options.goal, file: this.current(options.goal.file) };
     if (settings.coverage != null) {
       return { goal: await this.cover(input, settings.file, settings.coverage) };
     }
@@ -213,7 +222,8 @@ export class GoalService {
   }
 
   /** Does the work of the phase that is due. */
-  async run(phase: GoalPhase, input: GoalInput, store: BaseStore): Promise<GoalUpdate> {
+  async run(phase: GoalPhase, given: GoalInput, store: BaseStore): Promise<GoalUpdate> {
+    const input = { ...given, goal: { ...given.goal, goal: this.current(given.goal.goal) } };
     if (input.goal.next !== phase)
       throw new Error(`The goal's next phase is ${input.goal.next}, not ${phase}.`);
     mkdirSync(this.folder(input.threadId), { recursive: true });
@@ -259,7 +269,7 @@ export class GoalService {
    */
   private async cover(
     input: GoalPrepareInput,
-    file: GoalFile,
+    file: SourceGoal,
     due: CoverageGoal,
   ): Promise<GoalState> {
     const coverage = await this.dependencies.coverage.measure({

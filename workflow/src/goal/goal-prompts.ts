@@ -1,5 +1,5 @@
 import type { ReviewOutput } from "../repair/review.js";
-import type { GoalFile } from "./goal-file.js";
+import type { SourceGoal } from "./goal-file.js";
 import { sizeTolerance } from "./goal-guard.js";
 import type { GoalHistoryEntry } from "./goal-history.js";
 import type { GoalPlan } from "./goal-schemas.js";
@@ -20,7 +20,7 @@ export type GoalJobPaths = { readonly source: string; readonly context: string }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-function situation(goal: GoalFile): string[] {
+function situation(goal: SourceGoal): string[] {
   const { maximumFileLines, maximumLineWidth, wholeTypes } = goal.preferences;
   return [
     `PROMPT_VERSION=${goalPromptVersion}`,
@@ -31,7 +31,7 @@ function situation(goal: GoalFile): string[] {
       "stay the same.",
     "",
     `THE GOAL: ${goal.title}`,
-    ...goal.objective.map((item) => `- ${item}`),
+    ...goal.statements.map((item) => `- ${item.says}`),
     "",
     "What to know about it:",
     ...goal.notes.map((item) => `- ${item}`),
@@ -46,14 +46,14 @@ function situation(goal: GoalFile): string[] {
   ];
 }
 
-function measured(goal: GoalFile, assessment: ModelAssessment, paths: GoalJobPaths): string[] {
+function measured(goal: SourceGoal, assessment: ModelAssessment, paths: GoalJobPaths): string[] {
   return [
     "",
     "WHERE THE COMPILED CODE STANDS (measured, not claimed):",
     describeAssessment(assessment),
-    `A use is a member of a type that ${goal.model.root} depends on, directly or through ` +
+    `A use is a member of a type that ${goal.measure.root} depends on, directly or through ` +
       "others, that names a type of",
-    `${goal.model.forbiddenNamespaces.join(", ")}, or holds markup or such a name in a ` +
+    `${goal.measure.forbiddenNamespaces.join(", ")}, or holds markup or such a name in a ` +
       `string. ${paths.context}/model.json lists every use.`,
     "What could bring such a type in without naming it is a use, too: a value taken in as object, " +
       "dynamic or another",
@@ -85,7 +85,7 @@ const untrusted = (title: string, value: unknown) => [
 const shownHistory = 30;
 
 export type PlanBrief = {
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly assessment: ModelAssessment;
   readonly audit: ReviewOutput | null;
   readonly history: readonly GoalHistoryEntry[];
@@ -203,7 +203,7 @@ function task(step: GoalStep): string[] {
 }
 
 export function developPrompt(
-  goal: GoalFile,
+  goal: SourceGoal,
   assessment: ModelAssessment,
   step: GoalStep,
   paths: GoalJobPaths,
@@ -249,7 +249,7 @@ export function developPrompt(
 }
 
 export type ReviewBrief = {
-  readonly goal: GoalFile;
+  readonly goal: SourceGoal;
   readonly before: ModelAssessment;
   readonly step: GoalStep;
   readonly diff: string;
@@ -298,7 +298,7 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
 }
 
 export function auditPrompt(
-  goal: GoalFile,
+  goal: SourceGoal,
   assessment: ModelAssessment,
   style: readonly string[],
   paths: GoalJobPaths,

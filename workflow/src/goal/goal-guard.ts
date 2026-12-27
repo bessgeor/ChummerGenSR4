@@ -1,6 +1,6 @@
 import type { Worktrees } from "../git/worktrees.js";
 import type { Patch } from "../repair/patch.js";
-import { inAreas, type GoalFile } from "./goal-file.js";
+import { inAreas, type SourceGoal } from "./goal-file.js";
 
 /** A step may change this many times its planned size before it is refused. */
 export const sizeTolerance = 2;
@@ -24,8 +24,8 @@ export function countTests(sources: readonly string[]): TestCount {
 }
 
 /** The tests of a commit, in the folders of the goal's test projects. */
-export function testsOf(worktrees: Worktrees, commit: string, goal: GoalFile): TestCount {
-  const folders = goal.tests.map((test) => test.project.replace(/[^/]*$/, ""));
+export function testsOf(worktrees: Worktrees, commit: string, goal: SourceGoal): TestCount {
+  const folders = goal.acceptance.tests.map((test) => test.project.replace(/[^/]*$/, ""));
   const files = [...worktrees.blobs(commit)].filter(
     ([path]) => path.endsWith(".cs") && folders.some((folder) => path.startsWith(folder)),
   );
@@ -47,7 +47,7 @@ export function privateLines(patchText: string, folders: readonly string[]): str
 /** Every rule a step's change breaks; empty when it may be built. */
 export function guardStep(
   patch: Patch,
-  goal: GoalFile,
+  goal: SourceGoal,
   sizeLimit: number,
   before: TestCount,
   after: TestCount,

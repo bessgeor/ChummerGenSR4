@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,15 @@ import { SetupError } from "../src/host/setup-error.js";
 import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { resolveRunOptions } from "../src/options/run-options.js";
 import type { Patch } from "../src/repair/patch.js";
-import { inAreas, readGoal } from "../src/goal/goal-file.js";
+import {
+  currentGoal,
+  goalsFolder,
+  GoalFileSchema,
+  inAreas,
+  readGoal,
+  SourceGoalSchema,
+  type SourceGoal,
+} from "../src/goal/goal-file.js";
 import { countTests, guardStep } from "../src/goal/goal-guard.js";
 import {
   describeHistory,
@@ -45,8 +53,8 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
     maximumLineWidth: 100,
     wholeTypes: true,
   });
-  equal(goal.model.targetFramework, ".NETStandard,");
-  ok(goal.model.forbiddenNamespaces.includes("System.Xml"));
+  equal(goal.measure.targetFramework, ".NETStandard,");
+  ok(goal.measure.forbiddenNamespaces.includes("System.Xml"));
   // No agent may change the goal, its measure, the released app or what the screens are compared
   // with.
   for (const path of [
@@ -59,6 +67,27 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
   }
   throws(() => readGoal(checkout, "no-such-goal"), SetupError);
   throws(() => readGoal(checkout, "../goals/character-model"), SetupError);
+});
+
+test("every goal file has the one shape, a proof for each sentence and a person's approval", () => {
+  const files = readdirSync(goalsFolder(checkout));
+  const goals = files.map((file) =>
+    GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(checkout), file), "utf8"))),
+  );
+  deepStrictEqual(goals.map((goal) => `${goal.name}.json`), files);
+  for (const goal of goals) {
+    ok(goal.statements.some((item) => item.proof === "measure"), goal.name);
+    ok(goal.after === undefined || goals.some((other) => other.name === goal.after), goal.name);
+  }
+  throws(() => readGoal(checkout, "coverage"), SetupError, "it is no goal of the source");
+});
+
+test("a thread keeps its goal, except one of a shape that an earlier program wrote", () => {
+  const goal = readGoal(checkout, "character-model");
+  const kept = { ...goal, title: "As it was at the start" };
+  equal(currentGoal(checkout, kept, SourceGoalSchema), kept);
+  const old = { schemaVersion: 1, name: goal.name, objective: [] } as unknown as SourceGoal;
+  deepStrictEqual(currentGoal(checkout, old, SourceGoalSchema), goal);
 });
 
 function start(args: string[]): Arguments {
@@ -368,7 +397,7 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
   const never = () => Promise.reject(new Error("not used"));
   const paths = { harnessRoot: "harness" } as WorkflowPaths;
   const goal = fixtureGoal;
-  writeFileSync(join(root, goal.model.assembly), "");
+  writeFileSync(join(root, goal.measure.assembly), "");
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
   const report = await goalHost.closure({ label: "measure", goal, app: root, output });
   ok(typeof report !== "string");

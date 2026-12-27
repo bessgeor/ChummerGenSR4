@@ -16,16 +16,9 @@ import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
-import {
-  comparedPath,
-  CoverageGoalSchema,
-  coverageGoalSha256,
-  measureNames,
-  metPath,
-  originalMethodsPath,
-  type CoverageGoal,
-  type MeasureName,
-} from "./coverage-goal.js";
+import { comparedPath, coverageGoalSha256, metPath, originalMethodsPath } from "./coverage-goal.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../goal/goal-file.js";
+import { measureNames, type MeasureName } from "./coverage-measure.js";
 import {
   describeMeasures,
   isReached,
@@ -126,9 +119,7 @@ export class CoverageService {
    * notes its methods. Writes the thread's `coverage.json` and records the goal when it is met.
    */
   async measure(given: CoverageInput): Promise<CoverageOutcome> {
-    // A thread keeps its goal; one that an earlier program wrote is taken as the file has it now.
-    const kept = CoverageGoalSchema.safeParse(given.goal).success;
-    const input = kept ? given : { ...given, goal: this.dependencies.readGoal(given.goal.name) };
+    const input = { ...given, goal: this.current(given.goal) };
     const { goal, threadId } = input;
     const { folder, log } = this.dependencies;
     const suite = this.dependencies.allCases(input.options.caseFile);
@@ -162,7 +153,8 @@ export class CoverageService {
    * the source: every capture matches, every test character is saved alike, and a matching case
    * ran each method that the original lacks. Writes `compared.json`; null when it does, else why not.
    */
-  async compare(input: ComparisonInput): Promise<string | null> {
+  async compare(given: ComparisonInput): Promise<string | null> {
+    const input = { ...given, goal: this.current(given.goal) };
     const { goal, threadId, threadFolder } = input;
     const { folder, log, host } = this.dependencies;
     const listed = originalMethodsPath(folder);
@@ -171,13 +163,13 @@ export class CoverageService {
     }
     const suite = this.dependencies.allCases(input.options.caseFile);
     const tool = await host.prepareInstrument(input.signal);
-    const kept = this.keptFolder(input, input.source, goal.library, tool);
+    const kept = this.keptFolder(input, input.source, goal.measure.library, tool);
     const runs: Runs = { folder: kept, app: join(kept, "app"), label: "comparison" };
     const methods = await this.buildRuns(input, suite, runs);
     const saves = await this.saves(input, suite, { ...runs, app: input.app });
     const library = readDocument(join(kept, "methods.json"), MethodListSchema);
     const { added } = sharedMethods(library, readDocument(listed, MethodListSchema));
-    const model = methodCoverage(added, [...methods.values()], goal);
+    const model = methodCoverage(added, [...methods.values()], goal.measure);
     const differing = suite.map((item) => item.name).filter((name) => !methods.has(name));
     const notRun = [...model.methods.uncovered, ...model.properties.uncovered];
     const report: ComparisonReport = {
@@ -204,6 +196,12 @@ export class CoverageService {
       `(${path})`;
     log(`Comparison: ${reason}`);
     return reason;
+  }
+
+  /** A thread keeps its goal; one that an earlier program wrote is taken as the file has it now. */
+  private current(goal: CoverageGoal): CoverageGoal {
+    const kept = CoverageGoalSchema.safeParse(goal).success;
+    return kept ? goal : this.dependencies.readGoal(goal.name);
   }
 
   private record(path: string, goal: CoverageGoal, thread: string): void {
@@ -322,7 +320,7 @@ export class CoverageService {
     await this.dependencies.host.instrument({
       label: "comparison instrument",
       app,
-      library: input.goal.library,
+      library: input.goal.measure.library,
       output: join(folder, "methods.json"),
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
@@ -383,9 +381,9 @@ export class CoverageService {
       inventory: readDocument(join(inventory, "source-inventory.json"), SourceInventorySchema),
       manifest,
       compared: comparedCaptures(manifest, runs),
-      goal,
+      goal: goal.measure,
     });
-    const model = methodCoverage(shared, [...runs.values()], goal);
+    const model = methodCoverage(shared, [...runs.values()], goal.measure);
     const { controls, actions, messages, tooltips } = screens;
     const { methods, properties } = model;
     const measure = (
@@ -425,7 +423,7 @@ export class CoverageService {
       },
       exceptions: Object.entries(excepted).flatMap(([name, { found }]) =>
         [...found].map(([reason, items]) => {
-          const until = goal.exceptions.find((item) => item.reason === reason)?.until;
+          const until = goal.measure.exceptions.find((item) => item.reason === reason)?.until;
           return {
             measure: name as keyof typeof excepted,
             reason,
@@ -434,8 +432,8 @@ export class CoverageService {
           };
         }),
       ),
-      onlyInBuild: countedNames(added, goal),
-      blindSpots: goal.blindSpots,
+      onlyInBuild: countedNames(added, goal.measure),
+      blindSpots: goal.measure.blindSpots,
       casesWithoutMethods: suite.map((item) => item.name).filter((name) => !runs.has(name)),
     };
   }
