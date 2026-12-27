@@ -23,6 +23,9 @@ const chosen = new Map(kinds.flatMap((kind) =>
     .filter((_, index, all) => index === 0 || index === Math.floor(all.length / 2))
     .map((entry) => [entry.case, entry] as const)));
 const names = [...chosen.keys()];
+const technotest = /technotest|rigger_career|cmddeletecyberware/;
+for (const name of names) if (!technotest.test(name)) chosen.delete(name);
+names.splice(0, names.length, ...chosen.keys());
 console.log(`${names.length} cases`, names);
 const app = join(root, "out", "released");
 cpSync(join(root, "bin"), app, { recursive: true });
@@ -43,7 +46,8 @@ const manifest = buildCoverageManifest({
 let held = 0, lost = 0;
 for (const entry of chosen.values()) {
   const shown = (id: string) => manifest.controls.some((c) => c.id === id && c.status === "observed" && c.seenIn.some((s) => s.case === entry.case));
-  const done = (id: string) => manifest.interactions.some((i) => i.id === id && i.status === "exercised" && i.proofs.some((p) => p.case === entry.case));
+  const done = (id: string) => id.includes("#") ? said(id) : manifest.interactions.some((i) => i.id === id && i.status === "exercised" && i.proofs.some((p) => p.case === entry.case));
+  const said = (id: string) => manifest.interactions.some((i) => i.status !== "deferred" && i.prompts.some((p) => `${i.id}#${p.id}` === id && p.status === "proved" && p.proofs.some((q) => q.case === entry.case)));
   const missing = [...entry.proofs.controls.filter((id) => !shown(id)), ...entry.proofs.interactions.filter((id) => !done(id))];
   const all = entry.proofs.controls.length + entry.proofs.interactions.length;
   held += all - missing.length; lost += missing.length;
