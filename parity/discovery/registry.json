@@ -7154,6 +7154,81 @@
       "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
+      "case": "build-hacker4boegspriet@frmcreate-cmdaddarmor-click-b948ef5b",
+      "fixtureCase": "build-hacker4boegspriet",
+      "mode": "build",
+      "scenario": "frmcreate-cmdaddarmor-click-b948ef5b",
+      "fixture": "../fixtures/characters/hacker4boegspriet.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "70ef32edc4a9dfff30ec0de41966c7fc97b9c2963542bcb16662d6dc350af627",
+      "target": "frmCreate#cmdAddArmor_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdAddArmor.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCreate#cmdAddArmor_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
+    },
+    {
       "case": "build-hacker4boegspriet@frmcreate-cmddeletegear-click-21790935",
       "fixtureCase": "build-hacker4boegspriet",
       "mode": "build",
@@ -28941,6 +29016,58 @@
       "admittedUtc": "2026-10-27T12:48:53.323Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-trequalities-afterselect-15a0e8c4",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-trequalities-afterselect-15a0e8c4",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Mystic Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        }
+      ],
+      "actionsSha256": "0616c8df1b88656df3736a327d4137d80f6444746cdde4a0e7c1c273f16b4883",
+      "target": "frmCareer#treQualities_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treQualities.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#treQualities_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-trespells-afterselect-31ba2a1f",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -29256,6 +29383,66 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:09:36.909Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-txtbackground-textchanged-89422ddd",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-txtbackground-textchanged-89422ddd",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtBackground",
+          "value": "Seattle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "background-changed"
+        }
+      ],
+      "actionsSha256": "01ec41cabf292167b7aef72712c2219c8bdf2809157a7183c475f59e49b22f5e",
+      "target": "frmCareer#txtBackground_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtBackground.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#txtBackground_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
     },
     {
       "case": "career-facemage_Sam_career@frmselectarmormod-e00068c8",
@@ -32169,6 +32356,130 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "career-rigger_career@frmcareer-txtconcept-textchanged-7b794200",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-txtconcept-textchanged-7b794200",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "concept-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtConcept",
+          "value": "Rigger"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "concept-after"
+        }
+      ],
+      "actionsSha256": "39968de9851ea82030fc90a028736cb39da52ade3d2656619d85c1f379dbf167",
+      "target": "frmCareer#txtConcept_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtConcept.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#txtConcept_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
+    },
+    {
+      "case": "career-rigger_career@frmcareer-txtdescription-textchanged-831562db",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-txtdescription-textchanged-831562db",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "description-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtDescription",
+          "value": "Tall"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "description-after"
+        }
+      ],
+      "actionsSha256": "f715b0ac686092e5d1c867d07a04d8aeb61934bfb9fae8239b5e74b961590fed",
+      "target": "frmCareer#txtDescription_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtDescription.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#txtDescription_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
+    },
+    {
       "case": "career-rigger_career@frmselectvehicle-nudmarkup-valuechanged-88ce70f8",
       "fixtureCase": "career-rigger_career",
       "mode": "career",
@@ -32523,6 +32834,69 @@
         ]
       },
       "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-chkcommlinks-checkedchanged-b9be1076",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkcommlinks-checkedchanged-b9be1076",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-commlinks"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "gear-commlinks-checked"
+        }
+      ],
+      "actionsSha256": "6070b65478d836e7e5a9c63cb6efdf31fa3fcde5a3a28b890b34b02b4dc7270c",
+      "target": "frmCareer#chkCommlinks_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkCommlinks.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#chkCommlinks_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-chkvehiclecm-checkedchanged-1a46dd2f",
@@ -37482,6 +37856,87 @@
       "admittedUtc": "2026-12-26T21:17:55.247Z"
     },
     {
+      "case": "career-test_adept@frmcareer-chkstuncm-checkedchanged-2b8280d9",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-2b8280d9",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-before"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-one"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-two"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-three"
+        }
+      ],
+      "actionsSha256": "d32a30cc0888274910f5ea94b8d4e6809dd2a2d08aa1dd151adc409b5278ec77",
+      "target": "frmCareer#chkStunCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkStunCM3.CheckedChanged",
+          "frmCareer.chkStunCM2.CheckedChanged",
+          "frmCareer.chkStunCM1.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#chkStunCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
+    },
+    {
       "case": "career-test_adept@frmcareer-chkstuncm-checkedchanged-cce0b8fa",
       "fixtureCase": "career-test_adept",
       "mode": "career",
@@ -42095,6 +42550,81 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:26:27.407Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdkarmaspent-click-ad3e1701",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdkarmaspent-click-ad3e1701",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "karma-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaSpent"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "karma-spent-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "2e812a53cf9a3a3f3a7e3298ff12a82d4f4e0749493e49f78dbcc07b39a1b6f2",
+      "target": "frmCareer#cmdKarmaSpent_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdKarmaSpent.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T024017Z-76e65cb1",
+        "runId": "20261227T030652Z-d69baf21",
+        "records": [
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/rank/1",
+          "disc-wf-20261227T024017Z-76e65cb1-ahead/frmCareer#cmdKarmaSpent_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T03:14:02.174Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdnuyengained-click-af017d3e",
