@@ -1,7 +1,7 @@
 # harness-settings Specification
 
 ## Purpose
-TBD - created by archiving change harness-settings. Update Purpose after archive.
+Give the harness one committed file for the settings that are the same on every machine, which only a person changes. It starts with the numbers that say when a kind of model job looks back on its own runs.
 
 ## Requirements
 
