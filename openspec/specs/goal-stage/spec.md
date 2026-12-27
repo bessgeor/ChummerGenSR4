@@ -155,7 +155,7 @@ The rounds of developer and reviewer of a step SHALL be decided by the block tha
 - **THEN** the step is given up with the review's findings as the reason
 
 ### Requirement: Each goal has a state
-A goal SHALL be `proposed` until a person approved its measure, `waiting` while the goal it comes after is not guarded, `approved` when work on it may start, and `guarded` once a thread met it and merged every accepted step. A goal SHALL be guarded only as long as its file is the one that was met. The first thread that met it SHALL be recorded on the machine, and a record in the repository, `workflow/goals/met/<name>.json`, SHALL count the same. The loop SHALL name the state of every goal in the repository when it starts or resumes. A goal that comes after itself, or after one that does not exist, SHALL be a setup error.
+A goal SHALL be `proposed` until a person approved its measure, `waiting` while the goal it comes after is not guarded, `approved` when work on it may start, and `guarded` once a thread met it and merged every accepted step. A goal SHALL be guarded only as long as its file is the one that was met. The first thread that met it SHALL be recorded on the machine, and a record in the repository, `workflow/goals/met/<name>.json`, SHALL count the same. The loop SHALL name the state of every goal in the repository when it starts or resumes. Of several `approved` goals the one whose approval has the earliest date, and then the lowest pull request number, SHALL come first. A goal MAY come after any other goal. A thread that is to work toward a goal whose predecessor was not met SHALL be a setup error that names both, unless the predecessor is a coverage goal, for which the thread then covers (see `coverage-goal`). A goal that comes after itself, or after one that does not exist, SHALL be a setup error.
 
 #### Scenario: A goal waits
 - **WHEN** `character-model` comes after `coverage` and no thread met `coverage`
@@ -164,6 +164,10 @@ A goal SHALL be `proposed` until a person approved its measure, `waiting` while 
 #### Scenario: A guarded goal changes
 - **WHEN** a person changes the file of a guarded goal
 - **THEN** the goal is approved and not guarded, until a thread meets it again
+
+#### Scenario: A goal waits for one that changes the source
+- **WHEN** a thread is started for a goal that comes after `character-model`, which no thread met
+- **THEN** the start is refused with the names of both goals
 
 ### Requirement: A planned task is a task file of GSD Path
 The planner SHALL give each task a title, the reason, instructions, the files it may touch, the cases that show it first, the goal's sentences it serves, acceptance criteria, and one to five tests that show it, each with one of the goal's test projects and its full name. A plan without one of these, or with a sentence or project the goal does not have, SHALL be refused and asked for again. The loop SHALL write the task as a task file of GSD Path 1.7.1, with one command that runs the named tests, keep it beside the step's folder, and show it to the challenger, the developer and the reviewer. CI SHALL have GSD Path's own checker read such a file on every change of the harness, from the package version and content that a person looked through.
