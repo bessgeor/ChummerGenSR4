@@ -2,6 +2,8 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { readDocument } from "./steps/read-document.js";
 
+/** One line of a prompt. */
+const text = z.string().regex(/^\S(?:[^\r\n]*\S)?$/);
 const name = z.string().regex(/^[\w.-]+$/);
 /** A folder of the repository, with / between its parts and none at its ends. */
 const folder = z.string().regex(/^(?!\.{1,2}(?:\/|$))[\w.-]+(?:\/(?!\.{1,2}(?:\/|$))[\w.-]+)*$/);
@@ -15,6 +17,19 @@ export const AdapterSchema = z.strictObject({
   schemaVersion: z.literal(1),
   /** How the program names itself to other tools. */
   name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  /** What prompts say about the app. A person words it; nothing here may hint at what the loop has to find out. */
+  app: z.strictObject({
+    /** The app's name, as its executable and its window call it. */
+    name: text,
+    /** The name people call it by. */
+    shortName: text,
+    /** What kind of program it is, to follow "<name> is". */
+    kind: text,
+    /** One sentence on the app and its source folders, for a job that changes the source toward a goal. */
+    about: text,
+    /** What the folders it is run with hold, to follow "<folders> its". */
+    inputs: text,
+  }),
   /** The file name of the app's executable, the original's and every build's. */
   executable: name,
   /** The folder that holds the original app, which is never changed. */

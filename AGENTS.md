@@ -32,6 +32,7 @@
 ## Repository adapter
 
 - `workflow/adapter.json` holds what is true only of this repository: the executable's file name, the original's folder, the compiled folders, the folders an app is run with besides, the English language file, the folder name in the local application data and the app's types that open a window outside the forms under test. `workflow/src/adapter.ts` reads it once when the program starts; a file that does not match its schema is a setup error. Take such a value from `adapter`, and do not write one into the workflow's code.
+- Its `app` holds what prompts say about the app: its name, what kind of program it is, a sentence on it and its source, what its data folders hold. Prompts take these words through `workflow/src/app-text.ts`. A change of them changes prompts: raise the versions of the prompts that use them, and never put into them what the loop has to find out.
 - Only a person changes the adapter. It is outside the reach of the loop's repairs and proposals, like the goals. The capture tools, the build script and the prompts still hold values of their own.
 
 ## Contracts
