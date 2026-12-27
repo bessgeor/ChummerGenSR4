@@ -12019,6 +12019,84 @@
       "admittedUtc": "2026-12-27T03:52:38.369Z"
     },
     {
+      "case": "build-rigger@frmcreate-nudedg-valuechanged-6121c43d",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-nudedg-valuechanged-6121c43d",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-edge-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudEDG",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-edge-three"
+        },
+        {
+          "type": "setValue",
+          "control": "nudEDG",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-edge-four"
+        },
+        {
+          "type": "setValue",
+          "control": "nudEDG",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-edge-restored"
+        }
+      ],
+      "actionsSha256": "c523ebca045bcbaec43b106b6beeb0e8a95838c3989e514ae6b9469a5cb0b852",
+      "target": "frmCreate#nudEDG_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.nudEDG.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCreate#nudEDG_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
+    },
+    {
       "case": "build-rigger@frmcreate-nudvehiclegearqty-valuechanged-11b78661",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -24911,6 +24989,138 @@
       "admittedUtc": "2026-12-26T23:22:28.207Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-cmdfireweapon-click-489253c2",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdfireweapon-click-489253c2",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Fleche Hail Barrage Rocket Launcher"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "4"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "loaded-four-rounds"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "prompt-shortened-long-burst"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "loaded-three-rounds"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "prompt-short-burst"
+        }
+      ],
+      "actionsSha256": "0aff9f0b8131d98c3ee242e1ba602f22461a98a75dbf24dd98e912aa0af215e0",
+      "target": "frmCareer#cmdFireWeapon_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdFireWeapon.Click#Message_NotEnoughAmmoLongBurstShort",
+          "frmCareer.cmdFireWeapon.Click#Message_NotEnoughAmmoShortBurst"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#cmdFireWeapon_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-cmdgearincreaseqty-click-167cf2a8",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -25668,6 +25878,141 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:54:42.780Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmsammolongburst-click-86b0dd3c",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsammolongburst-click-86b0dd3c",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Included Accessories and Modifications:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Mossberg AM-CMDT"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "capture",
+          "name": "three-rounds-left"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "prompt-short-burst"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "prompt-shortened-short-burst"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "prompt-single-shot"
+        }
+      ],
+      "actionsSha256": "b17738465dedb01c638b2b5ea753ab7d82c8a6ea4dcbaef829103f77969d4cc2",
+      "target": "frmCareer#cmsAmmoLongBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsAmmoLongBurst.Click#Message_NotEnoughAmmoShortBurst"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#cmsAmmoLongBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-nudnotoriety-valuechanged-0088d903",
@@ -27449,6 +27794,79 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-txteyes-textchanged-f7444343",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-txteyes-textchanged-f7444343",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtEyes",
+          "value": "Green"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "eyes-green"
+        },
+        {
+          "type": "setValue",
+          "control": "txtEyes",
+          "value": "Blue"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "eyes-blue"
+        }
+      ],
+      "actionsSha256": "37ab768a7be3dae683c6e8147b51dd08037eadcae32e4ee1da5c99d2d51979ec",
+      "target": "frmCareer#txtEyes_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtEyes.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#txtEyes_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-txtgroupnotes-textchanged-bbf3ca9a",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -27503,6 +27921,75 @@
         ]
       },
       "admittedUtc": "2026-12-26T18:57:10.784Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-txthair-textchanged-089aa0ca",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-txthair-textchanged-089aa0ca",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHair",
+          "value": "Silver mohawk"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "hair-first-edit"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHair",
+          "value": "Red"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "hair-second-edit"
+        }
+      ],
+      "actionsSha256": "20877132ff68b15f6d7fddf8b02553d828af521f2da17b25dbfa095ddf34933e",
+      "target": "frmCareer#txtHair_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtHair.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#txtHair_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
     },
     {
       "case": "career-Skull Carver - career@frmselectarmormod-chkfreeitem-checkedchanged-4b400c4f",
@@ -31757,6 +32244,137 @@
         ]
       },
       "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmcareer-cmdaddmetamagic-click-e6d7e357",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-e6d7e357",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "You do not have enough Karma for this expense."
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Magic drain"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "-20"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "MAG"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-mag-zero"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "waitFor",
+          "label": "You may only have a number of Metamagics equal to your MAG + Initiate Grade."
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-limit"
+        }
+      ],
+      "actionsSha256": "7185e682fd6b72512af1eb2fe975fef59186b53309d13d206e5937d4b53e2907",
+      "target": "frmCareer#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddMetamagic.Click#Message_AdditionalMetamagicLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
     },
     {
       "case": "career-mage_optional_career@frmcareer-cmdaddvehiclelocation-click-61fc1fe2",
@@ -38698,6 +39316,129 @@
       "admittedUtc": "2026-12-26T05:08:19.710Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-cmsammoshortburst-click-20d5bc9c",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsammoshortburst-click-20d5bc9c",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Ares MP-LMG"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Qty:"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "one-round-loaded"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Short Burst (3 bullets)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-question"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "last-round-fired"
+        }
+      ],
+      "actionsSha256": "5c9383aebf57ebb7fa3b9972036cd2b09a7274970c5f51dc7110c655d37a9f9b",
+      "target": "frmCareer#cmsAmmoShortBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsAmmoShortBurst.Click#Message_NotEnoughAmmoSingleShot"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#cmsAmmoShortBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-cmsammosingleshot-click-c85f42c2",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -40032,6 +40773,172 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-txtcharactername-textchanged-4d5d9474",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-txtcharactername-textchanged-4d5d9474",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCharacterName",
+          "value": "John"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-name-first"
+        },
+        {
+          "type": "setValue",
+          "control": "txtCharacterName",
+          "value": "Techno Tester"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-name-second"
+        }
+      ],
+      "actionsSha256": "334c48ddccb7e4cbd8e35b9f83ad1dc63bffadae70fbe7b3637239e131662cb5",
+      "target": "frmCareer#txtCharacterName_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtCharacterName.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#txtCharacterName_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-txtheight-textchanged-d32174f6",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-txtheight-textchanged-d32174f6",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "height-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHeight",
+          "value": "185 cm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "height-first-value"
+        },
+        {
+          "type": "setValue",
+          "control": "txtHeight",
+          "value": "192 cm"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "height-second-value"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "height-kept"
+        }
+      ],
+      "actionsSha256": "165d017663c83aa74985b0bed400ef15c7caaa972b42256623515614016d0919",
+      "target": "frmCareer#txtHeight_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.txtHeight.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T073945Z-677eb54a",
+        "runId": "20261227T082558Z-096ecf6e",
+        "records": [
+          "disc-wf-20261227T073945Z-677eb54a-ahead/rank/1",
+          "disc-wf-20261227T073945Z-677eb54a-ahead/frmCareer#txtHeight_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T08:37:11.278Z"
     },
     {
       "case": "career-technotest - career@frmreload-a80fac78",
