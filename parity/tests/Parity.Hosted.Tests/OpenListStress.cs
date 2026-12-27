@@ -12,11 +12,23 @@ public sealed class OpenListStress(ITestOutputHelper output)
     {
         int failed = 0;
         int reopened = 0;
-        for (int round = 0; round < 250; round++)
+        for (int round = 0; round < 450; round++)
         {
             int opened = 0;
             ComboBox combo = new() { Name = "lstGear", DropDownStyle = ComboBoxStyle.DropDownList, Items = { "Commlink", "Armor" }, Size = new Size(200, 120) };
-            combo.DropDown += (_, _) => opened++;
+            System.Collections.Concurrent.ConcurrentQueue<string> log = new();
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            void Note(string text) => log.Enqueue($"{clock.ElapsedMilliseconds}:{text}");
+            combo.DropDown += (_, _) =>
+            {
+                opened++;
+                Note("DropDown");
+            };
+            combo.DropDownClosed += (_, _) => Note($"DropDownClosed index={combo.SelectedIndex}");
+            combo.SelectedIndexChanged += (_, _) => Note($"SelectedIndexChanged index={combo.SelectedIndex}");
+            combo.SelectionChangeCommitted += (_, _) => Note($"Committed index={combo.SelectedIndex}");
+            combo.LostFocus += (_, _) => Note("LostFocus");
+            combo.GotFocus += (_, _) => Note("GotFocus");
             using FormHost host = new(form => form.Controls.Add(combo));
             try
             {
@@ -26,7 +38,10 @@ public sealed class OpenListStress(ITestOutputHelper output)
             catch (Exception error)
             {
                 failed++;
-                output.WriteLine($"round {round}: {error.Message}");
+                Note($"failed index={host.Read<ComboBox, int>("lstGear", c => c.SelectedIndex)}");
+                Thread.Sleep(500);
+                Note($"later index={host.Read<ComboBox, int>("lstGear", c => c.SelectedIndex)}");
+                output.WriteLine($"round {round}: {error.ToString().Replace("\r\n", " < ")}\nround {round}: {string.Join(" | ", log)}");
             }
 
             reopened += opened > 1 ? 1 : 0;
