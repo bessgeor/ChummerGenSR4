@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { ScenarioActionSchema } from "./discovery/registry-document.js";
 import { readDocument } from "./steps/read-document.js";
 
 /** One line of a prompt. */
@@ -44,6 +45,18 @@ export const AdapterSchema = z.strictObject({
   localDataFolder: name,
   /** Types of the app whose use opens a window outside the forms under test. */
   outsideWindows: z.array(name),
+  /** The form a fixture file opens in, by the mode it was saved in. */
+  forms: z.strictObject({ build: name, career: name }),
+  /** How the app's code reads a text of the language file by its key: `[<receiver>.]<method>("<key>")`. */
+  languageCall: z.strictObject({ receiver: z.string().regex(/^\w+(?:\.\w+)*$/), method: z.string().regex(/^\w+$/) }),
+  /**
+   * The scenario that proves a changed app saves every fixture file as the original does: case
+   * file actions that change the file, save it and open it again, and end with a capture.
+   */
+  saveProof: z.strictObject({
+    scenario: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    actions: z.array(ScenarioActionSchema).min(1),
+  }),
 });
 export type Adapter = z.infer<typeof AdapterSchema>;
 

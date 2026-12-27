@@ -14,5 +14,17 @@
   "inputFolders": ["bin/data", "bin/lang"],
   "languageFile": "bin/lang/en-us.xml",
   "localDataFolder": "ChummerGenSR4",
-  "outsideWindows": ["frmViewer"]
+  "outsideWindows": ["frmViewer"],
+  "forms": { "build": "frmCreate", "career": "frmCareer" },
+  "languageCall": { "receiver": "LanguageManager.Instance", "method": "GetString" },
+  "saveProof": {
+    "scenario": "goal-saves",
+    "actions": [
+      { "type": "selectTab", "name": "Character Info" },
+      { "type": "waitFor", "label": "Description:" },
+      { "type": "setValue", "control": "txtCharacterName", "value": "Saved For The Goal" },
+      { "type": "saveReload" },
+      { "type": "capture", "name": "saved" }
+    ]
+  }
 }

@@ -8,7 +8,7 @@ import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256FileSync, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { AttemptSchema } from "./attempts-document.js";
-import { CharacterFactsSchema, readCharacterFacts } from "./character-facts.js";
+import { CharacterFactsSchema, readCharacterFacts } from "../app/character-facts.js";
 import { feasibilities } from "./job-schemas.js";
 import { selectedTabNames } from "./plan-validator.js";
 import type { VocabularyClass } from "./plan-vocabulary.js";

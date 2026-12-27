@@ -14,8 +14,9 @@ const inFolder = (folder: string, names: string) => names.split(" ").map((name) 
  */
 export const repairableFiles: readonly string[] = [
   ...inFolder("agents", "claude-api-adapter fallback-agent-runner job-log pooled-agent-runner"),
+  ...inFolder("app", "character-facts"),
   ...inFolder("diagnosis", "candidate-source cluster-diagnosis context diagnosis-document diagnosis-service job-folder quota-waiter source-snapshot"),
-  ...inFolder("discovery", "character-facts discovery-context discovery-document discovery-graph discovery-jobs discovery-paths discovery-runner discovery-service discovery-state known-texts priors"),
+  ...inFolder("discovery", "discovery-context discovery-document discovery-graph discovery-jobs discovery-paths discovery-runner discovery-service discovery-state known-texts priors"),
   ...inFolder("fixes", "retrieval"),
   ...inFolder("graph", "checkpoint-database checkpointed-thread graph-ended"),
   ...inFolder("graph/stages", "diagnose-stage discovery-stage start-stage"),

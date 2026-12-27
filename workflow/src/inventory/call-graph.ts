@@ -110,7 +110,7 @@ function closeOf(tokens: readonly Token[], open: number): number {
   return -1;
 }
 
-const languagePrefix: readonly string[] = ["LanguageManager", ".", "Instance", "."];
+const languagePrefix: readonly string[] = adapter.languageCall.receiver.split(".").flatMap((part) => [part, "."]);
 
 /**
  * The key token of the language string an operand reads: `[LanguageManager.Instance.]GetString("<key>")`, optionally
@@ -120,7 +120,7 @@ function languageKey(operand: readonly Token[]): Token | null {
   const tokens = unreplaced(operand);
   const prefixed = languagePrefix.every((text, index) => tokens[index]?.text === text);
   const at = prefixed ? languagePrefix.length : 0;
-  if (tokens.length !== at + 4 || tokens[at]!.text !== "GetString" || tokens[at + 1]!.text !== "(" || tokens[at + 3]!.text !== ")") return null;
+  if (tokens.length !== at + 4 || tokens[at]!.text !== adapter.languageCall.method || tokens[at + 1]!.text !== "(" || tokens[at + 3]!.text !== ")") return null;
   const key = tokens[at + 2]!;
   return key.kind === "literal" && key.value !== undefined ? key : null;
 }

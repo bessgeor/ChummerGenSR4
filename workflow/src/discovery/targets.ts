@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { adapter } from "../adapter.js";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
 import { isProvable, menusOf } from "../inventory/reach.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "../inventory/source-inventory-document.js";
 
 /** The form a character opens in, by mode; the suite's cases show one of them. */
-export const formOfMode = { build: "frmCreate", career: "frmCareer" } as const;
+export const formOfMode: { readonly build: string; readonly career: string } = adapter.forms;
 
 /** The mode whose cases open a class as their form, or null for any other class. */
 export function modeOfForm(className: string): "build" | "career" | null {

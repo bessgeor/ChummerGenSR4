@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CaptureResultsSchema } from "../../../contracts/generated/typescript/parity-capture-results.js";
 import { ExecutionCoverageSchema } from "../../../contracts/generated/typescript/parity-execution-coverage.js";
+import { adapter } from "../adapter.js";
 import type { PlannedCase } from "../cases/case-plan.js";
 import { writeScenarioCaseFile, type ScenarioEntry } from "../discovery/scenario-cases.js";
 import { SetupError } from "../host/setup-error.js";
@@ -13,15 +14,9 @@ import type { LevelCapture } from "../widening/level-capture.js";
  * The scenario every test character is saved in: its name is edited, it is saved and opened
  * again.
  */
-const scenario = "goal-saves";
+const scenario = adapter.saveProof.scenario;
 
-const actions = [
-  { type: "selectTab", name: "Character Info" },
-  { type: "waitFor", label: "Description:" },
-  { type: "setValue", control: "txtCharacterName", value: "Saved For The Goal" },
-  { type: "saveReload" },
-  { type: "capture", name: "saved" },
-] as ScenarioEntry["actions"];
+const actions: ScenarioEntry["actions"] = adapter.saveProof.actions;
 
 export type SavedSide = "canonical" | "candidate";
 

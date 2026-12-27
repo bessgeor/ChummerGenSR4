@@ -24,7 +24,7 @@ import {
 } from "./discovery-context.js";
 import { aheadRank, aheadScenario, type WrittenAhead } from "./ahead.js";
 import { attemptsFor, readAttempts, selectableRankings } from "./attempts.js";
-import { readCharacterFacts } from "./character-facts.js";
+import { readCharacterFacts } from "../app/character-facts.js";
 import type { DiscoveryJobs, JobInput } from "./discovery-jobs.js";
 import type { DiscoveryPaths } from "./discovery-paths.js";
 import { pendingJob, type Coverage, type DiscoveryOptions, type DiscoveryStateValue, type JobState, type Prepared, type ScenarioJob, type ScenarioUpdate } from "./discovery-state.js";
