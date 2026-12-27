@@ -29,6 +29,11 @@
 - The app's Release configuration builds `ChummerGenSR4.exe` into `bin/`, so never build it with the default output path.
 - Before and after any run that launches it, record its SHA-256. Both must equal `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56`.
 
+## Repository adapter
+
+- `workflow/adapter.json` holds what is true only of this repository: the executable's file name, the original's folder, the compiled folders, the folders an app is run with besides, the English language file, the folder name in the local application data and the app's types that open a window outside the forms under test. `workflow/src/adapter.ts` reads it once when the program starts; a file that does not match its schema is a setup error. Take such a value from `adapter`, and do not write one into the workflow's code.
+- Only a person changes the adapter. It is outside the reach of the loop's repairs and proposals, like the goals. The capture tools, the build script and the prompts still hold values of their own.
+
 ## Contracts
 
 - Data read or written by more than one language is defined by a JSON Schema in `contracts/schemas/`. Edit the schema, then run `npm run contracts:generate`; never edit `contracts/generated/` by hand.
