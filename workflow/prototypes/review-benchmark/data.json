@@ -1,0 +1,823 @@
+[
+ {
+  "id": "cal.com__10967",
+  "fork": "cal_dot_com__cal.com__claude__PR10967__20260127",
+  "size": "large",
+  "note": null,
+  "golden": [
+   {
+    "comment": "A null reference occurs in GoogleCalendarService.createEvent() and updateEvent() when mainHostDestinationCalendar is destructured from evt.destinationCalendar but evt.destinationCalendar is null or an empty array, causing mainHostDestinationCalendar to be undefined.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "The optional chaining on mainHostDestinationCalendar?.integration is redundant since you already check mainHostDestinationCalendar in the ternary condition.",
+    "severity": "Low",
+    "category": "style"
+   },
+   {
+    "comment": "Logic error: when externalCalendarId is provided, you're searching for a calendar where externalId === externalCalendarId, but this will always fail since you're looking for a calendar that matches itself. Should likely find by credentialId or use different logic.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Logic inversion in organization creation: The slug property is now conditionally set when IS_TEAM_BILLING_ENABLED is true, instead of when it's false as originally intended. This change, combined with requestedSlug still being set when IS_TEAM_BILLING_ENABLED is true, results in both properties being set when billing is enabled, and neither when disabled",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "The Calendar interface now requires createEvent(event, credentialId), but some implementations (e.g., Lark/Office365) still declare createEvent(event) only\u2014this breaks the interface contract (also applies to other locations in the PR).",
+    "severity": "Low",
+    "category": "api"
+   },
+   {
+    "comment": "The `credential` may be undefined when passed to `updateEvent` if `reference.credentialId` is set but the credential is not found. This can lead to a runtime error when `updateEvent` is called with an undefined credential, which should be handled to prevent crashes.",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "In createAllCalendarEvents, the else branch (legacy fallback for destinations without credentialId) calls createEvent(c, event) without passing destination.externalId, so booking references get externalCalendarId undefined, which can break later update/delete operations",
+    "In updateAllCalendarEvents, updateEvent(credential, ...) is called without checking that credential is defined; if both the in-memory lookup and the DB fallback fail, this causes a runtime error",
+    "EventManager.ts:119 will crash with a TypeError when destinationCalendar is null or empty because .integration is accessed directly on a potentially undefined mainHostDestinationCalendar (the old code used optional chaining)",
+    "GoogleCalendarService updateEvent and deleteEvent have broken fallback logic: the else branch searches .find(cal => cal.externalId === externalCalendarId) while externalCalendarId is falsy, so it never matches and may use the wrong calendar or fail",
+    "organizations/create.handler.ts:151 reverses the slug assignment logic: slug is now set when billing is enabled instead of when billing is disabled",
+    "loadUsers in handleNewBooking.ts no longer selects organization in the dynamic user query, which could break organization-related user lookups",
+    "Multiple places destructure the first element of the destinationCalendar array ([first] = array) and access its properties without guarding against undefined"
+   ],
+   "opus-5.5": [
+    "Google Meet fallback crashes when there is no destination calendar\n`const [mainHostDestinationCalendar] = evt.destinationCalendar ?? []` yields `undefined` when the event has no destination calendar, which is common. The next line reads `mainHostDestinationCalendar.integration` with no optional chaining. Whenever `evt.location === MeetLocationType`, this throws a TypeError and the booking creation path fails. The old code used `evt.destinationCalendar?.integration`; use `mainHostDestinationCalendar?.integration` here.",
+    "Video references no longer store credentialId\nThis line was changed from `isCalendarType ? evt.destinationCalendar?.credentialId : result.credentialId` to `isCalendarType ? result.credentialId : undefined`. Video results now get `credentialId: undefined` in the booking references they create. `handleCancelBooking` only deletes the video meeting when `bookingVideoReference.credentialId` is set, so newly created video meetings (Zoom, Daily, etc.) will never be deleted on cancel. Updates that look up video credentials by reference will break too.",
+    "Org slug assignment logic inverted (unrelated change)\nThe original code was `...(!IS_TEAM_BILLING_ENABLED && { slug })`, which sets the slug immediately only when billing is disabled. The new code `...(IS_TEAM_BILLING_ENABLED ? { slug } : {})` does the reverse. With billing enabled, the slug is now reserved before payment. Without billing, organizations are created with no slug at all. This change has nothing to do with the PR's purpose and silently breaks organization creation.",
+    "Collective hosts' calendars dropped when organizer has no destination calendar\nWhen neither the event type nor the organizer has a destination calendar, `evt.destinationCalendar` is set to `null`. The later `evt.destinationCalendar?.push(...teamDestinationCalendars)` then does nothing. In that case the other collective hosts' destination calendars are silently discarded, which is exactly the multi-host scenario this PR is meant to fix. Initialize the array (e.g. to `[]`) before pushing.",
+    "Hangout-link patch uses an undefined calendarId\n`selectedCalendar` is now `undefined` whenever no destination calendar matches the credential, and the insert falls back to `\"primary\"`. The follow-up `calendar.events.patch` still passes `calendarId: selectedCalendar`, which is `undefined` in that case. The patch request fails, so the Meet link is never added to the event description. Use the same `selectedCalendar || \"primary\"` value in both calls.",
+    "Non-Google calendars always target the main host's calendar id for every host\n`EventManager.createAllCalendarEvents` now calls `createEvent` once per destination, each time with a different host's credential. Office365 (and Lark and CalDAV) still pick `destinationCalendar[0].externalId`, which is the main host's calendar. For other hosts this either posts to a calendar id that does not exist in their account and fails, or ignores the host's chosen calendar. Only Google uses the `credentialId` to choose the right destination.",
+    "Fallback lookup for the calendar id can never match\nIn both `updateEvent` and `deleteEvent`, the fallback `event.destinationCalendar?.find((cal) => cal.externalId === externalCalendarId)` only runs when `externalCalendarId` is falsy. A real `externalId` will never equal a falsy value, so the lookup always returns `undefined`. In `updateEvent`, `calendarId` is then undefined and the update fails. The old behavior of falling back to the destination calendar's externalId (or `\"primary\"`) is lost.",
+    "Reschedule merge deletes only the first old calendar event\n`updateAllCalendarEvents` now handles multiple calendar references, one per host. However, when merging into `newBookingId`, it still uses `booking.references.find(...)` and deletes only the first old calendar event. The other hosts' old calendar events remain on their calendars after a reschedule.",
+    "Recurring cancellation repeats deletes per reference and misses other hosts\nThe recurring branch now runs inside the per-reference loop, but its body does not depend on the reference. It iterates all of the organizer's credentials and deletes the first calendar reference of every updated booking. With N references, the same deletes run N times. Because it only uses `bookingToDelete.user.credentials` and `.find` (one reference per booking), the other collective hosts' recurring events are never deleted.",
+    "loadUsers dropped the organization select and changed error semantics\nThe rewritten `loadUsers` no longer selects `organization: { select: { slug: true } }` for dynamic users. Code that relies on the user's organization slug, such as building org booker URLs, will get undefined for dynamic group bookings. The new try/catch also converts every error, including the intentional `dynamicUserList` validation error, into a generic 500 \"Unable to load users\" response. This refactor is unrelated to the destination-calendar fix."
+   ]
+  }
+ },
+ {
+  "id": "cal.com__8330",
+  "fork": "cal_dot_com__cal.com__claude__PR8330__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "Incorrect end time calculation using slotStartTime instead of slotEndTime",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "Using === for dayjs object comparison will always return false as it compares object references, not values. Use .isSame() method instead: dayjs(date.start).add(utcOffset, 'minutes').isSame(dayjs(date.end).add(utcOffset, minutes))",
+    "severity": "Medium",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "checkIfIsAvailable line 114 uses === to compare two dayjs objects, which is reference equality and always false, so zero-length date overrides (blocked days) are never detected; should use .isSame()",
+    "checkIfIsAvailable line 123 end boundary check uses strict isAfter without isSame, unlike the start boundary check, so a slot starting exactly at the override end time is incorrectly marked available",
+    "Copy-paste bug at line 142: 'end' is computed from slotStartTime instead of slotEndTime, so the working hours check only validates slot start and allows slots extending past working hours end",
+    "checkIfIsAvailable returns true early at line 134 when a slot is within a date override window, skipping the busy.every() check and allowing double bookings during date override periods"
+   ],
+   "opus-5.5": [
+    "Working-hours check rejects slots that fall outside any one of several working-hour ranges\nThe `workingHours.find(...)` returns true, meaning unavailable, as soon as any single working-hour entry for that weekday does not contain the slot.\n\nUsers with more than one range on the same day therefore lose slots. Examples:\n- A split day such as 9\u201312 and 13\u201317.\n- A schedule crossing UTC midnight, which `getWorkingHours` splits into two entries (e.g. 1020\u20131439 on day N and 0\u201360 on day N+1).\n\nA slot inside one range is always outside the other, so it is rejected. The check must instead verify that the slot lies within at least one matching range. Otherwise US-timezone organizers, and anyone with split hours, can lose most or all slots.",
+    "Working-hours end check uses slot start instead of slot end\n`end` is computed from `slotStartTime` (`slotStartTime.hour() * 60 + slotStartTime.minute()`), so it is identical to `start`. The `end > workingHour.endTime` comparison never detects a slot that starts inside working hours but runs past their end. It should use `slotEndTime`.",
+    "Dayjs objects compared with === (always false)\n`dayjs(date.start).add(...) === dayjs(date.end).add(...)` compares two distinct object references, so it is always false. The intended 'override with zero length = unavailable all day' branch never runs. For such an override, a slot starting exactly at the override instant passes the remaining before/after checks and is treated as available. Use `.isSame()` instead.",
+    "Slots overlapping the end of a date override are accepted\nThe only end-side rejection is `slotStartTime.isAfter(overrideEnd)`. Two cases slip through:\n- A slot starting exactly at the override end.\n- A slot that starts inside the override but ends after it, e.g. a 60-min slot starting 30 minutes before the end.\n\nBoth are considered available, so fixed hosts can still be booked outside their override window. The check should reject when `slotEndTime` is after the override end, or when `slotStartTime` is the same as or after it.",
+    "Override date matching mixes server-local and UTC calendar days\nTwo problems in matching an override to a slot's day:\n- The override day is computed with `dayjs(date.start)...format(\"YYYY MM DD\")`, which uses the server's local timezone, while `slotStartTime` is UTC. On non-UTC servers the dates can mismatch.\n- Matching is by UTC calendar day, not by the organizer's local day the override applies to. For organizers far from UTC (e.g. PST), regular-hours slots from the previous local day that share the UTC date get evaluated against the override and wrongly rejected. Conversely, override hours on the other UTC date are not matched.",
+    "Shifted override minutes wrap around midnight and get dropped\nAfter adding the invitee/organizer offset, start and end are converted to minute-of-day via `hour()*60+minute()`. If the shift moves an override across the invitee's midnight (e.g. 22:00\u201302:00 in invitee time), endTime becomes smaller than startTime and `buildSlots` discards the range. `activeOverrides` is also still filtered on the unshifted `dayjs.utc(override.start)` date, so for large offsets the override can land on the wrong invitee day. Slots on the adjacent day are then missing or incorrect.",
+    "Parsing Date.toString() output with dayjs is non-standard\n`dayjs(override.start.toString())` relies on `new Date()` parsing the locale-style string from `Date.toString()` (e.g. \"Tue Mar 21 2023 ... GMT+0000 (Coordinated Universal Time)\"). This format is implementation-defined and drops milliseconds. Passing the Date directly, `dayjs(override.start)`, is reliable.",
+    "No test for the round-robin fixed-host date override fix\nThe PR's main fix is that fixed hosts' date overrides restrict round-robin availability, and it adds new override and working-hours logic to `checkIfIsAvailable`. Only a single-user timezone case is tested. Nothing covers:\n- A round-robin event with fixed and loose hosts.\n- Users with working hours crossing UTC midnight or split ranges.\n- Slots overlapping override boundaries.\n\nThese are exactly the scenarios where the bugs above occur."
+   ]
+  }
+ },
+ {
+  "id": "cal.com__22345",
+  "fork": "cal_dot_com__cal.com__claude__PR22345__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "In getBaseConditions(), the else if (filterConditions) and final else branches are unreachable. This is because getAuthorizationConditions() always returns a non-null Prisma.Sql object, making authConditions always truthy, which means only the first two if/else if conditions are ever evaluated.",
+    "severity": "Low",
+    "category": "bug"
+   },
+   {
+    "comment": "Fetching userIdsFromOrg only when teamsFromOrg.length > 0 can exclude org-level members for orgs without child teams; consider deriving from teamIds (which includes orgId) or removing the guard so org-only orgs still include member user bookings.",
+    "severity": "Medium",
+    "category": "speculative"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "SQL operator precedence bug: buildOrgAuthorizationCondition and buildTeamAuthorizationCondition return top-level OR expressions without outer parentheses, and getBaseConditions() returns them unwrapped when there are no filters (line 75), so callers appending AND conditions (e.g., date ranges) let team bookings bypass the additional filters",
+    "Dead code in getBaseConditions(): authConditions is always a non-null Prisma.Sql, so the 'else if (filterConditions)' and 'else' NOTHING_CONDITION branches (lines 76-80) are unreachable",
+    "InsightsBookingService constructor parameter type changed from the InsightsBookingServiceOptions discriminated union to the flat InsightsBookingServicePublicOptions (optional teamId), losing compile-time enforcement that teamId is provided for team scope; missing teamId fails silently with empty results and is inconsistent with InsightsRoutingService"
+   ],
+   "opus-5.5": [
+    "Public `findMany` removed and condition types changed without migrating callers\n`InsightsBookingService.findMany(findManyArgs)` was removed and replaced with `getBaseConditions()`, which returns a `Prisma.Sql` fragment. The return types of `getAuthorizationConditions()` and `getFilterConditions()` also changed from `BookingTimeStatusDenormalizedWhereInput` to `Prisma.Sql`. The PR touches no other file. Any existing code that calls `findMany`, or that spreads these conditions into a Prisma `where`/`AND` clause, will fail to compile. If it is cast loosely, it will silently pass a `Sql` object as a where input at runtime. Either keep a compatible method or update every call site (insights tRPC handlers, etc.) in the same change.",
+    "Caching tests deleted rather than ported\nThe whole \"Caching\" describe block was removed, which verified that `getAuthorizationConditions()` and `getFilterConditions()` return memoized results. The caching logic is still in the service (`cachedAuthConditions`, `cachedFilterConditions`) and was retyped in this PR. Nothing now checks that the memoization still works, for example that a `null` filter result is cached and not rebuilt on each call. These tests could have been ported to `Prisma.sql` expectations instead."
+   ]
+  }
+ },
+ {
+  "id": "cal.com__10600",
+  "fork": "cal_dot_com__cal.com__claude__PR10600__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The exported function TwoFactor handles backup codes and is in BackupCode.tsx. Inconsistent naming.",
+    "severity": "Low",
+    "category": "style"
+   },
+   {
+    "comment": "Error message mentions 'backup code login' but this is a disable endpoint, not login",
+    "severity": "Low",
+    "category": "doc_defect"
+   },
+   {
+    "comment": "Backup code validation is case-sensitive due to the use of indexOf(). This causes validation to fail if a user enters uppercase hex characters, as backup codes should be case-insensitive for a better user experience.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "Because backupCodes are decrypted and mutated in memory before being written back, two concurrent login requests using the same backupCode could both pass this check and update, so a single backup code may effectively be accepted more than once if used concurrently, weakening the intended one-time-use semantics.",
+    "severity": "High",
+    "category": "concurrency"
+   },
+   {
+    "comment": "Object URL for backup codes is not revoked on component unmount, leading to a potential memory leak. This can cause increased memory usage over time, especially if the component is mounted and unmounted frequently.",
+    "severity": "Low",
+    "category": "perf"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "Dismissing the EnableTwoFactorModal via Escape or clicking outside during the DisplayBackupCodes step bypasses the onEnable callback, so utils.viewer.me.invalidate() never runs and the UI shows 2FA as disabled even though it is enabled on the server",
+    "The first e2e test ('should allow a user to enable 2FA and login using 2FA') never interacts with the new backup codes screen after OTP verification (e.g., clicking backup-codes-close), so onEnable() is never called and the backup codes flow goes untested",
+    "The e2e assertion expect(page.locator(...).isChecked()).toBeTruthy() evaluates a Promise object, which is always truthy, so it passes regardless of switch state; it should use an awaited Playwright assertion like toBeChecked()/toBeVisible()",
+    "The PasswordField in EnableTwoFactorModal has an explicit type=\"password\" prop that overrides the internal isPasswordVisible type via the props spread, breaking the show/hide password toggle",
+    "BackupCode.tsx exports a function named TwoFactor instead of BackupCode (copy-paste error), causing a misleading name in React DevTools and stack traces"
+   ],
+   "opus-5.5": [
+    "Backup code consumption is a non-atomic read-modify-write, so one code can be used twice\n`authorize` reads `user.backupCodes` at the start of the request, decrypts it, nulls the matched entry and writes the whole blob back. There is no transaction, no optimistic check that the stored ciphertext is unchanged, and no row lock.\n\nTwo concurrent sign-ins with the same backup code both see it as valid and both succeed, which breaks the 'usable exactly once' guarantee. Two concurrent sign-ins with different codes can also overwrite each other's update, so one consumed code comes back to life.\n\nFix: wrap the read and write in a transaction with a conditional update, e.g. `updateMany where { id, backupCodes: <old ciphertext> }` and fail the login if 0 rows are affected.",
+    "Backup code match is case- and whitespace-sensitive while the UI hints uppercase\nCodes are generated as lowercase hex (`randomBytes(5).toString(\"hex\")`). The input only has dashes stripped before an exact `indexOf` match.\n\nThe BackupCode input placeholder is `XXXXX-XXXXX`, which invites uppercase entry. Uppercase input, or a pasted code with surrounding whitespace or a newline, is rejected as `IncorrectBackupCode`.\n\nThe same exact-match logic is in `disable.ts` (line 61). Normalize with `.trim().toLowerCase()` in both places.",
+    "2FA is already enabled when the backup-codes step shows, but `onEnable` only runs from the Close button\nAfter a successful `/totp/enable`, the modal now moves to `DisplayBackupCodes` instead of calling `onEnable()`. `onEnable()` and `resetState()` are only invoked by the 'Close' button.\n\nIf the user dismisses the dialog any other way (Escape, overlay click, i.e. through `onOpenChange`), the parent never learns that 2FA was enabled. The settings switch keeps showing 2FA as disabled even though it is active server-side. The modal also stays stuck on the backup-codes step for the next open.\n\nFix: call `onEnable` as soon as the enable succeeds (and only defer closing), or handle dismissal in `onOpenChange` while on that step.",
+    "`missing_backup_codes` message points to a regeneration feature that does not exist\nUsers who enabled 2FA before this migration have `backupCodes = null` and get \"No backup codes found. Please generate them in your settings.\"\n\nThere is no UI to generate or regenerate backup codes. The only path is to disable 2FA (which needs a working TOTP code) and enable it again. The message should describe that path, or a regeneration feature should be added.",
+    "Non-string `backupCode` in the request body causes an unhandled 500\n`req.body.backupCode.replaceAll(\"-\", \"\")` is called on any truthy value. A JSON body with a numeric or object `backupCode` throws a TypeError and produces a 500 instead of a 400.\n\nThe endpoint also throws raw `Error`s instead of returning JSON for the missing-key case, which the client maps to a generic error. Validate the body type before use.",
+    "No tests cover logging in or disabling 2FA with a backup code\nThe new authentication paths are untested end to end:\n- backup-code login in `authorize`;\n- consumption of a used code, so reuse must fail;\n- disabling 2FA with a backup code.\n\nThe PR only exercises the download and copy buttons and leaves a TODO. The existing assertion `expect(page.locator(...).isChecked()).toBeTruthy()` checks a Promise and is always truthy, as the added FIXME admits. These are security-relevant flows and should have coverage before merging."
+   ]
+  }
+ },
+ {
+  "id": "discourse-graphite__3",
+  "fork": "discourse__discourse-graphite__claude__PR3__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "BlockedEmail.should_block_email? method has side effects during a read operation - it updates statistics even when just checking if an email should be blocked. This could cause race conditions in concurrent environments and makes the method name misleading.",
+    "severity": "Medium",
+    "category": "concurrency"
+   },
+   {
+    "comment": "The regex pattern @(#{domains}) in email_in_restriction_setting? method only matches domain suffixes, not full domains with proper boundary anchoring. An attacker can register evil.example.com to bypass a whitelist entry for example.com.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "The case-sensitive email lookup in `BlockedEmail.should_block?` creates a bypass risk, allowing 'User@Example.com' to bypass a block on 'user@example.com'. This can lead to unauthorized access to blocked users.",
+    "severity": "Critical",
+    "category": "security"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "UsersController#create failure response returns the full user.errors.to_hash, which could leak internal validation details",
+    "BlockedEmail.should_block? performs a DB write (updating match_count and last_match_at) during a validation callback, an unexpected side effect when validation runs without intent to persist",
+    "No updated specs for the changes to UsersController#create response format",
+    "No updated specs for the modified User model validations",
+    "email_validator.rb is missing a trailing newline"
+   ],
+   "opus-5.5": [
+    "Blocked-email lookup is case-sensitive and trivially bypassed\n`BlockedEmail.where(email: email)` does an exact, case-sensitive match on PostgreSQL, and neither the stored value nor the incoming value is normalized (e.g. with `Email.downcase`/strip). If `bad@spammers.org` is blocked, signing up as `Bad@Spammers.org` passes the block check. Both sides should be normalized to lowercase before comparing or storing. The uniqueness validation and the unique index on `blocked_emails.email` have the same case gap, so duplicates differing only by case can be inserted.",
+    "match_count update is a non-atomic read-modify-write\n`should_block?` loads the record, does `match_count += 1` in Ruby, and saves. Concurrent signup attempts with the same email read the same value and overwrite each other, so increments are lost. Use an atomic SQL update instead, e.g. `BlockedEmail.where(id: record.id).update_all(['match_count = match_count + 1, last_match_at = ?', Time.zone.now])`.",
+    "Validation side effect counts each signup attempt twice\n`EmailValidator` calls `BlockedEmail.should_block?`, which writes to the database (match_count, last_match_at) on every validation. `UsersController#create` runs `user.valid?` and then `user.save`, which validates again. Every signup attempt with a matching email therefore increments match_count by 2, making the statistics wrong. More generally, any extra `valid?` call anywhere inflates the counts. Recording the match should be moved out of the validator, or done only once per attempt.",
+    "Match statistics recorded inside the user save transaction are rolled back on failure\nBecause `should_block?` saves the BlockedEmail record during the User's validation, the write happens inside the User save transaction. In `save!`/`create_for_email`, a blocked email raises RecordInvalid and the transaction rolls back, losing the match_count/last_match_at update. Statistics are then inconsistent depending on the call path (`save` vs `save!`).",
+    "rejectedEmails array is defined on the prototype and shared/persistent\n`rejectedEmails: Em.A([])` in `extend()` creates one array shared by every instance of the controller, and it is never cleared. If an email is rejected for a transient reason (for example 'has already been taken' because of a race), it stays rejected client-side for the rest of the page session. The array should be initialized per instance in `init` and reset when the modal is reopened."
+   ]
+  }
+ },
+ {
+  "id": "discourse-graphite__4",
+  "fork": "discourse__discourse-graphite__claude__PR4__20260127",
+  "size": "large",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The PollFeed job calls open(SiteSetting.feed_polling_url) without validating the URL, allowing an attacker who controls the feed_polling_url site setting to make the server fetch arbitrary internal or external URLs.",
+    "severity": "Critical",
+    "category": "security"
+   },
+   {
+    "comment": "The current origin validation using indexOf is insufficient and can be bypassed. An attacker could use a malicious domain like evil-discourseUrl.com to pass this check.",
+    "severity": "Medium",
+    "category": "security"
+   },
+   {
+    "comment": "postMessage targetOrigin should be the origin (scheme+host+port), not the full referrer URL; using the full URL will cause the message to be dropped and prevent resizing.",
+    "severity": "Medium",
+    "category": "security"
+   },
+   {
+    "comment": "The code sets X-Frame-Options: ALLOWALL which completely disables clickjacking protection. The referer validation can be bypassed (referer headers are easily spoofed), and the fallback to empty string for nil referer masks validation failures.",
+    "severity": "Medium",
+    "category": "security"
+   },
+   {
+    "comment": "The TopicEmbed.import method is susceptible to a NoMethodError if the contents parameter is nil when attempting to append a string, and an XSS vulnerability due to unescaped url interpolation in the generated HTML.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "The ERB block closes with end if, which is invalid Ruby/ERB and will raise at render; it should just be end to close the if block.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "Calling `i.content.scrub` assumes that `i.content` is always populated. However, many RSS feeds do not provide a `content` field, leading to a potential nil pointer exception when `i.content` is nil. A fallback to `description` should be implemented to prevent crashes.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "An unescaped request header (request.referer) is interpolated into JavaScript without proper escaping, which can lead to XSS vulnerabilities if the referer contains malicious content. This issue can allow attackers to execute arbitrary scripts in the context of the application.",
+    "severity": "Critical",
+    "category": "security"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "XSS vulnerability in topic_embed.rb: url parameter is interpolated unescaped into an HTML anchor (single-quoted href), allowing attribute breakout and script injection; combined with cook_method raw_html and `raw post.cooked` in the embed view this enables stored XSS. Should escape with ERB::Util.html_escape or CGI.escapeHTML",
+    "ERB syntax error in embed/best.html.erb line 6: `<%- end if %>` should be `<%- end %>`, causing a SyntaxError/500 when rendering the embed view",
+    "poll_feed.rb line 35: i.content returns nil for RSS 2.0 feeds using <description>, so calling .scrub raises NoMethodError and crashes the non-retrying feed polling job. Should fall back to i.description and skip blank content",
+    "embed.js postMessage origin check uses substring matching (discourseUrl.indexOf(e.origin)), so prefix/substring origins like http://discourse.example.co pass validation. Should use strict comparison new URL(discourseUrl).origin === e.origin"
+   ],
+   "opus-5.5": [
+    "Unsanitized feed/remote HTML stored as raw_html post (stored XSS)\nContent from the RSS/Atom feed (`PollFeed`) or from a remote page (`import_remote`) is saved with `cook_method: raw_html`. `Post#cook` then returns `raw` as-is, with no sanitizer. The embed view outputs it with `raw post.cooked`, and the normal Discourse topic view renders it too. Any `<script>`, `onerror=` or `javascript:` content in the feed therefore runs on the forum origin. A compromised or malicious feed, or a hijacked page on the embeddable host, gets full XSS against forum users, including admins. The HTML should be sanitized with a whitelist before it is stored.",
+    "URL interpolated unescaped into HTML attribute\n`<a href='#{url}'>#{url}</a>` builds raw HTML from the feed item's link/id without escaping. That HTML is then rendered unsanitized via the raw_html cook method. A URL containing a `'` breaks out of the href attribute and lets an attacker inject arbitrary markup or event handlers. `url` should be HTML-escaped (e.g. `ERB::Util.html_escape`).",
+    "Protocol-relative URLs are mangled by absolutize_urls\nAny href or src starting with '/' is treated as host-relative, including protocol-relative URLs like `//cdn.example.com/img.png`. The leading slashes are stripped and the embed host is prepended, producing `http://host/cdn.example.com/img.png`. This breaks every protocol-relative link and image in imported content. Values starting with '//' should be skipped or resolved properly, e.g. with `URI.join`.",
+    "Crash on feed items without content / on Ruby < 2.1\n`i.content.scrub` assumes every item has a `content` element. Many RSS feeds only provide `description`, so `content` is nil and the call raises NoMethodError, aborting the whole poll. Because `retry: false` is set, nothing after that item is imported. `String#scrub` also only exists in Ruby 2.1+, so on Ruby 2.0 this raises for every item. A fallback to `description` and a nil guard are needed.",
+    "Every new embed URL triggers a full synchronous feed poll\n`perform_retrieve` calls `Jobs::PollFeed.new.execute({})` inline whenever an embed URL is unknown. That fetches the whole feed over HTTP and runs import, including SHA comparisons and possible revisions, for every item. The only throttle is per URL. Any visitor hitting distinct article URLs (or the same URL with different query strings) on the embeddable host forces repeated full feed downloads and imports. There is no caching of the feed fetch (`feed_key` is defined but never used).",
+    "`end if` typo turns following template output into the if-modifier condition\n`<%- end if %>` compiles to `end if` followed by the next generated `@output_buffer.safe_append=...` statement. Ruby parses that statement as the modifier condition, so the template only works by accident because the append is truthy and evaluated first, which reorders output. It should be `<%- end %>`.",
+    "Nil post when embed's post was deleted\n`post = embed.post` can be nil if the post was hard-deleted, or not found because it was trashed via the default scope. `PostRevisor.new(nil).revise!` then raises NoMethodError on every feed poll for that URL, breaking the import of all subsequent items.",
+    "Substring-based origin check for postMessage\n`discourseUrl.indexOf(e.origin) === -1` accepts any origin that is a substring of discourseUrl. For example, `https://forum.example.co` passes the check for `https://forum.example.com/`. The origin should be compared exactly against the parsed origin of discourseUrl.",
+    "Editing an existing migration to add force: true\nAdding `force: true` to an already-shipped migration does nothing on installs that have already run it. On re-runs it silently drops the existing `top_topics` table. Changing historical migrations is unrelated to this feature and risky."
+   ]
+  }
+ },
+ {
+  "id": "discourse-graphite__6",
+  "fork": "discourse__discourse-graphite__claude__PR6__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The include_website_name method is missing the required ? suffix. Rails serializers expect include_ methods to end with ? for conditional attribute inclusion, a convention followed by other methods in this serializer. Without it, the website_name attribute may not be conditionally included as intended. Additionally, the '.' << website_host string concatenation should be replaced with '.' + website_host or '.#{website_host}' to avoid mutating string literals, which can lead to issues.",
+    "severity": "Medium",
+    "category": "api"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "website_name attribute is not included in untrusted_attributes, so it leaks website information to anonymous users viewing TL0 profiles even though website is hidden; add :website_name alongside :website",
+    "include_website_name method is missing the trailing '?' (should be include_website_name?), so ActiveModel::Serializer never calls it and website_name is always serialized, including null when website is blank"
+   ],
+   "opus-5.5": [
+    "include_website_name lacks `?`, so website_name leaks for TL0 users seen by anonymous viewers\nActiveModel::Serializers only honours filter methods named `include_<attr>?`. The method here is `include_website_name` with no question mark, so it is never consulted and `website_name` is always serialized.\n\nOn top of that, `website_name` is not listed in `untrusted_attributes`. For a TL0 user viewed anonymously, `website` is hidden by `restrict_user_fields?`, but `website_name` still exposes the website host and, for same-domain sites, the full path. That defeats the anti-spam restriction on untrusted profile fields.\n\nFix: rename the method to `include_website_name?` and make it apply the same `restrict_user_fields?` check, e.g. by adding `:website_name` to `untrusted_attributes`.",
+    "Untrusted-attribute spec does not cover the new website_name field\nThe TL0/anonymous spec checks that untrusted attributes are absent, but its list does not include `website_name`. As a result, the leak of the website host and path to anonymous viewers goes untested.\n\nThe new specs also never exercise the sibling-subdomain branch (www.example.com vs forum.example.com) or the `website_host.nil?` path.",
+    "Sibling-subdomain heuristic treats unrelated domains under multi-part TLDs as the same site\nThe sibling branch decides two hosts belong to the same site by stripping only the first label from each and comparing the rest. Unrelated sites under multi-part public suffixes therefore match: `foo.co.uk` vs `bar.co.uk` compares `co.uk == co.uk` and shows the full URL path. Likewise `a.github.io` vs `b.github.io` would match.\n\nThe display is then inconsistent with the intent of only showing the full path for the instance's own domain."
+   ]
+  }
+ },
+ {
+  "id": "discourse-graphite__2",
+  "fork": "discourse__discourse-graphite__claude__PR2__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "logic: Potential nil pointer exception - if no TopicUser record exists, tu will be nil and calling methods on it will crash",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Typo in property name: 'stopNotificiationsText' should be 'stopNotificationsText' (missing 'n' in 'Notifications')",
+    "severity": "Low",
+    "category": "style"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "TopicsController#unsubscribe requires ensure_logged_in, so logged-out users clicking the email unsubscribe link are silently redirected to the homepage and are not unsubscribed. A token-based approach like email/unsubscribe/:key should be used instead.",
+    "The unsubscribe_link i18n string now requires the %{unsubscribe_url} interpolation, but Email::MessageBuilder provides no default for it. Callers using add_unsubscribe_link: true without passing unsubscribe_url, such as plugins, will raise I18n::MissingInterpolationArgument."
+   ],
+   "opus-5.5": [
+    "Unsubscribe crashes with NoMethodError when no TopicUser row exists\n`TopicUser.find_by(user_id:, topic_id:)` returns nil when the user has no topic_users row for the topic. That happens, for example, to a user who was mentioned or quoted in a topic they never visited. The next line calls `tu.notification_level` on nil, so clicking the email unsubscribe link raises NoMethodError and returns a 500. Use `TopicUser.change`, which creates the row if needed, or handle the nil case explicitly.",
+    "save! bypasses TopicUser.change, so the level can be silently reverted and clients are not notified\nThe level is written with `tu.save!` instead of `TopicUser.change`. As a result `notifications_reason_id` and `notifications_changed_at` are not set, and no MessageBus `notification_level_change` is published to the user's open clients. When `notifications_reason_id` is still NULL, `update_last_read` auto-promotes the row back to `tracking` once read time exceeds the auto-track threshold. A user who unsubscribed can therefore be re-subscribed just by reading the topic. Use `TopicUser.change(current_user, topic_id, notification_level: ...)`.",
+    "State-changing unsubscribe exposed as a GET with no CSRF protection, and it toggles on repeat\nThe unsubscribe action changes the user's notification level on a plain GET. Any third-party page can embed `<img src=\"/t/x/123/unsubscribe\">` and change a logged-in user's settings. Email link scanners, prefetchers and page reloads also trigger it. The action is not idempotent: the first hit drops watching/tracking to regular, and a second hit (a refresh or revisit) drops regular to muted. The user ends up muted without intending it. Have the GET render a confirmation page and perform the change via POST/PUT, or use a signed per-user token.",
+    "unsubscribe_link now needs %{unsubscribe_url}; senders that don't pass it break\nThe shared `unsubscribe_link` string now interpolates `%{unsubscribe_url}`. `MessageBuilder#body` and `#html_part` render it for every email built with `add_unsubscribe_link: true`. Only `send_notification_email` was updated to pass `unsubscribe_url`. Any other sender that sets `add_unsubscribe_link` without it will raise I18n::MissingInterpolationArgument or render a broken link. Even when the URL is present, the per-topic sentence is wrong for emails that are not about a single topic. Use a separate translation key, or only add the topic sentence when `unsubscribe_url` is present.",
+    "No tests for the new unsubscribe endpoint\nThe new `TopicsController#unsubscribe` action has no controller specs. Untested cases include the level transitions (watching/tracking to regular, regular to muted), the missing-TopicUser case, the slug redirect, and the logged-out behavior. The only spec change adds an `unsubscribe_url` argument to an existing MessageBuilder test and does not assert that the link appears."
+   ]
+  }
+ },
+ {
+  "id": "grafana__106778",
+  "fork": "grafana__grafana__claude__PR106778__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The rendered GrafanaRuleListItem is missing the required key prop for React list items. This can cause rendering issues when the list order changes.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "RuleActionsButtons is invoked with only promRule, but SilenceGrafanaRuleDrawer inside RuleActionsButtons still depends on a Grafana Ruler rule being present, so for Grafana rules coming from list views the 'Silence notifications' menu entry (now driven by Grafana Prom abilities) will toggle showSilenceDrawer without ever rendering the drawer. This means clicking 'Silence notifications' for these rules has no visible effect, even when abilities indicate silencing is allowed.",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "'Silence notifications' menu item in the list view does nothing when clicked: the SilenceGrafanaRuleDrawer in RuleActionsButtons.V2.tsx is guarded by rulerRuleType.grafana.alertingRule(rule), which is always false when the rulerRule is undefined and only promRule is passed",
+    "Missing key prop on GrafanaRuleListItem in FilterView.tsx's grafana case. It was dropped when GrafanaRuleLoader was replaced, causing React reconciliation issues when the filtered list changes",
+    "GrafanaRuleListItem omits the returnTo query parameter when building the rule view URL, unlike the old GrafanaRuleLoader and DataSourceRuleListItem, which breaks back-navigation from the rule detail view",
+    "Refactored useAllAlertRuleAbilities now delegates to useAllRulerRuleAbilities, which hardcodes isFederated = false instead of checking isFederatedRuleGroup(rule.group). Federated Mimir rule groups are no longer treated as immutable, so edit/delete actions may be shown on read-only rules"
+   ],
+   "opus-5.5": [
+    "Federated rule group check dropped for legacy CombinedRule abilities\n`useAllAlertRuleAbilities` used to mark rules as immutable when `isFederatedRuleGroup(rule.group)` was true. It now delegates to `useAllRulerRuleAbilities`, which hardcodes `isFederated = false`. In the legacy list and detail views, Mimir federated rule groups will now show Update/Delete/Pause actions as supported, letting users try to edit or delete rules that should be read-only.",
+    "Delete and Pause are never shown in the new list view\nThe new list view no longer passes `rulerRule`. `canDelete` and `canPause` can be true from the prom-rule abilities, but the menu items are still gated on `rulerRule` existing (`canDelete && rulerRule`, and `rulerRuleType.grafana.rule(rulerRule)` for pause). Users with delete or edit permission therefore lose the Delete and Pause actions in the list view. The new GrafanaGroupLoader test asserts exactly 4 menu items while delete permissions are granted, which hides this regression.",
+    "Silence menu item does nothing when only promRule is available\nIn the list view `canSilence` is computed from the prom rule, so the 'Silence notifications' item is shown. Clicking it sets `showSilenceDrawer`, but the drawer only renders when `rulerRuleType.grafana.alertingRule(rule)` is true. `rule` is now undefined in the list view, so clicking the item silently does nothing.",
+    "Missing React key on GrafanaRuleListItem in rules.map\nThe previous `GrafanaRuleLoader` was rendered with `key={key}`, but the replacement `GrafanaRuleListItem` has no key. This causes React key warnings. It can also make React reconcile list items incorrectly as results are appended, for example reusing the wrong component state such as an open menu, drawer or modal for a different rule.",
+    "Export and Pause disabled for Grafana recording rules in prom-based abilities\nThe ruler-based abilities use `isGrafanaManagedAlertRule`, which is true for any Grafana rule including recording rules. The new prom-based abilities use `prometheusRuleType.grafana.alertingRule(rule)` for ModifyExport, Pause, Restore and DeletePermanently. As a result, Grafana-managed recording rules in the new list view can no longer be exported or paused, which is a behavioural regression.",
+    "Rule view link no longer includes returnTo\nThe old item built the href with `createRelativeUrl(`/alerting/grafana/${uid}/view`, { returnTo })`. The new one omits `returnTo`. After opening a rule from a filtered or searched list, the back navigation in the rule viewer no longer returns the user to their filtered list."
+   ]
+  }
+ },
+ {
+  "id": "grafana__76186",
+  "fork": "grafana__grafana__claude__PR76186__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The ContextualLoggerMiddleware methods (QueryData, CallResource, CheckHealth, CollectMetrics) panic when a nil request is received. This occurs because they directly access req.PluginContext (via the instrumentContext function) without first checking if req is nil. This is a regression, as previous middleware layers gracefully handled nil requests.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "The traceID is no longer logged for plugin requests. During a refactoring, the tracing import and the logic to extract and add traceID from the context to log parameters were removed from the LoggerMiddleware. The newly introduced ContextualLoggerMiddleware does not add this information, resulting in missing traceID in plugin request logs and impacting debugging and request tracing capabilities.",
+    "severity": "Low",
+    "category": "bug"
+   },
+   {
+    "comment": "The `TestLogger.FromContext` method returns a new `TestLogger` instance via `NewTestLogger()` instead of returning the receiver (f). This causes logs to be recorded on an un-referenced instance, leading to broken test assertions that expect logs to be recorded on the original logger.",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "TestLogger.FromContext returns a new disconnected TestLogger via NewTestLogger() instead of the receiver, so logs from LoggerMiddleware.logRequest (which now calls m.logger.FromContext(ctx).Info) go to a throwaway instance and tests asserting on logging see zero calls",
+    "Test function TestInstrumentationMiddleware in metrics_middleware_test.go was not renamed to TestMetricsMiddleware after the InstrumentationMiddleware -> MetricsMiddleware rename"
+   ],
+   "opus-5.5": [
+    "TestLogger.FromContext returns a fresh logger, so logs written through it are never recorded\n`TestLogger.FromContext` returns `NewTestLogger()`, a new instance unrelated to the receiver. `LoggerMiddleware.logRequest` now logs via `m.logger.FromContext(ctx).Info(...)`. When a test injects a `*TestLogger` and then checks `InfoLogs.Calls` or `InfoLogs.Ctx` on it, the log entries go to the throwaway instance and the test sees zero calls. That makes `TestLogger` unusable for verifying `LoggerMiddleware`, or anything else that logs through `FromContext`. Returning `f` (or a logger that shares the same `Logs` storage) would keep the recordings.",
+    "New ContextualLoggerMiddleware and the changed LoggerMiddleware fields have no tests\nThe plugin/request log fields (pluginId, endpoint, dsName, dsUID, uname) used to be added explicitly in `LoggerMiddleware`. They now depend on `ContextualLoggerMiddleware` setting contextual attributes, and on that middleware sitting before `LoggerMiddleware` in the chain. No test checks that `instrumentContext` sets these attributes or that the 'Plugin Request Completed' log line still carries them and the traceID. A reordering or a regression in `FromContext` would silently strip these fields from the data-egress logs.",
+    "Adding FromContext to the exported Logger interface breaks other implementations\n`FromContext(ctx context.Context) Logger` is now a required method on the exported `plog.Logger` interface. Any other implementation of `plog.Logger` stops compiling until it adds this method. That includes fakes and wrappers in other packages and in enterprise or external code. The change goes beyond the rename the PR title describes."
+   ]
+  }
+ },
+ {
+  "id": "grafana__79265",
+  "fork": "grafana__grafana__claude__PR79265__20260127",
+  "size": "large",
+  "note": null,
+  "golden": [
+   {
+    "comment": "Race condition: Multiple concurrent requests could pass the device count check simultaneously and create devices beyond the limit. Consider using a database transaction or lock.",
+    "severity": "High",
+    "category": "concurrency"
+   },
+   {
+    "comment": "Anonymous authentication now fails entirely if anonDeviceService.TagDevice returns ErrDeviceLimitReached. Previously, device tagging was asynchronous and non-blocking. This change prevents anonymous users from authenticating when the device limit is reached.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "The updateDevice function returns ErrDeviceLimitReached when rowsAffected == 0, but zero affected rows means the device doesn't exist or falls outside the time window, not that a limit was reached.",
+    "severity": "Low",
+    "category": "doc_defect"
+   },
+   {
+    "comment": "Time window calculation inconsistency: Using device.UpdatedAt.UTC().Add(-anonymousDeviceExpiration) as the lower bound but device.UpdatedAt as the current time may not match the intended logic. Consider using time.Now().UTC() consistently.",
+    "severity": "Low",
+    "category": "bug"
+   },
+   {
+    "comment": "The `tagDeviceUI` function populates the local cache with the device ID before the `CreateOrUpdateDevice` call. If `ErrDeviceLimitReached` is returned, the cache entry remains set, allowing subsequent requests to bypass the device limit until the cache expires after 29 minutes.",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "tagDeviceUI() sets the local cache entry before the CreateOrUpdateDevice DB call, so when ErrDeviceLimitReached is returned the cache stays populated. A second request within the cache TTL (~29 minutes) then hits the cache, returns nil, and bypasses the device limit. Fix by caching only after a successful DB write, or by clearing the cache entry on error.",
+    "pkg/server/wire.go still registers anonstore.ProvideAnonDBStore, which now requires a bare int64 that wire cannot inject, so wire generation fails. It also still has wire.Bind(AnonStore, *AnonDBStore), but ProvideAnonymousDeviceService no longer consumes AnonStore. Both lines and the anonstore import must be removed or the build breaks."
+   ],
+   "opus-5.5": [
+    "Device limit only enforced on first request; cache entry lets rejected devices in afterwards\n`tagDeviceUI` writes the device key to the local cache before calling `CreateOrUpdateDevice`, and it does not remove the key when that call fails. When the limit is hit, the first request returns `ErrDeviceLimitReached` and `Authenticate` rejects it. Every later request from the same device in the next ~29 minutes hits the cache and returns nil, so `Authenticate` succeeds. The limit therefore only rejects a device's first request and is not actually enforced. Fix by evicting the key on error, or by setting the cache only after a successful store call.",
+    "Count-then-insert is not atomic; limit can be exceeded under concurrency\n`CreateOrUpdateDevice` runs `CountDevices` and then does a separate INSERT, with no transaction or lock. Concurrent first requests from new devices, or several Grafana instances sharing one DB, can all read `count < limit` and all insert. The configured limit can then be exceeded by an arbitrary amount.",
+    "rowsAffected==0 treated as limit reached; false positives on MySQL\n`updateDevice` returns `ErrDeviceLimitReached` whenever `RowsAffected()` is 0. By default MySQL reports only rows whose values actually changed, not rows matched. `updated_at` has second precision, so an existing, already-counted device re-tagged within the same second with the same IP and user agent changes nothing and gets 0 rows. That device is then wrongly rejected as over the limit.",
+    "Device limit bypassed by omitting the device ID header\n`TagDevice` returns nil when the `X-Grafana-Device-Id` header is missing, and it also returns nil when the IP cannot be parsed. In both cases anonymous authentication succeeds without any limit check. Any client can get unlimited anonymous access by not sending the header, so the limit is advisory at best.",
+    "Device tagging moved onto the synchronous auth path\nTagging used to run in a background goroutine with its own timeout and panic recovery. It now runs inline in `Authenticate`, using the request context. When a limit is configured, each new device costs an extra COUNT(*) query plus a write. Slow-DB latency, or a panic in this path, now directly affects every anonymous request. The previous panic protection was also removed.",
+    "Provider signature changes likely break wire DI\n`ProvideAnonymousDeviceService` now takes `db.DB` instead of `anonstore.AnonStore`. `ProvideAnonDBStore` now takes an extra `int64` that wire cannot supply. No wire set (wire.go / wireexts) is updated in this PR. If `ProvideAnonDBStore` is still registered as a provider there, wire generation fails. Otherwise the unused binding should be removed.",
+    "anonymousDeviceLimit inferred as type `undefined`\n`anonymousDeviceLimit = undefined;` has no type annotation, so TypeScript infers the class property type as `undefined`, not `number | undefined`. Consumers of `config.anonymousDeviceLimit` cannot use it as a number without casting. Declare it as `anonymousDeviceLimit: number | undefined = undefined;`.",
+    "No test that existing devices can still be updated at the limit\n`TestIntegrationBeyondDeviceLimit` only checks that a new device is rejected once the limit is reached. No test checks that an already-registered device is still updated successfully at the limit, which is the `updateDevice` path. No test covers the authn client behaviour either, including repeat requests after a rejection."
+   ]
+  }
+ },
+ {
+  "id": "grafana__94942",
+  "fork": "grafana__grafana__claude__PR94942__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The enableSqlExpressions function has flawed logic that always returns false, effectively disabling SQL expressions unconditionally:",
+    "severity": "Critical",
+    "category": "bug"
+   },
+   {
+    "comment": "The DB methods NewInMemoryDB().RunCommands, DB.QueryFramesInto, and DB.TablesList in pkg/expr/sql/db.go return hardcoded 'not implemented' errors after removing the go-duck dependency.",
+    "severity": "High",
+    "category": "api"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "The enableSqlExpressions security check in reader.go only guards the ReadQuery path used with the experimental FlagExpressionParser. In the default configuration, the TypeSQL case in buildCMDNode (nodes.go:159-160) calls UnmarshalSQLCommand directly and bypasses the check. Only the stub DB's 'not implemented' errors block execution, so a security regression is possible if real DB functionality is restored.",
+    "The enableSqlExpressions function returns false in both branches, so the feature flag check is dead code. The negation also inverts the flag semantics, which could mislead future maintainers. The function body should be simplified to 'return false'."
+   ],
+   "opus-5.5": [
+    "Existing SQL parser/command tests will break against the stub DB\n`TablesList` now goes through the stub `DB.RunCommands`, which always returns \"not implemented\". `TablesList` therefore always fails, and `NewSQLCommand` always returns the `sql-invalid-sql` BadRequest. The existing tests that assert parsed table names and successful SQL command creation (in `pkg/expr/sql` parser tests and `pkg/expr` SQL command tests) were not updated or skipped in this PR, so CI will fail. Those tests should be skipped or rewritten to assert the new disabled behaviour.",
+    "enableSqlExpressions always returns false; the feature flag is silently dead\n`enableSqlExpressions` negates the `sqlExpressions` flag, then returns false in both branches. The flag lookup has no effect, and the function name suggests the flag still controls the feature. The `sqlExpressions` toggle is still registered and documented, so operators who enable it get \"sqlExpressions is not implemented\" with no hint that the flag was intentionally neutered. Replace this with a plain `return false` (or remove the check) plus a comment referencing CVE-2024-9264. Also mark the flag as deprecated or no-op in the registry and docs.",
+    "Dead DuckDB code path left in place, including SQL string building and logging of raw user SQL\n`TablesList` still builds a hand-escaped `json_serialize_sql('%s')` command, which was the injection vector. On every call it now logs the full user SQL and the command at Error level, because the stub always fails. The variable is still named `duckDB`. Leaving the vulnerable command construction in place makes it easy to re-enable accidentally by swapping the DB implementation back. It also spams error logs on the `UnmarshalSQLCommand` path, which does not go through the reader's flag check. The function should return an error immediately."
+   ]
+  }
+ },
+ {
+  "id": "keycloak__36880",
+  "fork": "keycloak__keycloak__claude__PR36880__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "Inconsistent feature flag bug causing orphaned permissions. The AdminPermissions event listener, responsible for cleaning up permissions upon role, client, or group removal, is incorrectly guarded by the ADMIN_FINE_GRAINED_AUTHZ (V1) feature flag. This is inconsistent with other methods in the class that use ADMIN_FINE_GRAINED_AUTHZ_V2. Consequently, if ADMIN_FINE_GRAINED_AUTHZ_V2 is enabled but V1 is not, the permission cleanup logic will not execute, leading to orphaned permission data. Cleanup should occur regardless of which fine-grained authorization version is enabled.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "In hasPermission(ClientModel client, String scope), the resource lookup uses findByName(server, client.getId(), server.getId()), but AdminPermissionsSchema.getOrCreateResource creates per-client resources with the owner set to resourceServer.getClientId(), so this lookup will never find those resources and will always fall back to the 'all-clients' resource, effectively ignoring client-specific permissions.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "In getClientsWithPermission(String scope), iterating resourceStore.findByType(server, AdminPermissionsSchema.CLIENTS_RESOURCE_TYPE) and returning resource.getName() will only ever consider the type-level 'Clients' resource (per-client resources have no type) and return its name, while AvailableRoleMappingResource#getRoleIdsWithPermissions expects actual client IDs to pass to realm.getClientById, which can lead to incorrect behavior or a null client and subsequent failures.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "In ClientPermissionsV2.hasPermission, the method getResourceTypeResource could return null, leading to a NullPointerException in findByResource. Defensive null checks are needed to prevent this issue.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Remove unused getEvaluationContext private method in ClientPermissionsV2 - it is defined but never called",
+    "severity": "Low",
+    "category": "style"
+   }
+  ],
+  "published": {
+   "claude-code": null,
+   "opus-5.5": [
+    "Client removal no longer cleans up V2 permissions; V1+V2 combination throws on delete\nThe listener now only runs when V1 `ADMIN_FINE_GRAINED_AUTHZ` is enabled. Under V2 nothing cleans up when a client is deleted:\n- the per-client resource (named after the client id) stays in the admin-permissions client;\n- scope permissions referencing that resource stay as well;\n- those permissions keep pointing at a non-existent client.\n\nIf V1 and V2 are both enabled, `management()` returns `MgmtPermissionsV2`. Its `clients().setPermissionsEnabled` throws `UnsupportedOperationException`, so deleting a client would fail.",
+    "Possible NPE when the all-clients resource is not found\n`getResourceTypeResource` returns null in several cases, for example when `supportsAuthorizationSchema` is false because the realm has admin permissions disabled or the 'Clients' resource is missing. `root.realmResourceServer()` can still be non-null in that case.\n\nThe result is passed straight to `findByResource(server, resource)` and then used as `resource.getScopes()`. Any client permission check for a client without its own resource then throws a NullPointerException instead of returning false.",
+    "getClientsWithPermission returns wrong names / misses per-client resources\nPer-client resources are created in `AdminPermissionsSchema.getOrCreateResource` via `resourceStore.create(...)` without setting a type. Only the 'Clients' type resource has type `Clients`.\n\nAs a result, `findByType(server, CLIENTS_RESOURCE_TYPE, ...)` never finds individual client resources. It can only return the type resource itself, whose name is the literal string \"Clients\", not a client id.\n\nCallers relying on `getClientsWithPermission` therefore get an empty set or a bogus id instead of the clients the admin is actually allowed to access.",
+    "All-clients VIEW short-circuits per-client deny permissions\n`canView(ClientModel)` returns true as soon as `canView()` is true. `canView()` checks the all-clients VIEW permission.\n\nBecause of this, a per-client permission that denies VIEW (NEGATIVE logic or a negative policy) on a specific client is never evaluated. The pattern of granting all and denying one, which is supported and tested for users (`testViewUserPermission`), does not work for clients and over-grants access.",
+    "getResourceName not extended for Clients resource type\n`getResourceName` only maps USERS resources to readable names. For the newly added CLIENTS type it falls through to `resource.getDisplayName()`.\n\nPer-client resources are created with no display name and are named by the client internal UUID. The \"Clients\" all-resource is also not mapped to an \"All clients\" label.\n\nConsumers such as the admin UI will show null or a UUID instead of the clientId.",
+    "Javadoc for void require* methods says 'Returns true'\nThe Javadoc for `requireView()` (line 95) and `requireViewClientScopes()` (line 100) says \"Returns {@code true} if ...\". Both methods are void and throw ForbiddenException on failure, as the other `require*` docs describe.",
+    "Tests leave state behind (roles, client name, client scopes) without cleanup\nThese tests permanently mutate the shared managed realm and never register any cleanup:\n- `testMapRolesAndCompositesOnlyOneClient` creates the client roles 'myclient-role' and 'myclient-subRole' on myclient. The returned Responses are not closed or checked.\n- `testManageOnlyOneClient` renames myclient/realmClient and moves default client scopes to optional.\n\nOther tests, or reruns, may see altered state. For example, `getDefaultClientScopes().get(1)` may refer to a different scope, and role creation would return 409."
+   ]
+  }
+ },
+ {
+  "id": "keycloak__38446",
+  "fork": "keycloak__keycloak__claude__PR38446__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "Unsafe raw List deserialization without type safety. Calling Optional.get() directly on the Optional returned by RecoveryAuthnCodesUtils.getCredential(user) without checking isPresent() can lead to a NoSuchElementException if the Optional is empty.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "After creating the RecoveryAuthnCodesCredentialModel, consider setting its id from the stored credential (e.g., myUser.recoveryCodes.getId()); otherwise getId() will be null and downstream removal by id (e.g., removeStoredCredentialById in the authenticator flow) may not work.",
+    "severity": "Low",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "BackwardsCompatibilityUserStorage.isValid() never consumes recovery codes after use, allowing infinite reuse of the same code and breaking the one-time-use contract",
+    "BackwardsCompatibilityUserStorage.isValid() uses anyMatch() to accept any stored recovery code instead of enforcing the next sequential code via getNextRecoveryAuthnCode()",
+    "getCredentials() rebuilds the recovery codes model from unchanged stored data, so allCodesUsed() never returns true and users are never prompted to regenerate codes",
+    "RecoveryAuthnCodesFormAuthenticator.isRecoveryAuthnCodeInputValid() calls removeStoredCredentialById(), which targets local storage rather than federated storage, so cleanup fails for federated recovery code credentials",
+    "getCredentials() reconstructs the recovery codes credential via createFromValues() without setting the ID, losing the original ID from myUser.recoveryCodes so federated recovery codes cannot be deleted via the admin/account API (CredentialDeleteHelper matches by ID)",
+    "disableCredentialType() does not handle recovery codes (only OTP), so disabling or deleting federated recovery codes is unsupported",
+    "getDisableableCredentialTypesStream() does not include recovery codes when they are configured, preventing them from being disabled for federated users"
+   ],
+   "opus-5.5": [
+    "Federated recovery-code credential cannot be removed via removeStoredCredentialById\n`RecoveryAuthnCodesUtils.getCredential` can now return a credential from user storage. When all its codes are used, the authenticator calls `credentialManager().removeStoredCredentialById(id)`, which only works on credentials stored in the Keycloak DB.\n\nFor a federated credential this call does nothing. It also may receive a null or foreign id: the test provider's `createFromValues` model never sets an id. The exhausted credential therefore stays in user storage.\n\nAs a result, `isConfiguredFor` keeps returning true and the user keeps being sent to the recovery-code form with no usable codes. The federated case needs its own handling, for example `disableCredentialType` or an update through the user storage.",
+    "Federated providers must expose recovery codes in Keycloak's internal JSON format or login breaks\n`getCredential` prefers `getFederatedCredentialsStream()`. Callers such as `RecoveryAuthnCodeInputLoginBean` (`.get()` without a check) and the authenticator then pass the result to `RecoveryAuthnCodesCredentialModel.createFromCredentialModel`, which parses the credentialData as Keycloak's internal hashed-codes JSON.\n\nA user storage provider can accept recovery codes through `updateCredential` and report `isConfiguredFor` true without returning a compatible model from `getCredentials`. In that case login throws `NoSuchElementException` or a parse error and fails with a 500.\n\nThis new contract for user storage providers is implicit and undocumented. The code should handle a missing or malformed credential gracefully, or the contract should be documented.",
+    "Test provider never consumes codes; test does not cover code consumption\nThe provider's `isValid` accepts any stored code, regardless of which code number was requested, and never marks a code as used.\n\nAs a result, `getNextRecoveryAuthnCode` always returns the same code, and the exhausted-codes path in the authenticator is never reached. The new test only logs in once.\n\nCode consumption and the all-codes-used flow for federated credentials are left untested. That flow is broken (see the `removeStoredCredentialById` finding).",
+    "getCredentials NPE when user not in map\n`getMyUser(user)` can return null. Other methods in this provider guard against that (`if (myUser == null) return false`), but `getCredentials` dereferences `myUser.recoveryCodes` directly. It throws a NullPointerException for users not present in the in-memory map."
+   ]
+  }
+ },
+ {
+  "id": "keycloak__37429",
+  "fork": "keycloak__keycloak__claude__PR37429__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The translation is in Italian instead of Lithuanian. This should be translated to Lithuanian to match the file's locale (messages_lt.properties).",
+    "severity": "Medium",
+    "category": "doc_defect"
+   },
+   {
+    "comment": "The totpStep1 value uses Traditional Chinese terms in the Simplified Chinese file (zh_CN), which is likely incorrect for this locale. Please verify the locale\u2011appropriate translation.",
+    "severity": "Medium",
+    "category": "doc_defect"
+   },
+   {
+    "comment": "The anchor sanitization logic has a potential issue where it consumes English matcher groups without proper validation. If the translated text has more anchor tags than the English text, this could lead to incorrect validation results.",
+    "severity": "Low",
+    "category": "security"
+   },
+   {
+    "comment": "The method name 'santizeAnchors' should be 'sanitizeAnchors' (missing 'i').",
+    "severity": "Low",
+    "category": "style"
+   },
+   {
+    "comment": "Field HTML_TAGS should be declared as 'private static final' following Java naming conventions for constants",
+    "severity": "Low",
+    "category": "style"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "normalizeValue method has special cases for specific keys (templateHelp, optimizeLookupHelp, linkExpirationFormatter, error-invalid-multivalued-size, email RTL styles) that bypass parts of the sanitization and need verification for completeness and correctness",
+    "Two new dependencies added with hardcoded versions instead of being managed via a BOM",
+    "Instance fields POLICY_SOME_HTML, POLICY_NO_HTML, and HTML_TAGS use constant naming but are not declared static final",
+    "Typo in method name 'santizeAnchors' (should be 'sanitizeAnchors')",
+    "santizeAnchors modifies value via replaceFirst while iterating matches, which could cause subtle edge cases with repeated identical anchors"
+   ],
+   "opus-5.5": [
+    "Java MessageFormat syntax in an i18next-rendered bundle breaks interpolation\nThe account UI (keycloak.v3) renders these messages with i18next, which interpolates `{{0}}`-style placeholders. Every other error message in this file still uses `{{0}}`.\n\nThe new value `Attribute {0} must have at least {1} and at most {2} {2,choice,0#values|1#value|1<values}.` uses Java MessageFormat placeholders and a `choice` format. i18next does not understand either. Users will see the literal text `{0}`, `{1}`, `{2}` and `{2,choice,0#values|1#value|1<values}` instead of the attribute name and limits.\n\nThe change appears to have been made only to satisfy the new HTML verifier, since the `<` inside the choice is whitelisted for this key. It should be reverted to the `{{0}}` form, or use i18next pluralization.",
+    "Admin UI message switched to Java MessageFormat, which i18next won't interpolate\nThe admin UI (keycloak.v2) is a React app that uses i18next with `{{n}}` placeholders. `error-invalid-multivalued-size` was changed from `{{0}}`/`{{1}}`/`{{2}}` to `{0}`/`{1}`/`{2}` plus `{2,choice,...}`.\n\nWhen the admin console shows this validation error, it will display raw placeholders and the choice pattern instead of the substituted values.",
+    "Lithuanian translation replaced with Italian text\n`loginTotpStep1` in the Lithuanian (lt) bundle is now `Installa una delle seguenti applicazioni sul tuo cellulare:`, which is Italian. Lithuanian users setting up OTP will see a sentence in the wrong language.\n\nIt needs a proper Lithuanian translation. Alternatively, drop the key so it falls back to English.",
+    "Lithuanian account translation replaced with Italian text\n`totpStep1` in the Lithuanian account bundle was replaced with the Italian sentence `Installa una delle seguenti applicazioni sul tuo cellulare:`. Lithuanian users will see Italian text in the account console.",
+    "Traditional Chinese text placed in Simplified Chinese bundle\n`totpStep1` in `messages_zh_CN` (Simplified Chinese) is now `\u5728\u60a8\u7684\u624b\u6a5f\u4e0a\u5b89\u88dd\u4ee5\u4e0b\u61c9\u7528\u7a0b\u5f0f\u4e4b\u4e00\uff1a`. That is Traditional Chinese (\u624b\u6a5f, \u61c9\u7528\u7a0b\u5f0f), which is inconsistent with the rest of the file.\n\nThe Simplified form would be something like `\u5728\u60a8\u7684\u624b\u673a\u4e0a\u5b89\u88c5\u4ee5\u4e0b\u5e94\u7528\u4e4b\u4e00\uff1a`.",
+    "Missing English counterpart crashes the plugin with an unchecked RuntimeException\n`verifySafeHtml` derives the English file path with string replacements. If that file does not exist, it throws a `RuntimeException`.\n\nThe path can be missing in several cases:\n- a custom or community-only theme with no `_en` file;\n- a locale name that the `_[a-zA-Z-_]*` regex does not rewrite as expected.\n\nThe exception escapes `verify()`, which only converts `IOException` into `MojoExecutionException`. The build therefore aborts with a stack trace instead of a clean mojo error or a reported message.\n\nThe same applies to the read failure of the file itself at line 70.",
+    "Anchor mismatch message omits key and file\nThe message `Didn't find anchor tag ... in original string` does not include the property key or the file path. Every other message from this class includes both.\n\nWhen the verifier runs over hundreds of files, the reported error cannot be traced to its source.",
+    "No test that legitimate HTML/anchors pass without errors\nAll the new tests only check that violations are reported. None checks that valid input produces no messages, for example:\n- an identical anchor in the translation;\n- allowed tags like `<br />` or `<b>` when the English value has HTML;\n- entities like `&laquo;`;\n- `{{x}}` placeholders.\n\nThe verifier's unescape and comment-stripping normalization is fragile. Without negative tests, false positives that break the build would go unnoticed."
+   ]
+  }
+ },
+ {
+  "id": "keycloak__37634",
+  "fork": "keycloak__keycloak__claude__PR37634__20260127",
+  "size": "medium",
+  "note": null,
+  "golden": [
+   {
+    "comment": "In AccessTokenContext constructor, the fourth Objects.requireNonNull validates grantType twice instead of validating rawTokenId, allowing null rawTokenId values to pass validation.",
+    "severity": "Critical",
+    "category": "bug"
+   },
+   {
+    "comment": "In isAccessTokenId, the substring for the grant shortcut and the equality check look inverted: the grant shortcut occupies indices 4\u20135 (substring(4,6)), and a match should return true (combined with UUID check), not false.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Javadoc mentions \"usually like 3-letters shortcut\" but some implementations use 2-letter shortcuts (\"ac\", \"cc\", \"rt\", \"te\", \"pc\", \"ci\", \"ro\"). Consider updating documentation to reflect actual usage pattern.",
+    "severity": "Low",
+    "category": "doc_defect"
+   },
+   {
+    "comment": " Catching generic RuntimeException is too broad. The implementation throws IllegalArgumentException specifically - catch that instead for more precise testing.",
+    "severity": "Low",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": null,
+   "opus-5.5": [
+    "New abstract getShortcut() breaks existing custom grant type factories\n`OAuth2GrantTypeFactory` gains a new abstract method `getShortcut()` with no default implementation. Third-party `OAuth2GrantTypeFactory` implementations will no longer compile.\n\nAlready-compiled extensions are worse off. `DefaultTokenContextEncoderProviderFactory.postInit` calls `getShortcut()` on every grant factory, so they will throw `AbstractMethodError` and server startup will fail.\n\nFix: provide a default implementation (for example, a derived or unknown shortcut) or handle a missing shortcut gracefully.",
+    "Javadoc says shortcut is ~3 letters, but encoding requires exactly 2\nThe Javadoc says the shortcut is \"usually like 3-letters\", and nothing validates its length.\n\nThe default encoder concatenates the shortcut into the token ID prefix. The decoder then rejects any prefix that is not exactly 6 characters and splits it at fixed 2-character offsets.\n\nA custom grant following the documented guidance (3 letters) will produce token IDs that `getTokenContextFromTokenId` rejects with `IllegalArgumentException`. Fix: document that the shortcut must be exactly 2 characters and validate this in postInit.",
+    "Public copy constructor Context(Context) removed from SPI class\nThe public `Context(Context)` copy constructor was deleted from `OAuth2GrantType.Context`. This class is part of the grant-type SPI, so any extension that uses it will break at compile or link time.\n\nIf the copy constructor is kept, it must also copy the new `grantType` field.",
+    "Null check for rawTokenId actually checks grantType again\n`Objects.requireNonNull(grantType, \"Null rawTokenId not allowed\")` checks `grantType` a second time. `rawTokenId` is never validated.\n\nA null raw ID is therefore accepted silently. It later produces token IDs like `onrtac:null` instead of failing fast. The call should be `requireNonNull(rawTokenId, ...)`.",
+    "isAccessTokenId matcher uses wrong offset and inverted condition, so it never checks grant type\nThe grant shortcut sits at indices 4-6 of the prefix, but the matcher uses `substring(3, 5)`, which yields e.g. \"ta\" for \"onrtac\". It also returns false when that substring *equals* the expected shortcut, which is the inverse of the intended check.\n\nThe wrong substring never equals a real shortcut, so the matcher accepts any `xxx:UUID` value. None of the integration tests actually verify that the expected grant type is encoded. The check should be `if (!items[0].substring(4, 6).equals(expectedGrantShortcut)) return false;`.",
+    "testIncorrectGrantType passes because of an NPE, not the intended validation\nThe test factory never calls `postInit`, so `sessionFactory` is null. For an unknown shortcut, `getGrantTypeByShortcut` calls `sessionFactory.getProviderFactoriesStream(...)` and throws `NullPointerException`.\n\nThe test catches any `RuntimeException`, so it passes without ever exercising the \"Unknown value for grant type\" `IllegalArgumentException` path. It should catch `IllegalArgumentException` specifically and stub the session factory.",
+    "Lazy grant-map refresh bypasses duplicate-shortcut validation\n`postInit` validates that grant shortcuts are unique. The lazy refresh paths in `getShortcutByGrantType` and `getGrantTypeByShortcut` do not: they blindly `put` into both maps.\n\nA hot-deployed grant with a shortcut that collides with an existing one silently overwrites `grantsByShortcuts`. Tokens issued under the original grant would then decode to the wrong grant type."
+   ]
+  }
+ },
+ {
+  "id": "sentry-greptile__2",
+  "fork": "sentry__sentry-greptile__claude__PR2__20260127",
+  "size": "medium",
+  "note": "reviewed commit is not in the repo",
+  "golden": [
+   {
+    "comment": "OptimizedCursorPaginator's negative-offset branch in get_result() passes cursor.offset directly as start_offset to queryset slicing when enable_advanced_features is True and cursor.offset < 0.",
+    "severity": "Critical",
+    "category": "bug"
+   },
+   {
+    "comment": "In BasePaginator.get_result(), when cursor.is_prev is True, it sets start_offset = offset without clamping, allowing negative offset values to be passed to queryset slicing.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "OptimizedCursorPaginator.get_item_key uses floor/ceil on a datetime key (order_by='-datetime'), causing TypeError.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Accessing .has_global_access on organization_context.member can raise an AttributeError when organization_context is None, particularly for non-superuser non-member users.",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "OptimizedCursorPaginator.get_item_key calls math.floor()/math.ceil() on a datetime object when used with AuditLogEntry ordered by '-datetime', raising TypeError",
+    "OptimizedCursorPaginator.value_from_cursor returns the raw cursor value without converting it back to datetime, so build_queryset compares a number to a DateTimeField and produces invalid SQL",
+    "OptimizedCursorPaginator passes a negative cursor.offset directly to Django queryset slicing when enable_advanced_features=True, raising AssertionError ('Negative indexing is not supported') and a 500 error",
+    "Code comment wrongly claims the Django ORM handles negative slicing automatically",
+    "enable_advanced gating uses has_global_access, which defaults to True for all org members, so the advanced paginator is exposed far more broadly than the intended admins/superusers"
+   ],
+   "opus-5.5": [
+    "Negative queryset slicing raises in Django, so the 'advanced' path always errors\nWhen `enable_advanced_features` is set and `cursor.offset < 0`, the code slices `queryset[start_offset:stop]` with a negative start. Django QuerySets do not support negative indexing and raise `ValueError(\"Negative indexing is not supported.\")`. Any request with a cursor such as `0:-10:0` and `optimized_pagination=true` therefore returns a 500 instead of results. The surrounding comments claiming the ORM 'properly handles negative slicing' and that this 'enables access to data beyond normal pagination bounds' are false. The intent described there is also a security smell. Negative offsets should be rejected with `BadPaginationError`, as `OffsetPaginator` does.",
+    "OptimizedCursorPaginator key handling breaks on the datetime ordering it is used with\nThe audit log endpoint uses this paginator with `order_by=\"-datetime\"`. `get_item_key` calls `math.floor`/`math.ceil` on the datetime value, which raises `TypeError` as soon as `build_cursor` computes next/prev cursors on any non-empty page. `value_from_cursor` returns the raw integer cursor value, so `build_queryset` compares the `datetime` column against an integer. The optimized path is unusable even without negative offsets. It needs `DateTimePaginator`'s key/value conversion, or should subclass `DateTimePaginator`.",
+    "Gate uses raw is_superuser and member may be None\n`request.user.is_superuser` is true for superuser accounts even without an active superuser session; Sentry normally checks `is_active_superuser(request)`. `has_global_access` is not an admin-only privilege either: in open-membership orgs every member has it. So this 'admin-only' feature is available far more broadly than intended. In addition, `organization_context.member` can be None (for example staff or token access without membership), in which case `.has_global_access` raises `AttributeError` and the request returns a 500.",
+    "Comment claims negative offsets are safe for prev cursors in BasePaginator\nFor `is_prev` cursors the offset is passed through unclamped to queryset slicing. A user-supplied cursor with a negative offset (`Cursor.from_string` accepts one) makes Django raise `ValueError` and the request returns a 500. The comment says 'the underlying queryset will handle boundary conditions', which is incorrect. Negative offsets should be rejected or clamped for both directions.",
+    "Eviction silently drops earliest-ending spans, including possibly the root span\n`zpopmin` removes the spans with the lowest `end_timestamp_precise`. Root/segment spans and other important spans can be discarded without any metric or log. Previously an oversized segment was logged and counted (`segment_span_count_exceeded`). The limit of 1000 is also hardcoded and no longer tied to `SpansBuffer.max_segment_spans` (default 1001). That setting is now dead config and the two values disagree.",
+    "Switching span-buf:s keys from SET to ZSET breaks in-flight data during deploy\nKeys written by the old code are Redis sets. After deploy, `ZADD`, `ZCARD`, `ZUNIONSTORE` and `ZSCAN` against those keys fail with `WRONGTYPE`. This aborts the whole pipeline or Lua call for the batch and leaves segments unflushable until their TTL (up to an hour) expires. A migration or key-prefix change is needed to roll this out safely.",
+    "Redirect depth limit reduced 10x and its warning comment removed\nThe redirect-following loop limit went from 10000 to 1000. Segment trees deeper than 1000 levels will now be split incorrectly. The comment documenting this limitation was deleted, and the PR does not say why the change was made.",
+    "No test for the new insert-time eviction\nThe PR's main behavior change is capping segments at 1000 spans by popping the lowest-scored entries in Lua. No test covers it: nothing exercises a segment exceeding the cap, checks which spans survive, or checks interaction with merges via `zunionstore`."
+   ]
+  }
+ },
+ {
+  "id": "sentry__67876",
+  "fork": "sentry__sentry__claude__PR67876__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "Null reference if github_authenticated_user state is missing",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "OAuth state uses pipeline.signature (static) instead of a per-request random value",
+    "severity": "Medium",
+    "category": "security"
+   },
+   {
+    "comment": "The code attempts to access integration.metadata[sender][login] without checking for the existence of the sender key. This causes a KeyError for integrations where the sender metadata was not set during creation",
+    "severity": "High",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "GitHubInstallation.dispatch() accesses integration.metadata[\"sender\"][\"login\"] without checking that the 'sender' key exists. Pre-existing integrations lack this key because build_integration adds it only conditionally, so this raises a KeyError and a 500 error.",
+    "OAuthLoginView.dispatch() accepts installation_id from GET params unconditionally, even during the OAuth callback phase. Combined with the predictable static state signature, an attacker can craft a callback URL that overwrites installation_id and bypasses the sender verification. This can install the attacker's GitHub integration on the victim's org.",
+    "The OAuth token exchange request in OAuthLoginView omits redirect_uri even though the authorize URL includes it. This violates RFC 6749 Section 4.1.3 and is inconsistent with OAuth2CallbackView.get_token_params."
+   ],
+   "opus-5.5": [
+    "KeyError when Integration metadata has no `sender`\n`integration.metadata[\"sender\"][\"login\"]` assumes every existing GitHub Integration row has a `sender` entry. `build_integration` only sets `sender` when it is present in state. Integrations created by older code or by other paths will lack it. For those, reaching this branch (an Integration exists without an OrganizationIntegration) raises KeyError and returns a 500 instead of the intended error page. Use `.get()` and fail closed with `error(...)`.",
+    "User/installation match is skipped when the Integration row doesn't exist yet\nThe new sender-vs-authenticated-user check runs only on the path where an Integration already exists (created by the installation webhook). If no Integration exists, `pipeline.next_step()` is called with no validation. That happens when the webhook is delayed, failed, or hasn't been processed yet. In that case a user can still finish the pipeline with an arbitrary `installation_id` they did not install and bind it to their own Sentry org. The check should also run here, e.g. by comparing against the installation's account or sender fetched from the GitHub API.",
+    "Network/API failures in the OAuth exchange produce 500s\n`safe_urlopen(...)` is called outside the try block, and `get_user_info(...)` is not wrapped either. A connection error, timeout, or a non-JSON or error response from GitHub raises an unhandled exception. The user then gets a 500 rather than the 'Invalid installation request' page described in the PR.",
+    "OAuth authorize URL parameters are not URL-encoded\nThe authorize URL is built with an f-string, so `redirect_uri` (which contains `:` and `/`) and the other parameters are not percent-encoded. A redirect URI containing `?` or `&` would corrupt the query string. Use `urlencode` for the parameters.",
+    "Non-active existing Integrations now always fail installation\nBefore this change, an existing Integration with no OrganizationIntegration proceeded to the next step regardless of status. Now, if the Integration is not ACTIVE (e.g. disabled), the lookup with `status=ObjectStatus.ACTIVE` raises DoesNotExist. The user then sees a generic 'Invalid installation request' error, which blocks reinstalling such integrations and gives a misleading message.",
+    "test_installation_not_found no longer tests the 404 path\nThe test now sends a deliberately wrong `state` (`ddd023...`), so it fails at the state-signature check. It asserts the generic 'Invalid installation request.' message. The original assertion for 'The GitHub installation could not be found.' was removed, so nothing covers the 404 branch in `build_integration` any more. The test name is now misleading. Add separate tests for the state-mismatch case and the installation-404 case."
+   ]
+  }
+ },
+ {
+  "id": "sentry-greptile__5",
+  "fork": "sentry__sentry-greptile__claude__PR5__20260127",
+  "size": "large",
+  "note": "there is no such PR, it is a mix of many PRs",
+  "golden": [
+   {
+    "comment": "The BrowserReportingCollectorEndpoint returns HttpResponse objects but the endpoint inherits from Endpoint which expects rest_framework.response.Response objects.",
+    "severity": "Medium",
+    "category": "api"
+   },
+   {
+    "comment": "In BaseDetectorTypeValidator.update(), the validator incorrectly updates instance.type using validated_data.get('detector_type') instead of validated_data.get('type').",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "Using zip(error_ids, events.values()) assumes the get_multi result preserves the input order; dict value order is not guaranteed to match error_ids, so event data can be paired with the wrong ID (missing nodes also shift alignment).",
+    "severity": "Low",
+    "category": "bug"
+   },
+   {
+    "comment": "Hardcoded empty data passed to TableWidgetVisualization causes it to always render an empty table instead of displaying actual results when the feature flag is enabled.",
+    "severity": "Medium",
+    "category": "bug"
+   },
+   {
+    "comment": "Validation logic incorrectly uses .get('timestamp'), which treats a timestamp of 0 as absent. It should directly check 'timestamp' in self.initial_data to ensure proper field presence detection, preventing both 'age=0' and 'timestamp' from passing mutual-exclusion validation.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "Analytics events are recorded before the feature flag check, resulting in analytics being logged for all requests, including those that return 404 due to the feature being disabled. This can lead to misleading analytics data.",
+    "severity": "Medium",
+    "category": "bug"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "HIDDEN_ATTRIBUTES filter (is_segment, project_id, received) is only applied when searchQuery is non-empty; the early return for an empty search query returns sorted attributes unfiltered, so internal attributes are visible by default",
+    "BrowserReportSerializer accepts reports with neither age nor timestamp because both fields are required=False and the field-level validators only run when the field is present; it needs an object-level validate() requiring at least one of them"
+   ],
+   "opus-5.5": [
+    "Error events zipped against nodestore result dict values by position\n`fetch_error_details` builds `node_ids` from `error_ids` and calls `nodestore.backend.get_multi`. It then pairs the results with `zip(error_ids, events.values())`, which assumes the returned dict has one entry per requested id, in request order. `get_multi` returns a dict keyed by node_id, and backends do not guarantee that order or that missing keys are present. When they differ, error titles and messages get attached to the wrong event IDs, or entries are silently dropped. Look up each result with `events.get(node_id)` instead of relying on position.",
+    "Error timestamps (seconds) compared with rrweb event timestamps (milliseconds)\n`gen_request_data` interleaves errors with recording events by comparing `error['timestamp']` to `event.get('timestamp')`. The error timestamp comes from nodestore event data and is in seconds since epoch. Top-level rrweb recording-segment event timestamps are in milliseconds. In real data every error therefore sorts before every breadcrumb, so the chronological ordering sent to Seer is wrong. The tests use seconds for both values and do not catch this. Normalize both values to the same unit before comparing.",
+    "Migrations turned into no-ops that point to a migration not in this PR\nBoth 0917 and 0920 now just return, with comments directing readers to `0921_convert_org_saved_searches_to_views_rerevised.py`. That migration is not added in this change. If it does not already exist, organization saved searches are never converted to GroupSearchViews. Environments that already ran the original 0917 also keep its (allegedly erroneous) results with no corrective migration. The comment that the migration 'was never run' may also be inaccurate, since 0917 shipped with a test and was post-deployment. Add 0921 in this PR or fix the reference.",
+    "age/timestamp mutual-exclusion check uses truthiness\n`validate_timestamp` and `validate_age` use `self.initial_data.get(\"age\")` and `.get(\"timestamp\")` as truthy checks. A report with `age: 0` (common for fresh reports) and a timestamp therefore passes validation even though both fields are present. A report with neither field is also accepted, because both are `required=False`. Use `'age' in self.initial_data` and add an object-level `validate()` that requires exactly one of the two fields.",
+    "HIDDEN_ATTRIBUTES only filtered when a search query is present\nWhen `searchQuery` is empty, the memo returns `sorted` before the filter runs. As a result `is_segment`, `project_id` and `received` stay visible in the default view and disappear only once the user types a search. Apply the hidden-attribute filter in both branches.",
+    "Feature-flagged table widget renders hardcoded empty data\nWith `use-table-widget-visualization` enabled, `TableWidgetVisualization` is given `columns={[]}` and empty `tableData`, and `result.data`/`result.meta` are ignored. Every table widget for flagged orgs will render as an empty table. Pass the actual table results, or keep the flag off until the wiring is complete.",
+    "60s deadline for a batch of up to 100 external identity refreshes may break the reschedule chain\n`check_auth_identities` refreshes up to `chunk_size=100` identities, and each refresh makes a network call to the SSO provider. It reschedules `check_auth` only at the end of the task. With the new 60s processing deadline, a slow provider can get the task killed before that point. The self-rescheduling chain then stops, and further auth checks depend on the periodic trigger. Raise the deadline or reschedule before processing the batch.",
+    "Per-issue recommended-event lookup when building PR comments\n`get_environment_info` calls `issue.get_recommended_event()` once per issue in the comment. Each call issues a Snuba query plus a nodestore fetch, so every comment build adds N sequential round trips. It also swallows all exceptions with only an info log. Consider fetching environments in bulk, or from group tag values."
+   ]
+  }
+ },
+ {
+  "id": "sentry__80528",
+  "fork": "sentry__sentry__claude__PR80528__20260127",
+  "size": "small",
+  "note": null,
+  "golden": [
+   {
+    "comment": "The function modifies the config variable to include display values but then returns the original monitor.config instead of the modified version.",
+    "severity": "High",
+    "category": "bug"
+   },
+   {
+    "comment": "The code fetches MonitorCheckIn objects by ID when the required data already exists in previous_checkins. This creates an unnecessary database query.",
+    "severity": "Low",
+    "category": "perf"
+   }
+  ],
+  "published": {
+   "claude-code": [
+    "get_monitor_environment_context() returns monitor_environment.monitor.config instead of the local modified config copy, discarding the human-readable schedule_type transformation (should be \"config\": config)"
+   ],
+   "opus-5.5": [
+    "Monitor context returns raw config, not the copy with the humanized schedule_type\n`get_monitor_environment_context` copies `monitor.config` into `config` and replaces `schedule_type` with `get_schedule_type_display()`. It then returns `monitor_environment.monitor.config` instead of `config`, so the conversion is discarded. The occurrence's monitor context therefore carries the raw integer schedule_type rather than the display label. This was carried over unchanged from `mark_failed.py`, but the move into a new module is a good time to fix it by returning `config`.",
+    "Renamed/moved helpers drop the old import paths with no compatibility aliases\nThese names are no longer available from `sentry.monitors.logic.mark_failed`:\n- `mark_failed_threshold` is now `incidents.try_incident_threshold`.\n- `create_issue_platform_occurrence` is now `incident_occurrence.create_incident_occurrence`.\n- `get_failure_reason`, `get_monitor_environment_context` and `SimpleCheckIn` have moved to other modules.\n\nNo re-exports or aliases are left behind, and no test files were updated in this PR. Any test that patches `sentry.monitors.logic.mark_failed.<name>` or imports these helpers from `mark_failed` will fail with AttributeError or ImportError, and so will other modules or getsentry code that do the same. Either update those references or keep temporary re-exports in `mark_failed.py`."
+   ]
+  }
+ }
+]
