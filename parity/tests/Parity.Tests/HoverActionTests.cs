@@ -158,6 +158,24 @@ public sealed class HoverActionTests
         Assert.DoesNotContain(Middle, _desktop.Moves);
     }
 
+    // A tree at 100, 200 on the screen with items 16 of its own pixels high, and a node 30 right and 80 down in it.
+    [Theory]
+    // Windows does not scale the tree.
+    [InlineData(1.0, 130, 280, 60, 16, 130, 280, 60, 16)]
+    // Given in the tree's own pixels, of which the screen has two or one and a quarter.
+    [InlineData(2.0, 130, 280, 60, 16, 160, 360, 120, 32)]
+    [InlineData(1.25, 130, 280, 60, 16, 138, 300, 75, 20)]
+    // Given in screen pixels already, which the item's height in them tells.
+    [InlineData(2.0, 160, 360, 120, 32, 160, 360, 120, 32)]
+    [InlineData(1.25, 138, 300, 75, 20, 138, 300, 75, 20)]
+    public void A_trees_node_is_where_the_screen_has_it_whichever_pixels_it_was_given_in(
+        double scale, int x, int y, int width, int height, int screenX, int screenY, int screenWidth, int screenHeight)
+    {
+        Rectangle found = TreeNodeArea.OnScreen(new Rectangle(x, y, width, height), new Point(100, 200), scale, itemHeight: 16);
+
+        Assert.Equal(new Rectangle(screenX, screenY, screenWidth, screenHeight), found);
+    }
+
     [Fact]
     public void The_composed_picture_holds_the_window_and_the_tooltip_where_the_screen_has_them()
     {

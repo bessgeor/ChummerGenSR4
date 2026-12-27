@@ -11,7 +11,7 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
     public IReadOnlyList<HoverArea> FindHoverAreas(Func<IntPtr> window, string control) =>
         [.. finder.FindEach(window, control).Select(AreaOf).OfType<HoverArea>()];
 
-    private static HoverArea? AreaOf(AutomationElement element)
+    private HoverArea? AreaOf(AutomationElement element)
     {
         // A tree's node has no window of its own: the mouse reaches it through the tree's.
         IntPtr handle = element.Current.NativeWindowHandle;
@@ -33,9 +33,26 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
         }
 
         System.Windows.Rect area = element.Current.BoundingRectangle;
-        return area.IsEmpty
-            ? null
-            : new HoverArea(new Rectangle((int)Math.Round(area.X), (int)Math.Round(area.Y), (int)Math.Round(area.Width), (int)Math.Round(area.Height)), handle, name);
+        if (area.IsEmpty)
+        {
+            return null;
+        }
+
+        Rectangle bounds = new((int)Math.Round(area.X), (int)Math.Round(area.Y), (int)Math.Round(area.Width), (int)Math.Round(area.Height));
+        return new HoverArea(name is null ? bounds : NodeOnScreen(handle, bounds), handle, name);
+    }
+
+    private Rectangle NodeOnScreen(IntPtr tree, Rectangle reported)
+    {
+        NativeMethods.PointStruct client = default;
+        if (!NativeMethods.ClientToScreen(tree, ref client))
+        {
+            throw new InvalidOperationException($"ClientToScreen failed for the tree window {tree}.");
+        }
+
+        double scale = geometry.GetWindowRectangle(tree).Width / (double)geometry.GetRenderedWindowRectangle(tree).Width;
+        int itemHeight = (int)NativeMethods.SendMessage(tree, NativeMethods.TvmGetItemHeight, IntPtr.Zero, IntPtr.Zero);
+        return TreeNodeArea.OnScreen(reported, new Point(client.X, client.Y), scale, itemHeight);
     }
 
     public Rectangle VisibleBounds(IntPtr window) => geometry.GetVisibleBounds(window);
