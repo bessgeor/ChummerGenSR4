@@ -4,6 +4,8 @@ import type { JobKind } from "../agents/agent-job.js";
 import { partitionOf } from "../evals/dataset.js";
 import type { EvalRecord } from "../evals/eval-record.js";
 import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { goalsEndedHere } from "../goal/goals-here.js";
+import { readGoals } from "../goal/met-goal.js";
 import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readAbilities } from "../self/ability-history.js";
@@ -14,13 +16,22 @@ import {
   partitionKeyOf,
 } from "../tuning/auto-dataset.js";
 import { jobsAfter } from "./downstream.js";
+import { goalRows, goalTasks, goalTotals } from "./goal-table.js";
 import { newPieces, pieceId, readRetros, retrosOf } from "./retro-history.js";
 import type { RetroDocument } from "./retro-schemas.js";
 import { runCounts, type Counts } from "./run-counts.js";
 import { recordedEnds, type RunEnds } from "./run-ends.js";
 import { copyRun } from "./run-files.js";
+import { recordedGoals } from "./run-goals.js";
 import { rowsToRead, rowTotals, runRows, type WorkOutcome } from "./run-table.js";
-import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
+import {
+  goalOf,
+  isTaskKind,
+  looksAtTasks,
+  type RetroSubject,
+  type RetroTopic,
+  type TaskKind,
+} from "./task-kinds.js";
 import { taskRows, taskTotals } from "./task-table.js";
 import { taskCounts, type Task } from "./tasks.js";
 
@@ -33,6 +44,8 @@ const maximumAfter = 4;
 /** How many tasks the table holds at most, the newest ones, and how many jobs they may have. */
 const maximumTasks = 40;
 const maximumTaskJobs = 300;
+/** How many tasks the table of a goal holds at most, the newest ones; its numbers are over all. */
+const maximumGoalTasks = 400;
 /** How many of the tasks the job gets in full, and how many jobs of each. */
 const maximumTasksRead = 4;
 const maximumJobsRead = 12;
@@ -52,6 +65,10 @@ export type LookBack = {
   readonly earlier: readonly object[];
   readonly lastUtc: string;
   readonly open: readonly string[];
+  /** The goal it is about and how it ended. */
+  readonly goal?: object;
+  /** Whether that goal is still worked on: a look at it in between counts as a trial. */
+  readonly isUnended?: boolean;
 };
 
 export type LookBackRequest = {
@@ -151,6 +168,16 @@ function lookAtRuns(jobKind: JobKind, past: Past): LookBack {
   };
 }
 
+/** Copies a task into a folder, each of its jobs into one with its name in the task's row. */
+function copyTask(paths: WorkflowPaths, task: Task, folder: string): void {
+  const visible = task.jobs.filter(maySee);
+  const { jobs } = taskRows([task], maySee, () => null)[0]!;
+  for (const job of rowsToRead(jobs, maximumJobsRead)) {
+    const record = visible[jobs.indexOf(job)]!;
+    copyRun(paths, record, join(folder, `${job.name}-${record.jobKind}`));
+  }
+}
+
 /** The newest tasks that fit in the table, the oldest first; at least one. */
 function newestTasks(tasks: readonly Task[]): Task[] {
   let jobs = 0;
@@ -177,20 +204,47 @@ function lookAtTasks(kind: TaskKind, past: Past): LookBack {
     names: new Map([...taskOf].map(([name, task]) => [name, task.id])),
     read,
     copy: (folder) => {
-      for (const name of read) {
-        const visible = taskOf.get(name)!.jobs.filter(maySee);
-        const { jobs } = rows.find((row) => row.task === name)!;
-        for (const job of rowsToRead(jobs, maximumJobsRead)) {
-          const record = visible[jobs.indexOf(job)]!;
-          copyRun(paths, record, join(folder, name, `${job.name}-${record.jobKind}`));
-        }
-      }
+      for (const name of read) copyTask(paths, taskOf.get(name)!, join(folder, name));
     },
   };
 }
 
-/** What a retro of a kind of job or task looks back on; a setup error when nothing is new. */
-export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack {
+/** The whole way to a goal: every task that worked for it, from the first on. */
+function lookAtGoal(name: string, past: Past): LookBack {
+  const { paths, records, retros, ends, workOf, now } = past;
+  const goal = readGoals(paths.repositoryRoot).get(name);
+  if (goal === undefined) throw new SetupError(`There is no goal '${name}'.`);
+  const end = past.isPast
+    ? undefined
+    : goalsEndedHere(paths).find((ended) => ended.goal.name === name);
+  const goals = recordedGoals(paths);
+  const own = records.filter((record) => goals(record) === name);
+  const tasks = goalTasks(own, ends, now).filter(({ task }) => task.jobs.some(maySee));
+  if (tasks.length === 0) throw nothingNew(`tasks for the goal ${name}`);
+  const rows = goalRows(tasks, maySee, workOf);
+  const shown = rows.slice(-maximumGoalTasks);
+  const taskNamed = new Map(rows.map((row, index) => [row.task, tasks[index]!.task]));
+  const read = rowsToRead(shown, maximumTasksRead).map((row) => row.task);
+  const topicsOfGoals = retros.filter((retro) => goalOf(retro.topic) !== null && !retro.trial);
+  return {
+    rows: shown,
+    totals: goalTotals(rows),
+    names: new Map(shown.map((row) => [row.task, row.id])),
+    read,
+    copy: (folder) => read.forEach((row) => copyTask(paths, taskNamed.get(row)!, join(folder, row))),
+    earlier: topicsOfGoals.map(({ topic, endedUtc, answer }) => ({ topic, endedUtc, ...answer })),
+    lastUtc: end?.endedUtc ?? tasks.at(-1)!.task.finishedUtc,
+    open: [],
+    goal: {
+      ...goal,
+      ended: end === undefined ? null : { outcome: end.outcome, by: end.by, utc: end.endedUtc },
+    },
+    isUnended: end === undefined,
+  };
+}
+
+/** What a retro looks back on; a setup error when nothing is new. */
+export function lookBack(topic: RetroSubject, request: LookBackRequest): LookBack {
   const { paths, before, now } = request;
   const until = (utc: string) => before === null || utc < before;
   const past: Past = {
@@ -203,17 +257,20 @@ export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack 
     isPast: before !== null,
     now,
   };
-  return isTaskKind(topic) ? lookAtTasks(topic, past) : lookAtRuns(topic, past);
+  const goal = goalOf(topic);
+  if (goal !== null) return lookAtGoal(goal, past);
+  return isTaskKind(topic) ? lookAtTasks(topic, past) : lookAtRuns(topic as JobKind, past);
 }
 
 /** Writes the folder of the retro's job: the numbers, the table, and what it gets in full. */
-export function writeLookBack(look: LookBack, topic: RetroTopic, folder: string): void {
+export function writeLookBack(look: LookBack, topic: RetroSubject, folder: string): void {
   mkdirSync(folder, { recursive: true });
   const write = (name: string, value: unknown) =>
     writeFileSync(join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
   write("totals.json", look.totals);
   write("earlier.json", look.earlier);
-  const table = isTaskKind(topic) ? "tasks" : "runs";
+  if (look.goal !== undefined) write("goal.json", look.goal);
+  const table = looksAtTasks(topic) ? "tasks" : "runs";
   writeFileSync(join(folder, `${table}.jsonl`), jsonLines(look.rows));
   look.copy(join(folder, table));
 }

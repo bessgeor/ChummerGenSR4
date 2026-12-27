@@ -9,6 +9,7 @@ import {
   isRecorded,
   metGoalsFolder,
   metPath,
+  readBlocked,
   readGoals,
   readyGoals,
   recordBlocked,
@@ -29,6 +30,27 @@ export function goalsMetHere(paths: Paths): { readonly goal: GoalFile; readonly 
   return [...readGoals(paths.repositoryRoot).values()].flatMap((goal) => {
     const met = metHere(paths, goal);
     return met === null ? [] : [{ goal, met }];
+  });
+}
+
+/** How work on a goal came to an end on this machine. */
+export type GoalEnd = {
+  readonly goal: GoalFile;
+  readonly outcome: "met" | "blocked";
+  /** The met goals that stand in its way. */
+  readonly by: readonly string[];
+  readonly endedUtc: string;
+};
+
+/** The goals, as they are now, that threads of this machine met or gave up for met ones. */
+export function goalsEndedHere(paths: Paths): GoalEnd[] {
+  return [...readGoals(paths.repositoryRoot).values()].flatMap((goal): GoalEnd[] => {
+    const met = metHere(paths, goal);
+    if (met !== null) return [{ goal, outcome: "met", by: [], endedUtc: met.metUtc }];
+    const blocked = readBlocked(metGoalsFolder(paths.workflowFolder), goal);
+    if (blocked === null) return [];
+    const by = blocked.by.map((item) => item.goal);
+    return [{ goal, outcome: "blocked", by, endedUtc: blocked.blockedUtc }];
   });
 }
 

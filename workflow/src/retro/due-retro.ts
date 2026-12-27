@@ -1,11 +1,13 @@
 import type { EvalRecord } from "../evals/eval-record.js";
+import type { GoalEnd } from "../goal/goals-here.js";
 import type { HarnessSettings } from "../harness-settings.js";
 import { maySee } from "./look-back.js";
 import { newPieces, nextRetroOf, retrosOf } from "./retro-history.js";
 import type { RetroDocument } from "./retro-schemas.js";
 import { runCounts, type Counts } from "./run-counts.js";
 import type { RunEnds } from "./run-ends.js";
-import type { RetroTopic } from "./task-kinds.js";
+import type { RunGoals } from "./run-goals.js";
+import { goalTopic, type RetroSubject, type RetroTopic } from "./task-kinds.js";
 import { taskCounts, type Task } from "./tasks.js";
 
 /** How long after a retro without a valid answer the loop starts none of that kind. */
@@ -24,8 +26,9 @@ function failedLately(records: readonly EvalRecord[], now: Date): ReadonlySet<st
 }
 
 /**
- * The kind of job or task whose retro the loop starts next, or null when none is due. The kind that
- * waited the longest for one goes first, so that one with many runs does not hold up the others.
+ * What the loop starts a retro of next, or null when none is due. A goal that ended goes first, and
+ * then the kind of job or task that waited the longest, so that one with many runs does not hold up
+ * the others.
  */
 export function dueRetro(
   records: readonly EvalRecord[],
@@ -33,8 +36,15 @@ export function dueRetro(
   settings: HarnessSettings,
   retros: readonly RetroDocument[],
   now: Date,
-): RetroTopic | null {
+  goals: { readonly ended: readonly GoalEnd[]; readonly of: RunGoals },
+): RetroSubject | null {
   const failed = failedLately(records, now);
+  for (const { goal, endedUtc } of goals.ended) {
+    const topic = goalTopic(goal.name);
+    if (failed.has(topic)) continue;
+    if (retrosOf(retros, topic).some((retro) => retro.lastUtc >= endedUtc)) continue;
+    if (records.some((record) => maySee(record) && goals.of(record) === goal.name)) return topic;
+  }
   const isDue = <T extends EvalRecord | Task>(counts: Counts<RetroTopic, T>): boolean =>
     counts.counted.length >= nextRetroOf(counts, settings, retros) &&
     !failed.has(counts.topic) &&

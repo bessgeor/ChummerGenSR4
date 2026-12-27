@@ -48,7 +48,7 @@ const retro = (topic: RetroTopic, ended: number, overrides: Partial<RetroDocumen
 });
 
 const due = (records: readonly EvalRecord[], retros: readonly RetroDocument[] = [], hour = 20) =>
-  dueRetro(records, () => true, settings, retros, new Date(at(hour)));
+  dueRetro(records, () => true, settings, retros, new Date(at(hour)), { ended: [], of: () => null });
 
 test("a retro is due at the job kind's own counts, for the kind that waited the longest", () => {
   const reviews = runs("self-review", 4);

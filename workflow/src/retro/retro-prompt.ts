@@ -1,7 +1,13 @@
 import type { JobKind } from "../agents/agent-job.js";
 import { followedBy } from "./downstream.js";
 import { exitsOf, maximumFindings, type RetroExit } from "./retro-schemas.js";
-import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
+import {
+  isTaskKind,
+  goalOf,
+  looksAtTasks,
+  type RetroSubject,
+  type TaskKind,
+} from "./task-kinds.js";
 
 export const retroPromptVersion = "retro-v3";
 
@@ -72,14 +78,43 @@ const tasksOf = (kind: TaskKind): Subject => ({
   ],
 });
 
+const wayToGoal: Subject = {
+  start: [
+    "A program works toward a goal that a tool measures. It gives the work to models as tasks of",
+    "several jobs each: steps toward the goal, fixes of differences, discoveries, and changes of",
+    "its own code. Look back on the whole way to one goal and find what made it longer, dearer or",
+    "worse than it had to be: the order of the tasks, steps that brought the measure no nearer or",
+    "were taken back by later ones, the same obstacle met again and again, a statement or limit of",
+    "the goal that misled the work, a tool that was built too late.",
+    "What goes wrong inside one job or one task is looked at elsewhere.",
+  ],
+  files: [
+    "- goal.json: the goal, its measure, and how it ended: met, blocked by goals that were met",
+    "  before, or null while the work goes on.",
+    "- totals.json: numbers over the whole way, counted by the program, with what the measure",
+    "  still found after each merged step. Do not count again.",
+    "- tasks.jsonl: one line for each task, the oldest first, at most the newest 400: its name,",
+    "  kind, time, cost, how many jobs of each kind it had, and what became of it. Some jobs may",
+    "  be left out; notShown says how many. That is on purpose and no finding.",
+    "- tasks/<name>/<job>/: some of the tasks in full, most or all of their jobs: record.json, and",
+    "  the logs of what the job read, thought and answered. A first log that ends with an",
+    "  error of the backend was run again; the next log has the work.",
+  ],
+};
+
+function subjectOf(topic: RetroSubject): Subject {
+  if (goalOf(topic) !== null) return wayToGoal;
+  return isTaskKind(topic) ? tasksOf(topic) : runsOf(topic as JobKind);
+}
+
 /** The prompt of a retro; everything it is about lies in the context folder. */
 export function retroPrompt(
-  topic: RetroTopic,
+  topic: RetroSubject,
   contextFolder: string,
   sourceFolders: readonly string[],
 ): string {
-  const { start, files } = isTaskKind(topic) ? tasksOf(topic) : runsOf(topic);
-  const pieces = isTaskKind(topic) ? "tasks" : "runs";
+  const { start, files } = subjectOf(topic);
+  const pieces = looksAtTasks(topic) ? "tasks" : "runs";
   return [
     `PROMPT_VERSION=${retroPromptVersion}`,
     ...start,

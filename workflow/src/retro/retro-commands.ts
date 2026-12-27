@@ -12,7 +12,7 @@ import type { RetroDocument } from "./retro-schemas.js";
 import { runCounts, type Counts } from "./run-counts.js";
 import type { RunEnds } from "./run-ends.js";
 import type { RunGoals } from "./run-goals.js";
-import { isTaskKind, taskKinds, type RetroTopic } from "./task-kinds.js";
+import { goalTopic, isTaskKind, taskKinds, type RetroSubject, type RetroTopic } from "./task-kinds.js";
 import { taskCounts, type Task } from "./tasks.js";
 
 export const retroUsage = `Usage: npm run retro -- <command>
@@ -23,10 +23,12 @@ export const retroUsage = `Usage: npm run retro -- <command>
             what the model jobs cost, of the last n days or since the first record: by job kind,
             by block (a discovery, the diagnosis or fix of a difference, a goal step, a change of
             the harness, an eval run) and by goal
-  run (--job <kind> | --task <kind>) [--model <model>] [--before <utc time>] [--source <folder>]
+  run (--job <kind> | --task <kind> | --goal <name>) [--model <model>] [--before <utc time>]
+      [--source <folder>]
             looks back on the runs of a job kind, or on whole tasks (fix, goal-step, discovery
             or harness-change), since their last retro, whether one is due or not: a model job
-            reads them and what followed, and names what keeps going wrong. The
+            reads them and what followed, and names what keeps going wrong. With --goal it looks
+            back on the whole way to a goal; while the goal is worked on, that is a trial. The
             findings are stored in out/retro/<id>/retro.json; nothing acts on them yet. With one
             of the last three options it is a trial, which later retros ignore: another model,
             only what finished before a time, or other code to read, such as a checkout from the
@@ -115,8 +117,10 @@ function retroLines({ retroId, answer, runs }: RetroDocument): string[] {
 }
 
 /** What the retro asked for is about. */
-function topicOf(job: string | null, task: string | null): RetroTopic {
-  if ((job === null) === (task === null)) throw new SetupError("Give either --job or --task.");
+function topicOf(job: string | null, task: string | null, goal: string | null): RetroSubject {
+  if ([job, task, goal].filter((given) => given !== null).length !== 1)
+    throw new SetupError("Give one of --job, --task and --goal.");
+  if (goal !== null) return goalTopic(goal);
   const [option, kinds, given] =
     task === null ? ["--job", jobKinds, job] : ["--task", taskKinds, task];
   const topic = (kinds as readonly RetroTopic[]).find((kind) => kind === given);
@@ -126,9 +130,9 @@ function topicOf(job: string | null, task: string | null): RetroTopic {
 }
 
 const run: Command = async (args, context) => {
-  const names = ["job", "task", "model", "before", "source"];
+  const names = ["job", "task", "goal", "model", "before", "source"];
   const options = CommandOptions.parse("run", args, names, [], helpCommand);
-  const topic = topicOf(options.text("job"), options.text("task"));
+  const topic = topicOf(options.text("job"), options.text("task"), options.text("goal"));
   const before = options.text("before");
   if (before !== null && Number.isNaN(Date.parse(before)))
     throw new SetupError(`--before must be a time such as 2026-12-26T04:08:00Z, got '${before}'.`);

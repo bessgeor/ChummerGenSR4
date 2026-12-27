@@ -135,8 +135,8 @@ export const EvalRecordSchema = z.strictObject({
   origin: z.enum(origins),
   /** The goal the job worked for, or null for none; absent in a record stored before it was kept. */
   goal: z.string().min(1).nullable().optional(),
-  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, a step toward a goal, a repair of the workflow's own code, or the job kind a retro looks back on. */
-  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step", "self-repair", "job-kind", "task-kind"]), id: z.string().min(1) }),
+  /** A cluster, a graded record, a discovery thread (rank), a discovery target (scenario) the eval run a tuning proposal was made from, a step toward a goal, a repair of the workflow's own code, or the job kind, task kind or goal a retro looks back on. */
+  subject: z.strictObject({ kind: z.enum(["discrepancy-cluster", "eval-record", "discovery-thread", "discovery-target", "eval-run", "goal-step", "self-repair", "job-kind", "task-kind", "goal"]), id: z.string().min(1) }),
   /** For a workflow challenge: the ID of the hypothesis record it challenged; null for every other job. */
   challenged: z.string().min(1).nullable().default(null),
   /** For a workflow diagnosis job: the number of the cluster's hypothesis it belongs to; absent in a record of the first hypothesis stored before there were several, and in every other job. */
