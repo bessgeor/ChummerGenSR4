@@ -39,6 +39,11 @@ test("AGENTS.md runs the .NET job, whose tests compare the canonical hash in it"
   equal(planOf("workflow/adapter.json").dotnet, true);
 });
 
+test("a goal's file or record runs the .NET job, which holds the build to the met goals", () => {
+  ok(jobs(planOf("workflow/goals/coverage.json")).includes("dotnet"));
+  ok(jobs(planOf("workflow/goals/met/coverage.json")).includes("dotnet"));
+});
+
 test("app code runs the .NET job and the tests that read the app", () => {
   const planned = planOf("Core/Character.cs");
   deepEqual(jobs(planned), ["dotnet"]);
