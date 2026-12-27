@@ -28,11 +28,15 @@ A repair, which the loop merges itself, SHALL change only the files `workflow/sr
 - **THEN** it is refused before its review, and the developer is told
 
 ### Requirement: A repair is shown to repair
-Before it is published, a repair SHALL be approved by a review job of another model, and its new tests SHALL compile and fail on the source as it was and pass with the repair, where everything SHALL compile. It SHALL be merged only when CI's `gate` passed on the reviewed commit, and opened only while no other pull request of the loop waits for CI.
+Before a job reviews it, every round of a repair or an ability SHALL compile, with the parity tools and all their tests when it changes C#; this SHALL run nothing of the change. What does not compile SHALL go back to the developer with the compiler's messages. A machine on which the parity tools do not build without the change either SHALL end the work, recorded as cut short. Before it is published, a repair SHALL be approved by a review job of another model, and its new tests SHALL compile and fail on the source as it was and pass with the repair, where everything SHALL compile. It SHALL be merged only when CI's `gate` passed on the reviewed commit, and opened only while no other pull request of the loop waits for CI.
 
 #### Scenario: A test that proves nothing
 - **WHEN** the new test passes without the repair
 - **THEN** the change goes back to the developer, within four rounds
+
+#### Scenario: A change that does not compile
+- **WHEN** a round's change passes the rules and does not compile
+- **THEN** it goes back to the developer with the compiler's messages, and no review job runs for it
 
 ### Requirement: Repairs are limited
 A failure SHALL be recognised again whatever its paths, numbers and IDs. Within a week it SHALL be looked at once, and once more when its repair was merged and did not end it, and at most three repairs SHALL start within a day. A usage limit SHALL count against neither.
@@ -97,7 +101,7 @@ With `--self-repair` and `--pull-requests`, before the next thread and when the 
 - **THEN** the daily limits apply
 
 ### Requirement: An ability is shown in the real app
-Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial and the differences it shows between the apps SHALL be in the pull request.
+Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. When an action of the trial fails, the developer SHALL be told which one, on which app, and the reason the capture tool gave. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial and the differences it shows between the apps SHALL be in the pull request.
 
 #### Scenario: An ability that does nothing
 - **WHEN** the original app looks the same before and after the ability was used
@@ -110,6 +114,10 @@ Before it is published, an ability SHALL be approved by a review job of another 
 #### Scenario: A window test that keeps failing here
 - **WHEN** a window test of the change fails on the lane for the third time
 - **THEN** the change is proposed, and the pull request names the test
+
+#### Scenario: An action of the trial fails
+- **WHEN** the trial's second action fails on the original app
+- **THEN** the next round is told that app, the action with its place in the trial, and the tool's reason
 
 ### Requirement: An ability has limits
 Besides what a proposal may change, an ability SHALL change only the schemas and examples of the contracts, whose generated code the program makes, new tests on windows of their own that run on the lane and in CI, and existing tests other than the known differences, the self-repair's, the supervisor's and publishing's. No existing test case SHALL be removed, renamed, commented out, skipped, made conditional or left earlier, nor lose assertions or rows of data. A goal, an exclusion, CI, packages and `workflow/src/self/` SHALL stay out of reach. CI SHALL check this with the base branch's checker.
@@ -177,8 +185,30 @@ Of all processes of a checkout, one SHALL run `git worktree` commands at a time,
 - **THEN** the thread waits for the removal and lists the rest
 
 ### Requirement: Each round of a change knows what is open
-A job that goes on with a change of the program SHALL be told, in every round, what did not pass last, what an earlier round left open and no later one was shown to answer, what its open pull request asks for, how many lines the change has of those it may have, with its largest files, and for an ability its last trial. A size limit SHALL NOT be a reason to take away, rename or merge a test case.
+A job that goes on with a change of the program SHALL be told, in every round, what did not pass last, what an earlier round left open and no later one was shown to answer, what its open pull request asks for, how many lines the change has of those it may have, with its largest files, and for an ability its last trial. A size limit SHALL NOT be a reason to take away, rename or merge a test case. A job that writes or reviews a change SHALL be told by examples which lines the program refuses, and the examples SHALL be refused by the same patterns. A revision of an open pull request SHALL be told that the change's own published tests count as existing ones.
 
 #### Scenario: The rules refuse a round
 - **WHEN** a revision answers a comment, and its second round breaks a rule
 - **THEN** the third round is told the rule, the comment, and what the first round's trial left open
+
+#### Scenario: A line the program refuses
+- **WHEN** a job is asked to write a change that may hold C#
+- **THEN** its first prompt names what the program refuses there, before a round is lost to it
+
+### Requirement: Work on the program goes on after a usage limit
+A repair of the program, a new ability and the revision of one SHALL wait for a usage limit as diagnosis does, and then run the job that it stopped again; the plan and the rounds before it SHALL stay done. A stop request and the end of the work SHALL end the wait.
+
+#### Scenario: Limit in a review
+- **WHEN** the review of a repair of the program meets a usage limit
+- **THEN** the review runs again after the wait, and neither the plan nor the developer's job does
+
+### Requirement: Rounds of work on the program come from the shared block
+What is due after each job of a developer or a reviewer SHALL be decided by the block that the repair tries and the goal steps use, with these rules: the rounds are limited and the refusing reviews are not; a developer's job that failed uses a round; a review that failed and a developer who is stuck end the work. A finding of a step SHALL stay open until a later round gets past that step, the last two of a step that checks several things, and the developer SHALL be told all that is open.
+
+#### Scenario: A round that ends early
+- **WHEN** the checks refused a change and the next round breaks the program's rules
+- **THEN** the developer is told of the rules first and also of what the checks refused
+
+#### Scenario: A step that was passed
+- **WHEN** a review asked for a change, and the checks refuse the next round
+- **THEN** the developer is told of the checks and no longer of the review

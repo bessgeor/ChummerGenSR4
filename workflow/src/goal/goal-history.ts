@@ -1,6 +1,8 @@
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { z } from "zod";
 import { goalStages } from "../evals/eval-record.js";
+import { readsOldWords } from "./goal-left.js";
+import { PlannedTestSchema, type PlannedTest } from "./goal-schemas.js";
 
 /** The model of each kind of job of a step, the last one's; null when the step had none. */
 export const StepModelsSchema = z.strictObject({
@@ -15,13 +17,15 @@ export type StepModels = z.infer<typeof StepModelsSchema>;
  * One finished step toward a goal, kept over all threads: what the planner learns from and the
  * task size is tuned by.
  */
-export const GoalHistoryEntrySchema = z.strictObject({
+export const GoalHistoryEntrySchema = readsOldWords(z.strictObject({
   schemaVersion: z.literal(1),
   goal: z.string().min(1),
   thread: z.string().min(1),
   step: z.string().min(1),
   title: z.string().nullable(),
   preparatory: z.boolean(),
+  /** The tests its plan named; absent in an entry stored before plans named any. */
+  tests: z.array(PlannedTestSchema).optional(),
   outcome: z.enum(["promoted", "rejected"]),
   stage: z.enum(goalStages).nullable(),
   reason: z.string().nullable(),
@@ -30,8 +34,9 @@ export const GoalHistoryEntrySchema = z.strictObject({
    * in an entry stored before it was kept.
    */
   executionFailure: z.boolean().optional(),
-  usesBefore: z.number().int().nonnegative(),
-  usesAfter: z.number().int().nonnegative().nullable(),
+  /** What the goal's measure still found before the step and after it; null when it was never built. */
+  leftBefore: z.number().int().nonnegative(),
+  leftAfter: z.number().int().nonnegative().nullable(),
   changedLines: z.number().int().nonnegative().nullable(),
   sizeLimit: z.number().int().positive(),
   rounds: z.number().int().nonnegative(),
@@ -46,7 +51,7 @@ export const GoalHistoryEntrySchema = z.strictObject({
     .nullable(),
   models: StepModelsSchema,
   concludedUtc: z.string(),
-});
+}));
 export type GoalHistoryEntry = z.infer<typeof GoalHistoryEntrySchema>;
 
 const namespace = (goal: string) => ["goal-step", goal];
@@ -86,6 +91,16 @@ export async function goalHistory(store: BaseStore, goal: string): Promise<GoalH
     if (items.length < page) break;
   }
   return entries.sort((left, right) => (left.concludedUtc < right.concludedUtc ? -1 : 1));
+}
+
+/** The tests that the accepted steps named, each once. */
+export function plannedTests(
+  history: readonly Pick<GoalHistoryEntry, "outcome" | "tests">[],
+): PlannedTest[] {
+  const tests = history
+    .filter((entry) => entry.outcome === "promoted")
+    .flatMap((entry) => entry.tests ?? []);
+  return [...new Map(tests.map((test) => [`${test.project} ${test.name}`, test])).values()];
 }
 
 /** The goals that steps were taken toward. */
@@ -145,7 +160,7 @@ export function tunedSize(
   return sizeLadder[rung]!;
 }
 
-/** How many preparatory steps may be accepted in a row before one must lower the number of uses. */
+/** How many preparatory steps may be accepted in a row before one must leave less of the measure. */
 export const maximumPreparatory = 2;
 
 export function mayPrepare(
@@ -164,7 +179,7 @@ export function describeHistory(goal: string, history: readonly GoalHistoryEntry
   if (history.length === 0) return [`Goal ${goal}: no step has finished yet.`];
   const promoted = history.filter((entry) => entry.outcome === "promoted");
   const removed = promoted.reduce(
-    (sum, entry) => sum + entry.usesBefore - (entry.usesAfter ?? entry.usesBefore),
+    (sum, entry) => sum + entry.leftBefore - (entry.leftAfter ?? entry.leftBefore),
     0,
   );
   const minutes = history.reduce((sum, entry) => sum + entry.modelMilliseconds, 0) / 60_000;
@@ -177,8 +192,8 @@ export function describeHistory(goal: string, history: readonly GoalHistoryEntry
   return [
     `Goal ${goal}: ${promoted.length} of ${history.length} steps promoted ` +
       `(${share(promoted.length, history.length)}), ` +
-      `${removed} forbidden uses removed, ${minutes.toFixed(0)} model minutes` +
-      `${removed > 0 ? ` (${(minutes / removed).toFixed(1)} per use)` : ""}.`,
+      `${removed} fewer left, ${minutes.toFixed(0)} model minutes` +
+      `${removed > 0 ? ` (${(minutes / removed).toFixed(1)} each)` : ""}.`,
     "First change accepted in " +
       `${share(promoted.filter((entry) => entry.rounds === 1).length, promoted.length)} of the ` +
       "promoted steps; " +
@@ -190,7 +205,7 @@ export function describeHistory(goal: string, history: readonly GoalHistoryEntry
       (entry) =>
         `${entry.concludedUtc.slice(0, 16)} ` +
         `${entry.outcome === "promoted" ? "promoted" : `rejected at ${entry.stage}`} ` +
-        `${entry.usesBefore} -> ${entry.usesAfter ?? "-"} uses, ${entry.changedLines ?? "-"} ` +
+        `${entry.leftBefore} -> ${entry.leftAfter ?? "-"} left, ${entry.changedLines ?? "-"} ` +
         `of ${entry.sizeLimit} lines, ` +
         `${entry.rounds} rounds: ${entry.title ?? "no plan"}`,
     ),

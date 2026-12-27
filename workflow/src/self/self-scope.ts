@@ -56,8 +56,8 @@ const contract = /^contracts\/(?:schemas|examples)\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\
 const generated = /^contracts\/generated\/(?:csharp|typescript)\/[A-Za-z0-9.-]+\.(?:cs|ts)$/;
 export const isContract = (path: string) => contract.test(path) || generated.test(path);
 
-/** The tests an ability may adjust: not the known differences, nor those of the adapter, of the settings, of this folder, of the supervisor and of publishing. */
-const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|harness-settings\.|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
+/** The tests an ability may adjust: not the known differences, nor those of the adapter, of the two roots, of the settings, of this folder, of the supervisor and of publishing. */
+const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|(?:harness|project)-root\.|harness-settings\.|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
 
 export function isChangedTest(file: Patch["files"][number]): boolean {
   return file.change === "modified" && adjustableTest.test(file.path) && /(?:\.test\.ts|Tests\.cs)$/.test(file.path);
@@ -74,8 +74,11 @@ export function sizeOf(patch: Patch, reach: Reach): Size {
   return { lines: counted.reduce((sum, file) => sum + file.lines, 0), limit: maximumLines[reach], largest: counted.sort((left, right) => right.lines - left.lines).slice(0, 8) };
 }
 
-/** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
-const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|string_decoder|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
+/** Node's modules that reach no network, process or secret. */
+const allowedModules = "assert assert/strict buffer crypto events fs fs/promises os path stream string_decoder test timers timers/promises url util".split(" ").map((name) => `node:${name}`);
+
+/** What a repair may import: the program's own files, these modules, and the packages for data and graphs. */
+const allowedImport = new RegExp(`^(?:\\.\\.?/[\\w./-]+|${allowedModules.join("|")}|zod|@langchain/[\\w./-]+|better-sqlite3|@anthropic-ai/sdk)$`);
 
 /** What an added line may not hold: ways to the checkout, the environment, other processes, the network, code made from text, or around the compiler. */
 const forbiddenScript = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s*\??\.\s*(?:cwd|env|argv|binding|dlopen|exit|kill)\b|=\s*process\s*(?:[;,)]|$)|\/(?:host-runner|branch-git|pull-request-host)\.js\b|@ts-(?:ignore|nocheck|expect-error)|\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|\bWebSocket\b|\bglobalThis\b|\brequire\s*\(|\bcreateRequire\b/;
@@ -83,6 +86,24 @@ const forbiddenScript = /\bimport\.meta\b|\bprocess\s*(?:\?\.)?\s*\[|\bprocess\s
 /** The same for C#. The new tests also show no window and send no input: they run while a person uses the machine. */
 const forbiddenTool = /\bProcess\s*\.\s*Start\b|\b(?:Process)?StartInfo\b|\bnew\s+Process\b|\busing\s+static\b|\busing\s+\w+\s*=(?!.*\()|\b(?:ShellExecute|CreateProcess|WinExec)\w*|\bSystem\.(?:Net|Reflection|Runtime\.Loader|Diagnostics\.Process)\b|\bMicrosoft\.Win32\b(?!\.SafeHandles)|\bHttpClient\b|\bEnvironment\s*\.\s*(?!NewLine|TickCount|ProcessId|CurrentManagedThreadId)\w+|\bAssembly\s*\.\s*Load|\bActivator\b|\bModuleInitializer\b|\[\s*assembly\s*:|#pragma\b|\bSuppressMessage\b/;
 const forbiddenToolTest = /\bVisible\s*=\s*true\b|\bShow(?:Dialog)?\s*\(|\bApplication\s*\.|\bMessageBox\b|\bSendKeys\b|\bSendInput\b|\bNativeMethods\b|\b(?:Dll|Library)Import\b|\bnew\s+(?:\w*Form|FormHost|KeyboardInput|PointerParker|WindowActivator)\b/;
+
+/** Examples of what the three patterns above refuse, for the jobs that write a change; a test holds them against the patterns. */
+export const refusedExamples = {
+  script: ["import.meta", "process.env", "process.cwd", "process.argv", "process.exit", "process.kill", "process[", "eval(", "Function(", "fetch(", "WebSocket", "globalThis", "require(", "@ts-ignore", "@ts-expect-error", "@ts-nocheck", "host-runner.js", "branch-git.js", "pull-request-host.js"].map((text) => (text.endsWith(".js") ? `/${text}` : text)),
+  tool: ["Process.Start", "StartInfo", "new Process", "ShellExecute", "using static", "using A = B;", "System.Net", "System.Reflection", "System.Runtime.Loader", "Microsoft.Win32", "HttpClient", "Environment.Exit", "Environment.GetEnvironmentVariable", "Assembly.Load", "Activator", "ModuleInitializer", "[assembly:", "#pragma", "SuppressMessage"],
+  toolTest: ["Show(", "ShowDialog(", "Visible = true", "Application.", "MessageBox", "SendKeys", "SendInput", "NativeMethods", "DllImport", "LibraryImport", "new Form", "new FormHost", "new KeyboardInput", "new PointerParker", "new WindowActivator"],
+} as const;
+
+/** The rules for single lines, as a job is told them. `hasTools`: its change may hold C#. */
+export const lineRules = (hasTools: boolean): string[] => [
+  "- The program refuses an added line by its text, also in a comment or a string. In TypeScript these are refused, and what is like",
+  `  them: ${refusedExamples.script.join("  ")}`,
+  `  An import names a file of the program, zod, @langchain/..., better-sqlite3, @anthropic-ai/sdk or ${allowedModules.join(", ")}.`,
+  ...(hasTools ? [
+    `  In C#: ${refusedExamples.tool.join("  ")}`,
+    `  In parity/tests/Parity.Tests/ also: ${refusedExamples.toolTest.join("  ")}`,
+  ] : []),
+];
 
 const isTool = (path: string) => path.endsWith(".cs");
 

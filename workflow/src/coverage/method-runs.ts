@@ -7,7 +7,8 @@ import type { PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
 import { sha256FileSync, sha256Lines } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
-import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
+import { Exceptions } from "./coverage-goal.js";
+import type { CoverageMeasure } from "./coverage-measure.js";
 
 /** The methods of a library or an app, as `Parity.ModelReach` lists them when it instruments it. */
 export const MethodListSchema = z.object({
@@ -122,7 +123,7 @@ export type MethodCoverage = {
 /** The names of a list's methods and properties that the goal does not leave out. */
 export function countedNames(
   list: MethodList,
-  goal: Pick<CoverageGoal, "exceptions">,
+  goal: Pick<CoverageMeasure, "exceptions">,
 ): { readonly methods: string[]; readonly properties: string[] } {
   const { methods, properties } = methodCoverage(list, [], goal);
   return { methods: [...methods.uncovered], properties: [...properties.uncovered] };
@@ -132,7 +133,7 @@ export function countedNames(
 export function methodCoverage(
   list: MethodList,
   runs: readonly MethodRun[],
-  goal: Pick<CoverageGoal, "exceptions">,
+  goal: Pick<CoverageMeasure, "exceptions">,
 ): MethodCoverage {
   const ran = new Set(runs.flatMap((run) => run.methods));
   const exceptions = {

@@ -54,7 +54,8 @@ const failedDiscoveries: readonly string[] = [
   "failed-plan",
   "execution-failed",
 ];
-const failedWork: readonly string[] = ["gave_up", "not_merged", "out_of_reach"];
+/** The outcomes of work on the harness that came to nothing. */
+export const failedWork: readonly string[] = ["gave_up", "not_merged", "out_of_reach"];
 
 /** Whether a run failed, or what it answered was turned down later. */
 function wentWrong({ result, labels }: EvalRecord, work: WorkOutcome | null): boolean {
@@ -102,7 +103,8 @@ export function runRows(
   });
 }
 
-function tally(values: readonly string[]): Record<string, number> {
+/** How often each value is there. */
+export function tally(values: readonly string[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
   return counts;
@@ -127,7 +129,10 @@ export function rowTotals(rows: readonly RunRow[]) {
 }
 
 /** The rows to read in full: up to half that went wrong, then any, the costliest first in both. */
-export function rowsToRead(rows: readonly RunRow[], most: number): RunRow[] {
+export function rowsToRead<T extends Pick<RunRow, "costUsd" | "wentWrong">>(
+  rows: readonly T[],
+  most: number,
+): T[] {
   const costliest = [...rows].sort((left, right) => (right.costUsd ?? 0) - (left.costUsd ?? 0));
   const wrong = costliest.filter((row) => row.wentWrong).slice(0, Math.ceil(most / 2));
   const others = costliest.filter((row) => !wrong.includes(row));

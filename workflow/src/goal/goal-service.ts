@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { z } from "zod";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "../cases/case-plan.js";
 import { heldReason, type CoverageInput, type CoverageService } from "../coverage/coverage-service.js";
@@ -21,9 +22,13 @@ import type {
 } from "../widening/cluster-widening.js";
 import type { CandidateRun, WideningService } from "../widening/widening-service.js";
 import { acceptedCommit } from "../widening/widening-service.js";
-import type { CoverageGoal } from "../coverage/coverage-goal.js";
-import type { GoalFile } from "./goal-file.js";
-import { goalHistory, mayPrepare, tunedSize } from "./goal-history.js";
+import {
+  currentGoal,
+  GoalFileSchema,
+  type CoverageGoal,
+  type GoalFile,
+} from "./goal-file.js";
+import { goalHistory, mayPrepare, plannedTests, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
 import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
 import {
@@ -75,6 +80,9 @@ export type GoalInput = {
   readonly signal?: AbortSignal;
 };
 
+/** The same before it is known that the goal takes steps. */
+export type GivenGoalInput = Omit<GoalInput, "goal"> & { readonly goal: GoalState<GoalFile> };
+
 export type GoalPrepareInput = {
   readonly threadId: string;
   readonly options: RunOptions;
@@ -88,7 +96,7 @@ export type GoalPrepareInput = {
 
 export type GoalFinishInput = {
   readonly threadId: string;
-  readonly goal: GoalState;
+  readonly goal: GoalState<GoalFile>;
   readonly widenings: Readonly<Record<string, ClusterWidening>>;
   readonly accepted: AcceptedState | null;
   readonly earlierWidenings: readonly ClusterWidening[];
@@ -98,12 +106,12 @@ export type GoalPaths = { readonly goalPath: string; readonly wideningPath: stri
 
 /** What a node of the goal stage changes in the thread's state. */
 export type GoalUpdate = {
-  readonly goal: GoalState;
+  readonly goal: GoalState<GoalFile>;
   readonly accepted?: AcceptedState;
   readonly widenings?: Readonly<Record<string, WideningUpdate>>;
 };
 
-function startOf(goal: GoalFile, next: GoalPhase): GoalState {
+function startOf<Goal extends GoalFile>(goal: Goal, next: GoalPhase): GoalState<Goal> {
   return {
     goal,
     status: "working",
@@ -135,6 +143,10 @@ export class GoalService {
     this.end = new GoalStepEnd(dependencies);
   }
 
+  private current<Goal extends GoalFile>(goal: Goal, schema: z.ZodType<Goal>): Goal {
+    return currentGoal(this.dependencies.repositoryRoot, goal, schema);
+  }
+
   private folder(threadId: string): string {
     return join(this.dependencies.threadFolder(threadId), "goal");
   }
@@ -145,14 +157,15 @@ export class GoalService {
    */
   async prepare(input: GoalPrepareInput): Promise<GoalUpdate> {
     const { threadId, options, signal } = input;
-    const settings = options.goal;
-    if (settings == null) throw new Error("The goal stage ran in a thread without a goal.");
-    if (settings.coverage != null) {
-      return { goal: await this.cover(input, settings.file, settings.coverage) };
-    }
+    if (options.goal == null)
+      throw new Error("The goal stage ran in a thread without a goal.");
+    const settings = { ...options.goal, file: this.current(options.goal.file, GoalFileSchema) };
+    const { file } = settings;
+    if (settings.coverage != null) return { goal: await this.cover(input, file, settings.coverage) };
+    if (file.step === "discover") throw new Error(`The goal ${file.name} has nothing to cover.`);
     await this.dependencies.host.prepare(signal);
     const first = input.accepted ?? (await this.firstAccepted(input));
-    const start = startOf(settings.file, settings.comparison == null ? "assess" : "cover");
+    const start = startOf(file, settings.comparison == null ? "assess" : "cover");
     const edits =
       input.branch === null || first.sourceCommit === undefined
         ? []
@@ -161,7 +174,7 @@ export class GoalService {
       const reason =
         `no step could be merged: ${edits.slice(0, 10).join(", ")} had edits that ` +
         `${input.branch} lacks. Commit them first.`;
-      this.dependencies.log(`Goal ${settings.file.name}: ${reason}`);
+      this.dependencies.log(`Goal ${file.name}: ${reason}`);
       return { accepted: first, goal: { ...start, status: "unmet", reason } };
     }
     // The shared candidate folder may hold another thread's build when this one is resumed.
@@ -207,13 +220,19 @@ export class GoalService {
     return widening.firstAccepted(threadId, snapshot.commit, own, input.candidateRuns);
   }
 
-  async waitForQuota(goal: GoalState, signal?: AbortSignal): Promise<GoalState> {
+  async waitForQuota(
+    goal: GoalState<GoalFile>,
+    signal?: AbortSignal,
+  ): Promise<GoalState<GoalFile>> {
     await this.dependencies.quota.wait([goal.waiting!.processId], signal);
     return { ...goal, waiting: null };
   }
 
   /** Does the work of the phase that is due. */
-  async run(phase: GoalPhase, input: GoalInput, store: BaseStore): Promise<GoalUpdate> {
+  async run(phase: GoalPhase, given: GivenGoalInput, store: BaseStore): Promise<GoalUpdate> {
+    const file = this.current(given.goal.goal, GoalFileSchema);
+    if (file.step === "discover") throw new Error(`The goal ${file.name} takes no steps.`);
+    const input: GoalInput = { ...given, goal: { ...given.goal, goal: file } };
     if (input.goal.next !== phase)
       throw new Error(`The goal's next phase is ${input.goal.next}, not ${phase}.`);
     mkdirSync(this.folder(input.threadId), { recursive: true });
@@ -230,6 +249,7 @@ export class GoalService {
             this.dependencies,
             input,
             join(this.folder(input.threadId), "baseline"),
+            plannedTests(await goalHistory(store, input.goal.goal.name)),
           ),
         };
       case "plan_step":
@@ -261,12 +281,17 @@ export class GoalService {
     input: GoalPrepareInput,
     file: GoalFile,
     due: CoverageGoal,
-  ): Promise<GoalState> {
+  ): Promise<GoalState<GoalFile>> {
     const coverage = await this.dependencies.coverage.measure({
       ...this.captured(input),
       goal: due,
       app: this.dependencies.capturedApp,
     });
+    if (coverage.met && file.name === due.name) {
+      this.dependencies.log(`Goal ${file.name}: met.`);
+      const reason = "the cases cover all it asks for";
+      return { ...startOf(file, "cover"), coverage, status: "met", reason };
+    }
     const reason = coverage.met
       ? `the goal ${coverage.goal} is met: the next thread compares the build with the original`
       : heldReason(coverage);
@@ -343,6 +368,7 @@ export class GoalService {
       plan: null,
       challenges: [],
       sizeLimit: tunedSize(history),
+      keptTests: goal.plannedTests ?? [],
       start: acceptedCommit(input.accepted),
       tip: null,
       unchecked: false,

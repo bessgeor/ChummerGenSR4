@@ -204,7 +204,7 @@ test("every try rejected: the attempt is rejected with each try's stage and reas
   ok(prompt.includes("\"stage\": \"check\"") && prompt.includes("\"stage\": \"build\""));
 });
 
-test("a usage limit in one try parks the whole attempt; the finished try's job is charged, and the attempt starts again under a new number", async () => {
+test("a usage limit in one try parks the whole attempt; the finished try's job is charged and does not run again", async () => {
   let limited = true;
   const setup = await diagnosed({
     tries: 2,
@@ -224,17 +224,21 @@ test("a usage limit in one try parks the whole attempt; the finished try's job i
   const attemptRecord = (number: number) => `${setup.threadId}/${cluster}/repair/${number}`;
   equal(first.update.waiting?.job, "repair");
   equal(first.update.status, undefined);
-  deepStrictEqual(first.update.records, [`${attemptRecord(1)}/try-1`, `${attemptRecord(1)}/try-2`]);
+  deepStrictEqual(first.update.records, [`${attemptRecord(1)}/try-1/limit/1`, `${attemptRecord(1)}/try-2`]);
   equal(first.chargedMs, 1000);
   // Nothing is built, checked or archived for a parked attempt.
   deepStrictEqual([setup.host.builds.length, setup.host.checks.length], [0, 0]);
   ok(!existsSync(join(setup.folder, "repair", cluster, "attempt-1")));
   limited = false;
-  const waiting: ClusterRepair = { ...setup.repairs[cluster]!, records: first.update.records! };
+  const waiting: ClusterRepair = { ...mergeRepairs({ [cluster]: setup.repairs[cluster]! }, { [cluster]: first.update })[cluster]!, waiting: null };
   const second = await setup.service.repair(setup.input(waiting), setup.store);
   equal(second.update.status, "passed");
-  deepStrictEqual(second.update.records, [...first.update.records!, `${attemptRecord(2)}/try-1`, `${attemptRecord(2)}/try-2`]);
-  equal(second.update.attempt?.folder, join(setup.folder, "repair", cluster, "attempt-2"));
+  deepStrictEqual(second.update.records, [...first.update.records!, `${attemptRecord(1)}/try-1`]);
+  equal(second.update.attempt?.folder, join(setup.folder, "repair", cluster, "attempt-1"));
+  equal(second.chargedMs, 1000);
+  // Try 2 made its change before the limit: its job is the one of three that ran for it, and its change is judged like try 1's.
+  equal(setup.agents.calls.filter((call) => call.kind === "repair").length, 3);
+  deepStrictEqual(second.update.attempt!.tries!.map((item) => [item.outcome, item.patch?.files]), [["passed", 1], ["passed", 1]]);
 });
 
 test("a spent budget stops the tries that did not start: the attempt passes or is rejected by the try that ran", async () => {

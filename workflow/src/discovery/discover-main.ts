@@ -2,8 +2,6 @@
 // prepare → rank → select → scenario jobs → validate → execute → register → conclude and exits with 0, 1, 2 or 3 (see --help).
 import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import { agentRunners } from "../agents/agent-runners.js";
 import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
@@ -11,7 +9,6 @@ import { processGit } from "../diagnosis/source-snapshot.js";
 import { certificateProblems } from "../evals/certificate.js";
 import { setupErrorStatus } from "../graph/run-workflow.js";
 import { HostSteps } from "../host-steps.js";
-import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { hostLanePool } from "../lanes/host-lanes.js";
@@ -20,8 +17,10 @@ import { startAgentWithRider } from "../lanes/rider-dispatch.js";
 import { interruptSignal } from "../host/interrupt-signal.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
+import { machineCpuPool, modelSlots } from "../options/machine-limits.js";
 import { loadProfile, localDataFolder } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
+import { projectRoot } from "../project-root.js";
 import { CaptureStep } from "../steps/capture-step.js";
 import { CompareStep } from "../steps/compare-step.js";
 import { changedInputs } from "../steps/input-fingerprints.js";
@@ -40,7 +39,7 @@ process.on("uncaughtException", (error) => {
 
 async function main(): Promise<number> {
   const log = (line: string) => console.log(line);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repositoryRoot = projectRoot;
   let command;
   let profile;
   try {
@@ -63,7 +62,7 @@ async function main(): Promise<number> {
   const now = () => new Date();
   const lanes = hostLanePool(laneDefinitions(profile.lanes), localDataFolder(process.env), log, startAgentWithRider);
   const memory = processMemoryGate(profile.memory, log);
-  const host = new ProcessHostRunner(repositoryRoot, lanes, new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), memory), (text) => process.stdout.write(text));
+  const host = new ProcessHostRunner(repositoryRoot, lanes, machineCpuPool(profile, memory, process.env), (text) => process.stdout.write(text));
   const stepStore = new StepStore(paths.steps);
   const hostSteps = new HostSteps(paths, host,
     new CaptureStep({ paths, host, store: stepStore, log, now, createScratchFolder, changedInputs }),
@@ -73,7 +72,7 @@ async function main(): Promise<number> {
   try {
     const runner = composeDiscovery({
       repositoryRoot, paths, folders, registry: registryPaths(repositoryRoot), git: processGit(repositoryRoot), host: hostDiscovery(paths, host, hostSteps, createScratchFolder),
-      agents: agentRunners(process.env, memory), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log), createScratchFolder, checkpointer, store, now, log,
+      agents: agentRunners(process.env, memory, modelSlots(process.env)), quota: new QuotaWaiter(randomBytes(8).toString("hex"), undefined, log), createScratchFolder, checkpointer, store, now, log,
     });
     return await runDiscovery(command, {
       runner, log, now, signal: interruptSignal(log),

@@ -1,6 +1,7 @@
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { RepairStage } from "../evals/eval-record.js";
 import type { TrySummary } from "./attempt-archive.js";
+import type { ParkedAttempt } from "./attempt-progress.js";
 
 /** The narrow check's execution outcome, apart from its visual result. */
 export type CheckExecution = {
@@ -45,6 +46,19 @@ export function attemptLostExecution(attempt: AttemptSummary): boolean {
   return lostExecution(attempt.check) || (attempt.tries ?? []).some((item) => lostExecution(item.check));
 }
 
+const noPatch = "no_patch: ";
+
+/** The reason of an attempt or a try whose repair job answered that no change of the source removes the discrepancy. */
+export const noPatchReason = (reason: string) => `${noPatch}${reason}`;
+
+/**
+ * Whether the repair job of the attempt, or of each of its tries, answered that no change of the source removes the
+ * discrepancy. A subtask of a plan that says so speaks against that plan only.
+ */
+export function madeNoPatch(attempt: AttemptSummary): boolean {
+  return (attempt.tries ?? [attempt]).every((item) => item.stage === "model" && item.reason?.startsWith(noPatch) === true);
+}
+
 export type RepairStatus =
   /** No attempt has finished. */
   | "pending"
@@ -79,6 +93,8 @@ export type ClusterRepair = {
   /** The cluster's earlier attempts, oldest first; empty in a thread stored before they were kept. */
   readonly earlier: readonly EarlierAttempt[];
   readonly waiting: QuotaWaitMark | null;
+  /** The attempt a usage limit stopped, which goes on from it; absent in a thread stored before it was kept. */
+  readonly parked?: ParkedAttempt | null;
   /** The eval records of every repair job of the cluster, in order, usage-limit and interrupted attempts included. */
   readonly records: readonly string[];
 };

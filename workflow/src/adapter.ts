@@ -1,6 +1,8 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { z } from "zod";
 import { ScenarioActionSchema } from "./discovery/registry-document.js";
+import { readAtStart } from "./host/setup-exit.js";
+import { projectRoot } from "./project-root.js";
 import { readDocument } from "./steps/read-document.js";
 
 /** One line of a prompt. */
@@ -37,6 +39,18 @@ export const AdapterSchema = z.strictObject({
   executable: name,
   /** The folder that holds the original app, which is never changed. */
   originalFolder: folder,
+  /** The SHA-256 of the original's executable. */
+  originalSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  /** The files and folders beside the original's executable that an app reads: a run gives both apps copies. */
+  supportFiles: z.array(name.regex(/[^.]/)).min(1),
+  /**
+   * The registry key under the current user that holds the app's own options, which decide what it
+   * draws, and how the names of the values there start that are no options.
+   */
+  registryOptions: z.strictObject({
+    key: z.string().regex(/^[\w. -]+(?:\\[\w. -]+)*$/),
+    ignored: z.array(name),
+  }),
   /** The folders the app is compiled from. A fix may change files under them and nowhere else. */
   compiledFolders: z.array(name).min(1),
   /** The project file of the app's class library, whose folder is one of the compiled folders. */
@@ -70,12 +84,12 @@ export const AdapterSchema = z.strictObject({
 });
 export type Adapter = z.infer<typeof AdapterSchema>;
 
-export const adapterPath = fileURLToPath(new URL("../adapter.json", import.meta.url));
+export const adapterPath = join(projectRoot, "workflow", "adapter.json");
 
 /** Reads an adapter; one that cannot be read or does not match its schema is a setup error. */
 export function readAdapter(path: string): Adapter {
   return readDocument(path, AdapterSchema);
 }
 
-/** The adapter of the repository this program lies in. */
-export const adapter: Adapter = readAdapter(adapterPath);
+/** The adapter of the project the program works on. */
+export const adapter: Adapter = readAtStart(() => readAdapter(adapterPath));

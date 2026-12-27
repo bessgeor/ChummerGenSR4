@@ -3,13 +3,18 @@ import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { z } from "zod";
 import type { AgentSettings } from "../agents/agent-settings.js";
+import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { runGoalJob, type GoalJobDependencies, type GoalJobRequest } from "../goal/goal-jobs.js";
 import type { GoalChange } from "../goal/goal-schemas.js";
 import { SetupError } from "../host/setup-error.js";
 import { commitPatch, type Patch } from "../repair/patch.js";
+import {
+  developRound, newWork, reviewRound, sendBack, type Bench, type ChangeWork, type DeveloperAnswer, type JobEnd, type Next, type RoundRules,
+} from "../repair/develop-review.js";
+import { allOpen, joined, type FindingRules } from "../repair/open-findings.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
-import type { checkRepair, RunNode } from "./self-checks.js";
+import { compileProblem, type checkRepair, type RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
 import { guardRepair, isChangedTest, isNewTest, outsideScope, sizeOf, weakenedSince, type Reach, type Size } from "./self-scope.js";
 
@@ -22,6 +27,8 @@ export type SelfWorkDependencies = GoalJobDependencies & {
   readonly names: readonly string[];
   readonly node: RunNode;
   readonly check: typeof checkRepair;
+  /** Waits after a usage limit, and then the job it stopped runs again. */
+  readonly quota: Pick<QuotaWaiter, "processId" | "wait" | "reset">;
   readonly signal?: AbortSignal;
   /** Waits while no further job may start; a setup error when none may start any more. */
   readonly beforeJob?: () => Promise<void>;
@@ -71,50 +78,28 @@ export type SelfWorkInput = {
 };
 
 /** The steps a round passes, in this order. */
-const steps = ["the rules", "the generated code", "review", "checks", "its use in the real app"] as const;
+const steps = ["the rules", "the generated code", "compiling", "review", "checks", "its use in the real app"] as const;
 type Step = (typeof steps)[number];
 const severalParts: readonly Step[] = ["checks", "its use in the real app"];
 
-/** What did not pass and was not shown to pass since: a round that ends early says nothing about the steps after. */
-class OpenPoints {
-  /** The last two of a step: one that checks several things may stop before what it refused last time. */
-  private readonly open = new Map<Step, readonly string[]>();
-  private latest: Feedback | null = null;
+/** How the rounds of a change of the program end: whoever refuses it, until they are used. */
+const selfRules = (rounds: number, standing: readonly string[]): RoundRules & { readonly findings: FindingRules } => ({
+  rounds, refusals: Infinity, afterLastRefusal: "give-up", failedReview: "give-up", failedRound: "again", declinedRevision: "give-up",
+  findings: { steps, severalParts, standing },
+});
 
-  /** `asked` is what a revision has to answer, and `before` what an earlier one left open; the program can tell of neither whether it was answered. */
-  constructor(private readonly asked: Feedback | null, private readonly before: string | null) {}
+/** Why a step sends the change back, and the commit to go on from when it is another one. */
+type Refusal = { readonly source: Step | "the revision"; readonly problem: string; readonly tip?: string };
 
-  /** The step that a round did not pass; it passed those before. */
-  failed(source: Step, text: string): void {
-    for (const passed of steps.slice(0, steps.indexOf(source))) this.open.delete(passed);
-    const earlier = severalParts.includes(source) ? (this.open.get(source) ?? []).filter((other) => other !== text).slice(-1) : [];
-    this.open.set(source, [...earlier, text]);
-    this.latest = { source, text };
-  }
-
-  /** What ended a round before its first step. */
-  ended(source: string, text: string): void {
-    this.latest = { source, text };
-  }
-
-  /** All of it for the next round, which remembers nothing. */
-  forRound(): Feedback | null {
-    const before = this.before === null ? [] : [`what an earlier revision left open, whose work your folder holds: ${this.before}`];
-    const asked = this.latest === null || this.asked === null ? [] : [`${this.asked.source}, which the whole change has to answer:\n${this.asked.text}`];
-    return this.joined(this.latest ?? this.asked, [...asked, ...before]);
-  }
-
-  /** What the rounds themselves left open, each point cut to `length`; null before the first ended. */
-  left(length: number): Feedback | null {
-    return this.latest === null ? null : this.joined(this.latest, [], length);
-  }
-
-  private joined(first: Feedback | null, others: readonly string[], length = Infinity): Feedback | null {
-    if (first === null) return null;
-    const open = steps.flatMap((step) => (this.open.get(step) ?? []).filter((text) => text !== first.text || step !== first.source).map((text) => `${step}, in an earlier round:\n${text.slice(0, length)}`));
-    return { source: first.source, text: [first.text.slice(0, length), ...[...others, ...open].map((other) => `ALSO, unless you answered it since: ${other}`)].join("\n\n") };
-  }
-}
+/** Where a change stands between two jobs. */
+type SelfRound<C> = ChangeWork & {
+  readonly tip: string;
+  /** What the developer's last job that finished answered. */
+  readonly last: C | null;
+  /** The change as the review and the checks see it, and what a revision changes in the change it is made from. */
+  readonly patch: Patch | null;
+  readonly since: Patch | null;
+};
 
 /** How much of each open point is kept in the records. */
 const keptOfPoint = 1_500;
@@ -128,15 +113,22 @@ export class SelfWork {
 
   private async ask<T>(request: SelfRequest<T>) {
     const { dependencies, input } = this;
-    await dependencies.beforeJob?.();
-    const result = await runGoalJob<T>(dependencies, dependencies.store, {
-      ...request, threadId: input.id, options: { agents: dependencies.settings }, subject: input.subject, work: { kind: "self-repair", promptVersion: input.promptVersion },
-      logFolder: join(input.folder, "logs"), context: { ...input.context, ...request.context }, readable: input.readable,
-      ...(dependencies.signal === undefined ? {} : { signal: dependencies.signal }),
-    });
-    // A usage limit is no answer: nothing is recorded against the failure.
-    if (result.status === "quota") throw new SetupError(`${request.kind} met a usage limit of ${result.provider}: ${result.reason}`);
-    return result;
+    const { quota } = dependencies;
+    for (;;) {
+      await dependencies.beforeJob?.();
+      const result = await runGoalJob<T>(dependencies, dependencies.store, {
+        ...request, threadId: input.id, options: { agents: dependencies.settings }, subject: input.subject, work: { kind: "self-repair", promptVersion: input.promptVersion },
+        logFolder: join(input.folder, "logs"), context: { ...input.context, ...request.context }, readable: input.readable,
+        ...(dependencies.signal === undefined ? {} : { signal: dependencies.signal }),
+      });
+      if (result.status !== "quota") {
+        quota.reset();
+        return result;
+      }
+      // A usage limit is no answer, and the jobs before it stay done: only this one runs again.
+      dependencies.log(`${request.kind} met a usage limit of ${result.provider}: ${result.reason}`);
+      await quota.wait([quota.processId], dependencies.signal);
+    }
   }
 
   async answer<T>(request: SelfRequest<T>): Promise<T> {
@@ -166,93 +158,129 @@ export class SelfWork {
 
   /** The reviewed and checked change, as the developer's last commit. */
   async change<C extends GoalChange>(task: SelfTask<C>): Promise<MadeChange<C>> {
-    const { worktrees, names, log, node, repositoryRoot, check } = this.dependencies;
-    const { id, base, folder } = this.input;
-    const reviews: ReviewOutput[] = [];
+    const { worktrees } = this.dependencies;
+    const { base, folder } = this.input;
     const revised = task.from;
     let tip = revised?.left?.tip ?? revised?.tip ?? base;
     if (revised?.left !== undefined) tip = this.withoutFiles(tip, outsideScope(commitPatch(worktrees, base, tip, join(folder, "left")), task.reach));
-    const points = new OpenPoints(revised?.feedback ?? null, revised?.left?.why ?? null);
-    let last: C | null = null;
-    const keep = () => {
-      const left = points.left(keptOfPoint);
-      if (left !== null) task.leftOpen?.(left, last);
+    // The program can tell of neither whether it was answered.
+    const before = revised?.left === undefined ? [] : [`what an earlier revision left open, whose work your folder holds: ${revised.left.why}`];
+    const asked = revised === undefined ? [] : [`${revised.feedback.source}, which the whole change has to answer:\n${revised.feedback.text}`];
+    const rules = selfRules(task.rounds, [...asked, ...before]);
+    const left = ({ open }: ChangeWork) => allOpen(rules.findings, open!, [], keptOfPoint);
+    const bench: Bench<SelfRound<C>> = {
+      develop: (work) => this.develop(task, work),
+      review: (work) => this.review(task, work),
+      sentBack: (work) => task.leftOpen?.(left(work), work.last),
     };
-    for (let round = 1; round <= task.rounds; round++) {
-      const from = tip;
-      const feedback = points.forRound();
-      keep();
-      const size = tip === base ? null : sizeOf(commitPatch(worktrees, base, tip, join(folder, `round-${round}-start`)), task.reach);
-      const written = await this.ask<C>({
-        kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
-        prompt: (paths) => task.dev(paths, feedback, { size, last }),
-        collect: (source) => {
-          // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
-          for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
-            const text = textOf(join(source, path));
-            if (text?.includes("\r\n") === true) writeFileSync(join(source, path), text.replaceAll("\r\n", "\n"));
-          }
-          tip = worktrees.commitAll(source, `Change ${id}, round ${round}\n`) ?? from;
-        },
-      });
-      if (written.status === "failed") {
-        points.ended("job", `The job did not finish: ${written.reason}`);
-        continue;
-      }
-      const { outcome, reason, summary } = written.output;
-      last = written.output;
-      if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the change: ${reason}`);
-      let patch = commitPatch(worktrees, base, tip, join(folder, `round-${round}`));
-      const since = revised === undefined ? null : commitPatch(worktrees, revised.tip, tip, join(folder, `round-${round}-since`));
-      if (since !== null && since.files.length === 0) {
-        points.ended("the revision", 'You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.');
-        continue;
-      }
-      const broken = [...guardRepair(patch, names, task.reach, join(folder, `round-${round}`)), ...(since === null ? [] : weakenedSince(since, join(folder, `round-${round}-since`)))];
-      if (broken.length > 0) {
-        log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
-        // A job cannot delete a file, so what it may not touch is put back for it.
-        tip = this.withoutFiles(tip, outsideScope(patch, task.reach));
-        points.failed("the rules", `${broken.join("\n")}\nThe files out of reach were put back.`);
-        continue;
-      }
-      if (task.complete !== undefined) {
-        const completed = await task.complete(tip, patch, round);
-        if ("problem" in completed) {
-          points.failed("the generated code", completed.problem);
-          continue;
+    const feedback = revised === undefined ? null : { ...joined(revised.feedback, before), folders: [] };
+    let next: Next<SelfRound<C>> = { to: "develop", work: { ...newWork, feedback, tip, last: null, patch: null, since: null } };
+    for (;;) {
+      if (next.to === "develop") next = await developRound(bench, rules, next.work);
+      else if (next.to === "review") next = await reviewRound(bench, rules, next.work);
+      else if (next.to === "check" || next.to === "pass") {
+        const { work }: { work: SelfRound<C> } = next;
+        const judged: SelfRound<C> | Refusal = next.to === "check" ? await this.keepRules(task, work) : await this.prove(task, work);
+        if ("problem" in judged) next = sendBack({ ...work, tip: judged.tip ?? work.tip }, { source: judged.source, text: judged.problem, folders: [] }, rules, bench.sentBack);
+        else if (next.to === "check") next = { to: "review", work: judged };
+        else {
+          const files = judged.patch!.files;
+          return {
+            tip: judged.tip, output: judged.last!, summary: judged.summary!, reviews: judged.reviews,
+            files: files.map((file) => file.path), tests: files.filter(isNewTest).map((file) => file.path),
+          };
         }
-        if (completed.tip !== tip) patch = commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`));
-        tip = completed.tip;
-      }
-      // Read before it runs: the checks execute the change on this machine.
-      const review = await this.answer<ReviewOutput>({
-        kind: "self-review", source: { commit: tip, branch: null }, context: { "change.diff": patch.text }, schema: ReviewOutputSchema, validate: validateReview,
-        prompt: (paths) => task.review(paths, `${patch.text}\nThe author's reason: ${reason}`, reviews, written.output, since?.text ?? null),
-      });
-      reviews.push(review);
-      if (review.verdict === "revise") {
-        points.failed("review", review.findings.map((finding) => `- ${finding}`).join("\n"));
-        continue;
-      }
-      const tests = patch.files.filter(isNewTest).map((file) => file.path);
-      const existing = patch.files.filter(isChangedTest).map((file) => file.path);
-      const problem = await check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }).catch((error: unknown) => {
-        if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
-        // Recorded: the same machine would fail again after the same paid work.
-        throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
-      });
-      if (problem !== null) {
-        points.failed("checks", problem);
-        continue;
-      }
-      const unproven = await task.prove?.(tip, written.output, round) ?? null;
-      if (unproven === null) return { tip, output: written.output, summary, reviews, files: patch.files.map((file) => file.path), tests };
-      points.failed("its use in the real app", unproven);
+      } else if (next.to === "give-up") {
+        const end = left(next.work);
+        throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${end.source}: ${end.text.slice(0, 1000)}`, end.source === "job");
+      } else throw new Error("A usage limit is waited for inside the job, so none holds a round.");
     }
-    keep();
-    const end = points.left(keptOfPoint);
-    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${end?.source}: ${end?.text.slice(0, 1000)}`, end?.source === "job");
+  }
+
+  /** The developer's work becomes a commit also when the job did not finish. */
+  private async develop<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<JobEnd<SelfRound<C>, DeveloperAnswer>> {
+    const { worktrees } = this.dependencies;
+    const { id, base, folder } = this.input;
+    const { tip: from, feedback, last } = work;
+    const round = work.rounds + 1;
+    let tip = from;
+    const size = from === base ? null : sizeOf(commitPatch(worktrees, base, from, join(folder, `round-${round}-start`)), task.reach);
+    const written = await this.ask<C>({
+      kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
+      prompt: (paths) => task.dev(paths, feedback, { size, last }),
+      collect: (source) => {
+        // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
+        for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
+          const text = textOf(join(source, path));
+          if (text?.includes("\r\n") === true) writeFileSync(join(source, path), text.replaceAll("\r\n", "\n"));
+        }
+        tip = worktrees.commitAll(source, `Change ${id}, round ${round}\n`) ?? from;
+      },
+    });
+    if (written.status === "failed") return { kind: "failed", work: { ...work, tip }, reason: written.reason };
+    const { outcome, reason, summary } = written.output;
+    if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the change: ${reason}`);
+    // Whether the source changed is the rules' to say.
+    return { kind: "answered", work: { ...work, tip, last: written.output }, answer: { made: true, moved: true, changed: true, reason, summary } };
+  }
+
+  /** What a program can say of the change before anyone reads it; it also adds what is made from the change. */
+  private async keepRules<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<SelfRound<C> | Refusal> {
+    const { worktrees, names, log, node, repositoryRoot } = this.dependencies;
+    const { id, base, folder } = this.input;
+    const { rounds: round, tip } = work;
+    const revised = task.from;
+    const patch = commitPatch(worktrees, base, tip, join(folder, `round-${round}`));
+    const since = revised === undefined ? null : commitPatch(worktrees, revised.tip, tip, join(folder, `round-${round}-since`));
+    if (since !== null && since.files.length === 0) return { source: "the revision", problem: 'You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.' };
+    const broken = [...guardRepair(patch, names, task.reach, join(folder, `round-${round}`)), ...(since === null ? [] : weakenedSince(since, join(folder, `round-${round}-since`)))];
+    if (broken.length > 0) {
+      log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
+      // A job cannot delete a file, so what it may not touch is put back for it.
+      return { source: "the rules", problem: `${broken.join("\n")}\nThe files out of reach were put back.`, tip: this.withoutFiles(tip, outsideScope(patch, task.reach)) };
+    }
+    const completed = await task.complete?.(tip, patch, round) ?? { tip };
+    if ("problem" in completed) return { source: "the generated code", problem: completed.problem };
+    const whole = completed.tip === tip ? patch : commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`));
+    // Compiling runs nothing of the change, and a review of what does not compile would be paid for in vain.
+    const request = { worktrees, repositoryRoot, folder: join(folder, `compile-${round}`), base, tip: completed.tip, node };
+    const problem = await this.onMachine(compileProblem(request, whole.files.map((file) => file.path)));
+    if (problem !== null) return { source: "compiling", problem, tip: completed.tip };
+    return { ...work, tip: completed.tip, patch: whole, since };
+  }
+
+  /** What a step on this machine finds; a machine that cannot do it ends the work. */
+  private onMachine(found: Promise<string | null>): Promise<string | null> {
+    return found.catch((error: unknown) => {
+      if (this.dependencies.signal?.aborted === true || !(error instanceof SetupError)) throw error;
+      // Recorded: the same machine would fail again after the same paid work.
+      throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
+    });
+  }
+
+  /** Read before it runs: the checks execute the change on this machine. */
+  private async review<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<JobEnd<SelfRound<C>, ReviewOutput>> {
+    const { patch, since, reviews } = work;
+    const last = work.last!;
+    const answer = await this.answer<ReviewOutput>({
+      kind: "self-review", source: { commit: work.tip, branch: null }, context: { "change.diff": patch!.text }, schema: ReviewOutputSchema, validate: validateReview,
+      prompt: (paths) => task.review(paths, `${patch!.text}\nThe author's reason: ${last.reason}`, reviews, last, since?.text ?? null),
+    });
+    return { kind: "answered", work, answer };
+  }
+
+  /** The checks of the approved change, and its use. */
+  private async prove<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<SelfRound<C> | Refusal> {
+    const { worktrees, node, repositoryRoot, check } = this.dependencies;
+    const { base, folder } = this.input;
+    const { rounds: round, tip } = work;
+    const files = work.patch!.files;
+    const tests = files.filter(isNewTest).map((file) => file.path);
+    const existing = files.filter(isChangedTest).map((file) => file.path);
+    const problem = await this.onMachine(check({ worktrees, repositoryRoot, folder: join(folder, `check-${round}`), base, tip, tests, existing, isAbility: task.reach === "ability", node }));
+    if (problem !== null) return { source: "checks", problem };
+    const unproven = await task.prove?.(tip, work.last!, round) ?? null;
+    return unproven === null ? work : { source: "its use in the real app", problem: unproven };
   }
 }
 

@@ -12,7 +12,7 @@ import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { RunOptions } from "../src/options/run-options.js";
 import type { AttemptDocument } from "../src/repair/attempt-archive.js";
-import { attemptLostExecution, type ClusterRepair } from "../src/repair/cluster-repair.js";
+import { attemptLostExecution, mergeRepairs, type ClusterRepair, type RepairUpdate } from "../src/repair/cluster-repair.js";
 import { RepairService, type RepairInput } from "../src/repair/repair-service.js";
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource, type BuildBehaviour, type CheckBehaviour } from "./repair-fixtures.js";
@@ -81,6 +81,11 @@ async function diagnosed(setup: Setup = {}) {
   };
 }
 
+/** The cluster's repair after an attempt met a usage limit and the wait for it ended. */
+function afterWait(repair: ClusterRepair, update: RepairUpdate): ClusterRepair {
+  return { ...mergeRepairs({ [cluster]: repair }, { [cluster]: update })[cluster]!, waiting: null };
+}
+
 function documentOf(folder: string): AttemptDocument {
   return JSON.parse(readFileSync(join(folder, "attempt.json"), "utf8")) as AttemptDocument;
 }
@@ -143,7 +148,7 @@ test("a passed attempt edits only its own worktree, is built and checked narrowl
   ok(readFileSync(join(attempt.folder, "files", "before", "Chummer", "frmCreate.cs"), "utf8").includes("moved"));
   ok(existsSync(join(attempt.folder, "build.log")));
   const stored = EvalRecordSchema.parse((await setup.store.get(recordNamespace("repair"), recordId))!.value);
-  deepStrictEqual([stored.jobKind, stored.origin, stored.subject, stored.promptVersion, stored.result.status], ["repair", "workflow", { kind: "discrepancy-cluster", id: cluster }, "repair-v3", "succeeded"]);
+  deepStrictEqual([stored.jobKind, stored.origin, stored.subject, stored.promptVersion, stored.result.status], ["repair", "workflow", { kind: "discrepancy-cluster", id: cluster }, "repair-v4", "succeeded"]);
   deepStrictEqual({ ...stored.labels, repair: { ...stored.labels.repair!, labelledUtc: "t" } }, { ...noLabels, repair: { outcome: "passed", stage: null, reason: null, labelledUtc: "t" } });
 });
 
@@ -234,7 +239,7 @@ test("a build or check that fails with a setup error ends the run; the record st
   await rejects(infra.service.repair(infra.input(infra.repairs[cluster]!), infra.store), SetupError);
 });
 
-test("a usage limit marks the attempt as waiting without an archive; the next attempt takes the next record", async () => {
+test("a usage limit marks the attempt as waiting without an archive, and the attempt goes on under its number", async () => {
   const setup = await diagnosed({ reply: () => ({ failure: { kind: "quota_exhausted", message: "You've hit your usage limit." } }) });
   const first = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
   equal(first.update.waiting?.job, "repair");
@@ -242,11 +247,12 @@ test("a usage limit marks the attempt as waiting without an archive; the next at
   equal(first.chargedMs, 0);
   ok(!existsSync(join(setup.folder, "repair", cluster)) || !existsSync(join(setup.folder, "repair", cluster, "attempt-1")));
   setup.setReply(patchedReply({ "Chummer/frmCreate.cs": repairedSource }));
-  const waiting: ClusterRepair = { ...setup.repairs[cluster]!, records: first.update.records! };
+  const waiting = afterWait(setup.repairs[cluster]!, first.update);
   const second = await setup.service.repair(setup.input(waiting), setup.store);
   equal(second.update.status, "passed");
-  deepStrictEqual(second.update.records, [`${setup.threadId}/${cluster}/repair/1`, `${setup.threadId}/${cluster}/repair/2`]);
-  equal(second.update.attempt?.folder, join(setup.folder, "repair", cluster, "attempt-2"));
+  deepStrictEqual(second.update.records, [`${setup.threadId}/${cluster}/repair/1/limit/1`, `${setup.threadId}/${cluster}/repair/1`]);
+  equal(second.update.parked, null);
+  equal(second.update.attempt?.folder, join(setup.folder, "repair", cluster, "attempt-1"));
 });
 
 test("an interrupted attempt's stored record is listed and the next attempt gets the next number", async () => {
@@ -441,6 +447,124 @@ test("a patched change is reviewed before its build, revised when the reviewer a
   const stored = EvalRecordSchema.parse((await setup.store.get(recordNamespace("review"), `${recordId}/review-1`))!.value);
   equal(stored.jobKind, "review");
   ok(setup.lines.some((line) => line.includes("review 1 of 3: revise")));
+});
+
+const limitMessage = "You've hit your usage limit.";
+const limit: Reply = { failure: { kind: "quota_exhausted", message: limitMessage } };
+
+test("a usage limit in the middle of an attempt repeats only the job it stopped, and the attempt ends as it would have", async () => {
+  const revised = "class frmCreate { int restored; int reviewed; }";
+  /** The attempt of a repair, a review that asks for a revision, the revision and the review that approves; job `stopped` meets the limit. */
+  const run = async (stopped: number | null) => {
+    let jobs = 0;
+    const seen: string[] = [];
+    const reply = (name: string, call: JobCall, answer: Reply): Reply => {
+      seen.push(name);
+      if (jobs++ !== stopped) return answer;
+      // A stopped developer leaves half a change, which is not what the attempt goes on from.
+      if (call.kind === "repair") patchedReply({ "Chummer/frmCreate.cs": "half", "Chummer/frmHalf.cs": "half" })(call);
+      return limit;
+    };
+    const setup = await diagnosed({
+      reviewRounds: 3,
+      review: (call) => {
+        const isSecond = call.prompt.includes("Keep it private.");
+        ok(call.prompt.includes(isSecond ? "reviewed" : "restored") && !call.prompt.includes("half"), "the review sees the finished change");
+        return reply(isSecond ? "review 2" : "review 1", call, { answer: isSecond ? { verdict: "approve", findings: [], summary: "Sound." }
+          : { verdict: "revise", findings: ["Keep it private."], summary: "One change." } });
+      },
+      reply: (call) => {
+        const isRevision = call.prompt.includes("REVIEW (round 1");
+        const file = join(call.workspace.folder, "Chummer", "frmCreate.cs");
+        if (isRevision) equal(readFileSync(file, "utf8"), repairedSource);
+        ok(!existsSync(join(call.workspace.folder, "Chummer", "frmHalf.cs")));
+        const isStopped = jobs === stopped;
+        return reply(isRevision ? "revision" : "repair", call, isStopped ? limit : patchedReply({ "Chummer/frmCreate.cs": isRevision ? revised : repairedSource })(call));
+      },
+    });
+    let step = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+    let chargedMs = step.chargedMs;
+    if (stopped !== null) {
+      equal(step.update.waiting?.message, limitMessage);
+      deepStrictEqual([setup.host.builds.length, setup.agents.calls.filter((call) => existsSync(call.workspace.folder)).length], [0, 0]);
+      // The checkpoint holds it as JSON, and another process may read it.
+      const stored = JSON.parse(JSON.stringify(afterWait(setup.repairs[cluster]!, step.update))) as ClusterRepair;
+      step = await setup.service.repair(setup.input(stored), setup.store);
+      chargedMs += step.chargedMs;
+    }
+    const { attempt, records } = step.update;
+    const git = processBranchGit(setup.harness.sourceRepository);
+    const id = `${setup.threadId}/${cluster}/repair/1`;
+    const { startedUtc: _started, finishedUtc: _finished, build: _build, ...document } = documentOf(attempt!.folder);
+    const text = JSON.stringify([document.answer, document.failure, document.patch, document.outcome, document.agent]);
+    const labels = await Promise.all(["", "/revision-1"].map(async (job) => EvalRecordSchema.parse((await setup.store.get(recordNamespace("repair"), id + job))!.value).labels.repair?.outcome));
+    return {
+      seen, records: records!.map((record) => record.slice(id.length)),
+      end: { status: step.update.status, attempt: attempt!.attempt, text, labels, chargedMs, built: setup.host.builtSources, commits: git(["rev-list", "--count", `workflow/${setup.threadId}/source..${attempt!.commit}`]).trim() },
+    };
+  };
+  const order = ["repair", "review 1", "revision", "review 2"];
+  const ids = ["", "/review-1", "/revision-1", "/review-2"];
+  const whole = await run(null);
+  deepStrictEqual([whole.seen, whole.records, whole.end.built, whole.end.chargedMs], [order, ids, [revised], 4000]);
+  for (const stopped of order.keys()) {
+    const resumed = await run(stopped);
+    deepStrictEqual(resumed.seen, [...order.slice(0, stopped + 1), ...order.slice(stopped)], `stopped at ${order[stopped]}`);
+    deepStrictEqual(resumed.records, [...ids.slice(0, stopped), `${ids[stopped]}/limit/1`, ...ids.slice(stopped)]);
+    deepStrictEqual(resumed.end, whole.end, `stopped at ${order[stopped]}`);
+  }
+});
+
+test("a run killed after its attempt went on goes on from the wait again, and keeps the record of the job it finished", async () => {
+  let reviews = 0;
+  const setup = await diagnosed({ reviewRounds: 1, review: () => (reviews++ === 0 ? limit : { answer: { verdict: "approve", findings: [], summary: "Sound." } }), build: "hang" });
+  const parked = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  const waiting = afterWait(setup.repairs[cluster]!, parked.update);
+  const killed = new AbortController();
+  const run = setup.service.repair(setup.input(waiting, { signal: killed.signal }), setup.store);
+  while (setup.host.builds.length === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+  killed.abort();
+  await rejects(run);
+  setup.host.buildBehaviour = 0;
+  const step = await setup.service.repair(setup.input(waiting), setup.store);
+  const id = `${setup.threadId}/${cluster}/repair/1`;
+  deepStrictEqual([step.update.status, step.update.records], ["passed", [id, `${id}/review-1/limit/1`, `${id}/review-1`]]);
+  const stored = (await setup.store.search(recordNamespace("review"), { limit: 10 })).map((item) => item.key).sort();
+  deepStrictEqual(stored, [`${id}/review-1`, `${id}/review-1/interrupted/1`, `${id}/review-1/limit/1`]);
+  equal(setup.agents.calls.filter((call) => call.kind === "repair").length, 1);
+});
+
+test("the wait for a usage limit does not use the deadline, and a budget spent meanwhile leaves the finished change to the build", async () => {
+  let clock = Date.parse("2026-12-27T10:00:00Z");
+  let reviews = 0;
+  const minutes = (count: number) => void (clock += count * 60_000);
+  const make = () => diagnosed({
+    reviewRounds: 1, deadlineMinutes: 60, now: () => new Date(clock),
+    reply: (call) => {
+      minutes(20);
+      return patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call);
+    },
+    review: () => {
+      if (reviews++ > 0) return { answer: { verdict: "approve", findings: [], summary: "Sound." } };
+      minutes(30);
+      return limit;
+    },
+  });
+  const setup = await make();
+  const first = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
+  // The time of the job that the limit stopped is not used either.
+  equal(first.update.parked?.usedMs, 20 * 60_000);
+  minutes(300);
+  const second = await setup.service.repair(setup.input(afterWait(setup.repairs[cluster]!, first.update)), setup.store);
+  deepStrictEqual([second.update.status, reviews], ["passed", 2]);
+  const review = setup.agents.calls.filter((call) => call.kind === "review").at(-1)!;
+  equal(review.timeoutMinutes, Math.min(40, setup.input(setup.repairs[cluster]!).options.agents.jobs.review.timeoutMinutes));
+
+  reviews = 0;
+  const spent = await make();
+  const parked = await spent.service.repair(spent.input(spent.repairs[cluster]!), spent.store);
+  const ended = await spent.service.repair(spent.input(afterWait(spent.repairs[cluster]!, parked.update), { spentMs: 1e12 }), spent.store);
+  deepStrictEqual([ended.update.status, ended.chargedMs, reviews, spent.host.builtSources], ["passed", 0, 1, [repairedSource]]);
 });
 
 test("reviews stop after their rounds, and a failed review leaves the change to the build", async () => {

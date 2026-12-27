@@ -5,6 +5,7 @@ import type { CheckResult } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
 import { goalOutcome } from "../goal/goal-report.js";
+import type { GoalFile, SourceGoal } from "../goal/goal-file.js";
 import type { GoalState } from "../goal/goal-state.js";
 import type { InventorySummary } from "../inventory/inventory-service.js";
 import type { RunOptions } from "../options/run-options.js";
@@ -28,6 +29,8 @@ export type LoopDependencies = {
   readonly integrate: (request: IntegrationRequest) => Integration;
   /** Removes a worktree of the repository, keeping its branch; fails when it stays registered (see `Worktrees.remove`). */
   readonly removeWorktree: (folder: string) => void;
+  /** Records that a thread met its goal, with every accepted step merged. */
+  readonly recordMet: (goal: SourceGoal, threadId: string) => void;
   readonly now: () => Date;
 };
 
@@ -57,7 +60,7 @@ export type ConcludeInput = {
   /** The retake's `retake.json`, or null when no retake ran. */
   readonly retakePath: string | null;
   /** The thread's work toward its goal, or null when it did none. */
-  readonly goal: GoalState | null;
+  readonly goal: GoalState<GoalFile> | null;
 };
 
 /** The thread's outcome and the path of its `outcome.json`. */
@@ -161,6 +164,9 @@ export class LoopService {
     const path = join(this.dependencies.threadFolder(input.threadId), "outcome.json");
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`);
+    // The coverage service records a goal of discoveries itself, with the original's methods beside it.
+    const goal = input.goal?.goal;
+    if (document.goal?.status === "met" && goal?.step === "develop") this.dependencies.recordMet(goal, input.threadId);
     return { document, path };
   }
 }

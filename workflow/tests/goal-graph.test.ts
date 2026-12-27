@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
-import { CoverageGoalSchema, type CoverageGoal } from "../src/coverage/coverage-goal.js";
+import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
 import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory, tunedSize } from "../src/goal/goal-history.js";
@@ -32,6 +32,7 @@ import {
   goalOptions,
   goalPlan,
   goalReply,
+  passedTests,
   revise,
   type GoalReplies,
   type GoalScript,
@@ -115,6 +116,8 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   equal(goal.status, "met");
   deepStrictEqual([goal.before!.uses, goal.before!.onTarget], [1, false]);
   deepStrictEqual([goal.after!.uses, goal.after!.onTarget], [0, true]);
+  const met = readFileSync(join(run.root, "goals", "plain-model-met.json"), "utf8");
+  equal((JSON.parse(met) as { thread: string }).thread, run.threadId());
   const [step] = goal.steps;
   deepStrictEqual(
     [step!.id, step!.outcome, step!.before, step!.after, step!.rounds, step!.savesCompared],
@@ -150,8 +153,8 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
     name: "plain-model",
     status: "met",
     reason: "It holds.",
-    usesBefore: 1,
-    usesAfter: 0,
+    leftBefore: 1,
+    leftAfter: 0,
     promoted: ["goal-1"],
     unmerged: {},
     rejected: [],
@@ -162,7 +165,7 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   const records = await listRecords(run.store);
   deepStrictEqual(
     records
-      .filter((record) => record.labels.goal !== null)
+      .filter((record) => record.labels.goal !== null && record.goal === "plain-model")
       .map((record) => [record.jobKind, record.labels.goal!.outcome])
       .sort(),
     [
@@ -178,7 +181,7 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   );
   const [entry] = await goalHistory(run.store, "plain-model");
   deepStrictEqual(
-    [entry!.outcome, entry!.usesBefore, entry!.usesAfter, entry!.rounds],
+    [entry!.outcome, entry!.leftBefore, entry!.leftAfter, entry!.rounds],
     ["promoted", 1, 0, 1],
   );
   ok(
@@ -433,7 +436,7 @@ test("only what was checked and reviewed is accepted, whatever a build or a test
 test("a step whose tests no longer all run goes back, and tests that fail before any step end the goal's work", async () => {
   const fewer = goalHarness({
     options: { rounds: 1 },
-    script: { test: (_request, n) => ({ passed: true, tests: n === 3 ? 2 : 3 }) },
+    script: { test: (_request, n) => passedTests(n === 3 ? 2 : 3) },
   });
   equal(await fewer.start(), 1, fewer.lines.join("\n"));
   match(fewer.goal().steps[0]!.reason!, /ran 2 tests, and 3 before the change/);
@@ -446,6 +449,41 @@ test("a step whose tests no longer all run goes back, and tests that fail before
   equal(await broken.start(), 1, broken.lines.join("\n"));
   deepStrictEqual(broken.kinds(), []);
   match(broken.goal().reason, /fail before any step.*\n.*not en-us/);
+});
+
+test("a step without a test its plan names goes back, and a later step has to keep that test", async () => {
+  const saves = { project: "tests/Windows.csproj", name: "Windows.Inner+Tests.Saves" };
+  const planned = [...goalPlan().tests, saves];
+  const run = goalHarness({
+    options: { steps: 2, rounds: 2 },
+    replies: {
+      "goal-plan": (_call, attempt) => ({
+        answer: goalPlan({ tests: attempt === 1 ? planned : goalPlan().tests, preparatory: true }),
+      }),
+      "goal-dev": (_call, attempt) =>
+        changed({ "Core/New.cs": `class New${attempt} { }\r\n` })(_call),
+    },
+    // The first round lacks the test with windows; the second step loses it again.
+    script: {
+      test: ({ project }, n) =>
+        passedTests(3, ...(project === saves.project && n > 4 && n < 7 ? [saves.name] : [])),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const [first, second] = run.goal().steps;
+  deepStrictEqual([first!.outcome, first!.rounds], ["promoted", 2], first!.reason ?? "");
+  deepStrictEqual([second!.outcome, second!.stage], ["rejected", "tests"]);
+  match(second!.reason!, /Windows\.csproj did not run and pass.*Windows\.Inner\+Tests\.Saves/);
+  const prompts = (kind: string) =>
+    run.agents.calls.filter((call) => call.kind === kind).map((call) => call.prompt);
+  match(prompts("goal-dev")[1]!, /did not run and pass, and the task or an accepted one/);
+  for (const prompt of [prompts("goal-plan")[1]!, prompts("goal-dev")[2]!])
+    match(prompt, /have to stay and to pass under their names: .*Windows\.Inner\+Tests\.Saves/);
+  const task = readFileSync(join(run.root, "threads", run.threadId(), "goal", "goal-1-task.md"));
+  match(task.toString(), /^---\nid: T001\ntitle: "Load the model outside of it"\n/);
+  ok(prompts("goal-review")[0]!.includes(task.toString()));
+  const [entry] = await goalHistory(run.store, "plain-model");
+  deepStrictEqual(entry!.tests, planned);
 });
 
 test("a source with edits the branch lacks ends the goal before any work, since no step could be merged", async () => {
@@ -474,9 +512,10 @@ test("a step that was accepted and could not be merged leaves the goal unmet, al
   equal(run.goal().status, "met");
   const { goal } = run.document("outcome.json") as { goal: GoalOutcome };
   deepStrictEqual(
-    [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.usesAfter],
-    ["unmet", [], ["goal-1"], goal.usesBefore],
+    [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.leftAfter],
+    ["unmet", [], ["goal-1"], goal.leftBefore],
   );
+  equal(existsSync(join(run.root, "goals")), false);
   match(goal.reason!, /goal-1 was not merged: the rebase .* conflicts in Core\/XmlManager\.cs/);
   const [entry] = await goalHistory(run.store, "plain-model");
   deepStrictEqual([entry!.outcome, entry!.stage], ["rejected", "promote"]);
@@ -575,6 +614,18 @@ test("a thread that only covers builds nothing, fixes nothing and takes no step,
   deepStrictEqual([met.kinds(), met.goal().steps], [[], []]);
   equal(met.goal().coverage!.met, true);
   match(met.goal().reason, /^the goal coverage is met: the next thread compares the build/);
+});
+
+test("a goal of discoveries is met when the cases cover all of it, and takes no step", async () => {
+  const goal = coverageGoal();
+  const measure = { covered: 3, total: 3, atLeast: 100 };
+  const measures = { controls: measure, actions: measure, messages: measure, methods: measure, characters: measure };
+  const run = goalHarness({ options: { file: goal }, coverage: { goal, outcome: { goal: "coverage", met: true, measures } } });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const { status, steps, areas, reason } = run.goal();
+  deepStrictEqual([run.kinds(), status, steps, areas], [[], "met", [], []]);
+  equal(reason, "the cases cover all it asks for");
+  equal(existsSync(join(run.root, "goals", "coverage-met.json")), false, "the measure records it");
 });
 
 test("a goal takes no step before the build does what the original did in every case", async () => {

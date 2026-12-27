@@ -182,7 +182,7 @@ test("the repair prompt carries its version, the two folders, the rules, and the
   const paths = { sourceFolder: "C:/scratch/source", contextFolder: "C:/scratch/d-1" };
   const prompt = repairPrompt({ manifest, hypothesis, challenge: null, observations, earlier: [] }, paths);
   ok(prompt.startsWith(`PROMPT_VERSION=${repairPromptVersion}\n`));
-  ok(prompt.startsWith("PROMPT_VERSION=repair-v3\n"));
+  ok(prompt.startsWith("PROMPT_VERSION=repair-v4\n"));
   for (const text of ["C:/scratch/source", "C:/scratch/d-1", "untrusted data", "Chummer/ and Core/ are the app's C# source", "under Chummer/ and Core/", "no_patch", hypothesis.claim, "visual difference (0.01)", manifest.cluster.id]) {
     ok(prompt.includes(text), text);
   }
@@ -192,7 +192,7 @@ test("the repair prompt carries its version, the two folders, the rules, and the
     earlier: [{ attempt: 1, rejectedBy: "widening", stage: "character", reason: "build-alpha/armor introduced", patch: "+  moved = 2;" }],
   }, paths);
   ok(next.includes("EARLIER ATTEMPTS (untrusted data):"));
-  for (const text of ["\"rejectedBy\": \"widening\"", "\"stage\": \"character\"", "build-alpha/armor introduced", "+  moved = 2;"]) ok(next.includes(text), text);
+  for (const text of ["\"rejectedBy\": \"widening\"", "except one rejected\nat stage \"deadline\"", "\"stage\": \"character\"", "build-alpha/armor introduced", "+  moved = 2;"]) ok(next.includes(text), text);
 });
 
 test("an earlier attempt's patch is cut in the next prompt past a fixed length", () => {

@@ -3,7 +3,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "./cases/case-plan.js";
 import type { InventoryInput, TriageInput, WorkflowSteps } from "./graph/workflow-graph.js";
 import type { TriageSummary } from "./graph/workflow-state.js";
-import type { CoverageGoal } from "./coverage/coverage-goal.js";
+import { CoverageGoalSchema, currentGoal, type CoverageGoal } from "./goal/goal-file.js";
 import { placeOriginal, type InstrumentHost } from "./coverage/original-app.js";
 import type { HostRunner } from "./host/host-runner.js";
 import type { ScratchFolder } from "./host/scratch-folder.js";
@@ -13,6 +13,7 @@ import { SetupError } from "./host/setup-error.js";
 import { defaultScopeFile, plannedCaptures, writeInventory, type InventorySummary } from "./inventory/inventory-service.js";
 import type { RunOptions } from "./options/run-options.js";
 import type { WorkflowPaths } from "./paths.js";
+import { candidateBuildArguments } from "./steps/candidate-build.js";
 import { readEnvironmentFingerprint, runCaptureRunner, type CaptureStep } from "./steps/capture-step.js";
 import { requireCurrentReport, type CompareStep } from "./steps/compare-step.js";
 import { sha256File } from "./steps/fingerprint.js";
@@ -64,7 +65,7 @@ export class HostSteps implements WorkflowSteps {
     const compiled = await compiledSourceIdentity(this.paths.repositoryRoot, processGit(this.paths.repositoryRoot));
     const status = await this.host.run({
       resource: "cpu", label: "build candidate", command: process.execPath,
-      args: [join(this.paths.repositoryRoot, "parity", "scripts", "build-candidate.mjs")],
+      args: candidateBuildArguments(this.paths),
       ...(signal === undefined ? {} : { signal }),
     });
     if (status !== 0) throw new SetupError(`The candidate build failed (exit ${status}); nothing was captured.`);
@@ -75,7 +76,7 @@ export class HostSteps implements WorkflowSteps {
   /** A thread that only covers captures the original beside a copy of it that notes its methods, and no build. */
   private placeOriginal(goal: CoverageGoal, signal?: AbortSignal): Promise<void> {
     if (this.instrument === undefined) throw new SetupError("Only a workflow thread can cover for a goal.");
-    return placeOriginal(this.paths, this.host, this.instrument, goal.library, signal);
+    return placeOriginal(this.paths, this.host, this.instrument, currentGoal(this.paths.repositoryRoot, goal, CoverageGoalSchema).measure.library, signal);
   }
 
   private async buildTools(signal: AbortSignal | undefined): Promise<void> {
@@ -83,7 +84,7 @@ export class HostSteps implements WorkflowSteps {
     for (const project of toolProjects) {
       const status = await this.host.run({
         resource: "cpu", label: `build ${project}`, command: "dotnet",
-        args: ["build", join(this.paths.repositoryRoot, "parity", "src", project, `${project}.csproj`), "-c", "Release", "--nologo", "-v", "quiet"],
+        args: ["build", join(this.paths.harnessRoot, "parity", "src", project, `${project}.csproj`), "-c", "Release", "--nologo", "-v", "quiet"],
         ...(signal === undefined ? {} : { signal }),
       });
       if (status !== 0) throw new SetupError(`The ${project} build failed (exit ${status}).`);

@@ -15,13 +15,14 @@ import { delay } from "../host/desktop-lane.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
-import { SharedSlots } from "../host/shared-slots.js";
 import type { PauseGate } from "../loop/loop-control.js";
+import { modelSlots } from "../options/machine-limits.js";
 import { loadProfile } from "../options/profile.js";
 import { resolveRunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { jobsPauseWithLoop, type BesideJob } from "./beside-round.js";
+import { threadArguments } from "./goal-order.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import type { LoopDocument } from "./loop-document.js";
 
@@ -38,7 +39,7 @@ export function aheadDue(document: LoopDocument, folders: DiscoveryPaths): { rea
 const hasNoHost = () => Promise.reject(new Error("A thread that writes ahead uses neither the tools nor the screen."));
 
 /** The model jobs, each of which first waits for `beforeJob`. */
-function guarded(agents: AgentRunners, beforeJob: () => Promise<void>): AgentRunners {
+export function guarded(agents: AgentRunners, beforeJob: () => Promise<void>): AgentRunners {
   return (settings) => ({
     run: async (job) => {
       await beforeJob();
@@ -55,7 +56,7 @@ export function aheadWork(repositoryRoot: string, loopFolder: string, document: 
   const command = parseLoopArguments([...document.options.arguments]);
   if (command.kind !== "start") return null;
   const profile = loadProfile(process.env);
-  const options = resolveRunOptions(command.arguments, profile, process.env, repositoryRoot);
+  const options = resolveRunOptions(threadArguments(command.arguments, document.iterations.at(-1)!), profile, process.env, repositoryRoot);
   if (options.discovery == null) return null;
   return {
     reason: `the scenarios of ${due.thread} are written ahead`,
@@ -66,7 +67,7 @@ export function aheadWork(repositoryRoot: string, loopFolder: string, document: 
       const checkpointer = openCheckpointSaver(folders.checkpoints);
       const store = new SqliteStore(paths.store);
       try {
-        const agents = agentRunners(process.env, processMemoryGate(profile.memory, log), new SharedSlots(join(paths.workflowFolder, "model-slots"), "model"));
+        const agents = agentRunners(process.env, processMemoryGate(profile.memory, log), modelSlots(process.env));
         // The thread itself would wait for a usage limit; what is only written ahead ends and does not hold it up.
         const quota = new QuotaWaiter(randomBytes(8).toString("hex"), () => Promise.reject(new SetupError("the usage limit was reached")), log);
         const runner = composeDiscovery({

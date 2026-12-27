@@ -4,7 +4,6 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { childEnvironment } from "../agents/child-environment.js";
 import { ProcessGoalHost } from "../goal/goal-host.js";
-import { CpuPool, defaultCpuPoolSize } from "../host/cpu-pool.js";
 import { ProcessHostRunner } from "../host/host-runner.js";
 import { processMemoryGate } from "../host/memory-gate.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
@@ -14,6 +13,7 @@ import type { LanePauses } from "../lanes/lane-pool.js";
 import { laneDefinitions, type LaneDefinition } from "../lanes/lane-settings.js";
 import { startAgentWithRider } from "../lanes/rider-dispatch.js";
 import { readControl } from "../loop/loop-control.js";
+import { machineCpuPool } from "../options/machine-limits.js";
 import { loadProfile, localDataFolder } from "../options/profile.js";
 import { resolveRunOptions, type RunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
@@ -25,6 +25,7 @@ import { hostLevelCapture } from "../widening/level-capture.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import { stopRequested, type LoopPaths } from "./loop-document.js";
 import { adapter } from "../adapter.js";
+import { withAppSource } from "./app-source.js";
 
 const windowTests = "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj";
 const timeoutMilliseconds = 20 * 60_000;
@@ -78,7 +79,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     }, stopPollMilliseconds);
     const host = new ProcessHostRunner(
       repositoryRoot, hostLanePool(lanes, localDataFolder(process.env), log, startAgentWithRider, trialPauses(loops.folder(loopId), lanes, log)),
-      new CpuPool(profile.cpuPool ?? defaultCpuPoolSize(), processMemoryGate(profile.memory, log)), (text) => {
+      machineCpuPool(profile, processMemoryGate(profile.memory, log), process.env), (text) => {
         output = (output + text).slice(-keptCharacters);
         process.stdout.write(text);
       }, start,
@@ -108,7 +109,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     if (built !== undefined) return built;
     mkdirSync(output, { recursive: true });
     const log = join(output, "build.log");
-    const status = await onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source: tree, output, log, signal: stop }));
+    const status = await withAppSource(repositoryRoot, tree, folder, (source) => onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source, output, log, signal: stop })));
     if (typeof status !== "number") return status;
     if (status !== 0) throw new SetupError(`the app for the trial could not be built (exit ${status}, ${log})`);
     const executable = join(output, "bin", adapter.executable);

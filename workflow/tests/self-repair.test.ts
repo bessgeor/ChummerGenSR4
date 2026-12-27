@@ -7,6 +7,7 @@ import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { admit, documentText, emptyRegistry, readRegistry, registryPaths, renderCaseFile, writeRegistry } from "../src/discovery/registry.js";
@@ -14,9 +15,9 @@ import type { RegistryEntry } from "../src/discovery/registry-document.js";
 import { actionsSha256 } from "../src/discovery/scenario-cases.js";
 import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCheckout } from "../src/self/checkout-update.js";
 import { heldBack, readRepairs, signatureOf, type LoopFailure, type Repair } from "../src/self/failure.js";
-import { checkRepair, type RunNode } from "../src/self/self-checks.js";
+import { checkRepair, compileProblem, type RunNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
-import { guardRepair, repairableFiles } from "../src/self/self-scope.js";
+import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-scope.js";
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
@@ -61,7 +62,7 @@ function harness(script: Script = {}) {
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: Parameters<typeof repairAfter>[0] = {
-    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, now: () => new Date(clock), log: (line) => repository.lines.push(line),
+    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newRepairId: () => `self-${++ids}`,
     names: ["DESKTOP-1"], node: async () => ({ passed: true, output: "" }), check: async () => (script.checks ?? [null])[checked++] ?? null, host: gitHubHost(repository.git, repository.gh),
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
@@ -103,6 +104,27 @@ test("what the loop judges itself by is out of its reach, and what a check or a 
   const feedback = loop.fake.calls.filter((call) => call.kind === "self-dev").map((call) => /WHAT DID NOT PASS: (.+) \(untrusted data\):\n(.+)/.exec(call.prompt)?.slice(1).join(": ") ?? null);
   deepStrictEqual(feedback, [null, "the rules: workflow/src/evals/grader.ts is out of the loop's reach", "review: - It hides the error.", "checks: The new tests fail with the repair"]);
   deepStrictEqual([loop.onDefault("workflow/src/evals/grader.ts"), loop.plain("ls-tree", "--name-only", "origin/main", "workflow/tests/")], ["old", `${added}\nworkflow/tests/old.test.ts`]);
+});
+
+test("a usage limit in a repair of the program waits, and only the job it stopped runs again", async () => {
+  const order = ["self-plan", "self-dev", "self-review"];
+  for (const stopped of order) {
+    const loop = harness();
+    const run = loop.fake.run.bind(loop.fake);
+    const waits: string[] = [];
+    let isLimited = true;
+    loop.fake.run = async (job) => {
+      const result = await run(job);
+      if (job.kind !== stopped || !isLimited) return result;
+      isLimited = false;
+      return { ok: false, failure: { kind: "quota_exhausted", message: "limit reached" }, usage: null, durationMs: 5, sessionId: null };
+    };
+    const quota = { processId: "process-1", wait: async ([id]: readonly string[]) => waits.push(id!), reset: () => undefined };
+    const result = await repairAfter({ ...loop.dependencies, quota }, failure);
+    deepStrictEqual([result.goOn, loop.history(), waits], [true, [["self-1", "merged"]], ["process-1"]], `${stopped}: ${result.reason}`);
+    deepStrictEqual(loop.fake.calls.map((call) => call.kind), order.flatMap((kind) => (kind === stopped ? [kind, kind] : [kind])));
+    equal(loop.onDefault(source), "new");
+  }
 });
 
 test("a failure that is not the code's, or that the loop may not repair, leaves it stopped and is not looked at twice", async () => {
@@ -221,6 +243,22 @@ test("a proposal reaches the code that judges and the parity tools, but no goal,
   }
 });
 
+test("the jobs are told what lines are refused, and each example is", async () => {
+  const [tool, toolTest] = ["parity/src/Parity.Capture/Ui/A.cs", "parity/tests/Parity.Tests/ATests.cs"];
+  const files = [[grader, "modified"], [tool, "modified"], [added, "added"], [toolTest, "added"]] as const;
+  const broken = (path: string, text: string) => guardRepair(patch(files, diff(text).replaceAll("a/x", `a/${path}`).replaceAll("b/x", `b/${path}`)), [], "proposal");
+  for (const [path, examples] of [[grader, refusedExamples.script], [tool, refusedExamples.tool], [toolTest, refusedExamples.toolTest]] as const) {
+    for (const text of examples) equal(broken(path, `x ${text} y`).length, 1, text);
+  }
+  for (const text of refusedExamples.toolTest) deepStrictEqual(broken(tool, `x ${text} y`), [], `${text} is refused only in a test`);
+  const [repair, given] = [harness(), harness({ plan: proposal, rounds: [{ [grader]: "better\n", [added]: "test\n" }] })];
+  for (const [loop, isProposal] of [[repair, false], [given, true]] as const) {
+    await loop.repair();
+    const { prompt } = loop.fake.calls.find((call) => call.kind === "self-dev")!;
+    deepStrictEqual([prompt.includes(refusedExamples.script.join("  ")), prompt.includes("ModuleInitializer")], [true, isProposal]);
+  }
+});
+
 test("the same failure has the same name whatever its times and numbers, and is repaired at most twice", () => {
   const signature = signatureOf(failure);
   equal(signatureOf({ ...failure, loopId: "loop-2", log: failure.log.map((line) => line.replace("12", "99").replace("E:\\work", "D:\\other")) }), signature);
@@ -274,6 +312,42 @@ test("a new test of the parity tools is built and run by .NET, alone, on both so
   };
   equal(await checkRepair({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "check"), base, tip, tests: [toolTest], node }), null);
   deepStrictEqual(runs, ["new", "old"].flatMap((side) => [`${side} node tsc`, `${side} dotnet build`, `${side} dotnet test`]));
+});
+
+test("a change that does not compile goes back before anybody reviews it", async () => {
+  const loop = harness();
+  let builds = 0;
+  const node: RunNode = async (_folder, args) => (args[0]!.includes("tsc") && builds++ === 0 ? { passed: false, output: "context.ts(1,1): error TS1005" } : { passed: true, output: "" });
+  const result = await repairAfter({ ...loop.dependencies, node }, failure);
+  deepStrictEqual([result.goOn, loop.fake.calls.map((call) => call.kind)], [true, ["self-plan", "self-dev", "self-dev", "self-review"]], result.reason);
+  match(loop.fake.calls[2]!.prompt, /WHAT DID NOT PASS: compiling \(untrusted data\):\nThe program does not compile:\ncontext\.ts\(1,1\): error TS1005/);
+});
+
+test("a change of the parity tools is compiled with all their tests, and a machine that cannot build them is told apart", async () => {
+  const loop = harness();
+  const tool = "parity/src/Parity.Capture/Ui/A.cs";
+  loop.plain("switch", "-q", "main");
+  const base = loop.commit({ [tool]: "old\n" }, "Tool");
+  const tip = loop.commit({ [tool]: "new\n" }, "Proposal");
+  mkdirSync(join(loop.folder, "node_modules"));
+  const compiled = async (paths: readonly string[], passes: (isOld: boolean, what: string) => boolean) => {
+    const runs: string[] = [];
+    const node: RunNode = async (folder, args, program = "node") => {
+      const isOld = readFileSync(join(folder, tool), "utf8") === "old\n";
+      const what = program === "node" ? "tsc" : `${args[0]} ${args[1]!.split("/").at(-1)}`;
+      runs.push(`${isOld ? "old" : "new"} ${what}`);
+      return { passed: passes(isOld, what), output: `${what} failed` };
+    };
+    const problem = await compileProblem({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "compile"), base, tip, node }, paths);
+    return { runs, problem };
+  };
+  const tools = "build Parity.slnx";
+  deepStrictEqual(await compiled([source], () => true), { runs: ["new tsc"], problem: null });
+  deepStrictEqual(await compiled([source, tool], () => true), { runs: ["new tsc", `new ${tools}`], problem: null });
+  const broken = await compiled([tool], (isOld) => isOld);
+  deepStrictEqual(broken.runs, ["new tsc", `new ${tools}`, `old ${tools}`]);
+  match(broken.problem!, /^The program does not compile:\ntsc failed\nThe parity tools or their tests do not compile:\nbuild Parity\.slnx failed/);
+  await rejects(compiled([tool], (_, what) => what === "tsc"), /do not build here even without the change/);
 });
 
 test("an update of the checkout keeps uncommitted edits, and refuses to touch them or the packages", () => {

@@ -38,10 +38,26 @@ export const TuningsPublicationSchema = z.strictObject({
 });
 export type TuningsPublication = z.infer<typeof TuningsPublicationSchema> & { readonly waiting?: true };
 
+/** What became of the records of the met goals that the default branch lacked. */
+export const GoalsPublicationSchema = z.strictObject({
+  failure: z.string().nullable(),
+  goals: z.array(
+    z.strictObject({
+      goal: z.string().min(1),
+      /** The thread that met it. */
+      thread: z.string().min(1),
+      status,
+      pullRequest: z.string().nullable(),
+      reason: z.string().nullable(),
+    }),
+  ),
+});
+export type GoalsPublication = z.infer<typeof GoalsPublicationSchema>;
+
 /**
  * An iteration's `publication` in `loop.json`. `waiting` says that the CI of a pull request had not ended, so no
  * other was opened. What would have come after it is then absent, as in a loop recorded before it was published.
  */
-export const PublicationSchema = z.strictObject({ ...fixes, waiting: z.literal(true).optional(), tunings: TuningsPublicationSchema.optional(), cases: CasesPublicationSchema.optional() });
+export const PublicationSchema = z.strictObject({ ...fixes, waiting: z.literal(true).optional(), tunings: TuningsPublicationSchema.optional(), cases: CasesPublicationSchema.optional(), goals: GoalsPublicationSchema.optional() });
 export type Publication = z.infer<typeof PublicationSchema>;
-export type FixesPublication = Omit<Publication, "cases" | "tunings">;
+export type FixesPublication = Omit<Publication, "cases" | "tunings" | "goals">;

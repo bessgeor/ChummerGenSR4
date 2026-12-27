@@ -7,6 +7,7 @@ import { InMemoryStore } from "@langchain/langgraph";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
+import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { failureText, gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
@@ -105,7 +106,7 @@ function harness(script: Script = {}) {
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: AbilityDependencies = {
-    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, now: () => new Date(clock), log: (line) => repository.lines.push(line),
+    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), isLimited: () => script.isLimited ?? true, repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
     names: ["DESKTOP-1"], host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
     node: async (folder, args) => {
@@ -287,6 +288,27 @@ test("a trial needs a known case and an action between its two captures, and a v
   match(judgeTrial({ status: 0, runFolder: join(folder, "none") }).problem!, /cannot be read/);
 });
 
+test("a failed trial says which action failed on which side and why", () => {
+  const folder = scratch("workflow-trial-");
+  const failed = (name: string, invalidReasons: readonly string[], cases: unknown) => {
+    const run = trialRun(join(folder, name), 1, false);
+    writeFileSync(join(run.runFolder, "coverage.json"), JSON.stringify({ valid: false, invalidReasons, ...(cases === undefined ? {} : { cases }) }));
+    return judgeTrial(run).problem!.split("\n").slice(1);
+  };
+  const side = (name: string, change: object) => ({ side: name, contiguous: true, notRun: 0, failures: [], ...change });
+  const codes = ["failure:build-a/canonical", "capture-without-file:build-a/candidate"];
+  const failure = { index: 1, action: "twist:knobA", kind: "knob-stuck", reason: "No knob 'knobA' turned within 5 s." };
+  // The kind is one the changed tool brought.
+  deepStrictEqual(failed("action", codes, [{ sides: [side("canonical", { failures: [failure], notRun: 1 }), side("candidate", {})] }]), [
+    "canonical: 1 twist:knobA (knob-stuck): No knob 'knobA' turned within 5 s.", "canonical: 1 actions not run", codes[1],
+  ]);
+  deepStrictEqual(failed("startup", ["failure:build-a/candidate"], [{ sides: [side("candidate", { startupFailure: "The app did not start.", notRun: 3 })] }]), [
+    "candidate: The app did not start.", "candidate: 3 actions not run",
+  ]);
+  for (const [name, cases] of [["none", undefined], ["other", [{ sides: "a new shape" }]]] as const) deepStrictEqual(failed(name, codes, cases), codes);
+  deepStrictEqual(failed("silent", [], []), ["status 2"]);
+});
+
 test("an ability reaches the contracts and the tests that deny it, but no goal, known difference, publishing test or CI, and takes no test case away", () => {
   const file = (path: string, change: "added" | "modified" | "deleted" = "modified") => ({ path, change, before: null, after: null, added: 1, removed: 0, binary: false });
   const patch = (files: readonly ReturnType<typeof file>[], text = "") => ({ files, others: [], text, added: files.length, removed: 0 });
@@ -453,12 +475,14 @@ test("each round knows what the pull request asks, what an earlier round left op
   const long = `class Twist { }\n${"// more\n".repeat(3100)}`;
   const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class A { }\n" }, { [tool]: long }, { [tool]: "class B { }\n" }, { [tool]: "class Twist { }\n" }], trials: [2, null, null, null, null, 2] });
   await loop.develop();
+  match(devPrompts(loop)[0]!, /refused, and what is like\n[^\n]+import\.meta[\s\S]+ModuleInitializer/);
   ok(!devPrompts(loop)[0]!.includes("ITS SIZE") && !devPrompts(loop)[0]!.includes("YOUR LAST TRIAL") && !devPrompts(loop)[0]!.includes("It revises a change"));
   loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree." }] };
   await loop.develop();
   const [first, second, third, fourth] = devPrompts(loop).slice(1);
   // The contract's generated code does not count.
   match(first!, /its open pull request[\s\S]+Try a tree\.[\s\S]+It revises a change[\s\S]+ITS SIZE: 5 of at most 3000 lines, [^\n]+ 2995 are left\.[\s\S]+YOUR LAST TRIAL[\s\S]+"twist"/);
+  match(first!, /It revises a change[^\n]+whose own new tests now count as existing ones/);
   match(second!, /WHAT DID NOT PASS: its use in the real app [\s\S]+ALSO, unless you answered it since: its open pull request[\s\S]+Try a tree\./);
   equal(second!.split("Try a tree.").length, 2);
   match(third!, /WHAT DID NOT PASS: the rules [\s\S]+3105 lines changed[\s\S]+Try a tree\.[\s\S]+its use in the real app, in an earlier round:\n[^\n]+failed in the real app[\s\S]+ITS SIZE: 3105 of at most 3000 lines, [^\n]+ 105 have to go\. The largest files:\n- parity\/src\/Parity\.Capture\/Actions\/Twist\.cs: 3101/);

@@ -49,11 +49,15 @@ A cost that the provider reported SHALL be taken as it is. A job without one SHA
 - **THEN** the sums leave the job out and the output says that its cost is not known
 
 ### Requirement: A job's cost belongs to the goal it worked for
-The goal of a job SHALL be the one its thread worked on. While that goal waits for its coverage goal, the thread's discovery and the abilities built for its coverage SHALL belong to the coverage goal. Evals, tunings and repairs of the harness's own code SHALL belong to no goal.
+The goal of a job SHALL be the one its thread worked on. The job's record SHALL name it, or null for none; for a record stored before that, it SHALL be read from the thread's outcome. While that goal waits for its coverage goal, the thread's discovery and the abilities built for its coverage SHALL belong to the coverage goal. Evals, tunings and repairs of the harness's own code SHALL belong to no goal.
 
 #### Scenario: A discovery before the coverage is met
 - **WHEN** a thread's goal waits for the goal `coverage` and its discovery writes a scenario
 - **THEN** the scenario's cost belongs to `coverage`
+
+#### Scenario: A thread that is still running
+- **WHEN** a job of a thread toward `character-model` is recorded and the thread has no outcome yet
+- **THEN** the job's cost belongs to `character-model`
 
 ### Requirement: A job kind looks back on its runs
 `npm run retro -- run --job <kind>` SHALL run one model job that reads the counted runs of a job kind since its last retro and what followed them, and answers with findings or with nothing. It SHALL store the answer with the runs it covers, and SHALL change nothing else.
@@ -86,3 +90,46 @@ A retro with another model, a time limit or other code to read SHALL be marked a
 #### Scenario: Runs from before a fix
 - **WHEN** a trial is limited to the time before a fix
 - **THEN** it sees neither later runs nor what became of work that ended later
+
+### Requirement: The loop starts the retros that are due
+While a thread of a supervised loop runs and no work on an ability is due, the supervisor SHALL start a retro of a job kind that is due by the settings, one at a time. Of several kinds that are due it SHALL take the one whose last retro is the longest ago, a kind without one first. The limits, pause and end of the work beside the loop's threads SHALL hold for it. It SHALL NOT use the checkout's files other than to read them, nor the desktop.
+
+#### Scenario: Two kinds are due
+- **WHEN** reviews had a retro yesterday, repairs never had one, and both have enough new runs
+- **THEN** the retro of repairs starts, and that of reviews once it ended
+
+#### Scenario: Little room
+- **WHEN** a retro is due and more than 60% of a weekly limit is used
+- **THEN** none starts
+
+### Requirement: A retro without an answer is not repeated at once
+After a retro that ended without a valid answer or ran out of time, the loop SHALL NOT start one of the same job kind for a day. A retro that a usage limit, the machine or the end of the loop cut short SHALL stay due.
+
+#### Scenario: An invalid answer
+- **WHEN** the retro of reviews gave no valid answer an hour ago
+- **THEN** no retro of reviews starts, and one of another kind that is due may
+
+### Requirement: A retro is held against the present code
+A retro SHALL be given the code of the program and of its capture and comparison tools as they are now, and SHALL be asked to leave out what that code has solved since the runs. A trial that is given other code SHALL read only that code.
+
+#### Scenario: A problem that the capture tool solved
+- **WHEN** older runs failed because of the clock and the capture tool shows a fixed time now
+- **THEN** the retro can read that in the tool's code and does not name it as open
+
+### Requirement: Kinds of task look back, too
+The harness SHALL count the ended tasks of four kinds and give each kind retros by its own numbers: a fix of one difference in one thread, a goal step, a discovery, and a change of the harness's own code. A task SHALL count once: when one of its jobs has ended by the rule for runs and none of them waits for something, or two days after its last job. It SHALL NOT count when every one of its jobs was cut short. A new prompt version or model SHALL NOT start the count of a kind of task again.
+
+#### Scenario: A difference repaired twice
+- **WHEN** a thread diagnosed one difference, repaired it twice and reviewed both repairs, and has concluded
+- **THEN** these jobs are one fix that counts
+
+#### Scenario: An open proposal
+- **WHEN** the pull request of an ability is still open
+- **THEN** that change of the harness does not count
+
+### Requirement: A retro of tasks sees every job of a task together
+A retro of a kind of task SHALL be given the new ended tasks since its last retro, each with its jobs in order, and some of them in full. A finding SHALL name the tasks that show it and go to an eval case or to tooling debt. Jobs about hidden subjects of tuning SHALL be left out, and the task SHALL say how many were.
+
+#### Scenario: A hidden hypothesis
+- **WHEN** a fix began with a hypothesis about a subject of the hidden half
+- **THEN** the retro sees the repair and its review, and that one job is not shown

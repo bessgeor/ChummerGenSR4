@@ -80,9 +80,9 @@ export type GoalOutcome = {
   readonly name: string;
   readonly status: "met" | "unmet";
   readonly reason: string | null;
-  /** Forbidden uses the compiled model had before the thread's steps and after them; null when it was not measured. */
-  readonly usesBefore: number | null;
-  readonly usesAfter: number | null;
+  /** What the goal's measure still found before the thread's steps and after them; null when it was not measured. */
+  readonly leftBefore: number | null;
+  readonly leftAfter: number | null;
   /** The accepted steps the branch has now, and why the others could not be merged. */
   readonly promoted: readonly string[];
   readonly unmerged: Readonly<Record<string, string>>;

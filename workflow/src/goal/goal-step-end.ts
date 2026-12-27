@@ -5,6 +5,7 @@ import { findRecord, setLabels } from "../evals/eval-record.js";
 import { recordStep, type StepModels } from "./goal-history.js";
 import type { GoalInput, GoalUpdate } from "./goal-service.js";
 import type { GoalStep, GoalStepSummary } from "./goal-state.js";
+import { wholePlan } from "./goal-task.js";
 import { GoalStepBase, type StepWork } from "./goal-step-base.js";
 
 /** The end of a step: its promotion or its rollback, and what is remembered of it. */
@@ -38,6 +39,7 @@ export class GoalStepEnd extends GoalStepBase {
         steps: [...goal.steps, summaryOf(work, "promoted", commit, models)],
         savesBaseline: { commit, run: step.savesRun! },
         testBaseline: step.testCounts,
+        plannedTests: [...(goal.plannedTests ?? []), ...wholePlan(step.plan!).tests],
       },
     };
   }
@@ -84,8 +86,8 @@ export class GoalStepEnd extends GoalStepBase {
     const stage = step.rejection?.stage ?? null;
     const reason = step.rejection?.reason ?? null;
     const executionFailure = step.rejection?.executionFailure ?? false;
-    const usesBefore = goal.assessment!.uses;
-    const usesAfter = step.after?.uses ?? null;
+    const leftBefore = goal.assessment!.uses;
+    const leftAfter = step.after?.uses ?? null;
     const models: StepModels = { plan: null, challenge: null, develop: null, review: null };
     for (const recordId of step.records) {
       const record = await findRecord(store, recordId);
@@ -99,8 +101,8 @@ export class GoalStepEnd extends GoalStepBase {
           outcome,
           stage,
           reason,
-          usesBefore,
-          usesAfter,
+          leftBefore,
+          leftAfter,
           rounds: step.rounds,
           executionFailure,
           labelledUtc: concludedUtc,
@@ -114,12 +116,13 @@ export class GoalStepEnd extends GoalStepBase {
       step: step.id,
       title: step.plan?.title ?? null,
       preparatory: step.plan?.preparatory ?? false,
+      ...(step.plan == null ? {} : { tests: wholePlan(step.plan).tests }),
       outcome,
       stage,
       reason,
       executionFailure,
-      usesBefore,
-      usesAfter,
+      leftBefore,
+      leftAfter,
       changedLines: step.change === null ? null : step.change.added + step.change.removed,
       sizeLimit: step.sizeLimit,
       rounds: step.rounds,

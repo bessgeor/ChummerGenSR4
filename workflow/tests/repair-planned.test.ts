@@ -12,7 +12,7 @@ import { FixRecordSchema } from "../src/fixes/fix-record.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import type { AttemptDocument } from "../src/repair/attempt-archive.js";
-import type { ClusterRepair } from "../src/repair/cluster-repair.js";
+import { mergeRepairs, type ClusterRepair } from "../src/repair/cluster-repair.js";
 import { blockerClosure, validatePlan, type PlanOutput, type Subtask } from "../src/repair/plan-schemas.js";
 import { RepairService, type RepairInput } from "../src/repair/repair-service.js";
 import { applyJoin, joinChanges } from "../src/repair/subtask-join.js";
@@ -303,21 +303,28 @@ test("a plan that declines or breaks the rules rejects the attempt at stage mode
   equal(repairCalls(setup.agents).length, 2);
 });
 
-test("a usage limit in a subtask parks the attempt with its records; the next one is numbered after it", async () => {
-  let subtasks = 0;
+test("a usage limit in a subtask parks the attempt, which goes on without the plan and the subtasks that finished", async () => {
+  const ran: number[] = [];
   const setup = await planned({
-    plan: () => ({ answer: plan([task(1, ["Chummer/frmCreate.cs"])]) }),
-    subtask: (_id, call) => (++subtasks === 1 ? { failure: { kind: "quota_exhausted", message: "5-hour limit" } } : edit(call, { "Chummer/frmCreate.cs": repairedSource })),
+    plan: () => ({ answer: plan([task(1, ["Chummer/a.cs"]), task(2, ["Chummer/b.cs"]), task(3, ["Chummer/frmCreate.cs"], [1, 2])]) }),
+    subtask: (id, call) => {
+      ran.push(id);
+      if (id === 3) deepStrictEqual(["a", "b"].map((name) => readFileSync(join(call.workspace.folder, "Chummer", `${name}.cs`), "utf8")), ["a", "b"]);
+      if (id === 2 && ran.filter((other) => other === 2).length === 1) return { failure: { kind: "quota_exhausted", message: "5-hour limit" } };
+      return edit(call, id === 1 ? { "Chummer/a.cs": "a" } : id === 2 ? { "Chummer/b.cs": "b" } : { "Chummer/frmCreate.cs": repairedSource });
+    },
   });
   const parked = await setup.service.repair(setup.input(setup.repairs[cluster]!), setup.store);
   equal(parked.update.waiting?.message, "5-hour limit");
-  deepStrictEqual(parked.update.records, [`${setup.prefix}/1`, `${setup.prefix}/1/task-1`]);
-  // The plan's time is charged to the thread; the subtask that hit the limit is not.
-  equal(parked.chargedMs, 1000);
-  const again = await setup.service.repair(setup.input({ ...setup.repairs[cluster]!, records: parked.update.records!, waiting: null }), setup.store);
+  deepStrictEqual(parked.update.records, [`${setup.prefix}/1`, `${setup.prefix}/1/task-1`, `${setup.prefix}/1/task-2/limit/1`]);
+  // The time of the plan and of the first subtask is charged to the thread; that of the subtask that hit the limit is not.
+  equal(parked.chargedMs, 2000);
+  const again = await setup.service.repair(setup.input({ ...mergeRepairs({ [cluster]: setup.repairs[cluster]! }, { [cluster]: parked.update })[cluster]!, waiting: null }), setup.store);
   equal(again.update.status, "passed");
-  equal(again.update.attempt!.attempt, 2);
-  deepStrictEqual(again.update.records!.slice(2), [`${setup.prefix}/2`, `${setup.prefix}/2/task-1`]);
+  equal(again.update.attempt!.attempt, 1);
+  deepStrictEqual(again.update.records!.slice(3), [`${setup.prefix}/1/task-2`, `${setup.prefix}/1/task-3`]);
+  deepStrictEqual([repairCalls(setup.agents).filter(isPlan).length, [...ran].sort(), again.chargedMs], [1, [1, 2, 2, 3], 2000]);
+  deepStrictEqual(document(again.update.attempt!.folder).planned!.subtasks.map((item) => [item.id, item.files]), [[1, ["Chummer/a.cs"]], [2, ["Chummer/b.cs"]], [3, ["Chummer/frmCreate.cs"]]]);
 });
 
 test("a subtask the spent budget does not let start leaves the cluster out of budget, with the jobs so far archived and labelled", async () => {

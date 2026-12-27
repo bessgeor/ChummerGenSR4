@@ -88,7 +88,7 @@ The loop SHALL be a LangGraph graph built by `buildLoopGraph` in `workflow/src/l
 - **THEN** `out/loop/graphs/workflow.json` lists the workflow graph's nodes, `conclude` among them, and its edges, and `out/loop/graphs/loop.json` lists the loop graph's nodes
 
 ### Requirement: Accepted fixes are published as pull requests
-With `--pull-requests`, which a resumed loop keeps, the loop SHALL publish its fixes after every thread, whatever the thread's exit status. The fixes to publish SHALL be the merges with a `Merged-Fix` trailer that the branch `HEAD` names has, directly or through a merged branch, and `origin`'s default branch lacks, oldest first, without those reverted on that branch. For each, the loop SHALL commit the fix alone on the default branch's tip, push it as `loop-fix/<thread>/<cluster>` and open a pull request whose first line names the fix and which targets the default branch and holds the hypothesis, the change, the model of each step and the result of the full check, with the captures that still differ and without paths of the machine; the commit's message SHALL hold no text of a model. A step toward a goal SHALL be published the same way, titled with its task, with the forbidden uses before and after and how it keeps to the goal's preferences in the place of a hypothesis. It SHALL merge the pull request with a merge commit once the newest `gate` check run of GitHub Actions on its head commit succeeded, and SHALL wait for that at most 60 minutes or until the loop is asked to stop. A failed `gate` SHALL count only once no check of GitHub Actions runs on that commit. A fix SHALL be published only after every earlier one is merged.
+With `--pull-requests`, which a resumed loop keeps, the loop SHALL publish its fixes after every thread, whatever the thread's exit status. The fixes to publish SHALL be the merges with a `Merged-Fix` trailer that the branch `HEAD` names has, directly or through a merged branch, and `origin`'s default branch lacks, oldest first, without those reverted on that branch. For each, the loop SHALL commit the fix alone on the default branch's tip, push it as `loop-fix/<thread>/<cluster>` and open a pull request whose first line names the fix and which targets the default branch and holds the hypothesis, the change, the model of each step and the result of the full check, with the captures that still differ and without paths of the machine; the commit's message SHALL hold no text of a model. A step toward a goal SHALL be published the same way, titled with its task, with what the goal's measure still found before and after and how it keeps to the goal's preferences in the place of a hypothesis. It SHALL merge the pull request with a merge commit once the newest `gate` check run of GitHub Actions on its head commit succeeded, and SHALL wait for that at most 60 minutes or until the loop is asked to stop. A failed `gate` SHALL count only once no check of GitHub Actions runs on that commit. A fix SHALL be published only after every earlier one is merged.
 
 A pull request of the repository's own branches that names the fix SHALL be used instead of a new one; a merged one, or a default branch that holds the change already, SHALL count as merged. The loop SHALL NOT merge a pull request whose head is not exactly its fix on a commit of the default branch, that targets another branch, that changes a file outside `Chummer/`, `Core/` and `fixes/` (for a step toward a goal, also the goal's other folders), whose files under `fixes/` name a path of the machine, that was verified with other changes to `Chummer/` or `Core/` the default branch lacks, that conflicts, or whose `gate` failed, and SHALL NOT reopen or replace one that was closed. Each fix's result and the reason it was not merged SHALL be recorded in the iteration's `publication` in `loop.json`; a failure to publish SHALL be recorded there and logged, SHALL NOT change the loop's status, and SHALL be tried again after the next thread. Without the option nothing SHALL be pushed.
 
@@ -164,3 +164,29 @@ A pull request SHALL change only the holdout ledger and the active configuration
 #### Scenario: A rollback
 - **WHEN** a published configuration was rolled back on the loop's branch
 - **THEN** a pull request restores the earlier configuration and its certificate
+
+### Requirement: The record of a met goal is published as a pull request
+With `--pull-requests` the loop SHALL, after its fixes, tunings and discovered cases, publish the record of each goal its threads met that `origin`'s default branch lacks: the goal, the hash of its file, the thread and the time. Each SHALL be a pull request of its own that adds or replaces `workflow/goals/met/<name>.json` and nothing else, merged once CI's `gate` passed on it. The loop SHALL NOT publish a record while the default branch holds another version of the goal's file, or lacks a fix or a case the loop could not merge there; for a goal of discoveries, a case that is kept back SHALL count as lacking. `loop.json` SHALL hold what became of each record, with the reason when it was not merged. A pull request that somebody closed SHALL NOT be opened again.
+
+#### Scenario: A goal is met
+- **WHEN** a thread meets a goal and every fix and case is merged into the default branch
+- **THEN** the record is merged after `gate` succeeds, and the next publication opens nothing for it
+
+#### Scenario: A step's pull request is still open
+- **WHEN** a goal is met and the pull request of one of its steps was not merged
+- **THEN** no record is published, `loop.json` says why, and a later publication tries again
+
+### Requirement: A loop can take the repository's goals in order
+`npm run loop -- --goals` SHALL work toward the goals of `workflow/goals/`. Before each thread it SHALL take the first ready goal (see `goal-stage`) that this loop has not left, record it in the thread's iteration in `loop.json` before the thread starts, and start the thread as with `--goal` and that name; when none is ready, the thread SHALL run without a goal. Where a loop with `--goal` would end `converged` with its goal unmet, the loop SHALL record in its decision that it leaves the goal and SHALL NOT take it again. It SHALL then go on while another goal is ready, and else end `converged`; a goal that was met SHALL make way for the next in the same way. Only threads for the same goal SHALL count toward the threads in a row and the discoveries in a row that end the work on a goal. `--goals` together with `--goal`, with an option that `--goal` refuses, or with `--case`, `--capture`, `--case-file`, `--threshold` or `--no-discovery` SHALL be a setup error before anything runs. A loop that starts anew after a failure SHALL keep the option.
+
+#### Scenario: One goal after another
+- **WHEN** a thread of a loop with `--goals` meets `coverage`, and `character-model` waited for it
+- **THEN** the next thread works toward `character-model`
+
+#### Scenario: A goal is left
+- **WHEN** three threads in a row merged no step toward a goal, and another goal is ready
+- **THEN** the loop records that it leaves the first, says why, and the next thread works toward the other
+
+#### Scenario: Nothing else is ready
+- **WHEN** the loop leaves a goal and no other is ready
+- **THEN** it ends `converged`, and its decision says which goal is not met

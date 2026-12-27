@@ -1,0 +1,94 @@
+# project-boundary Specification
+
+## Purpose
+Say which files belong to the harness and which to the project it works on, so that the harness can work on a repository other than its own.
+
+## Requirements
+
+### Requirement: The harness and the project have a root each
+The workflow SHALL know two folders: the project's root, which holds the app, its cases and goals and the output of the runs, and the harness's root, which holds the harness's own files. The harness's root SHALL be the folder the running program lies in, whatever the project's root is, and no option or setting SHALL change it.
+
+#### Scenario: One folder for both
+- **WHEN** the workflow runs in the repository it lies in
+- **THEN** both roots are that repository's folder
+
+#### Scenario: Another project
+- **WHEN** the workflow's paths are made for a project in another folder
+- **THEN** the output of the runs lies in the project's folder and the harness's root is still the program's own
+
+### Requirement: The loop cannot change where the harness's root is
+A repair, a proposal and an ability of the loop SHALL NOT change the code that names the harness's root or its test.
+
+#### Scenario: An ability that edits the root
+- **WHEN** an ability changes `workflow/src/harness-root.ts`
+- **THEN** the change is outside its scope and is put back
+
+### Requirement: Every tracked file is on one side
+`ci/ownership.json` SHALL put every tracked file of the repository on the harness's side or on the project's, by its folder or by its own path; the longest entry that covers a file SHALL decide. CI SHALL fail for each file on neither side or on both, and for an entry that covers no file or repeats what a larger folder says, and SHALL name it.
+
+#### Scenario: A new file in a known folder
+- **WHEN** a change adds `workflow/src/new.ts`
+- **THEN** it is the harness's without a new entry
+
+#### Scenario: A new folder
+- **WHEN** a change adds `workflow/new/file.ts` and no entry covers it
+- **THEN** CI fails and names the file
+
+#### Scenario: A spec of the app
+- **WHEN** the side of `openspec/specs/core-library/spec.md` is asked
+- **THEN** it is the project's, though `openspec/specs/` is the harness's
+
+### Requirement: The harness's tools come from its own folder
+The workflow SHALL take the parity tools, the script that builds the project's app, the OpenSpec command line and the source that a retro reads from the harness's root. The build script SHALL build the app of the project it is given, check that project's canonical executable, and by default write into that project's `out/`. A tool that is missing there SHALL be a setup error; the project's folder SHALL NOT be searched for it.
+
+#### Scenario: A project in another folder
+- **WHEN** an attempt at a fix is built for a project in another folder
+- **THEN** the harness's own script runs, with that project's folder and the attempt's source
+
+#### Scenario: A project without the app
+- **WHEN** the build script is given a folder that holds no `Chummer/Chummer.csproj`
+- **THEN** it exits with 3 and names the missing file
+
+### Requirement: The project's folder can be another than the harness's
+The project's root SHALL be the folder that the environment variable `HARNESS_PROJECT` names, and the harness's root when it names none. Every command SHALL take it from there and SHALL read the adapter from `workflow/adapter.json` in it. A value that is no full path or names no folder, and a folder without a readable adapter, SHALL end the command with status 3 and a message that names it, before any work.
+
+#### Scenario: No variable
+- **WHEN** a command starts without the variable
+- **THEN** it works on the repository it lies in
+
+#### Scenario: Another folder
+- **WHEN** `npm run retro -- counts` starts with the variable naming a project that has an adapter and no records
+- **THEN** it looks for the records under that project's `out/` and says that there are none
+
+#### Scenario: No adapter
+- **WHEN** the variable names a folder without `workflow/adapter.json`
+- **THEN** the command exits with 3 and names the missing file
+
+### Requirement: The loop cannot change how the project is chosen
+A repair, a proposal and an ability of the loop SHALL NOT change the code that names the project's root or its test.
+
+#### Scenario: A repair that edits the choice
+- **WHEN** a repair changes `workflow/src/project-root.ts`
+- **THEN** the change is outside its scope and is put back
+
+### Requirement: Each change goes to the repository of its side
+The loop SHALL publish its fixes, goal steps, tunings and discovered cases to the project's repository. It SHALL make its repairs, proposals and abilities from the default branch of the harness's repository, publish them there, and take the harness's newer program into the harness's checkout only. The records of that work SHALL stay with the output of the runs in the project's folder.
+
+#### Scenario: Two repositories
+- **WHEN** a loop works on a project in another folder, a discovery admits a case and a failure of the program is repaired
+- **THEN** the project's repository gets the pull request of the case and the harness's the pull request of the repair, and neither gets the other's branch
+
+#### Scenario: A repair is merged
+- **WHEN** the repair of a loop on another project was merged
+- **THEN** the harness's checkout holds it and the project's checkout stays at its commit
+
+#### Scenario: A trial without the app in the harness's repository
+- **WHEN** an ability is tried for a project in another folder
+- **THEN** the app is built from the project's checked-out commit, and an uncommitted edit there is not part of it
+
+### Requirement: The tests of a change read their own source tree
+The checks of a repair, a proposal and an ability SHALL run without `HARNESS_PROJECT`.
+
+#### Scenario: A loop on another project
+- **WHEN** the loop runs with the variable set and tests a repair
+- **THEN** the tests take the repair's source tree as their project

@@ -21141,6 +21141,120 @@
       "admittedUtc": "2026-12-23T11:05:57.100Z"
     },
     {
+      "case": "build-technotest@frmcreate-tsaddcomplexformoption-click-80bf77e5",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-tsaddcomplexformoption-click-80bf77e5",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Simrig (Rating 1)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "simrig-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "options-not-allowed"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "CarnivoreGold (Rating 1)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstOptions",
+          "item": "Crashguard"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "option-added"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm",
+          "item": "Add Option"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "option-limit"
+        }
+      ],
+      "actionsSha256": "6fc04528c89a700797f4ae1f96eba397dd84eec984f4dde1e888e1a84c98bf63",
+      "target": "frmCreate#tsAddComplexFormOption_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsAddComplexFormOption.Click#Message_CannotAddComplexFormOption",
+          "frmCreate.tsAddComplexFormOption.Click#Message_ConntAddComplexFormOptionLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+        "runId": "20261227T150405Z-ba15676e",
+        "records": [
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/rank/1",
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/frmCreate#tsAddComplexFormOption_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T15:13:25.818Z"
+    },
+    {
       "case": "build-technotest@frmcreate-tsaddcomplexformoption-click-aac546ff",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -36318,6 +36432,136 @@
       "admittedUtc": "2026-12-26T18:57:10.784Z"
     },
     {
+      "case": "career-rigger_optional_career@frmcareer-cmsammolongburst-click-abf9d4da",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsammolongburst-click-abf9d4da",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "2"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Gel Rounds"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "two-rounds-loaded"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "short-burst-short-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "one-round-left"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-prompt"
+        }
+      ],
+      "actionsSha256": "f832a123c3833742d4ecf614a823d07cb9746c886b475cec79d99b9602b02596",
+      "target": "frmCareer#cmsAmmoLongBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsAmmoLongBurst.Click#Message_NotEnoughAmmoShortBurstShort",
+          "frmCareer.cmsAmmoLongBurst.Click#Message_NotEnoughAmmoSingleShot"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+        "runId": "20261227T150405Z-ba15676e",
+        "records": [
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/rank/1",
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/frmCareer#cmsAmmoLongBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T15:13:25.818Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmcareer-cmsammoshortburst-click-a4b9a797",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -36558,6 +36802,136 @@
         ]
       },
       "admittedUtc": "2026-12-26T18:19:46.583Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmsvehicleammolongburst-click-c023acb1",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammolongburst-click-c023acb1",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "4"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-four-rounds"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "prompt-shortened-long-burst"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdFireVehicleWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-three-rounds"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "prompt-short-burst"
+        }
+      ],
+      "actionsSha256": "2a05c373256a79e981f15deca9d10f7496bb42422be0f0582e07ad4823ef8270",
+      "target": "frmCareer#cmsVehicleAmmoLongBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsVehicleAmmoLongBurst.Click#Message_NotEnoughAmmoLongBurstShort",
+          "frmCareer.cmsVehicleAmmoLongBurst.Click#Message_NotEnoughAmmoShortBurst"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T084244Z-7f1c8b8b",
+        "runId": "20261227T150405Z-ba15676e",
+        "records": [
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/rank/1",
+          "disc-wf-20261227T084244Z-7f1c8b8b-ahead/frmCareer#cmsVehicleAmmoLongBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T15:13:25.818Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-cmsvehicleammosuppressivefire-click-7af78c24",

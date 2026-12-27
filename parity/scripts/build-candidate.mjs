@@ -5,7 +5,8 @@
 // The app's class library (Core/Core.csproj) is built with it from the same source folder and keeps its
 // intermediate files in Core\ below the given intermediate folder.
 //
-// Options: --source <folder> builds <folder>/Chummer/Chummer.csproj, with <folder>/Core/, instead of the repository's;
+// Options: --project <folder> is the repository whose app is built, with its bin/ and out/, by default the one this script
+// lies in; --source <folder> builds <folder>/Chummer/Chummer.csproj, with <folder>/Core/, instead of the repository's;
 // --output <folder> puts the executable in <folder>/bin/ and intermediate files in <folder>/obj/;
 // --log <file> writes an MSBuild file log.
 // Exit status: 0 built, 1 the build failed, 3 setup error (canonical hash, MSBuild not found or stopped, options, any unexpected failure).
@@ -15,9 +16,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const canonical = join(root, "bin", "ChummerGenSR4.exe");
-// Same value as CanonicalExecutableGuard.PinnedSha256 and AGENTS.md; Parity.Tests fails when they differ.
+const ownRepository = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// Same value as `originalSha256` in workflow/adapter.json and AGENTS.md; Parity.Tests fails when they differ.
 const pinnedSha256 = "9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56";
 
 function setupError(message) {
@@ -26,22 +26,23 @@ function setupError(message) {
 }
 
 function parseOptions(args) {
-  const options = { source: root, output: join(root, "out", "candidate"), log: null };
+  const options = { project: ownRepository, source: null, output: null, log: null };
   for (let index = 0; index < args.length; index += 2) {
     const name = args[index];
     const value = args[index + 1];
-    if (!["--source", "--output", "--log"].includes(name)) setupError(`Unknown option '${name}'.`);
+    if (!["--project", "--source", "--output", "--log"].includes(name)) setupError(`Unknown option '${name}'.`);
     if (value === undefined || value.startsWith("--")) setupError(`Option '${name}' needs a value.`);
     options[name.slice(2)] = resolve(value);
   }
-  return options;
+  const { project } = options;
+  return { ...options, source: options.source ?? project, output: options.output ?? join(project, "out", "candidate") };
 }
 
 function sha256(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function checkCanonical(when) {
+function checkCanonical(canonical, when) {
   const actual = sha256(canonical);
   console.log(`Canonical SHA-256 ${when}: ${actual}`);
   if (actual !== pinnedSha256) setupError(`bin/ChummerGenSR4.exe does not have the canonical hash ${pinnedSha256}.`);
@@ -65,9 +66,10 @@ function run() {
   const options = parseOptions(process.argv.slice(2));
   const project = join(options.source, "Chummer", "Chummer.csproj");
   if (!existsSync(project)) setupError(`There is no project ${project}.`);
+  const canonical = join(options.project, "bin", "ChummerGenSR4.exe");
   const outputDir = join(options.output, "bin") + "\\";
   const intermediateDir = join(options.output, "obj") + "\\";
-  checkCanonical("before");
+  checkCanonical(canonical, "before");
   const msbuild = findMsbuild();
   const build = spawnSync(msbuild, [
     project,
@@ -76,7 +78,7 @@ function run() {
     `-p:BaseIntermediateOutputPath=${intermediateDir}`,
     ...(options.log === null ? [] : ["-fileLogger", `-fileLoggerParameters:LogFile=${options.log};Verbosity=normal;Encoding=UTF-8`]),
   ], { stdio: "inherit" });
-  checkCanonical("after");
+  checkCanonical(canonical, "after");
   if (build.error !== undefined) setupError(`MSBuild could not be started: ${build.error.message}`);
   if (build.status === null) setupError(`MSBuild was stopped by ${build.signal ?? "a signal"}.`);
   if (build.status !== 0) {

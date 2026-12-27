@@ -33,6 +33,8 @@ internal sealed class TimedAppSession(IAppSession inner, TimedUiDriver driver) :
 
     public void SaveReload() => driver.Measure(Operation.SaveReload, null, inner.SaveReload);
 
+    public void Hover(string control) => driver.Measure(Operation.Hover, control, () => inner.Hover(control));
+
     public Bitmap Capture() => driver.Measure(Operation.Capture, null, inner.Capture);
 
     public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => driver.Measure(Operation.UiTree, null, inner.DescribeTree);

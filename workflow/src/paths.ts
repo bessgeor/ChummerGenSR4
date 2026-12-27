@@ -1,9 +1,13 @@
 import { join } from "node:path";
 import { adapter } from "./adapter.js";
+import { harnessRoot } from "./harness-root.js";
 
-/** Where the workflow keeps its state and the tools it runs, relative to the repository root. */
+/** Where the workflow keeps its state and the tools it runs. */
 export type WorkflowPaths = {
+  /** The project's folder: the app's source, its cases and goals, and the output of the runs. */
   readonly repositoryRoot: string;
+  /** The folder of the harness's own files. */
+  readonly harnessRoot: string;
   readonly workflowFolder: string;
   readonly checkpoints: string;
   readonly store: string;
@@ -23,11 +27,16 @@ export type WorkflowPaths = {
   threadFolder(threadId: string): string;
 };
 
-export function workflowPaths(repositoryRoot: string): WorkflowPaths {
+/**
+ * `harness` is given only by a test, and always by one that writes to a folder of the tools: the
+ * default is the running program's own, not a scratch folder.
+ */
+export function workflowPaths(repositoryRoot: string, harness = harnessRoot): WorkflowPaths {
   const workflowFolder = join(repositoryRoot, "out", "workflow");
-  const toolFolder = (project: string) => join(repositoryRoot, "parity", "src", project, "bin", "Release", "net10.0-windows");
+  const toolFolder = (project: string) => join(harness, "parity", "src", project, "bin", "Release", "net10.0-windows");
   return {
     repositoryRoot,
+    harnessRoot: harness,
     workflowFolder,
     checkpoints: join(workflowFolder, "checkpoints.sqlite"),
     store: join(workflowFolder, "store.sqlite"),
