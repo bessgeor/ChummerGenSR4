@@ -20,7 +20,9 @@ import { graphSources } from "../src/dashboard/graph-sources.js";
 import { GraphReader, type GraphSource } from "../src/dashboard/graphs.js";
 import { FileCache } from "../src/dashboard/file-cache.js";
 import { servesDashboard } from "../src/dashboard/listen.js";
-import { recordReader, statRecord } from "../src/dashboard/record-cache.js";
+import type { LearningSources } from "../src/dashboard/learning.js";
+import type { LearningView } from "../src/dashboard/learning-view.js";
+import { answerlessReader, recordReader, statRecord } from "../src/dashboard/record-cache.js";
 import { acquireExclusiveLock, exclusivelyLocked } from "../src/host/exclusive-lock.js";
 import {
   appendActivity, controlPath, invokePausable, LanePausedSchema, lanePausedPath, pausable, readControl, readLoopState, setPaused, writeLoopState, type ActivityLine, type LoopState,
@@ -30,6 +32,8 @@ import { p80, stageStats, type StatsInput } from "../src/dashboard/stage-stats.j
 import { stageIds as workflowStageIds } from "../src/graph/workflow-graph.js";
 import { drawnIds, frameNodes, taskStage, timedStage } from "../src/dashboard/stages.js";
 import { stageIds } from "../src/dashboard/snapshot.js";
+import { workflowPaths } from "../src/paths.js";
+import { writeRetro } from "../src/retro/retro-history.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { record } from "./eval-fixtures.js";
 import { holdLocks } from "./lock-holder.js";
@@ -436,7 +440,11 @@ function fixtureRoot(status: LoopDocument["status"] = "running") {
     threadFolder, threadsRoot: join(root, "out", "workflow", "threads"), tuningCycles: join(root, "out", "evals", "tuning", "cycles"),
     records: recordReader(store), store: "store.sqlite", files: new FileCache(), graphs: [], now: () => new Date("2026-10-25T10:06:00.000Z"),
   };
-  return { root, folder, agentFolder, sources, store };
+  const learning: LearningSources = {
+    paths: workflowPaths(root), records: answerlessReader(store), now: sources.now,
+    settings: () => ({ retro: { default: { after: [1, 5], thenEvery: 5 }, jobs: {} } }),
+  };
+  return { root, folder, agentFolder, sources, store, learning };
 }
 
 test("the snapshot shows the newest loop, its lanes, its stats and an unreadable document as a problem", async () => {
@@ -584,7 +592,7 @@ test("a control pauses as the loop command does and keeps the other flags; an en
 test("the server serves the page, the snapshot and the controls only to its own page with its token", async () => {
   const fixture = fixtureRoot();
   const lines: string[] = [];
-  const server = createDashboardServer({ ...fixture.sources, bundle: "console.log('bundle')", log: (line) => lines.push(line) });
+  const server = createDashboardServer({ ...fixture.sources, learning: fixture.learning, bundle: "console.log('bundle')", log: (line) => lines.push(line) });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
@@ -610,6 +618,40 @@ test("the server serves the page, the snapshot and the controls only to its own 
   }
 });
 
+test("the server gives the costs, the counts and the retros without the agents' answers", async () => {
+  const { sources, learning, store } = fixtureRoot();
+  const cost = (costUsd: number) => ({ inputTokens: 1, cachedInputTokens: 0, outputTokens: 1, costUsd });
+  const old = record({ recordId: "wf-1/a/hypothesis/1", usage: cost(2), finishedUtc: "2026-10-01T10:01:00.000Z" });
+  const recent = record({ recordId: "wf-1/b/hypothesis/1", usage: cost(3), finishedUtc: "2026-10-25T10:01:00.000Z" });
+  await putRecord(store, old);
+  await putRecord(store, recent);
+  ok((await learning.records()).every((item) => item.output === null));
+  const finding = {
+    title: "It guesses", problem: "p", extent: "1 of 1", exit: "tuning" as const, proposal: "Read first.", runs: [{ run: "r1", why: "w" }],
+  };
+  writeRetro(learning.paths, {
+    schemaVersion: 1, retroId: "retro-1", jobKind: "hypothesis", trial: false, endedUtc: "2026-10-20T00:00:00.000Z", record: "retro-1/retro/1",
+    lastUtc: old.finishedUtc, open: [], runs: { r1: old.recordId }, read: ["r1"], answer: { outcome: "findings", reason: "why", findings: [finding] },
+  });
+  const server = createDashboardServer({ ...sources, learning, bundle: "", log: () => {} });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/learning`;
+  try {
+    const view = (await (await fetch(address)).json()) as LearningView;
+    deepStrictEqual([view.costs.total.usd, view.costs.byJob.map((group) => group.name)], [5, ["hypothesis"]]);
+    // The recent run belongs to a thread without an end, so only the old one counts, and the retro looked at that one.
+    deepStrictEqual(view.jobs, [{ jobKind: "hypothesis", runs: 2, counted: 1, nextAt: 5 }]);
+    deepStrictEqual(view.retros.map(({ retroId, runs, findings }) => [retroId, runs, findings]), [
+      ["retro-1", 1, [{ ...finding, runs: [{ record: old.recordId, why: "w" }] }]],
+    ]);
+    equal(((await (await fetch(`${address}?days=7`)).json()) as LearningView).costs.total.usd, 3);
+    for (const days of ["0", "-1", "x", ""]) equal((await fetch(`${address}?days=${days}`)).status, 400);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test("pages that ask at once share a snapshot, but one begun before a control is not given to a page that asks after it", async () => {
   const fixture = fixtureRoot();
   const held = gate();
@@ -618,7 +660,7 @@ test("pages that ask at once share a snapshot, but one begun before a control is
     if (++taken === 1) await held.opened;
     return [];
   };
-  const server = createDashboardServer({ ...fixture.sources, records, bundle: "", log: () => {} });
+  const server = createDashboardServer({ ...fixture.sources, learning: fixture.learning, records, bundle: "", log: () => {} });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const paused = async () => ((await (await fetch(`${base}/api/snapshot`)).json()) as { loop: { paused: boolean } }).loop.paused;

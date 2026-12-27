@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GraphDrawings, LaneView, LoopView, Snapshot, StageId, StageView, TaskView } from "../snapshot.js";
 import { fetchGraphs, fetchSnapshot, postControl } from "./api.js";
 import { formatCount, formatDuration, since } from "./format.js";
+import { Learning } from "./Learning.js";
 import { LoopGraph } from "./LoopGraph.js";
 import { NodeView } from "./NodeView.js";
 
@@ -120,7 +121,7 @@ export function App() {
   const [drawingFailure, setDrawingFailure] = useState<string | null>(null);
   const [selectedLoop, setSelectedLoop] = useState<string | null>(null);
   const [stage, setStage] = useState<StageId>("capture");
-  const [tab, setTab] = useState<"stages" | "nodes">("stages");
+  const [tab, setTab] = useState<"stages" | "nodes" | "learning">("stages");
   const [now, setNow] = useState(Date.now());
 
   // The latest read asked for and the latest one shown, and the loop to show: an answer that comes late, or is of a loop no longer selected, is dropped.
@@ -186,8 +187,9 @@ export function App() {
       <div className="tabs" role="tablist">
         <button type="button" role="tab" id="tab-stages" aria-selected={tab === "stages"} onClick={() => setTab("stages")}>Stages</button>
         <button type="button" role="tab" id="tab-nodes" aria-selected={tab === "nodes"} onClick={() => setTab("nodes")}>LangGraph nodes</button>
+        <button type="button" role="tab" id="tab-learning" aria-selected={tab === "learning"} onClick={() => setTab("learning")}>Costs and retros</button>
       </div>
-      <div className={tab === "stages" ? "grid" : "grid wide"}>
+      {tab === "learning" ? <Learning /> : <div className={tab === "stages" ? "grid" : "grid wide"}>
         {tab === "stages"
           ? <div className="fig"><LoopGraph stages={snapshot.stages} selected={stage} onSelect={setStage} /></div>
           : <NodeView drawings={drawings} tasks={snapshot.tasks} />}
@@ -195,7 +197,7 @@ export function App() {
           <StageDetail stage={selected} tasks={tasks} />
           <Tasks tasks={tasks} live={snapshot.live} now={now} />
         </div>
-      </div>
+      </div>}
     </main>
   );
 }

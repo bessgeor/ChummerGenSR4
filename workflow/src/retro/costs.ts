@@ -1,29 +1,8 @@
 import type { JobKind } from "../agents/agent-job.js";
 import type { EvalRecord } from "../evals/eval-record.js";
+import type { CostGroup, CostReport } from "./cost-report.js";
 import { jobCost } from "./job-cost.js";
 import type { RunGoals } from "./run-goals.js";
-
-/** The jobs of one name, such as a job kind or a goal, and what they cost together. */
-export type CostGroup = {
-  readonly name: string;
-  readonly jobs: number;
-  /** How many pieces the jobs make: the jobs themselves, or the blocks they belong to. */
-  readonly pieces: number;
-  readonly usd: number;
-  /** The cost of the middle piece; null when no piece has a known cost. */
-  readonly medianUsd: number | null;
-  /** The jobs whose cost is not known, which the sums leave out. */
-  readonly unknown: number;
-};
-
-export type CostReport = {
-  readonly total: CostGroup;
-  /** How much of the total was worked out from tokens, not reported by a provider. */
-  readonly computedUsd: number;
-  readonly byJob: readonly CostGroup[];
-  readonly byBlock: readonly CostGroup[];
-  readonly byGoal: readonly CostGroup[];
-};
 
 /** The block of work a job of the harness belongs to: what is planned, made and judged together. */
 const blocks: Readonly<Record<JobKind, string>> = {

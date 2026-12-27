@@ -16,3 +16,8 @@ export function formatCount(value: number | null): string {
 export function since(utc: string, now: number): string {
   return formatDuration(Math.max(0, now - Date.parse(utc)));
 }
+
+/** A cost as the page shows it: one that is not known is a dash, never zero. */
+export function formatUsd(value: number | null): string {
+  return value === null ? "–" : `$${value.toFixed(2)}`;
+}
