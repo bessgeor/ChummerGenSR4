@@ -49,11 +49,15 @@ A cost that the provider reported SHALL be taken as it is. A job without one SHA
 - **THEN** the sums leave the job out and the output says that its cost is not known
 
 ### Requirement: A job's cost belongs to the goal it worked for
-The goal of a job SHALL be the one its thread worked on. While that goal waits for its coverage goal, the thread's discovery and the abilities built for its coverage SHALL belong to the coverage goal. Evals, tunings and repairs of the harness's own code SHALL belong to no goal.
+The goal of a job SHALL be the one its thread worked on. The job's record SHALL name it, or null for none; for a record stored before that, it SHALL be read from the thread's outcome. While that goal waits for its coverage goal, the thread's discovery and the abilities built for its coverage SHALL belong to the coverage goal. Evals, tunings and repairs of the harness's own code SHALL belong to no goal.
 
 #### Scenario: A discovery before the coverage is met
 - **WHEN** a thread's goal waits for the goal `coverage` and its discovery writes a scenario
 - **THEN** the scenario's cost belongs to `coverage`
+
+#### Scenario: A thread that is still running
+- **WHEN** a job of a thread toward `character-model` is recorded and the thread has no outcome yet
+- **THEN** the job's cost belongs to `character-model`
 
 ### Requirement: A job kind looks back on its runs
 `npm run retro -- run --job <kind>` SHALL run one model job that reads the counted runs of a job kind since its last retro and what followed them, and answers with findings or with nothing. It SHALL store the answer with the runs it covers, and SHALL change nothing else.
