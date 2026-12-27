@@ -17,7 +17,7 @@ import {
   SourceGoalSchema,
   type SourceGoal,
 } from "../src/goal/goal-file.js";
-import { countTests, guardStep } from "../src/goal/goal-guard.js";
+import { changedTests, countTests, guardStep } from "../src/goal/goal-guard.js";
 import {
   describeHistory,
   goalHistory,
@@ -226,6 +226,27 @@ test("a plan names a task inside the areas with known cases, and lowers the uses
   match(errors({ title: "a\nb" })[0]!, /not one line/);
   match(errors({ title: "x".repeat(73) })[0]!, /73 characters/);
   match(errors({ preparatory: true }, false)[0]!, /must lower/);
+  match(errors({ serves: ["SC2"] })[0]!, /'SC2' is none of SC1/);
+  match(errors({ serves: [] })[0]!, /serves is empty/);
+  match(errors({ acceptance: [" "] })[0]!, /acceptance is empty/);
+  match(errors({ tests: [] })[0]!, /tests is empty/);
+  const named = (name: string, project = "tests/Unit.csproj") => errors({ tests: [{ project, name }] });
+  deepStrictEqual(named("Unit.Outer+Inner.Works"), []);
+  match(named("Works")[0]!, /no Namespace\.Class\.Method/);
+  match(named('Unit.Tests.Works" && del')[0]!, /no Namespace\.Class\.Method/);
+  match(named("Unit.Tests.Works", "tests/Other.csproj")[0]!, /is none of tests\/Unit\.csproj/);
+});
+
+test("a planned test counts as changed when its body, its data or its place changed", () => {
+  const source = (body: string, data = "1", other = "") =>
+    `class ATests {\n  void Other() { ${other} }\n  [Theory, InlineData(${data})]\n` +
+    `  public void Works(int x)\n  {\n    if (x > 0) { ${body} }\n  }\n}`;
+  const changed = (after: string[]) =>
+    changedTests(["Unit.ATests.Works"], [source("Check(x);")], after);
+  deepStrictEqual(changed([source("Check(x);", "1", "Else();").replaceAll("\n", "\r\n")]), []);
+  deepStrictEqual(changed([source("")]), ["Unit.ATests.Works"]);
+  deepStrictEqual(changed([source("Check(x);", "2")]), ["Unit.ATests.Works"]);
+  deepStrictEqual(changed([]), ["Unit.ATests.Works"]);
 });
 
 const entry = (change: Partial<GoalHistoryEntry> = {}): GoalHistoryEntry => ({
@@ -299,6 +320,19 @@ test("test results name the failed tests with their messages, and a build log it
     <UnitTestResult testName="C" outcome="NotExecuted"></UnitTestResult></Results>`;
   const { tests, failed } = readTestResults(trx);
   equal(tests, 2, "a skipped test did not run");
+  // As xUnit writes it: a test's name for people, and the method in its definition.
+  const result = (id: string, name: string, outcome = "Passed") =>
+    `<UnitTestResult testId="${id}" testName="${name}" outcome="${outcome}" />`;
+  const unit = (id: string, className: string, name: string) =>
+    `<UnitTest name="shown" storage="t.dll" id="${id}"><Execution id="x" />` +
+    `<TestMethod codeBase="T.dll" className="${className}" name="${name}" /></UnitTest>`;
+  const results =
+    result("1", "nice name") + result("2", "N.A.Two(x: 1)") + result("3", "N.A.Two(x: 2)", "Failed") +
+    result("4", "N.A+In.Four") + result("5", "N.A.Five", "NotExecuted");
+  const definitions =
+    unit("1", "N.A", "One") + unit("2", "N.A", "Two") + unit("3", "N.A", "Two") +
+    unit("4", "N.A+In", "Four") + unit("5", "N.A", "Five");
+  deepStrictEqual(readTestResults(results + definitions).passed, ["N.A.One", "N.A+In.Four"]);
   deepStrictEqual([...failed], [['B(x: "1")', "Expected <3>"]]);
   equal(
     buildErrors("ok\nA.cs(1,2): error CS1: no\nA.cs(1,2): error CS1: no\nend"),
@@ -415,8 +449,8 @@ test("a step stored in the words of the first measure is read in those of any", 
 });
 
 test("tests pass only in a run that is clean from start to end", async () => {
-  deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2 }, runs: 1 });
-  deepStrictEqual(await testRuns(["A"], []), { outcome: { passed: true, tests: 2 }, runs: 2 });
+  deepStrictEqual(await testRuns([]), { outcome: { passed: true, tests: 2, names: [] }, runs: 1 });
+  deepStrictEqual(await testRuns(["A"], []), { outcome: { passed: true, tests: 2, names: [] }, runs: 2 });
   for (const runs of [
     [["A"], "crash", "crash"],
     ["crash", ["A"], ["A"]],

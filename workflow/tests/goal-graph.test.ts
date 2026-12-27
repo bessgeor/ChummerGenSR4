@@ -32,6 +32,7 @@ import {
   goalOptions,
   goalPlan,
   goalReply,
+  passedTests,
   revise,
   type GoalReplies,
   type GoalScript,
@@ -435,7 +436,7 @@ test("only what was checked and reviewed is accepted, whatever a build or a test
 test("a step whose tests no longer all run goes back, and tests that fail before any step end the goal's work", async () => {
   const fewer = goalHarness({
     options: { rounds: 1 },
-    script: { test: (_request, n) => ({ passed: true, tests: n === 3 ? 2 : 3 }) },
+    script: { test: (_request, n) => passedTests(n === 3 ? 2 : 3) },
   });
   equal(await fewer.start(), 1, fewer.lines.join("\n"));
   match(fewer.goal().steps[0]!.reason!, /ran 2 tests, and 3 before the change/);
@@ -448,6 +449,41 @@ test("a step whose tests no longer all run goes back, and tests that fail before
   equal(await broken.start(), 1, broken.lines.join("\n"));
   deepStrictEqual(broken.kinds(), []);
   match(broken.goal().reason, /fail before any step.*\n.*not en-us/);
+});
+
+test("a step without a test its plan names goes back, and a later step has to keep that test", async () => {
+  const saves = { project: "tests/Windows.csproj", name: "Windows.Inner+Tests.Saves" };
+  const planned = [...goalPlan().tests, saves];
+  const run = goalHarness({
+    options: { steps: 2, rounds: 2 },
+    replies: {
+      "goal-plan": (_call, attempt) => ({
+        answer: goalPlan({ tests: attempt === 1 ? planned : goalPlan().tests, preparatory: true }),
+      }),
+      "goal-dev": (_call, attempt) =>
+        changed({ "Core/New.cs": `class New${attempt} { }\r\n` })(_call),
+    },
+    // The first round lacks the test with windows; the second step loses it again.
+    script: {
+      test: ({ project }, n) =>
+        passedTests(3, ...(project === saves.project && n > 4 && n < 7 ? [saves.name] : [])),
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const [first, second] = run.goal().steps;
+  deepStrictEqual([first!.outcome, first!.rounds], ["promoted", 2], first!.reason ?? "");
+  deepStrictEqual([second!.outcome, second!.stage], ["rejected", "tests"]);
+  match(second!.reason!, /Windows\.csproj did not run and pass.*Windows\.Inner\+Tests\.Saves/);
+  const prompts = (kind: string) =>
+    run.agents.calls.filter((call) => call.kind === kind).map((call) => call.prompt);
+  match(prompts("goal-dev")[1]!, /did not run and pass, and the task or an accepted one/);
+  for (const prompt of [prompts("goal-plan")[1]!, prompts("goal-dev")[2]!])
+    match(prompt, /have to stay and to pass under their names: .*Windows\.Inner\+Tests\.Saves/);
+  const task = readFileSync(join(run.root, "threads", run.threadId(), "goal", "goal-1-task.md"));
+  match(task.toString(), /^---\nid: T001\ntitle: "Load the model outside of it"\n/);
+  ok(prompts("goal-review")[0]!.includes(task.toString()));
+  const [entry] = await goalHistory(run.store, "plain-model");
+  deepStrictEqual(entry!.tests, planned);
 });
 
 test("a source with edits the branch lacks ends the goal before any work, since no step could be merged", async () => {
