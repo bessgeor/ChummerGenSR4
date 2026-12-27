@@ -1,15 +1,16 @@
 import { deepEqual, equal } from "node:assert/strict";
-import { resolve } from "node:path";
 import { test } from "node:test";
 import { problems, readOwnership, sidesOf } from "../ownership.mjs";
 import { readCheckout } from "../plan.mjs";
+import { isAlone, project, root } from "./checkouts.mjs";
 
 const list = { harness: ["specs/", "tool/src/", "guide.md"], project: ["app/", "specs/app/"] };
 const files = ["app/a.cs", "guide.md", "specs/app/spec.md", "specs/tool/spec.md", "tool/src/new/deep.ts"];
 
 test("every tracked file is the harness's or the project's", () => {
-  const root = resolve(import.meta.dirname, "..", "..");
-  const wrong = problems([...readCheckout(root).files], readOwnership(root));
+  const list = readOwnership(root);
+  const isElsewhere = (problem) => isAlone && list.project.some((entry) => problem === `${entry} covers no tracked file`);
+  const wrong = problems([...readCheckout(root, project).files], list).filter((problem) => !isElsewhere(problem));
   deepEqual(wrong, [], "Say in ci/ownership.json whose it is, by its folder where there is one");
 });
 

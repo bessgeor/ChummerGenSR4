@@ -1,5 +1,5 @@
 import { deepEqual, equal } from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -59,6 +59,17 @@ test("commits from before the rule are left alone, also after the rule was merge
   deepEqual(problems(), []);
   const id = commit("New").slice(0, 8);
   deepEqual(problems().map(({ subject }) => subject), [`Commit ${id} (New)`]);
+});
+
+test("a project that names its harness knows the rule, too", (context) => {
+  const { root, git, commit, problems } = repository(context, { withRule: false });
+  commit("Old", { "workflow/harness-version.json": "{}\n" });
+  deepEqual(problems(), []);
+  const id = commit("New").slice(0, 8);
+  deepEqual(problems().map(({ subject }) => subject), [`Commit ${id} (New)`]);
+  const script = join(import.meta.dirname, "..", "change-origin.mjs");
+  const checked = spawnSync(process.execPath, [script, "--repository", root, "--head", git("rev-parse", "HEAD"), "--known", "main"], { encoding: "utf8" });
+  deepEqual([checked.status, checked.stdout.includes(`Commit ${id}`)], [1, true]);
 });
 
 test("neither a merge nor what it brings in from the default branch counts", (context) => {

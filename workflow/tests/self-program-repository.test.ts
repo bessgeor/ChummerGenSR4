@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore } from "@langchain/langgraph";
@@ -147,7 +147,7 @@ test("a case goes to the project's repository and a repair of the program to the
   ok(repaired.goOn, repaired.reason);
 
   const pulls = ({ pulls }: Repository) => pulls.map((pull) => [pull.branch, pull.state]);
-  deepStrictEqual(pulls(project), [["loop-cases/disc-1", "MERGED"]]);
+  deepStrictEqual(pulls(project), [["loop-cases/disc-1", "MERGED"]], project.lines.join("\n"));
   deepStrictEqual(pulls(harness), [["loop-self/self-1", "MERGED"]]);
   deepStrictEqual(branches(project), ["loop-cases/disc-1", "main"]);
   deepStrictEqual(branches(harness), ["loop-self/self-1", "main"]);
@@ -190,13 +190,21 @@ test("the app of a trial comes from the project's commit when the harness lies e
 });
 
 test("the tests of a change run with its own source tree as their project", async () => {
+  const tree = createScratchFolder("own-project-").path;
+  const sample = join(tree, "workflow", "tests", "sample-project");
+  mkdirSync(sample, { recursive: true });
+  const script = `process.stdout.write(String(process.env.${projectVariable}))`;
+  const project = async () => (await processNode()(tree, ["-e", script])).output;
   const before = process.env[projectVariable];
   process.env[projectVariable] = harnessRoot;
   try {
-    const script = `process.stdout.write(String(process.env.${projectVariable}))`;
-    equal((await processNode()(harnessRoot, ["-e", script])).output, "undefined");
+    // The harness alone has only its sample project.
+    equal(await project(), sample);
+    writeFileSync(join(tree, "workflow", "adapter.json"), "{}\n");
+    equal(await project(), "undefined");
   } finally {
     if (before === undefined) delete process.env[projectVariable];
     else process.env[projectVariable] = before;
+    rmSync(tree, { recursive: true, force: true });
   }
 });

@@ -1,14 +1,15 @@
 // Fails unless every new change of a pull request says who decided it: `evolution`, the harness itself, or `explicit`, a person.
-//   node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>]
+//   node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>] [--repository <folder>]
 //
 // A commit says it in the trailer `Change-Origin`, an OpenSpec change in the line `Origin:` under the title of its
 // proposal.md. Looked at are the commits of `head` that no `known` commit has, and the proposals they add. Merges are not,
-// nor is a commit whose first parent lacks this file: it was made before the rule, or by somebody who could not know it.
+// nor is a commit whose first parent lacks this file, and in a project of its own repository the harness's version: it was made before the rule, or by somebody who could not know it.
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const rule = "ci/change-origin.mjs";
+/** A commit that holds one of these knows the rule. */
+const rule = ["ci/change-origin.mjs", "workflow/harness-version.json"];
 const origins = ["evolution", "explicit"];
 
 /** What is wrong with the origins that were found, or null. */
@@ -27,7 +28,7 @@ export function proposalOrigins(text) {
 /** The commits and proposals without a proper origin: `{ subject, text, missing }`. */
 export function originProblems({ root, head, known }) {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 27 });
-  const holdsRule = (commit) => git("ls-tree", "--name-only", commit, "--", rule).trim() !== "";
+  const holdsRule = (commit) => git("ls-tree", "--name-only", commit, "--", ...rule).trim() !== "";
   const format = "%H%x1f%P%x1f%s%x1f%(trailers:key=Change-Origin,valueonly,separator=%x1d)%x1e";
   const commits = git("log", "--no-merges", "--reverse", `--format=${format}`, head, "--not", ...known).split("\x1e").map((entry) => entry.trim())
     .filter((entry) => entry !== "").map((entry) => entry.split("\x1f"))
@@ -62,10 +63,10 @@ if (process.argv[1] !== undefined && pathToFileURL(resolve(process.argv[1])).hre
     else options[name] = value;
   }
   if (!options.head || options.known.length === 0 || options.known.includes(undefined)) {
-    console.error("usage: node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>]");
+    console.error("usage: node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>] [--repository <folder>]");
     process.exit(2);
   }
-  const problems = originProblems({ root: resolve(fileURLToPath(import.meta.url), "../.."), ...options });
+  const problems = originProblems({ ...options, root: resolve(options.repository ?? resolve(fileURLToPath(import.meta.url), "../..")) });
   const refused = problems.filter((problem) => isRefused(problem, options.branch));
   for (const problem of problems) console.log(`::${refused.includes(problem) ? "error" : "warning"}::${problem.subject} ${problem.text}`);
   if (refused.length > 0) {
