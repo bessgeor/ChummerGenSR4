@@ -63,12 +63,13 @@ test("a line of the app planted in the harness is found, and nothing to compare 
       writeFileSync(join(root, path), text);
     };
     write("workflow/adapter.json", JSON.stringify({ compiledFolders: ["App"] }));
-    write("ci/app-lines-exceptions.json", JSON.stringify([{ path: "workflow/evals/benchmark/", reason: "r" }]));
+    write("ci/app-lines-exceptions.json", JSON.stringify([{ path: "workflow/tests/known.test.ts", reason: "r" }]));
+    write("ci/ownership.json", JSON.stringify({ harness: ["ci/", "docs/", "workflow/"], project: ["App/", "workflow/adapter.json", "workflow/evals/"] }));
     write(...app[0]);
-    for (const path of ["workflow/tests/planted.test.ts", "workflow/evals/benchmark/item.json", "docs/notes.md"]) write(path, 'a\n"lblFuel.Text = strEmpty;"\n');
+    for (const path of ["docs/notes.md", "workflow/tests/known.test.ts", "workflow/tests/planted.test.ts", "workflow/evals/benchmark/item.json"]) write(path, 'a\n"lblFuel.Text = strEmpty;"\n');
     execFileSync("git", ["init", "-q"], { cwd: root });
     execFileSync("git", ["add", "-A"], { cwd: root, stdio: "ignore" });
-    deepEqual(check(root), [{ file: "workflow/tests/planted.test.ts", number: 2, line: "lblFuel.Text = strEmpty;", place: "App/Engine.cs:5" }]);
+    deepEqual(check(root), ["docs/notes.md", "workflow/tests/planted.test.ts"].map((file) => ({ file, number: 2, line: "lblFuel.Text = strEmpty;", place: "App/Engine.cs:5" })));
     write("workflow/adapter.json", JSON.stringify({ compiledFolders: ["Gone"] }));
     throws(() => check(root), /nothing could be compared/);
   } finally {

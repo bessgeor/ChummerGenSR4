@@ -24,7 +24,7 @@ const areas = {
   typecheck: [/^workflow\/.*\.tsx?$/, /^workflow\/.*\/tsconfig\.json$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
-  lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
+  lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests|scripts)\//, /^contracts\//, /^openspec\//, /^docs\//, /^\.(agents|claude|run)\//, /^AGENTS\.md$/],
   dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
