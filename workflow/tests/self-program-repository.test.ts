@@ -147,7 +147,7 @@ test("a case goes to the project's repository and a repair of the program to the
   ok(repaired.goOn, repaired.reason);
 
   const pulls = ({ pulls }: Repository) => pulls.map((pull) => [pull.branch, pull.state]);
-  deepStrictEqual(pulls(project), [["loop-cases/disc-1", "MERGED"]]);
+  deepStrictEqual(pulls(project), [["loop-cases/disc-1", "MERGED"]], project.lines.join("\n"));
   deepStrictEqual(pulls(harness), [["loop-self/self-1", "MERGED"]]);
   deepStrictEqual(branches(project), ["loop-cases/disc-1", "main"]);
   deepStrictEqual(branches(harness), ["loop-self/self-1", "main"]);
@@ -187,6 +187,14 @@ test("the app of a trial comes from the project's commit when the harness lies e
   await rejects(withAppSource(folder, "tree", out, async () => Promise.reject(new Error("no"))), /no/);
   ok(!existsSync(used));
   equal(await withAppSource(harnessRoot, "tree", out, async (source) => source), "tree");
+});
+
+test("a source tree of the harness alone is tested on its sample project", async () => {
+  const tree = createScratchFolder("harness-alone-").path;
+  const sample = join(tree, "workflow", "tests", "sample-project");
+  mkdirSync(sample, { recursive: true });
+  const script = `process.stdout.write(String(process.env.${projectVariable}))`;
+  equal((await processNode()(tree, ["-e", script])).output, sample);
 });
 
 test("the tests of a change run with its own source tree as their project", async () => {
