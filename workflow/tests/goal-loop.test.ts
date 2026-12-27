@@ -6,6 +6,7 @@ import { goalStatus } from "../src/goal/goal-report.js";
 import { discovers, discoversWhileHeld, pursuesGoal } from "../src/graph/stages/stage-support.js";
 import type { WorkflowStateValue } from "../src/graph/workflow-state.js";
 import { decide, goalPatience } from "../src/loop-driver/loop-graph.js";
+import { nextGoal } from "../src/loop-driver/goal-order.js";
 import type { LoopProgress, ThreadSummary } from "../src/loop-driver/loop-document.js";
 import { readGoalEvidence } from "../src/publication/goal-evidence.js";
 import { readFixEvidence, describeFix } from "../src/publication/fix-evidence.js";
@@ -62,7 +63,7 @@ const goal = (change: Partial<Goal> = {}): Goal => ({
 });
 
 /** A loop whose threads did this for the goal; one that promoted a step merged it. */
-function loop(goals: readonly (Goal | null)[], maxRuns: number | null = null): LoopProgress {
+function loop(goals: readonly (Goal | null)[], maxRuns: number | null = null, isChosen = false): LoopProgress {
   return {
     schemaVersion: 1,
     loopId: "loop-1",
@@ -71,6 +72,7 @@ function loop(goals: readonly (Goal | null)[], maxRuns: number | null = null): L
     options: { arguments: [], maxRuns },
     iterations: goals.map((item, index) => ({
       thread: `wf-${index + 1}`,
+      ...(isChosen ? { goal: item?.name ?? null } : {}),
       startedUtc: "",
       endedUtc: "",
       exitStatus: 0,
@@ -111,6 +113,36 @@ test("the loop goes on while its goal is not met, and gives up after threads in 
   equal(decide(loop([goal()], 1)).next, "limit");
   const met = decide(loop([accepted, goal({ status: "met", leftAfter: 0, rejected: [] })]));
   deepStrictEqual([met.next, met.reasons.at(-1)], ["converged", "the goal plain-model is met"]);
+});
+
+test("a loop that takes the goals in order leaves one it cannot meet for the next that is ready", () => {
+  const ready = ["plain-model", "other"];
+  const given = [goal(), goal(), goal()];
+  equal(decide(loop(given.slice(1), null, true), ready).next, "thread", "patience is left");
+  const leaves = decide(loop(given, null, true), ready);
+  deepStrictEqual([leaves.next, leaves.left], ["thread", "plain-model"]);
+  match(leaves.reasons.join(), /plain-model is NOT met.*the goal other is ready/);
+  const limited = decide(loop(given, 3, true), ready);
+  deepStrictEqual([limited.next, limited.left], ["limit", "plain-model"]);
+  const alone = decide(loop(given, null, true), ["plain-model"]);
+  deepStrictEqual([alone.next, alone.left], ["converged", "plain-model"]);
+
+  // The next goal has the whole patience, and the one that was left is not taken up again.
+  const other = goal({ name: "other" });
+  const later = (count: number): LoopProgress => {
+    const document = loop([...given, ...Array.from({ length: count }, () => other)], null, true);
+    return { ...document, iterations: document.iterations.map((item, index) => (index === 2 ? { ...item, decision: leaves } : item)) };
+  };
+  equal(nextGoal(later(1), ready), "other");
+  match(decide(later(1), ready).reasons.join(), /1 of 3 threads/);
+  const ended = decide(later(3), ready);
+  deepStrictEqual([ended.next, ended.left], ["converged", "other"]);
+
+  // A goal that was met is ready no more, and is not left.
+  const met = decide(loop([goal({ status: "met", leftAfter: 0, rejected: [] })], null, true), ["other"]);
+  deepStrictEqual([met.next, met.left, met.reasons.at(-1)], ["thread", undefined, "the goal other is ready"]);
+  // A loop with --goal, or without one, leaves none.
+  equal(decide(loop(given), ready).left, undefined);
 });
 
 test("a thread whose goal is held discovers although a difference is left", () => {

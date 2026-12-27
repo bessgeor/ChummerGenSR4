@@ -69,7 +69,7 @@ type ThreadRun = { threadId: string; kind: "start" | "resume"; args: Arguments |
  * a resume in a new process finds them. `compositions` counts the runs that composed what a loop runs on and those that
  * closed it.
  */
-function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; handOver?: LoopSteps["handOver"]; publications?: (Publication | "setup-error")[] } = {}) {
+function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; readyGoals?: () => readonly string[]; handOver?: LoopSteps["handOver"]; publications?: (Publication | "setup-error")[] } = {}) {
   const root = scratch("workflow-loop-");
   const paths = loopPaths(root);
   const lines: string[] = [];
@@ -122,6 +122,7 @@ function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript
         thread.finished = thread.script.resumed;
         return thread.script.resumed;
       },
+      readyGoals: hooks.readyGoals ?? (() => []),
       publish: async () => {
         published.push(`after ${runs.at(-1)!.threadId}`);
         const publication = hooks.publications?.shift();
@@ -897,4 +898,34 @@ test("on this machine's steps, threads start through the composed workflow with 
     { kind: "not_due", count: 0, every: ended.records.length },
   ]);
   deepStrictEqual(decisions(document), ["thread", "converged"]);
+});
+
+test("with --goals each thread gets the goal that is ready first, and a goal that is met makes way", async () => {
+  const ready = ["coverage"];
+  const met = () => void ready.splice(0, 1, "character-model");
+  const goal = (name: string, status: "met" | "unmet", promoted: string[] = []) =>
+    ({ name, status, reason: "", leftBefore: 1, leftAfter: 1, promoted, unmerged: {}, rejected: [] }) as unknown as NonNullable<ThreadSummary["goal"]>;
+  const unmet = { status: 1, summary: { goal: goal("character-model", "unmet") } };
+  const loop = fakeLoop([{ status: 0, summary: { goal: goal("coverage", "met") }, during: met }, unmet, unmet, unmet], [notDue, notDue, notDue, notDue], { readyGoals: () => ready });
+  equal(await loop.run(["--goals"]), 0, loop.lines.join("\n"));
+  const document = loop.document();
+  equal(document.options.goals, true);
+  deepStrictEqual(loop.runs.map(({ args }) => args?.goal), ["coverage", "character-model", "character-model", "character-model"]);
+  deepStrictEqual(document.iterations.map((iteration) => iteration.goal), loop.runs.map(({ args }) => args?.goal));
+  deepStrictEqual([document.status, document.iterations.at(-1)!.decision?.left], ["converged", "character-model"]);
+});
+
+test("with --goals and no goal ready a thread works without one", async () => {
+  const loop = fakeLoop([{ status: 0 }], [notDue]);
+  equal(await loop.run(["--goals"]), 0, loop.lines.join("\n"));
+  deepStrictEqual([loop.runs[0]!.args?.goal, loop.document().iterations[0]!.goal, loop.document().status], [null, null, "converged"]);
+});
+
+test("--goals excludes --goal and what a goal refuses", () => {
+  const start = startOf(["--goals", "--pull-requests"]);
+  deepStrictEqual([start.goals, start.options, start.arguments.goal], [true, [], null]);
+  equal(startOf(["--goal", "character-model"]).goals, false);
+  throws(() => parseLoopArguments(["--goals", "--goal", "coverage"]), /--goal or --goals/);
+  throws(() => parseLoopArguments(["--goals", "--no-widening"]), /--goals and --no-widening contradict/);
+  throws(() => parseLoopArguments(["--goals", "--case", "a"]), /leave out --case/);
 });

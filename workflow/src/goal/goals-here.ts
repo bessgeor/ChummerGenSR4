@@ -9,6 +9,7 @@ import {
   metGoalsFolder,
   metPath,
   readGoals,
+  readyGoals,
   type Met,
 } from "./met-goal.js";
 
@@ -29,10 +30,19 @@ export function goalsMetHere(paths: Paths): { readonly goal: GoalFile; readonly 
   });
 }
 
+/** Whether a thread of this machine met the goal as it is now, or the repository says that one did. */
+export function wasGoalMet(paths: Paths, goal: GoalFile): boolean {
+  return metHere(paths, goal) !== null || isRecorded(paths.repositoryRoot, goal);
+}
+
+/** The goals that work may start on, in their order. */
+export function goalsReady(paths: Paths): string[] {
+  const goals = readGoals(paths.repositoryRoot);
+  return readyGoals(goals, goalStandings(goals, (goal) => wasGoalMet(paths, goal)));
+}
+
 /** Where each goal of the repository stands, a line for each. */
 export function standingLines(paths: Paths): string[] {
-  const isMet = (goal: GoalFile) =>
-    metHere(paths, goal) !== null || isRecorded(paths.repositoryRoot, goal);
-  const standings = goalStandings(readGoals(paths.repositoryRoot), isMet);
-  return [...standings].map(([name, standing]) => describeStanding(name, standing));
+  const goals = readGoals(paths.repositoryRoot);
+  return [...goalStandings(goals, (goal) => wasGoalMet(paths, goal))].map(([name, standing]) => describeStanding(name, standing));
 }
