@@ -20,6 +20,7 @@
     "compare": "dotnet run --project parity/src/Parity.Compare -c Release --",
     "build:candidate": "node parity/scripts/build-candidate.mjs",
     "parity:test": "dotnet test parity/Parity.slnx",
+    "app:test": "dotnet test tests/AppTests.slnx",
     "openspec:validate": "openspec validate --all --strict",
     "fixes:validate": "cd fixes && openspec validate --all --strict && openspec validate --archived",
     "ci:test": "node --test \"ci/test/*.test.mjs\"",

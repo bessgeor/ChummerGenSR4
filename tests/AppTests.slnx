@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj" />
+  <Project Path="Chummer.Tests/Chummer.Tests.csproj" />
+</Solution>
