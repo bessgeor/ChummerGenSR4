@@ -1,5 +1,5 @@
 import { deepStrictEqual, equal, ok, rejects } from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore } from "@langchain/langgraph";
@@ -189,22 +189,22 @@ test("the app of a trial comes from the project's commit when the harness lies e
   equal(await withAppSource(harnessRoot, "tree", out, async (source) => source), "tree");
 });
 
-test("a source tree of the harness alone is tested on its sample project", async () => {
-  const tree = createScratchFolder("harness-alone-").path;
+test("the tests of a change run with its own source tree as their project", async () => {
+  const tree = createScratchFolder("own-project-").path;
   const sample = join(tree, "workflow", "tests", "sample-project");
   mkdirSync(sample, { recursive: true });
   const script = `process.stdout.write(String(process.env.${projectVariable}))`;
-  equal((await processNode()(tree, ["-e", script])).output, sample);
-});
-
-test("the tests of a change run with its own source tree as their project", async () => {
+  const project = async () => (await processNode()(tree, ["-e", script])).output;
   const before = process.env[projectVariable];
   process.env[projectVariable] = harnessRoot;
   try {
-    const script = `process.stdout.write(String(process.env.${projectVariable}))`;
-    equal((await processNode()(harnessRoot, ["-e", script])).output, "undefined");
+    // The harness alone has only its sample project.
+    equal(await project(), sample);
+    writeFileSync(join(tree, "workflow", "adapter.json"), "{}\n");
+    equal(await project(), "undefined");
   } finally {
     if (before === undefined) delete process.env[projectVariable];
     else process.env[projectVariable] = before;
+    rmSync(tree, { recursive: true, force: true });
   }
 });
