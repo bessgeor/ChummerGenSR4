@@ -42,6 +42,8 @@
       "actions": [
         { "type": "selectTab", "name": "Character Info" },
         { "type": "capture", "name": "character-info" },
+        { "type": "hover", "control": "lblStreetCred" },
+        { "type": "capture", "name": "street-cred-tooltip" },
         { "type": "setValue", "control": "txtCharacterName", "value": "Example" },
         { "type": "selectTab", "name": "Street Gear" },
         { "type": "selectTab", "name": "Gear" },

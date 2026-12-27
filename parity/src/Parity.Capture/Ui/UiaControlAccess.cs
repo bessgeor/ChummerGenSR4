@@ -297,7 +297,8 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             $"{string.Join(", ", TopLevelWindows(context.ProcessId).Select(Describe))}.");
     }
 
-    private static List<IntPtr> TopLevelWindows(int processId)
+    /// <summary>The process's visible top-level windows.</summary>
+    internal static List<IntPtr> TopLevelWindows(int processId)
     {
         List<IntPtr> windows = [];
         NativeMethods.EnumWindows((window, _) =>

@@ -357,7 +357,12 @@ test("on the original alone the cases count for the screens they show, the actio
     "Maybe?",
     "strText",
   ]);
-  deepStrictEqual(report.outOfReach.tooltips[0]!.items, ["frmCreate.cmdAdd"]);
+  deepStrictEqual(report.outOfReach.tooltips, []);
+  // A case can reach it, so it counts, and nothing has shown it yet.
+  deepStrictEqual(
+    [outcome.measures.tooltips?.covered, outcome.measures.tooltips?.total],
+    [0, 1],
+  );
   deepStrictEqual(report.exceptions, [
     { measure: "controls", reason: "a tool for developers", items: ["frmMain.mnuFile"] },
     { measure: "methods", reason: "a tool for developers", items: ["Chummer.Gear.Print()"] },
