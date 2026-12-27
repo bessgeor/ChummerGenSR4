@@ -1,8 +1,14 @@
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { jobKinds, type JobKind } from "../agents/agent-job.js";
 import { CommandOptions } from "../evals/command-options.js";
 import type { EvalRecord } from "../evals/eval-record.js";
 import { retroNumbers, type HarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { costLines, costReport } from "./costs.js";
+import { newRuns } from "./retro-history.js";
+import type { RetroRequest, RetroResult } from "./retro-job.js";
+import type { RetroDocument } from "./retro-schemas.js";
 import { nextRetroAt, runCounts, type RunCounts } from "./run-counts.js";
 import type { RunEnds } from "./run-ends.js";
 import type { RunGoals } from "./run-goals.js";
@@ -15,8 +21,15 @@ export const retroUsage = `Usage: npm run retro -- <command>
             what the model jobs cost, of the last n days or since the first record: by job kind,
             by block (a discovery, the diagnosis or fix of a difference, a goal step, a change of
             the harness, an eval run) and by goal
+  run --job <kind> [--model <model>] [--before <utc time>] [--source <folder>]
+            looks back on the runs of a job kind since its last retro, whether one is due or not:
+            a model job reads them and what followed, and names what keeps going wrong. The
+            findings are stored in out/retro/<id>/retro.json; nothing acts on them yet. With one
+            of the last three options it is a trial, which later retros ignore: another model,
+            only what finished before a time, or other code to read, such as a checkout from the
+            time of the runs.
 
-The commands run no model and write nothing.
+counts and costs run no model and write nothing.
 
 A run counts once everything that follows from it has ended. Runs that a usage limit or the
 machine cut short do not count, and neither do those of an earlier prompt version or model.
@@ -24,24 +37,31 @@ machine cut short do not count, and neither do those of an earlier prompt versio
 Costs are at API prices; on a subscription nobody pays them. Where a provider reports no cost,
 it is worked out from the tokens and a price list.
 
-Exit status: 0 done, 3 setup error.`;
+Exit status: 0 done, 1 the retro gave no valid answer, 3 setup error.`;
 
 /** What the retro commands use; the composition root makes the real ones. */
 export type RetroContext = {
   readonly records: () => Promise<readonly EvalRecord[]>;
   readonly ends: () => RunEnds;
   readonly goals: () => RunGoals;
+  readonly retros: () => readonly RetroDocument[];
+  readonly retro: (request: RetroRequest) => Promise<RetroResult>;
   readonly settings: () => HarnessSettings;
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
 
-function countsLine(counts: RunCounts, settings: HarnessSettings): string {
+function countsLine(
+  counts: RunCounts,
+  settings: HarnessSettings,
+  retros: readonly RetroDocument[],
+): string {
   const { jobKind, all, cutShort, earlier, open, counted } = counts;
   if (all === 0) return `${jobKind}: no runs`;
-  const at = nextRetroAt(retroNumbers(settings, jobKind), 0);
+  const last = counted.length - newRuns(counts, retros).length;
+  const at = nextRetroAt(retroNumbers(settings, jobKind), last);
   const left = [
-    ...(open > 0 ? [`${open} not ended`] : []),
+    ...(open.length > 0 ? [`${open.length} not ended`] : []),
     ...(cutShort > 0 ? [`${cutShort} cut short`] : []),
     ...(earlier > 0 ? [`${earlier} of an earlier version or model`] : []),
   ];
@@ -58,8 +78,9 @@ const helpCommand = "npm run retro -- --help";
 const counts: Command = async (args, context) => {
   CommandOptions.parse("counts", args, [], [], helpCommand);
   const settings = context.settings();
+  const retros = context.retros();
   for (const found of runCounts(await context.records(), context.ends(), context.now()))
-    context.log(countsLine(found, settings));
+    context.log(countsLine(found, settings, retros));
   return 0;
 };
 
@@ -74,7 +95,48 @@ const costs: Command = async (args, context) => {
   return 0;
 };
 
-const commands: Readonly<Record<string, Command>> = { counts, costs };
+/** The findings as lines, with the runs that show them. */
+function retroLines({ retroId, answer, runs }: RetroDocument): string[] {
+  return [
+    `${retroId}: ${answer.reason}`,
+    ...answer.findings.flatMap((finding, index) => [
+      `${index + 1}. ${finding.title} (${finding.exit})`,
+      `   ${finding.problem}`,
+      `   Extent: ${finding.extent}`,
+      ...finding.runs.map((shown) => `   ${runs[shown.run]}: ${shown.why}`),
+      `   Proposal: ${finding.proposal}`,
+    ]),
+  ];
+}
+
+const run: Command = async (args, context) => {
+  const names = ["job", "model", "before", "source"];
+  const options = CommandOptions.parse("run", args, names, [], helpCommand);
+  const job = options.required("job");
+  if (!(jobKinds as readonly string[]).includes(job))
+    throw new SetupError(`--job must be one of ${jobKinds.join(", ")}, got '${job}'.`);
+  const before = options.text("before");
+  if (before !== null && Number.isNaN(Date.parse(before)))
+    throw new SetupError(`--before must be a time such as 2026-12-26T04:08:00Z, got '${before}'.`);
+  const source = options.text("source");
+  if (source !== null && !existsSync(join(source, "agents")))
+    throw new SetupError(`--source must be a folder workflow/src, got '${source}'.`);
+  const result = await context.retro({
+    jobKind: job as JobKind,
+    records: await context.records(),
+    model: options.text("model"),
+    before: before === null ? null : new Date(before).toISOString(),
+    sourceFolder: source === null ? null : resolve(source),
+  });
+  if (!result.ok) {
+    context.log(`The retro gave no valid answer: ${result.message}`);
+    return 1;
+  }
+  for (const line of retroLines(result.retro)) context.log(line);
+  return 0;
+};
+
+const commands: Readonly<Record<string, Command>> = { counts, costs, run };
 
 /** Runs one command of `npm run retro` and returns its exit status. */
 export async function runRetroCommand(
@@ -86,8 +148,8 @@ export async function runRetroCommand(
     context.log(retroUsage);
     return 0;
   }
-  const run = Object.hasOwn(commands, command ?? "") ? commands[command!] : undefined;
-  if (run === undefined)
+  const found = Object.hasOwn(commands, command ?? "") ? commands[command!] : undefined;
+  if (found === undefined)
     throw new SetupError(`Unknown retro command '${command ?? ""}'. See ${helpCommand}.`);
-  return run(rest, context);
+  return found(rest, context);
 }
