@@ -37,8 +37,9 @@ export function goalRoute(
 }
 
 /**
- * The `goal` stage: `cover` measures what the cases compare with the original app when the goal
- * waits for that, and ends the stage while it is too little. `assess` measures the accepted source on its compiled code and starts a step
+ * The `goal` stage. In a thread that only covers, `prepare_goal` measures what the cases cover on
+ * the original app and ends the stage. Otherwise `cover` compares the build with the original in
+ * every case, until a thread found them alike, and ends the stage when they differ. `assess` measures the accepted source on its compiled code and starts a step
  * while the goal is not reached, and `route_goal` sends the step to its next phase, one node each,
  * so a stopped thread repeats only the phase it was in:
  *
@@ -68,7 +69,7 @@ export function buildGoalStage(goal: GoalSteps) {
           await goal.prepare({
             threadId,
             options,
-            candidateSource: fingerprints.candidateSource,
+            fingerprints,
             accepted: state.accepted ?? null,
             branch: state.base?.branch ?? null,
             candidateRuns: [

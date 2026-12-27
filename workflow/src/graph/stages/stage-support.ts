@@ -18,9 +18,17 @@ export function widens(options: RunOptions): boolean {
   return repairs(options) && options.widening === true;
 }
 
+/**
+ * Whether a thread only covers: its goal waits for a coverage goal. Both sides of its captures are the original app, so
+ * there is nothing to fix; a difference only says that a case does not show the same twice.
+ */
+export function covers(options: RunOptions): boolean {
+  return options.goal?.coverage != null;
+}
+
 /** Whether the clusters of triage are captured again before a model looks at them: only when the thread goes on to diagnose them. */
 export function retakes(state: WorkflowStateValue): boolean {
-  return state.options.diagnosis && state.options.only === null && (state.triageSummary?.clusters ?? 0) > 0;
+  return !covers(state.options) && state.options.diagnosis && state.options.only === null && (state.triageSummary?.clusters ?? 0) > 0;
 }
 
 /**
@@ -40,8 +48,8 @@ export function discovers(state: WorkflowStateValue): boolean {
 
 /**
  * Whether a thread whose goal waits for coverage discovers: discovery is on, its inventory ran, every planned case was
- * captured and compared without an execution failure and no fix was promoted. Differences left over do not matter here:
- * one that no repair could fix would otherwise keep the cases from ever covering more.
+ * captured and compared without an execution failure. A case that does not show the same twice does not matter here: it
+ * covers nothing, and would otherwise keep the others from ever covering more.
  */
 export function discoversWhileHeld(state: WorkflowStateValue): boolean {
   if (state.goalWork?.coverage?.met !== false || state.options.discovery == null || state.inventorySummary == null) return false;

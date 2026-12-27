@@ -5,7 +5,7 @@ import { isRegistryCaseFile, registryPaths } from "../discovery/registry.js";
 import { workflowPaths } from "../paths.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Arguments, NodeName } from "./arguments.js";
-import { coverageFolder, readCoverageGoal, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
+import { coverageFolder, readCoverageGoal, wasCompared, wasMet, type CoverageGoal } from "../coverage/coverage-goal.js";
 import { goalsFolder, readGoal, type GoalFile } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
@@ -56,8 +56,13 @@ export type RunOptions = {
 
 export type GoalOptions = {
   readonly file: GoalFile;
-  /** The coverage goal that must be met before a step; null when the goal names none or an earlier thread met it. */
+  /**
+   * The coverage goal that must be met first; null when the goal names none or an earlier thread met it. A thread that has
+   * one only covers: it runs the original app alone and fixes nothing.
+   */
   readonly coverage?: CoverageGoal | null;
+  /** The met coverage goal in whose cases no build was found like the original yet, which a step waits for. */
+  readonly comparison?: CoverageGoal | null;
   /** The most steps a thread takes, the rounds of a step's developer and the reviews that may ask for changes. */
   readonly steps: number;
   readonly rounds: number;
@@ -134,14 +139,16 @@ function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<
   return { canonicalCache: join(localDataFolder(env), "canonical-cache"), canonicalCacheSource: "default" };
 }
 
-/** The coverage goal that a goal waits for, or null when it names none or an earlier thread met it. */
-function dueCoverage(goal: GoalFile, repositoryRoot: string): CoverageGoal | null {
-  if (goal.after === undefined) return null;
-  const coverage = readCoverageGoal(goalsFolder(repositoryRoot), goal.after);
-  return wasMet(coverageFolder(workflowPaths(repositoryRoot).workflowFolder), coverage) ? null : coverage;
+/** What a goal waits for: the coverage goal it names, then a build like the original in the cases of that goal. */
+function due(goal: GoalFile, repositoryRoot: string): Pick<GoalOptions, "coverage" | "comparison"> {
+  if (goal.after === undefined) return { coverage: null, comparison: null };
+  const named = readCoverageGoal(goalsFolder(repositoryRoot), goal.after);
+  const folder = coverageFolder(workflowPaths(repositoryRoot).workflowFolder);
+  if (!wasMet(folder, named)) return { coverage: named, comparison: null };
+  return { coverage: null, comparison: wasCompared(folder, named) ? null : named };
 }
 
-/** The coverage goal is about every case and the usual threshold; a part of them could never meet it, or would meet another one. */
+/** Both are about every case and the usual threshold; a part of them could never meet the goal, or would hide a difference. */
 function requireWholeSuite(args: Arguments): void {
   const partial = [
     ...(args.cases.length > 0 ? ["--case"] : []), ...(args.captures.length > 0 ? ["--capture"] : []),
@@ -159,8 +166,8 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
   const cache = cacheFolder(args, profile, env);
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
   const goal = args.goal === null ? null : readGoal(repositoryRoot, args.goal);
-  const coverage = goal === null ? null : dueCoverage(goal, repositoryRoot);
-  if (coverage !== null) requireWholeSuite(args);
+  const { coverage = null, comparison = null } = goal === null ? {} : due(goal, repositoryRoot);
+  if (coverage !== null || comparison !== null) requireWholeSuite(args);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null
     : { caseFile, targets: profile.discovery?.targets ?? coverage?.targetsPerThread ?? defaultDiscoveryTargets };
   return {
@@ -194,6 +201,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
     goal: goal === null ? null : {
       file: goal,
       coverage,
+      comparison,
       steps: profile.goal?.steps ?? defaultGoalOptions.steps,
       rounds: profile.goal?.rounds ?? defaultGoalOptions.rounds,
       reviewRounds: profile.goal?.reviewRounds ?? defaultGoalOptions.reviewRounds,

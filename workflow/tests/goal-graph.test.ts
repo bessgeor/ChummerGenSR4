@@ -51,6 +51,8 @@ type Scenario = {
   readonly harness?: Partial<HarnessOptions>;
   /** The coverage goal the goal waits for, and whether the cases meet it. */
   readonly coverage?: { readonly goal: CoverageGoal; readonly outcome: CoverageOutcome };
+  /** The met coverage goal, and why the build is not like the original, or null when it is. */
+  readonly comparison?: { readonly goal: CoverageGoal; readonly held: string | null };
 };
 
 /**
@@ -74,10 +76,12 @@ function goalHarness(scenario: Scenario = {}) {
         ...goalOptions,
         ...scenario.options,
         ...(scenario.coverage === undefined ? {} : { coverage: scenario.coverage.goal }),
+        ...(scenario.comparison === undefined ? {} : { comparison: scenario.comparison.goal }),
       },
-      ...(scenario.coverage === undefined
-        ? {}
-        : { coverage: { measure: async () => scenario.coverage!.outcome } }),
+      coverage: {
+        measure: async () => scenario.coverage!.outcome,
+        compare: async () => scenario.comparison!.held,
+      },
       host: (widening, folder) => new FakeGoalHost(widening, folder, scenario.script),
     },
     ...scenario.harness,
@@ -540,10 +544,12 @@ test("a build that failed to save a character before the step too is not the ste
   equal(run.goal().steps[0]!.executionFailure, true);
 });
 
-test("a goal takes no step before the cases compare enough of the app", async () => {
-  const goal = CoverageGoalSchema.parse(
+const coverageGoal = () =>
+  CoverageGoalSchema.parse(
     JSON.parse(readFileSync(new URL("../goals/coverage.json", import.meta.url), "utf8")),
   );
+
+test("a thread that only covers builds nothing, fixes nothing and takes no step, also when it meets the coverage goal", async () => {
   const measure = { covered: 1, total: 3, atLeast: 50 };
   const measures = {
     controls: measure,
@@ -552,10 +558,13 @@ test("a goal takes no step before the cases compare enough of the app", async ()
     methods: measure,
     characters: measure,
   };
+  const goal = coverageGoal();
   const held: CoverageOutcome = { goal: "coverage", met: false, measures };
-  const run = goalHarness({ coverage: { goal, outcome: held } });
+  // Nothing drops the cluster here: a retake or a diagnosis of it would show in the calls.
+  const run = goalHarness({ coverage: { goal, outcome: held }, harness: { retakeDrops: [] } });
   equal(await run.start(), 1, run.lines.join("\n"));
   deepStrictEqual(run.kinds(), []);
+  equal(run.goalHost!.prepared, 0);
   equal(run.goal().status, "unmet");
   match(run.goal().reason, /^held until the goal coverage is met: controls 1 of 3 \(33\.3%, needs/);
   deepStrictEqual((run.document("outcome.json") as { goal: GoalOutcome }).goal.coverage, held);
@@ -563,8 +572,20 @@ test("a goal takes no step before the cases compare enough of the app", async ()
 
   const met = goalHarness({ coverage: { goal, outcome: { ...held, met: true } } });
   equal(await met.start(), 1, met.lines.join("\n"));
-  equal(met.goal().steps[0]!.outcome, "promoted");
+  deepStrictEqual([met.kinds(), met.goal().steps], [[], []]);
   equal(met.goal().coverage!.met, true);
+  match(met.goal().reason, /^the goal coverage is met: the next thread compares the build/);
+});
+
+test("a goal takes no step before the build does what the original did in every case", async () => {
+  const goal = coverageGoal();
+  const run = goalHarness({ comparison: { goal, held: "held until: 1 of 9 cases differ" } });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual([run.kinds(), run.goal().steps], [[], []]);
+  equal(run.goal().reason, "held until: 1 of 9 cases differ");
+  const alike = goalHarness({ comparison: { goal, held: null } });
+  equal(await alike.start(), 1, alike.lines.join("\n"));
+  equal(alike.goal().steps[0]!.outcome, "promoted");
 });
 
 test("a thread without a goal never enters the stage", async () => {

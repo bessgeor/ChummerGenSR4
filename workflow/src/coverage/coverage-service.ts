@@ -12,15 +12,17 @@ import {
 import { readRunObservation } from "../inventory/run-observations.js";
 import { SourceInventorySchema } from "../inventory/source-inventory-document.js";
 import type { RunOptions } from "../options/run-options.js";
-import { sha256Lines } from "../steps/fingerprint.js";
+import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
 import {
+  comparedPath,
   CoverageGoalSchema,
   coverageGoalSha256,
   measureNames,
   metPath,
+  originalMethodsPath,
   type CoverageGoal,
   type MeasureName,
 } from "./coverage-goal.js";
@@ -28,24 +30,28 @@ import {
   describeMeasures,
   isReached,
   measureOf,
+  type ComparisonReport,
   type CoverageOutcome,
   type CoverageReport,
   type Measures,
 } from "./coverage-report.js";
 import {
   caseSha256,
+  countedNames,
   methodCoverage,
   MethodListSchema,
   MethodRunSchema,
   readMethodRuns,
   type MethodRun,
 } from "./method-runs.js";
+import { methodLists } from "./original-app.js";
+import { sharedMethods, type SharedMethods } from "./original-methods.js";
 import { screenCoverage, type ComparedCapture } from "./screen-coverage.js";
 import { adapter } from "../adapter.js";
 
 const executable = adapter.executable;
 
-/** Cases one run of the instrumented app takes; an interruption loses at most one run. */
+/** Cases one run of an app that notes its methods takes; an interruption loses at most one run. */
 const casesPerRun = 10;
 
 export type InstrumentRequest = {
@@ -69,7 +75,7 @@ export interface CoverageHost {
 
 export type CoverageDependencies = {
   readonly host: CoverageHost;
-  /** Where runs of the instrumented app are kept between threads. */
+  /** Where the runs of cases are kept between threads. */
   readonly folder: string;
   readonly readGoal: (name: string) => CoverageGoal;
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
@@ -83,12 +89,17 @@ export type CoverageInput = {
   readonly options: RunOptions;
   /** The thread's folder, with its inventory. */
   readonly threadFolder: string;
-  /** The built app the thread captured, and the identity of its source. */
+  /** The app the thread captured beside the original: its counting copy, or the build. */
   readonly app: string;
-  readonly source: string;
   /** Everything else that decides what a capture shows: the machine, the app's data, the tools. */
   readonly conditions: readonly string[];
   readonly signal?: AbortSignal;
+};
+
+/** The comparison of a build with the original, once the cases cover enough. */
+export type ComparisonInput = CoverageInput & {
+  /** The identity of the source the app was built from. */
+  readonly source: string;
 };
 
 const SavesSchema = z.strictObject({
@@ -97,120 +108,241 @@ const SavesSchema = z.strictObject({
 });
 type Saves = z.infer<typeof SavesSchema>;
 
-/** Measures what the cases compare with the original app, on the source a thread captured. */
+/** The runs of one app beside the original: where they are kept, and the app. */
+type Runs = {
+  readonly folder: string;
+  readonly app: string;
+  readonly label: string;
+};
+
+/**
+ * Measures what the cases cover on the original app, and later whether a build does the same.
+ */
 export class CoverageService {
   constructor(private readonly dependencies: CoverageDependencies) {}
 
-  /** Writes the thread's `coverage.json` and records the goal when it is met. */
+  /**
+   * Measures the coverage on the original alone: the thread's captures ran it beside a copy that
+   * notes its methods. Writes the thread's `coverage.json` and records the goal when it is met.
+   */
   async measure(given: CoverageInput): Promise<CoverageOutcome> {
     // A thread keeps its goal; one that an earlier program wrote is taken as the file has it now.
     const kept = CoverageGoalSchema.safeParse(given.goal).success;
     const input = kept ? given : { ...given, goal: this.dependencies.readGoal(given.goal.name) };
     const { goal, threadId } = input;
-    const { folder, log, now } = this.dependencies;
+    const { folder, log } = this.dependencies;
     const suite = this.dependencies.allCases(input.options.caseFile);
-    const tool = await this.dependencies.host.prepareInstrument(input.signal);
-    const build = this.buildFolder(input, tool);
-    const methods = await this.methodRuns(input, suite, build);
-    const saves = await this.saves(input, suite, build);
-    const report = this.report(input, suite, methods, saves, build);
+    const lists = methodLists(input.app);
+    const original = readDocument(lists.original, MethodListSchema);
+    const library = readDocument(lists.library, MethodListSchema);
+    const runs: Runs = {
+      folder: this.keptFolder(input, "original", sha256Text(JSON.stringify(original))),
+      app: input.app,
+      label: "coverage",
+    };
+    const manifest = readDocument(
+      join(input.threadFolder, "inventory", "coverage-manifest.json"),
+      CoverageManifestSchema,
+    );
+    const methods = await this.originalRuns(input, suite, runs, manifest);
+    const saves = await this.saves(input, suite, runs);
+    const report = this.report(input, suite, methods, saves, sharedMethods(library, original));
     const path = join(input.threadFolder, "coverage.json");
     writeDocument(path, report);
     log(`Coverage: ${describeMeasures(report.measures)}; the uncovered are in ${path}`);
     if (report.met) {
-      writeDocument(metPath(folder, goal), {
-        goalSha256: coverageGoalSha256(goal),
-        thread: threadId,
-        metUtc: now().toISOString(),
-      });
+      writeDocument(originalMethodsPath(folder), original);
+      this.record(metPath(folder, goal), goal, threadId);
     }
     return { goal: goal.name, met: report.met, measures: report.measures };
   }
 
-  /** Where the results are that hold for one source, one tool and the same conditions. */
-  private buildFolder({ goal, options, source, conditions }: CoverageInput, tool: string): string {
-    const key = sha256Lines([source, goal.library, tool, ...conditions, String(options.threshold)]);
+  /**
+   * Whether a build does what the original did in every case of the suite, before a goal changes
+   * the source: every capture matches, every test character is saved alike, and a matching case
+   * ran each method that the original lacks. Writes `compared.json`; null when it does, else why not.
+   */
+  async compare(input: ComparisonInput): Promise<string | null> {
+    const { goal, threadId, threadFolder } = input;
+    const { folder, log, host } = this.dependencies;
+    const listed = originalMethodsPath(folder);
+    if (!existsSync(listed)) {
+      throw new SetupError(`${listed} is missing, so no method can be told to be new.`);
+    }
+    const suite = this.dependencies.allCases(input.options.caseFile);
+    const tool = await host.prepareInstrument(input.signal);
+    const kept = this.keptFolder(input, input.source, goal.library, tool);
+    const runs: Runs = { folder: kept, app: join(kept, "app"), label: "comparison" };
+    const methods = await this.buildRuns(input, suite, runs);
+    const saves = await this.saves(input, suite, { ...runs, app: input.app });
+    const library = readDocument(join(kept, "methods.json"), MethodListSchema);
+    const { added } = sharedMethods(library, readDocument(listed, MethodListSchema));
+    const model = methodCoverage(added, [...methods.values()], goal);
+    const differing = suite.map((item) => item.name).filter((name) => !methods.has(name));
+    const notRun = [...model.methods.uncovered, ...model.properties.uncovered];
+    const report: ComparisonReport = {
+      schemaVersion: 1,
+      threadId,
+      goal: goal.name,
+      same: differing.length + saves.differing.length + notRun.length === 0,
+      cases: suite.length,
+      differing,
+      characters: saves.differing,
+      notRun,
+    };
+    const path = join(threadFolder, "compared.json");
+    writeDocument(path, report);
+    if (report.same) {
+      log(`Comparison: the build does what the original did in all ${suite.length} cases.`);
+      this.record(comparedPath(folder, goal), goal, threadId);
+      return null;
+    }
+    const reason =
+      `held until the build does what the original did: ${differing.length} of ` +
+      `${suite.length} cases differ, ${saves.differing.length} of ${saves.characters} characters ` +
+      `are saved otherwise, ${notRun.length} methods that only the build has were not run ` +
+      `(${path})`;
+    log(`Comparison: ${reason}`);
+    return reason;
+  }
+
+  private record(path: string, goal: CoverageGoal, thread: string): void {
+    const metUtc = this.dependencies.now().toISOString();
+    writeDocument(path, { goalSha256: coverageGoalSha256(goal), thread, metUtc });
+  }
+
+  /** Where the results are that hold for one app and the same conditions. */
+  private keptFolder({ options, conditions }: CoverageInput, ...app: readonly string[]): string {
+    const key = sha256Lines([...app, ...conditions, String(options.threshold)]);
     return join(this.dependencies.folder, key.slice(0, 16));
   }
 
-  /** Runs the cases that no earlier run of the same source covered in the instrumented app. */
-  private async methodRuns(
+  private keptRuns(suite: readonly PlannedCase[], { folder }: Runs): Map<string, MethodRun> {
+    return new Map(
+      suite.flatMap((item) => {
+        const path = this.runPath(folder, item);
+        return existsSync(path) ? [[item.name, readDocument(path, MethodRunSchema)] as const] : [];
+      }),
+    );
+  }
+
+  /**
+   * The cases that showed the same twice in the original, with the methods they ran: the thread's
+   * own captures say it, and a case that they do not say it of runs once more.
+   */
+  private async originalRuns(
     input: CoverageInput,
     suite: readonly PlannedCase[],
-    build: string,
+    runs: Runs,
+    manifest: CoverageManifest,
   ): Promise<ReadonlyMap<string, MethodRun>> {
-    const { log, host } = this.dependencies;
-    const kept = new Map(suite.map((item) => [item.name, this.runPath(build, item)]));
-    const known = () =>
-      new Map(
-        [...kept].flatMap(([name, path]) =>
-          existsSync(path) ? [[name, readDocument(path, MethodRunSchema)] as const] : [],
-        ),
-      );
-    const found = known();
+    const due = () => {
+      const found = this.keptRuns(suite, runs);
+      return suite.filter((item) => !found.has(item.name));
+    };
+    const missing = new Set(due().map((item) => item.name));
+    for (const { runFolder } of manifest.runs) {
+      if (!readRunObservation(runFolder).cases.some((item) => missing.has(item.case))) continue;
+      this.keep(readMethodRuns(runFolder), suite, runs);
+    }
+    const left = due();
+    if (left.length > 0) {
+      this.dependencies.log(`Coverage: ${left.length} of ${suite.length} cases run once more.`);
+      await this.runCases(input, left, suite, runs, false);
+    }
+    return this.keptRuns(suite, runs);
+  }
+
+  /** Runs the cases that no earlier run of the same source covered in the instrumented build. */
+  private async buildRuns(
+    input: ComparisonInput,
+    suite: readonly PlannedCase[],
+    runs: Runs,
+  ): Promise<ReadonlyMap<string, MethodRun>> {
+    const found = this.keptRuns(suite, runs);
     const due = suite.filter((item) => !found.has(item.name));
     if (due.length === 0) return found;
-    log(`Coverage: ${due.length} of ${suite.length} cases run again to note their methods.`);
-    const app = await this.instrumentedApp(input, build);
+    this.dependencies.log(`Comparison: ${due.length} of ${suite.length} cases run in the build.`);
+    await this.instrumentBuild(input, runs);
+    await this.runCases(input, due, suite, runs, true);
+    return this.keptRuns(suite, runs);
+  }
+
+  private keep(
+    matched: readonly MethodRun[],
+    suite: readonly PlannedCase[],
+    { folder }: Runs,
+  ): void {
+    for (const run of matched) {
+      const item = suite.find((entry) => entry.name === run.case);
+      if (item !== undefined) writeDocument(this.runPath(folder, item), run);
+    }
+  }
+
+  /** Runs cases and keeps those that match; with `cached` a first time beside stored pictures. */
+  private async runCases(
+    input: CoverageInput,
+    due: readonly PlannedCase[],
+    suite: readonly PlannedCase[],
+    runs: Runs,
+    cached: boolean,
+  ): Promise<void> {
     for (let start = 0; start < due.length; start += casesPerRun) {
       const cases = due.slice(start, start + casesPerRun).map((item) => item.name);
-      const label = `coverage methods ${start / casesPerRun + 1}`;
+      const label = `${runs.label} methods ${start / casesPerRun + 1}`;
       const run = async (due: readonly string[], options: RunOptions, name: string) => {
-        const { runFolder } = await host.capture({
+        const { runFolder } = await this.dependencies.host.capture({
           label: name,
           cases: due,
           captures: null,
-          candidateExecutable: join(app, executable),
+          candidateExecutable: join(runs.app, executable),
           options,
           ...(input.signal === undefined ? {} : { signal: input.signal }),
         });
         const matched = readMethodRuns(runFolder).filter((item) => due.includes(item.case));
-        for (const item of matched) writeDocument(kept.get(item.case)!, item);
+        this.keep(matched, suite, runs);
         return due.filter((item) => !matched.some((found) => found.case === item));
       };
-      const left = await run(cases, input.options, label);
-      // A disturbed capture, also one kept in the cache of the released app's, is taken again live.
+      const left = cached ? await run(cases, input.options, label) : cases;
+      // A disturbed capture, also one kept in the cache of the original's, is taken again live.
       if (left.length > 0)
         await run(left, { ...input.options, canonicalCache: null }, `${label} again`);
     }
-    return known();
   }
 
-  private runPath(build: string, item: PlannedCase): string {
-    return join(build, "cases", `${caseSha256(item).slice(0, 32)}.json`);
+  private runPath(folder: string, item: PlannedCase): string {
+    return join(folder, "cases", `${caseSha256(item).slice(0, 32)}.json`);
   }
 
-  private async instrumentedApp(input: CoverageInput, build: string): Promise<string> {
-    const app = join(build, "app");
+  private async instrumentBuild(input: ComparisonInput, { folder, app }: Runs): Promise<void> {
     // Made anew: an interruption may have left it half changed.
     rmSync(app, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    mkdirSync(build, { recursive: true });
+    mkdirSync(folder, { recursive: true });
     cpSync(input.app, app, { recursive: true });
     await this.dependencies.host.instrument({
-      label: "coverage instrument",
+      label: "comparison instrument",
       app,
       library: input.goal.library,
-      output: join(build, "methods.json"),
+      output: join(folder, "methods.json"),
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
-    return app;
   }
 
-  /** The test characters the build saves as the original does. */
+  /** The test characters the app saves as the original does. */
   private async saves(
     input: CoverageInput,
     suite: readonly PlannedCase[],
-    build: string,
+    { folder, app, label }: Runs,
   ): Promise<Saves> {
     const characters = suite.filter((item) => !item.name.includes("@"));
     const key = sha256Lines(characters.map(caseSha256)).slice(0, 32);
-    const path = join(build, `saves-${key}.json`);
+    const path = join(folder, `saves-${key}.json`);
     if (existsSync(path)) return readDocument(path, SavesSchema);
     const request: SavesRequest = {
-      label: "coverage saves",
+      label: `${label} saves`,
       folder: join(input.threadFolder, "coverage"),
       suite,
-      executable: join(input.app, executable),
+      executable: join(app, executable),
       options: input.options,
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };
@@ -218,7 +350,7 @@ export class CoverageService {
     const { capture } = this.dependencies.host;
     const first = await runSaves(capture, request);
     const run = isLost(first)
-      ? await runSaves(capture, { ...request, label: "coverage saves again" })
+      ? await runSaves(capture, { ...request, label: `${label} saves again` })
       : first;
     if (isLost(run)) {
       // Not kept, so the next thread tries again.
@@ -239,7 +371,7 @@ export class CoverageService {
     suite: readonly PlannedCase[],
     runs: ReadonlyMap<string, MethodRun>,
     saves: Saves,
-    build: string,
+    { shared, added }: SharedMethods,
   ): CoverageReport {
     const { goal, threadId, threadFolder } = input;
     const inventory = join(threadFolder, "inventory");
@@ -253,8 +385,7 @@ export class CoverageService {
       compared: comparedCaptures(manifest, runs),
       goal,
     });
-    const listed = readDocument(join(build, "methods.json"), MethodListSchema);
-    const model = methodCoverage(listed, [...runs.values()], goal);
+    const model = methodCoverage(shared, [...runs.values()], goal);
     const { controls, actions, messages, tooltips } = screens;
     const { methods, properties } = model;
     const measure = (
@@ -303,6 +434,7 @@ export class CoverageService {
           };
         }),
       ),
+      onlyInBuild: countedNames(added, goal),
       blindSpots: goal.blindSpots,
       casesWithoutMethods: suite.map((item) => item.name).filter((name) => !runs.has(name)),
     };
@@ -310,9 +442,8 @@ export class CoverageService {
 }
 
 /**
- * Every capture of the thread's runs with whether it matched the original's. A capture that
- * differed there and matched when the case ran again in the instrumented app matched: something
- * else had disturbed it, or the thread would not have come this far.
+ * Every capture of the thread's runs with whether two runs of the original showed the same. One
+ * that differed there and matched when the case ran again counts: something had disturbed it.
  */
 function comparedCaptures(
   manifest: CoverageManifest,

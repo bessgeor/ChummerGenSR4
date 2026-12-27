@@ -3,6 +3,8 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "./cases/case-plan.js";
 import type { InventoryInput, TriageInput, WorkflowSteps } from "./graph/workflow-graph.js";
 import type { TriageSummary } from "./graph/workflow-state.js";
+import type { CoverageGoal } from "./coverage/coverage-goal.js";
+import { placeOriginal, type InstrumentHost } from "./coverage/original-app.js";
 import type { HostRunner } from "./host/host-runner.js";
 import type { ScratchFolder } from "./host/scratch-folder.js";
 import { recordCandidateSha256, recordCandidateSource } from "./diagnosis/candidate-source.js";
@@ -33,6 +35,8 @@ export class HostSteps implements WorkflowSteps {
     private readonly stepStore: StepStore,
     private readonly now: () => Date,
     private readonly createScratchFolder: (prefix: string, parent?: string) => ScratchFolder,
+    /** Makes an app note its methods; only a workflow whose threads can have a goal has it. */
+    private readonly instrument?: InstrumentHost,
   ) {}
 
   get captureLanes(): number {
@@ -41,7 +45,8 @@ export class HostSteps implements WorkflowSteps {
 
   async build(options: RunOptions, buildCandidate: boolean, signal?: AbortSignal): Promise<InputFingerprints> {
     // The candidate and the tools share no project, so they build side by side in the CPU pool.
-    const candidate = buildCandidate ? this.buildCandidate(signal) : Promise.resolve();
+    const candidate = !buildCandidate ? Promise.resolve()
+      : options.goal?.coverage == null ? this.buildCandidate(signal) : this.placeOriginal(options.goal.coverage, signal);
     const tools = this.buildTools(signal);
     const [candidateBuild, toolBuilds] = await Promise.allSettled([candidate, tools]);
     for (const build of [candidateBuild, toolBuilds]) {
@@ -65,6 +70,12 @@ export class HostSteps implements WorkflowSteps {
     if (status !== 0) throw new SetupError(`The candidate build failed (exit ${status}); nothing was captured.`);
     recordCandidateSource(this.paths, compiled);
     recordCandidateSha256(this.paths, await sha256File(join(this.paths.candidateApp, adapter.executable)));
+  }
+
+  /** A thread that only covers captures the original beside a copy of it that notes its methods, and no build. */
+  private placeOriginal(goal: CoverageGoal, signal?: AbortSignal): Promise<void> {
+    if (this.instrument === undefined) throw new SetupError("Only a workflow thread can cover for a goal.");
+    return placeOriginal(this.paths, this.host, this.instrument, goal.library, signal);
   }
 
   private async buildTools(signal: AbortSignal | undefined): Promise<void> {

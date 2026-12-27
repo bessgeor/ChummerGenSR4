@@ -9,7 +9,7 @@ import { sha256FileSync, sha256Lines } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { Exceptions, type CoverageGoal } from "./coverage-goal.js";
 
-/** The methods of the library, as `Parity.ModelReach` lists them when it instruments it. */
+/** The methods of a library or an app, as `Parity.ModelReach` lists them when it instruments it. */
 export const MethodListSchema = z.object({
   schemaVersion: z.literal(2),
   library: z.string(),
@@ -118,6 +118,15 @@ export type MethodCoverage = {
   readonly properties: Methods;
   readonly exceptions: { readonly methods: Exceptions; readonly properties: Exceptions };
 };
+
+/** The names of a list's methods and properties that the goal does not leave out. */
+export function countedNames(
+  list: MethodList,
+  goal: Pick<CoverageGoal, "exceptions">,
+): { readonly methods: string[]; readonly properties: string[] } {
+  const { methods, properties } = methodCoverage(list, [], goal);
+  return { methods: [...methods.uncovered], properties: [...properties.uncovered] };
+}
 
 /** Which of the library's methods the matching cases ran. An exception of the goal is not counted. */
 export function methodCoverage(
