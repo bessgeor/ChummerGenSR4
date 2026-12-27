@@ -9,4 +9,4 @@
 
 ## Unverified
 
-- A repair by real models on the loop's PC. None has been needed since the harness could make one.
+- A repair by real models on the loop's PC.
