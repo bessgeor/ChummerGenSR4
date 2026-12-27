@@ -58,6 +58,8 @@ const RevisionSchema = z.strictObject({
   /** `nothing`: no change answered the objection, so the proposal stays as it is. */
   outcome: z.enum(["running", "pushed", "nothing", "blocked"]),
   reason: z.string().nullable(),
+  /** What its last round left open, for a revision that goes on from it. */
+  open: z.string().optional(),
 });
 export type Revision = z.infer<typeof RevisionSchema>;
 

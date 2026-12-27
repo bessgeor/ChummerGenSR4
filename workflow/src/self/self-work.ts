@@ -45,6 +45,8 @@ export type SelfTask<C extends GoalChange> = {
   readonly rounds: number;
   /** A change that is revised, and what speaks against it. */
   readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: string; readonly feedback: Feedback };
+  /** Learns what the last round left open before the next one starts. */
+  readonly leftOpen?: (feedback: Feedback) => void;
   readonly dev: (paths: SelfPaths, feedback: Feedback | null) => string;
   readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
@@ -123,6 +125,7 @@ export class SelfWork {
     let feedback: Feedback | null = revised?.feedback ?? null;
     for (let round = 1; round <= task.rounds; round++) {
       const from = tip;
+      if (round > 1 && feedback !== null) task.leftOpen?.(feedback);
       const written = await this.ask<C>({
         kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
         prompt: (paths) => task.dev(paths, feedback),
