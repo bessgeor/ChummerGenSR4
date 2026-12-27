@@ -11,6 +11,8 @@ export type MergeDependencies = {
   /** Whether somebody asked the loop to stop: it then waits no longer for CI. */
   readonly stopRequested: () => boolean;
   readonly now: () => Date;
+  /** Waits until no other loop of this machine merges, and returns what lets the next one. */
+  readonly mergeTurn?: () => Promise<() => void>;
 };
 
 /** How often CI is asked, and how long the loop waits for it. */
@@ -39,6 +41,9 @@ export class NotMerged extends Error {}
 
 /** Why it is not merged yet, although nothing speaks against it: its CI has not ended. */
 export class StillWaiting extends NotMerged {}
+
+/** CI passed, but on a default branch that changed since in what the pull request is judged by. */
+export class Outdated extends NotMerged {}
 
 /** Waits until CI's `gate` passed on the pull request's head, which stays the commit that was checked. */
 async function waitForGate(dependencies: MergeDependencies, pullRequest: PullRequest): Promise<void> {
@@ -73,11 +78,22 @@ async function waitForGate(dependencies: MergeDependencies, pullRequest: PullReq
   }
 }
 
-/** Merges a pull request whose head is known to hold what was verified, once CI's `gate` passed on it. */
-export async function mergeOncePassed(dependencies: MergeDependencies, pullRequest: PullRequest): Promise<void> {
+/**
+ * Merges a pull request whose head is known to hold what was verified, once CI's `gate` passed on it. `isOutdated` is asked
+ * after that, while no other loop of the machine merges.
+ */
+export async function mergeOncePassed(dependencies: MergeDependencies, pullRequest: PullRequest, isOutdated: () => boolean = () => false): Promise<void> {
   const { host } = dependencies;
   await waitForGate(dependencies, pullRequest);
-  await dependencies.sleep(0);
-  if (host.view(pullRequest.number).state !== "MERGED") host.merge(pullRequest.number, pullRequest.headCommit);
+  const release = await dependencies.mergeTurn?.();
+  try {
+    await dependencies.sleep(0);
+    if (host.view(pullRequest.number).state !== "MERGED") {
+      if (isOutdated()) throw new Outdated("the default branch changed after CI had checked it");
+      host.merge(pullRequest.number, pullRequest.headCommit);
+    }
+  } finally {
+    release?.();
+  }
   if (host.view(pullRequest.number).state !== "MERGED") throw new NotMerged("GitHub did not merge it");
 }

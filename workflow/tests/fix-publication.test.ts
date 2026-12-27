@@ -361,3 +361,39 @@ test("the gate is the newest one GitHub Actions ran, and failed only once nothin
   // A cancelled run leaves a failed gate; the run that replaced it gets its own at its end.
   deepStrictEqual([state(run("failure"), run("success")), state(run("failure"), run(null, "github-actions", "build")), state(run("success"), run(null, "github-actions", "build")), state(run("success"), run("failure"))], ["passed", "pending", "pending", "failed"]);
 });
+
+test("a fix that CI checked on an older source is checked again on top of what was merged meanwhile", async () => {
+  const checked: string[] = [];
+  let meanwhile: Record<string, string>[] = [{ "Core/c.cs": "theirs\n" }];
+  let isRefused = true;
+  const repository = publishing({ gate: (commit) => {
+    if (checked.at(-1) !== commit) checked.push(commit);
+    const change = meanwhile.shift();
+    if (change !== undefined) repository.onMain(change);
+    return checked.length === 2 && isRefused ? "failed" : "passed";
+  } });
+  repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 not_merged: CI's gate failed"]);
+  equal(checked.length, 2);
+  const [first, second] = checked;
+  equal(repository.plain("log", "-1", "--format=%P", second!), `${first} ${repository.plain("rev-parse", "main")}`);
+  deepStrictEqual([repository.plain("show", `${second}:Core/c.cs`), repository.plain("show", `${second}:Chummer/a.cs`)], ["theirs", "two"]);
+  // The branch it made is still its own, and a change of the workflow asks for no further check.
+  isRefused = false;
+  meanwhile = [{ "workflow/y.ts": "else\n" }];
+  deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 merged: null"]);
+  equal(checked.length, 2);
+  deepStrictEqual([repository.onDefault("Core/c.cs"), repository.onDefault("Chummer/a.cs"), repository.pulls.length], ["theirs", "two", 1]);
+});
+
+test("a fix is not merged when what was merged meanwhile conflicts with it", async () => {
+  const changes: Record<string, string>[] = [{ "Chummer/a.cs": "theirs\n" }];
+  const repository = publishing({ gate: () => {
+    const change = changes.shift();
+    if (change !== undefined) repository.onMain(change);
+    return "passed";
+  } });
+  repository.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });
+  deepStrictEqual(brief(await repository.publish()), ["wf-1/d-1 not_merged: the fix conflicts with main"]);
+  equal(repository.onDefault("Chummer/a.cs"), "theirs");
+});

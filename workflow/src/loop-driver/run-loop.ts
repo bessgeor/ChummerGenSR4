@@ -10,6 +10,7 @@ import { blockGoal, goalsMetHere } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
+import { mergeTurn } from "../options/machine-limits.js";
 import { registryPaths } from "../discovery/registry.js";
 import { findRecord, storedRecord } from "../evals/eval-record.js";
 import { readFixEvidence } from "../publication/fix-evidence.js";
@@ -84,6 +85,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
       metGoals: () => goalsMetHere(evalContext.paths),
+      mergeTurn: () => mergeTurn(process.env, evalContext.signal),
       registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
