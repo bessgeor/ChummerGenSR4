@@ -9,6 +9,7 @@ import { harnessRoot } from "../harness-root.js";
 import { killTree } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
 import { fingerprintFolder } from "../steps/fingerprint.js";
+import { gitVariables } from "./git-variables.js";
 import { proofProgram, proofVariable } from "./proofs.js";
 
 /** The one version of GSD Path the harness runs. Read what changed before moving to another. */
@@ -44,27 +45,6 @@ export type GsdPathResult = {
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string;
-};
-
-/**
- * Git changes no line end, as in the harness's own commands (`branch-git.ts`): what lands has to be
- * byte for byte what was reviewed.
- */
-const gitSettings: readonly (readonly [string, string])[] = [
-  ["core.autocrlf", "false"],
-  ["core.safecrlf", "false"],
-  ["core.eol", "lf"],
-  ["core.attributesFile", "/dev/null"],
-];
-const gitVariables = {
-  GIT_ATTR_NOSYSTEM: "1",
-  GIT_CONFIG_COUNT: String(gitSettings.length),
-  ...Object.fromEntries(
-    gitSettings.flatMap(([key, value], index) => [
-      [`GIT_CONFIG_KEY_${index}`, key],
-      [`GIT_CONFIG_VALUE_${index}`, value],
-    ]),
-  ),
 };
 
 /** The environment of a script: no keys, no outside service, and folders of the harness's own. */

@@ -5,6 +5,7 @@ import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { captureNames } from "../src/cases/case-plan.js";
+import { gitVariables } from "../src/engine/git-variables.js";
 import type { TaskRequest } from "../src/engine/task-desk.js";
 import { taskBuilder, type Wave } from "../src/engine/task-work.js";
 import { waveChecker } from "../src/engine/wave-check.js";
@@ -129,7 +130,10 @@ export async function wave(replies: GoalReplies = {}, scripts: WaveScripts = {})
   /** A new worktree of the engine for the task, on the branch's newest commit. */
   const request = (task = "T001"): TaskRequest => {
     const folder = join(root, `isolate-${++folders}`);
-    git("worktree", "add", "-q", "--detach", folder);
+    // With the engine's settings, which write every file as it was committed.
+    execFileSync("git", ["-C", sources, "worktree", "add", "-q", "--detach", folder], {
+      env: { ...process.env, ...gitVariables },
+    });
     return { task, file: `${task}.md`, folder, base: git("rev-parse", "HEAD") };
   };
   const dependencies = { goal, worktrees, checkpointer, store, now, log };

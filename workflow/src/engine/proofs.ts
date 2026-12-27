@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { gitVariables } from "./git-variables.js";
 
 /** The engine's own records in the project: its tasks' logs change while the code does not. */
 export const engineRecords = ".project";
@@ -27,7 +28,7 @@ type Git = (...args: string[]) => string;
 /** Runs `use` with git commands on an index of its own, so that the worktree's stays as it is. */
 function withIndex<T>(folder: string, use: (git: Git) => T): T {
   const scratch = mkdtempSync(join(tmpdir(), "harness-tree-"));
-  const env = { ...process.env, GIT_INDEX_FILE: join(scratch, "index") };
+  const env = { ...process.env, ...gitVariables, GIT_INDEX_FILE: join(scratch, "index") };
   try {
     return use((...args) =>
       execFileSync("git", args, {
