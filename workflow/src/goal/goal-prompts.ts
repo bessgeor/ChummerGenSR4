@@ -59,10 +59,7 @@ function measured(goal: GoalFile, assessment: ModelAssessment, paths: GoalJobPat
       "dynamic or another",
     "type that says nothing about it (untyped), a type or member chosen while running " +
       "(late-bound), and an interface or",
-    "base type of the model with forbidden work behind it in the app (interface)" +
-      ((goal.model.allowed ?? []).length === 0
-        ? "."
-        : `, except ${goal.model.allowed!.map((item) => item.type).join(", ")}.`),
+    "base type of the model with forbidden work behind it in the app (interface).",
     `The types with the most uses: ${
       assessment.byType
         .slice(0, 30)

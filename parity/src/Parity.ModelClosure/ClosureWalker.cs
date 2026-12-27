@@ -11,15 +11,13 @@ namespace Parity.ModelClosure;
 internal sealed partial class ClosureWalker : IDisposable
 {
     private readonly IReadOnlyList<string> _forbidden;
-    private readonly IReadOnlyList<string> _allowed;
     private readonly Dictionary<string, ModelAssembly> _assemblies = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _framework = new(StringComparer.OrdinalIgnoreCase);
     private readonly ModelAssembly _start;
 
-    public ClosureWalker(string assembly, IReadOnlyList<string> forbidden, IReadOnlyList<string>? allowed = null)
+    public ClosureWalker(string assembly, IReadOnlyList<string> forbidden)
     {
         _forbidden = forbidden;
-        _allowed = allowed ?? [];
         _start = ModelAssembly.Open(assembly);
         _assemblies[_start.Name] = _start;
     }
@@ -52,8 +50,7 @@ internal sealed partial class ClosureWalker : IDisposable
         List<(Implementer Implementer, IReadOnlyList<TypeKey> Behind)> implementers = Implementers(reached);
         HashSet<TypeKey> doors = [.. implementers.SelectMany(item => item.Behind)];
         foreach ((TypeKey type, Mention mention) in mentions.Where(
-            item => doors.Contains(item.Mention.Type) && item.Type != item.Mention.Type
-                && !_allowed.Contains(item.Mention.Type.Name)))
+            item => doors.Contains(item.Mention.Type) && item.Type != item.Mention.Type))
         {
             findings.Add(new Finding(type.Name, mention.Member, FindingKind.Interface, mention.Type.Name));
         }

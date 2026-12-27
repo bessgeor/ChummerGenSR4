@@ -7,8 +7,7 @@ The character-model goal measures 0 uses of Windows Forms, but it counts only wh
 ## What Changes
 
 - The measure also counts values taken in without their type, types and members chosen while running, and interfaces and base types of the model behind which the app does forbidden work.
-- A goal file may allow an interface or base type by name with a reason. A person approves each.
-- `character-model` allows the four interfaces through which the model only tells or asks the app something, and the base class of the app's searches. It doesn't allow the one of tree nodes.
+- Nothing is excepted: George chose that over a list of five allowed types.
 - The prompts of the goal's jobs say what the new kinds mean, so they get a new version.
 
 ## Capabilities
@@ -17,7 +16,7 @@ The character-model goal measures 0 uses of Windows Forms, but it counts only wh
 
 ### Modified Capabilities
 
-- `goal-stage`: the measure of a goal counts hidden uses, and the goal file names what is allowed.
+- `goal-stage`: the measure of a goal counts hidden uses.
 
 ## Impact
 

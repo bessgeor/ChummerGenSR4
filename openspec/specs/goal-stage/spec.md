@@ -6,7 +6,7 @@ Defines how a thread works toward a goal beyond equal screens: the goal's file, 
 ## Requirements
 
 ### Requirement: A goal is a file that says how the compiled code shows it
-`--goal <name>` SHALL read `workflow/goals/<name>.json`: the goal in sentences, the library and root type of the model, the namespaces it may not use, the interfaces and base types of the model that the app may stand behind with forbidden work and why, the target framework, the preferences for code (file length, line width, whole types), the folders a step may change, the app's test projects and notes. A goal that does not exist, breaks its schema or names itself otherwise SHALL be a setup error before anything runs. The thread SHALL keep the goal as it was at its start. `--goal` SHALL be refused with `--only`, `--no-diagnosis`, `--no-repair`, `--no-widening` and `--unattended`. No goal's folders SHALL contain the goal files, the measuring tool, the test cases or `bin/`.
+`--goal <name>` SHALL read `workflow/goals/<name>.json`: the goal in sentences, the library and root type of the model, the namespaces it may not use, the target framework, the preferences for code (file length, line width, whole types), the folders a step may change, the app's test projects and notes. A goal that does not exist, breaks its schema or names itself otherwise SHALL be a setup error before anything runs. The thread SHALL keep the goal as it was at its start. `--goal` SHALL be refused with `--only`, `--no-diagnosis`, `--no-repair`, `--no-widening` and `--unattended`. No goal's folders SHALL contain the goal files, the measuring tool, the test cases or `bin/`.
 
 #### Scenario: The character model
 - **WHEN** a thread starts with `--goal character-model`
@@ -21,9 +21,9 @@ Defines how a thread works toward a goal beyond equal screens: the goal's file, 
 
 - a value the model takes in without its type (`untyped`): a field, a parameter of a method, or a result the app gives through an interface or delegate, that is `object`, `dynamic`, a framework type a control can pass as, an unconstrained type parameter, or made of one of them; not what the framework prescribes, such as `Equals(object)`, nor what the model hands out
 - a type or member chosen while running (`late-bound`): the binder of `dynamic`, reflection, expressions, `Activator.CreateInstance` with a type, `Type.InvokeMember` and `Delegate.DynamicInvoke`
-- each member that names an interface or base type of the model behind which a type outside it uses a forbidden namespace, itself or through what it reaches outside the model (`interface`), unless the goal file's `allowed` names that interface or base type with a reason
+- each member that names an interface or base type of the model behind which a type outside it uses a forbidden namespace, itself or through what it reaches outside the model (`interface`)
 
-It SHALL list those types outside the model, also behind an allowed one. It SHALL exit with 0 without findings, 1 with findings and 3 when it cannot check, such as when the root type is missing.
+It SHALL list those types outside the model. It SHALL exit with 0 without findings, 1 with findings and 3 when it cannot check, such as when the root type is missing.
 
 #### Scenario: XML behind a field's type
 - **WHEN** the root has a field of a class whose method body calls `System.Xml`
@@ -43,7 +43,7 @@ It SHALL list those types outside the model, also behind an allowed one. It SHAL
 
 #### Scenario: A window behind an interface
 - **WHEN** the model names an interface that a class of the app implements through a class that derives from a control
-- **THEN** each member of the model that names the interface is a finding, and none is when the goal file allows the interface
+- **THEN** each member of the model that names the interface is a finding
 
 #### Scenario: A prescribed parameter
 - **WHEN** a model type overrides `Equals(object)`

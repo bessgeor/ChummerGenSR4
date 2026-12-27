@@ -28,14 +28,6 @@ export const GoalFileSchema = z.strictObject({
     root: z.string().min(1),
     /** No type the root depends on may use these namespaces. */
     forbiddenNamespaces: z.array(z.string().min(1)).min(1),
-    /**
-     * The model's interfaces and base types that the app may stand behind with forbidden work, each
-     * with why; a person approves every one. Naming another one that has such work behind it counts
-     * as a use.
-     */
-    allowed: z
-      .array(z.strictObject({ type: z.string().min(1), reason: z.string().min(1) }))
-      .optional(),
     /** What the library's target framework must start with. */
     targetFramework: z.string().min(1),
   }),

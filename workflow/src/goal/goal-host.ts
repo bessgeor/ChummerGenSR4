@@ -206,7 +206,6 @@ export class ProcessGoalHost implements GoalHost {
         "--root",
         model.root,
         ...model.forbiddenNamespaces.flatMap((name) => ["--forbid", name]),
-        ...(model.allowed ?? []).flatMap(({ type }) => ["--allow", type]),
         "--output",
         request.output,
       ],

@@ -47,8 +47,6 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
   });
   equal(goal.model.targetFramework, ".NETStandard,");
   ok(goal.model.forbiddenNamespaces.includes("System.Xml"));
-  // Tree nodes come in from the screen, so they are no allowed way in.
-  ok(!goal.model.allowed!.some((item) => item.type === "Chummer.ITreeNodeView"));
   // No agent may change the goal, its measure, the released app or what the screens are compared
   // with.
   for (const path of [
@@ -347,7 +345,7 @@ test("the app is instrumented by the tool built for it, and a failure stops the 
   await rejects(goalHost.instrument(request), /instrument exited with 3/);
 });
 
-test("the model is measured with what the goal forbids and allows, and hidden uses count", async () => {
+test("the model is measured with what the goal forbids, and hidden uses count", async () => {
   const root = scratch("workflow-goal-measure-");
   const output = join(root, "model.json");
   const kinds = ["reference", "late-bound", "untyped", "interface"] as const;
@@ -369,15 +367,14 @@ test("the model is measured with what the goal forbids and allows, and hidden us
   };
   const never = () => Promise.reject(new Error("not used"));
   const paths = { repositoryRoot: "repo" } as WorkflowPaths;
-  const allowed = [{ type: "IHost", reason: "Asks for a number." }];
-  const goal = { ...fixtureGoal, model: { ...fixtureGoal.model, allowed } };
+  const goal = fixtureGoal;
   writeFileSync(join(root, goal.model.assembly), "");
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
   const report = await goalHost.closure({ label: "measure", goal, app: root, output });
   ok(typeof report !== "string");
   equal(assessReport(goal, "c", report, output).uses, kinds.length);
   deepStrictEqual(args.slice(args.indexOf("--forbid"), args.indexOf("--output")), [
-    ...["--forbid", "System.Xml", "--allow", "IHost"],
+    ...["--forbid", "System.Xml"],
   ]);
 });
 

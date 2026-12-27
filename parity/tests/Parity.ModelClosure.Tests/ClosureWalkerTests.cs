@@ -65,15 +65,6 @@ public sealed class ClosureWalkerTests
             Walk(root).Findings, item => item.Kind == FindingKind.Interface && item.Target == Models + door);
     }
 
-    [Fact]
-    public void AnAllowedInterfaceIsNoFindingButItsImplementerIsListed()
-    {
-        using ClosureWalker walker = new(Assembly, ["System.Xml"], [Models + "IStore"]);
-        ClosureReport report = walker.Walk(Models + "HookModel");
-        Assert.Empty(report.Findings);
-        Assert.Single(report.Implementers);
-    }
-
     [Theory]
     [InlineData("ObjectFieldModel", "Held", "field")]
     [InlineData("ObjectListModel", "Held", "field")]
@@ -162,7 +153,6 @@ public sealed class ClosureWalkerTests
     [InlineData]
     [InlineData("--assembly", "a.dll", "--root", "A")]
     [InlineData("--assembly", "a.dll", "--root", "--forbid")]
-    [InlineData("--assembly", "a.dll", "--root", "A", "--forbid", "System.Xml", "--allow")]
     [InlineData("--assembly", "a.dll", "--root", "A", "--forbid", "System.Xml", "--unknown", "x")]
     public void WrongOptionsAreRefused(params string[] args)
     {
@@ -175,9 +165,6 @@ public sealed class ClosureWalkerTests
         string[] forbid = ["--forbid", "System.Xml"];
         Assert.Equal(0, Program.Main(["--assembly", Assembly, "--root", Models + "CleanModel", .. forbid]));
         Assert.Equal(1, Program.Main(["--assembly", Assembly, "--root", Models + "DirectModel", .. forbid]));
-        string[] hook = ["--assembly", Assembly, "--root", Models + "HookModel", .. forbid];
-        Assert.Equal(1, Program.Main(hook));
-        Assert.Equal(0, Program.Main([.. hook, "--allow", Models + "IStore"]));
         Assert.Equal(3, Program.Main(["--assembly", Assembly, "--root", Models + "NoSuchModel", .. forbid]));
         Assert.Equal(3, Program.Main(["--assembly", Assembly + ".missing", "--root", "A", .. forbid]));
     }
