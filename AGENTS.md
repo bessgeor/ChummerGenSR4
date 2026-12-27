@@ -29,6 +29,11 @@
 - The app's Release configuration builds `ChummerGenSR4.exe` into `bin/`, so never build it with the default output path.
 - Before and after any run that launches it, record its SHA-256. Both must equal `9ff3009946f0212842eb5aa803c3d8e1697752040229f52b25f584e7b0ae9e56`.
 
+## The harness and the project
+
+- The workflow knows two roots. `repositoryRoot` is the project: the app's source, its cases and goals, and the output of the runs under `out/`. `harnessRoot` (`workflow/src/harness-root.ts`, also in the workflow's paths) is the folder the harness itself lies in: its program, tools, contracts, settings and specs. Both are the same folder today.
+- Start a new path from the root of the side its file belongs to. Older readers of the harness's own files still start from `repositoryRoot`; they change over folder by folder.
+
 ## Repository adapter
 
 - `workflow/adapter.json` holds what is true only of this repository: the executable's file name, the original's folder, the compiled folders, the class library's project file, the folders an app is run with besides, the English language file, the folder name in the local application data, the app's types that open a window outside the forms under test, the form a character file opens in by its mode (`forms`), the call that reads a language string (`languageCall`) and the scenario that proves saving stays the same (`saveProof`: it saves and reopens the file and ends with a capture). `workflow/src/adapter.ts` reads it once when the program starts; a file that does not match its schema is a setup error. Take such a value from `adapter`, and do not write one into the workflow's code.
