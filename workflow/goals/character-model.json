@@ -14,13 +14,6 @@
     "assembly": "ChummerGenSR4.Core.dll",
     "root": "Chummer.Character",
     "forbiddenNamespaces": ["System.Xml", "System.Windows.Forms", "System.Drawing", "System.Data", "System.Runtime.Serialization"],
-    "allowed": [
-      { "type": "Chummer.IApplicationHost", "reason": "The model tells the app something or asks it for a plain answer." },
-      { "type": "Chummer.IEquipmentHost", "reason": "The model tells the app that equipment changed." },
-      { "type": "Chummer.IImprovementDialogs", "reason": "The model asks the person a question and gets a plain answer." },
-      { "type": "Chummer.IMainForm", "reason": "The model tells the main window something." },
-      { "type": "Chummer.ItemFinder", "reason": "Searches the model; the app only adds searches of its own to it." }
-    ],
     "targetFramework": ".NETStandard,"
   },
   "acceptance": {
