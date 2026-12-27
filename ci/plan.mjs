@@ -55,7 +55,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/discovery-plan-actions.test.ts": ["contracts/schemas/"],
   "workflow/tests/fix-changes.test.ts": ["fixes/"],
   "workflow/tests/goal-graph.test.ts": ["workflow/goals/"],
-  "workflow/tests/goal-publication.test.ts": ["workflow/goals/"],
+  "workflow/tests/goal-publication.test.ts": [...appSource, "workflow/goals/"],
   "workflow/tests/goal-rules.test.ts": ["workflow/goals/"],
   "workflow/tests/guarded-goals.test.ts": [], // starts the command it names
   "workflow/tests/host.test.ts": [],

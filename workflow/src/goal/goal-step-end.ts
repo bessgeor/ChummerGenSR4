@@ -167,5 +167,6 @@ function summaryOf(
     models,
     savesCompared: step.savesRun !== null,
     executionFailure: step.rejection?.executionFailure ?? false,
+    ...(step.rejection?.stage === "guard" ? { breaks: step.breaks ?? [] } : {}),
   };
 }

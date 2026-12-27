@@ -69,7 +69,7 @@ type ThreadRun = { threadId: string; kind: "start" | "resume"; args: Arguments |
  * a resume in a new process finds them. `compositions` counts the runs that composed what a loop runs on and those that
  * closed it.
  */
-function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; readyGoals?: () => readonly string[]; handOver?: LoopSteps["handOver"]; publications?: (Publication | "setup-error")[] } = {}) {
+function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript[], hooks: { firstWrite?: () => void; readyGoals?: () => readonly string[]; blockGoal?: LoopSteps["blockGoal"]; handOver?: LoopSteps["handOver"]; publications?: (Publication | "setup-error")[] } = {}) {
   const root = scratch("workflow-loop-");
   const paths = loopPaths(root);
   const lines: string[] = [];
@@ -123,6 +123,7 @@ function fakeLoop(threads: readonly ThreadScript[], tunings: readonly TuneScript
         return thread.script.resumed;
       },
       readyGoals: hooks.readyGoals ?? (() => []),
+      blockGoal: hooks.blockGoal ?? (() => {}),
       publish: async () => {
         published.push(`after ${runs.at(-1)!.threadId}`);
         const publication = hooks.publications?.shift();
@@ -913,6 +914,21 @@ test("with --goals each thread gets the goal that is ready first, and a goal tha
   deepStrictEqual(loop.runs.map(({ args }) => args?.goal), ["coverage", "character-model", "character-model", "character-model"]);
   deepStrictEqual(document.iterations.map((iteration) => iteration.goal), loop.runs.map(({ args }) => args?.goal));
   deepStrictEqual([document.status, document.iterations.at(-1)!.decision?.left], ["converged", "character-model"]);
+});
+
+test("a loop keeps that a goal is blocked, and goes on with the next", async () => {
+  const ready = ["first", "second"];
+  const blocked: unknown[] = [];
+  const thread = (name: string, breaks: string[]) => {
+    const goal = { name, status: "unmet" as const, reason: "", leftBefore: 1, leftAfter: 1, promoted: [], unmerged: {}, rejected: ["goal-1"], breaks };
+    return { status: 1, summary: { goal } };
+  };
+  const threads = [...Array.from({ length: 3 }, () => thread("first", ["met"])), ...Array.from({ length: 3 }, () => thread("second", []))];
+  const loop = fakeLoop(threads, threads.map(() => notDue), { readyGoals: () => ready, blockGoal: (item) => void blocked.push(item) });
+  equal(await loop.run(["--goals"]), 0, loop.lines.join("\n"));
+  deepStrictEqual(loop.runs.map(({ args }) => args?.goal), ["first", "first", "first", "second", "second", "second"]);
+  deepStrictEqual(blocked, [{ goal: "first", by: ["met"] }]);
+  deepStrictEqual(loop.document().iterations[2]!.decision?.blocked, { goal: "first", by: ["met"] });
 });
 
 test("with --goals and no goal ready a thread works without one", async () => {

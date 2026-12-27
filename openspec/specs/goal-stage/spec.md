@@ -155,7 +155,7 @@ The rounds of developer and reviewer of a step SHALL be decided by the block tha
 - **THEN** the step is given up with the review's findings as the reason
 
 ### Requirement: Each goal has a state
-A goal SHALL be `proposed` until a person approved its measure, `waiting` while the goal it comes after is not guarded, `approved` when work on it may start, and `guarded` once a thread met it and merged every accepted step. A goal SHALL be guarded only as long as its file is the one that was met. The first thread that met it SHALL be recorded on the machine, and a record in the repository, `workflow/goals/met/<name>.json`, SHALL count the same. The loop SHALL name the state of every goal in the repository when it starts or resumes. Of several `approved` goals the one whose approval has the earliest date, and then the lowest pull request number, SHALL come first. A goal MAY come after any other goal. A thread that is to work toward a goal whose predecessor was not met SHALL be a setup error that names both, unless the predecessor is a coverage goal, for which the thread then covers (see `coverage-goal`). A goal that comes after itself, or after one that does not exist, SHALL be a setup error.
+A goal SHALL be `proposed` until a person approved its measure, `waiting` while the goal it comes after is not guarded, `blocked` while a met goal stands in its way (see `workflow-loop`), `approved` when work on it may start, and `guarded` once a thread met it and merged every accepted step. A goal SHALL be guarded only as long as its file is the one that was met. The first thread that met it SHALL be recorded on the machine, and a record in the repository, `workflow/goals/met/<name>.json`, SHALL count the same. The loop SHALL name the state of every goal in the repository when it starts or resumes. Of several `approved` goals the one whose approval has the earliest date, and then the lowest pull request number, SHALL come first. A goal MAY come after any other goal. A thread that is to work toward a goal whose predecessor was not met SHALL be a setup error that names both, unless the predecessor is a coverage goal, for which the thread then covers (see `coverage-goal`). A block SHALL hold until the file of one of the two goals changes, the met one is no longer guarded, or a person deletes the machine's record of the block. A goal that comes after itself, or after one that does not exist, SHALL be a setup error.
 
 #### Scenario: A goal waits
 - **WHEN** `character-model` comes after `coverage` and no thread met `coverage`
@@ -168,6 +168,10 @@ A goal SHALL be `proposed` until a person approved its measure, `waiting` while 
 #### Scenario: A goal waits for one that changes the source
 - **WHEN** a thread is started for a goal that comes after `character-model`, which no thread met
 - **THEN** the start is refused with the names of both goals
+
+#### Scenario: A person decides on a blocked goal
+- **WHEN** a goal is blocked by a met one and a person changes one of their files
+- **THEN** the goal is no longer blocked
 
 ### Requirement: A planned task is a task file of GSD Path
 The planner SHALL give each task a title, the reason, instructions, the files it may touch, the cases that show it first, the goal's sentences it serves, acceptance criteria, and one to five tests that show it, each with one of the goal's test projects and its full name. A plan without one of these, or with a sentence or project the goal does not have, SHALL be refused and asked for again. The loop SHALL write the task as a task file of GSD Path 1.7.1, with one command that runs the named tests, keep it beside the step's folder, and show it to the challenger, the developer and the reviewer. CI SHALL have GSD Path's own checker read such a file on every change of the harness, from the package version and content that a person looked through.
@@ -205,6 +209,17 @@ CI SHALL check every goal that has a record in `workflow/goals/met/`, whenever t
 #### Scenario: No goal was met
 - **WHEN** the repository holds no record
 - **THEN** nothing is measured and the job does what it did before
+
+### Requirement: A step keeps the goals that were met
+The check of a step SHALL measure its build for every other goal that is guarded and measured on the compiled library, and SHALL check its source and the thread's cases against the ways of every coverage goal that is guarded, before the tests run. What the step breaks SHALL go back to the developer with the goal and what breaks it: the type, the member and the use, or the items that no case reaches. A step that is given up for this SHALL name the met goals it broke in the thread's outcome.
+
+#### Scenario: A step breaks a met goal
+- **WHEN** a step's build uses a namespace that a met goal forbids
+- **THEN** no test runs, the developer gets another round with the uses, and the step is accepted once they are gone
+
+#### Scenario: A step adds a button
+- **WHEN** the coverage goal was met and a step adds a button that no stored case reaches
+- **THEN** the step goes back to its developer with the button's name
 
 ### Requirement: A goal says what keeps each of its sentences
 Every sentence of a goal SHALL say what keeps it true once the goal is met. For a goal whose steps change the source that SHALL be its measure, which CI takes of every later build, or the earlier goal it comes after; for a coverage goal it SHALL be its declared ways. A sentence without it, or one kept by an earlier goal where the file names none, SHALL be a setup error before a build.

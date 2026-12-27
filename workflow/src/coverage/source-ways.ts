@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { fixtureCaseFile, planCases } from "../cases/case-plan.js";
+import { fixtureCaseFile, planCases, type PlannedCase } from "../cases/case-plan.js";
 import { suiteFileName, writeSuite } from "../cases/suite.js";
 import { compiledSourcePaths, processGit } from "../diagnosis/source-snapshot.js";
 import { registryPaths } from "../discovery/registry.js";
@@ -21,17 +21,25 @@ export function brokenWaysOf(repositoryRoot: string, goal: CoverageGoal): string
   if (!existsSync(path)) return `The goal ${goal.name} was met, but ${file} is gone.`;
   const ways = readDocument(path, DeclaredWaysSchema);
   if (ways.goal !== goal.name) return `${file} is of the goal ${ways.goal}.`;
-  return brokenWaysIn(repositoryRoot, goal, ways);
+  const scratch = createScratchFolder("ways-");
+  try {
+    const caseFile = join(scratch.path, suiteFileName);
+    writeSuite(fixtureCaseFile(repositoryRoot), registryPaths(repositoryRoot), caseFile);
+    return brokenWaysIn(repositoryRoot, goal, ways, planCases(caseFile, [], []).cases);
+  } finally {
+    scratch.remove();
+  }
 }
 
 /**
- * What the source and the stored cases of a checkout, as they are now, leave without one of the
- * ways; null when nothing. It reads files only: no build, no window, no model.
+ * What the source of a checkout, as it is now, and the stored cases leave without one of the ways;
+ * null when nothing. It reads files only: no build, no window, no model.
  */
 export function brokenWaysIn(
   repositoryRoot: string,
   goal: CoverageGoal,
   ways: DeclaredWays,
+  suite: readonly PlannedCase[],
 ): string | null {
   const paths = compiledSourcePaths(repositoryRoot, processGit(repositoryRoot));
   const inventory = buildSourceInventory(repositoryRoot, paths);
@@ -44,13 +52,5 @@ export function brokenWaysIn(
     runs: [],
   });
   const items = screenItems(inventory, manifest, goal.measure);
-  const scratch = createScratchFolder("ways-");
-  try {
-    const caseFile = join(scratch.path, suiteFileName);
-    writeSuite(fixtureCaseFile(repositoryRoot), registryPaths(repositoryRoot), caseFile);
-    const suite = planCases(caseFile, [], []).cases;
-    return brokenWays({ goal, ways, suite, inventory, items });
-  } finally {
-    scratch.remove();
-  }
+  return brokenWays({ goal, ways, suite, inventory, items });
 }

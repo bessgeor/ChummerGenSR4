@@ -66,7 +66,7 @@ const DiscoveryLabelSchema = z.strictObject({
 });
 
 /** Where a rejected step toward a goal stopped. `job`: a model job failed twice; `budget`: the step's model time ran out. */
-export const goalStages = ["plan", "job", "budget", "patch", "build", "progress", "tests", "review", "saves", "screens", "promote"] as const;
+export const goalStages = ["plan", "job", "budget", "patch", "build", "progress", "guard", "tests", "review", "saves", "screens", "promote"] as const;
 export type GoalStage = (typeof goalStages)[number];
 
 /** What became of the step toward a goal a job worked on: automatic, never gold. */

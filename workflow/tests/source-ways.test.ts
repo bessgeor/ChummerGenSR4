@@ -9,7 +9,7 @@ const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 test("without ways everything that the app's source shows is named", () => {
   const goal = readCoverageGoal(checkout, "coverage");
-  const broken = brokenWaysIn(checkout, goal, { schemaVersion: 1, goal: "coverage", cases: {} })!;
+  const broken = brokenWaysIn(checkout, goal, { schemaVersion: 1, goal: "coverage", cases: {} }, [])!;
   const counts = ["controls", "actions", "messages", "tooltips"].map((measure) => {
     const found = new RegExp(`(\\d+) of (\\d+) ${measure} have no way`).exec(broken)!;
     return [found[1] === found[2], Number(found[1]) > 100];

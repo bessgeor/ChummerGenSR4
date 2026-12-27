@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
-import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
+import type { GoalDependencies } from "../src/goal/goal-service.js";
+import { CoverageGoalSchema, type CoverageGoal, type SourceGoal } from "../src/goal/goal-file.js";
 import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory, tunedSize } from "../src/goal/goal-history.js";
@@ -27,6 +28,7 @@ import {
   type HarnessOptions,
 } from "./diagnosis-harness.js";
 import {
+  fixtureGoal,
   changed,
   FakeGoalHost,
   goalOptions,
@@ -50,6 +52,9 @@ type Scenario = {
   readonly widening?: WideningScript;
   readonly options?: Partial<GoalOptions>;
   readonly harness?: Partial<HarnessOptions>;
+  /** The goals that were met before. */
+  readonly guarded?: readonly SourceGoal[];
+  readonly brokenWays?: GoalDependencies["brokenWays"];
   /** The coverage goal the goal waits for, and whether the cases meet it. */
   readonly coverage?: { readonly goal: CoverageGoal; readonly outcome: CoverageOutcome };
   /** The met coverage goal, and why the build is not like the original, or null when it is. */
@@ -73,6 +78,8 @@ function goalHarness(scenario: Scenario = {}) {
     repair: { deadlineMinutes: 60, host: (root) => new FakeRepairHost(root) },
     widening: { host: (root, names) => new FakeWideningHost(root, names, scenario.widening) },
     goal: {
+      guarded: scenario.guarded ?? [],
+      ...(scenario.brokenWays === undefined ? {} : { brokenWays: scenario.brokenWays }),
       options: {
         ...goalOptions,
         ...scenario.options,
@@ -614,6 +621,61 @@ test("a thread that only covers builds nothing, fixes nothing and takes no step,
   deepStrictEqual([met.kinds(), met.goal().steps], [[], []]);
   equal(met.goal().coverage!.met, true);
   match(met.goal().reason, /^the goal coverage is met: the next thread compares the build/);
+});
+
+test("a step that breaks a met goal goes back, and one that cannot do without ends with that goal's name", async () => {
+  const { measure } = fixtureGoal;
+  const drawn: SourceGoal = {
+    ...fixtureGoal,
+    name: "no-drawing",
+    measure: { ...measure, forbiddenNamespaces: ["System.Drawing"], targetFramework: ".NET" },
+  };
+  const manager = (text: string) =>
+    changed({ "Core/XmlManager.cs": `class Manager { /* netstandard */ }\r\n// ${text}\r\n` });
+  const run = goalHarness({
+    guarded: [drawn, fixtureGoal],
+    replies: { "goal-dev": (call, attempt) => manager(attempt === 1 ? "Drawing" : "plain")(call) },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual([run.goal().steps[0]!.outcome, run.goal().steps[0]!.rounds], ["promoted", 2]);
+  equal("breaks" in run.goal().steps[0]!, false);
+  const [, second] = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  match(second!.prompt, /no-drawing was met, and this change breaks it/);
+  // The goal that is worked on is measured by its progress alone.
+  const labels = run.goalHost!.closures.filter((label) => label.includes("keeps"));
+  deepStrictEqual([...new Set(labels)], ["goal goal-1 keeps no-drawing"]);
+
+  const never = goalHarness({
+    guarded: [drawn],
+    replies: { "goal-dev": (call, attempt) => manager(`Drawing ${attempt}`)(call) },
+  });
+  equal(await never.start(), 1, never.lines.join("\n"));
+  const [step] = never.goal().steps;
+  deepStrictEqual([step!.outcome, step!.stage, step!.breaks], ["rejected", "guard", ["no-drawing"]]);
+  const outcome = never.document("outcome.json") as { goal: GoalOutcome };
+  deepStrictEqual(outcome.goal.breaks, ["no-drawing"]);
+});
+
+test("a step whose source has something that no stored case reaches goes back with its name", async () => {
+  const run = goalHarness({
+    brokenWays: (source, suite) => {
+      equal(suite.length > 0, true);
+      const manager = readFileSync(join(source, "Core", "XmlManager.cs"), "utf8");
+      const text = "The goal coverage was met, and this change breaks it: frmMain.cmdNew";
+      return manager.includes("cmdNew") ? [{ goal: "coverage", text }] : [];
+    },
+    replies: {
+      "goal-dev": (call, attempt) => {
+        const control = attempt === 1 ? "cmdNew" : "none";
+        const text = `class Manager { /* netstandard */ }\r\n// ${control}\r\n`;
+        return changed({ "Core/XmlManager.cs": text })(call);
+      },
+    },
+  });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  deepStrictEqual([run.goal().steps[0]!.outcome, run.goal().steps[0]!.rounds], ["promoted", 2]);
+  const [, second] = run.agents.calls.filter((call) => call.kind === "goal-dev");
+  match(second!.prompt, /breaks it: frmMain\.cmdNew/);
 });
 
 test("a goal of discoveries is met when the cases cover all of it, and takes no step", async () => {
