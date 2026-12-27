@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
 
 export type GitOptions = {
@@ -43,12 +45,25 @@ const pinned = [
   "-c", "core.attributesFile=/dev/null",
 ];
 
+/** How long a command on the repository's worktrees waits for another process's, such as the checkout of a new one. */
+const worktreeWaitMilliseconds = 5 * 60_000;
+
+/** Commands that read every worktree's registration, and may be repeated when one vanished meanwhile. */
+const readsWorktrees = new Set(["fetch", "checkout"]);
+const maximumRepeats = 20;
+const repeatMilliseconds = 50;
+
+/** Whether git failed on another worktree's registration, which another process was adding or removing. */
+const metAnotherWorktree = (error: unknown) => error instanceof GitCommandError && /\bworktrees[\\/]/.test(error.stderr) && /bad object|failed to read|could not open|No such file or directory/.test(error.stderr);
+
 /**
  * The repository's git: commands run with its git folder (found once) in `cwd`, or in a worktree when `worktree` is given,
- * where git finds the worktree's own git folder.
+ * where git finds the worktree's own git folder. Git does not guard the registrations of worktrees against another process,
+ * so of all processes one runs `git worktree` at a time, and a command that met a vanishing registration runs again.
  */
 export function processBranchGit(repositoryRoot: string): BranchGit {
   let gitFolder: string | null = null;
+  let worktreeLock: string | null = null;
   const run = (args: readonly string[], options: GitOptions = {}) => {
     try {
       const user = options.userSettings === true;
@@ -64,9 +79,28 @@ export function processBranchGit(repositoryRoot: string): BranchGit {
       throw new GitCommandError(`git ${args.join(" ")} failed: ${(failed.stderr ?? "").trim() || failed.message}`, failed.status ?? null, failed.stdout ?? "", failed.stderr ?? "");
     }
   };
-  return (args, options = {}) => {
+  const runIn: typeof run = (args, options = {}) => {
     if (options.worktree !== undefined) return run(["-C", options.worktree, ...args], options);
     gitFolder ??= run(["rev-parse", "--absolute-git-dir"]).trim();
     return run([`--git-dir=${gitFolder}`, ...args], options);
+  };
+  return (args, options = {}) => {
+    if (args[0] === "worktree") {
+      worktreeLock ??= join(run(["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim(), "workflow-worktrees.lock");
+      const release = acquireExclusiveLock(worktreeLock, "Another process works on the repository's worktrees", worktreeWaitMilliseconds);
+      try {
+        return runIn(args, options);
+      } finally {
+        release();
+      }
+    }
+    for (let repeats = 0; ; repeats++) {
+      try {
+        return runIn(args, options);
+      } catch (error) {
+        if (repeats === maximumRepeats || !readsWorktrees.has(args[0]!) || !metAnotherWorktree(error)) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, repeatMilliseconds);
+      }
+    }
   };
 }
