@@ -17,6 +17,7 @@ import { SetupError } from "../host/setup-error.js";
 import { candidatesFolder, listCandidates, storeCandidate, type Candidate } from "./candidates.js";
 import { developmentDifferences, runState } from "./development.js";
 import { maximumGuidanceLength, maximumGuidanceLines, requireCurrent, tuningId, TuningSchema, type Tuning } from "./tuning.js";
+import { app } from "../app-text.js";
 
 export const tunePromptVersion = "tune-v1";
 
@@ -74,7 +75,7 @@ export function validateTuneOutput(output: TuneOutput, measured: Tuning | null, 
 export function tunePrompt(contextFolder: string): string {
   return [
     `PROMPT_VERSION=${tunePromptVersion}`,
-    "You tune how one kind of model job of the ChummerGenSR4 parity workflow is prompted. An eval run measured that job on the development",
+    `You tune how one kind of model job of the ${app.name} parity workflow is prompted. An eval run measured that job on the development`,
     "items of a frozen dataset; propose one change that should raise its metric on items you have not seen, or abstain.",
     "",
     "What you may change, and nothing else:",

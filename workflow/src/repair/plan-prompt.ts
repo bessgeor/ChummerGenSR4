@@ -1,8 +1,11 @@
 import { sizedPromptVersion } from "../diagnosis/prompts.js";
+import { breakBefore, inputsPhrase } from "../app-text.js";
 import { compiledFoldersText } from "../compiled-source.js";
 import { maximumChangedLines, maximumFiles } from "./patch-guard.js";
 import { blockerClosure, maximumSubtasks, planPromptVersion, subtaskPromptVersion, type PlanOutput, type Subtask } from "./plan-schemas.js";
 import { evidence, repairSituation, type RepairBrief, type RepairPaths } from "./repair-prompt.js";
+
+const [inputsHead, inputsTail] = breakBefore(inputsPhrase, 2);
 
 function rules(): string[] {
   return [
@@ -20,8 +23,8 @@ export function planPrompt(brief: RepairBrief, paths: RepairPaths): string {
     ...repairSituation(),
     "",
     "Your folders, both read only (never change, create or delete a file):",
-    `- ${paths.sourceFolder}: your working folder, a copy of the candidate's source (${compiledFoldersText} are the app's C# source; bin/data/ and bin/lang/ its data`,
-    "  and translations).",
+    `- ${paths.sourceFolder}: your working folder, a copy of the candidate's source (${compiledFoldersText} are the app's C# source; ${inputsHead}`,
+    `  ${inputsTail}).`,
     `- ${paths.contextFolder}: the sealed context. context.json is printed below; evidence/ holds the crops of both captures around the`,
     "  discrepancy (members[].canonicalCrop and candidateCrop). Look at the crops.",
     "",
@@ -48,7 +51,7 @@ export function subtaskPrompt(brief: RepairBrief, plan: PlanOutput, task: Subtas
     ...repairSituation(),
     "",
     "Your folders:",
-    `- ${paths.sourceFolder}: your working folder, a copy of the candidate's source (${compiledFoldersText} are the app's C# source; bin/data/ and bin/lang/ its data`,
+    `- ${paths.sourceFolder}: your working folder, a copy of the candidate's source (${compiledFoldersText} are the app's C# source; ${inputsHead}`,
     `  and translations)${blockers.length === 0 ? "" : `, which already holds the changes of subtask ${blockers.join(", ")}`}. You may change files here, and only here.`,
     `- ${paths.contextFolder}: the sealed context, read only. context.json is printed below; evidence/ holds the crops of both captures around the`,
     "  discrepancy (members[].canonicalCrop and candidateCrop). Look at the crops.",

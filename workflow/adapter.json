@@ -1,6 +1,13 @@
 {
   "schemaVersion": 1,
   "name": "chummergensr4",
+  "app": {
+    "name": "ChummerGenSR4",
+    "shortName": "Chummer",
+    "kind": "a Windows Forms character generator",
+    "about": "Chummer is a character generator for Shadowrun, a C# Windows Forms app: Chummer/ is the app and Core/ its class library.",
+    "inputs": "data and translations"
+  },
   "executable": "ChummerGenSR4.exe",
   "originalFolder": "bin",
   "compiledFolders": ["Chummer", "Core"],

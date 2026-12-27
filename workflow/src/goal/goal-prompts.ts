@@ -6,6 +6,7 @@ import type { GoalPlan } from "./goal-schemas.js";
 import type { GoalStep } from "./goal-state.js";
 import { describeAssessment, type ModelAssessment } from "./model-assessment.js";
 import { describeStyle } from "./style-report.js";
+import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
 export const goalPromptVersion = "goal-v1";
@@ -22,8 +23,7 @@ function situation(goal: GoalFile): string[] {
   const { maximumFileLines, maximumLineWidth, wholeTypes } = goal.preferences;
   return [
     `PROMPT_VERSION=${goalPromptVersion}`,
-    "Chummer is a character generator for Shadowrun, a C# Windows Forms app: Chummer/ is the " +
-      "app and Core/ its class library.",
+    app.about,
     "A loop of agents changes it toward a goal in small steps. Each step is planned, " +
       "written, built, tested and reviewed, and then",
     "the app is compared with the released one: every saved character and every screen must " +
