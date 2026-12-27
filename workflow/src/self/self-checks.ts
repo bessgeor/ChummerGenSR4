@@ -6,6 +6,7 @@ import { childEnvironment } from "../agents/child-environment.js";
 import type { Worktrees } from "../git/worktrees.js";
 import { killTree } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
+import { projectVariable } from "../project-root.js";
 
 export type Ran = { readonly passed: boolean; readonly output: string };
 
@@ -21,8 +22,8 @@ export function processNode(signal?: AbortSignal): RunNode {
   return (folder, args, program = "node") =>
     new Promise((resolve, reject) => {
       const child = spawn(program === "node" ? process.execPath : program, [...args], {
-        // A build server that outlives the build would keep files of the source tree open.
-        cwd: folder, env: childEnvironment(process.env, secrets, { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+        // The source tree is its own project, as in CI. A build server that outlives the build would keep files of the source tree open.
+        cwd: folder, env: childEnvironment(process.env, [...secrets, projectVariable], { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       });
       let output = "";
       const add = (text: string) => {
