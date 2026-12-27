@@ -1,5 +1,12 @@
+import { existsSync } from "node:fs";
 import { coverageFolder } from "../coverage/coverage-goal.js";
+import {
+  DeclaredWaysSchema,
+  keptWaysPath,
+  type DeclaredWays,
+} from "../coverage/declared-ways.js";
 import type { WorkflowPaths } from "../paths.js";
+import { readDocument } from "../steps/read-document.js";
 import type { GoalFile } from "./goal-file.js";
 import {
   describeStanding,
@@ -22,11 +29,25 @@ function metHere({ workflowFolder }: Paths, goal: GoalFile): Met | null {
   return heldRecord(metPath(folder, goal), goal);
 }
 
-/** The repository's goals that threads of this machine met, with their records. */
-export function goalsMetHere(paths: Paths): { readonly goal: GoalFile; readonly met: Met }[] {
+/** What keeps a goal that was met, beside its measure: a coverage goal's ways. */
+function waysHere({ workflowFolder }: Paths, goal: GoalFile): DeclaredWays | null {
+  const path = keptWaysPath(coverageFolder(workflowFolder), goal);
+  if (goal.step !== "discover" || !existsSync(path)) return null;
+  return readDocument(path, DeclaredWaysSchema);
+}
+
+/** A goal that a thread of this machine met, its record and, for a coverage goal, its ways. */
+export type MetGoal = {
+  readonly goal: GoalFile;
+  readonly met: Met;
+  readonly ways: DeclaredWays | null;
+};
+
+/** The repository's goals that threads of this machine met. */
+export function goalsMetHere(paths: Paths): MetGoal[] {
   return [...readGoals(paths.repositoryRoot).values()].flatMap((goal) => {
     const met = metHere(paths, goal);
-    return met === null ? [] : [{ goal, met }];
+    return met === null ? [] : [{ goal, met, ways: waysHere(paths, goal) }];
   });
 }
 

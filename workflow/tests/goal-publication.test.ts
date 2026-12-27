@@ -1,8 +1,9 @@
 import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import type { GoalFile } from "../src/goal/goal-file.js";
+import { fileURLToPath } from "node:url";
+import { CoverageGoalSchema, readGoalFile, type GoalFile } from "../src/goal/goal-file.js";
 import { goalsMetHere, standingLines } from "../src/goal/goals-here.js";
 import { goalSha256, readGoals, recordMet } from "../src/goal/met-goal.js";
 import { publishGoals } from "../src/publication/goal-publication.js";
@@ -11,7 +12,8 @@ import { gitHubHost, type GateState } from "../src/publication/pull-request-host
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
 
-const statements: GoalFile["statements"] = [{ says: "The model is clean.", proof: "measure" }];
+const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const statements: GoalFile["statements"] = [{ says: "The model is clean.", proof: "measure", kept: "measure" }];
 const approved = { date: "2026-12-27", pullRequest: 1 };
 
 function goalFile(name: string, extra: Partial<GoalFile> = {}): GoalFile {
@@ -119,6 +121,21 @@ test("no record is published while the default branch lacks what the goal was me
   repository.onMain({ [path("model")]: JSON.stringify(goalFile("model", { title: "Other" })) });
   match((await repository.reasons())[0]!, /another version of the goal/);
   equal(repository.pulls.length, 0);
+});
+
+test("a coverage goal's record goes with the ways that keep it, and not without them", async () => {
+  const goal = { ...readGoalFile(checkout, "coverage", CoverageGoalSchema), approved };
+  const repository = publishing(goal);
+  const folder = join(repository.paths.workflowFolder, "coverage");
+  recordMet(folder, goal, "wf-1", metUtc);
+  deepStrictEqual(await repository.reasons(), ["the ways that keep the goal are missing"]);
+  const reaches = { controls: ["frmMain.mnuFile"] };
+  const cases = { "build-a": { sha256: "1", reaches } };
+  const ways = { schemaVersion: 1, goal: "coverage", cases };
+  writeFileSync(join(folder, "coverage-ways.json"), JSON.stringify(ways));
+  deepStrictEqual(await repository.reasons(), [null]);
+  deepStrictEqual(JSON.parse(repository.onDefault("workflow/goals/ways/coverage.json")), ways);
+  ok(repository.onDefault("workflow/goals/met/coverage.json").includes("wf-1"));
 });
 
 test("a pull request that waits is taken up again, and a closed one is not replaced", async () => {

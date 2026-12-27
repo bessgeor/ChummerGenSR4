@@ -47,6 +47,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/committed-tuning.test.ts": ["workflow/evals/"],
   "workflow/tests/coverage-goal.test.ts": ["workflow/goals/"],
   "workflow/tests/dashboard.test.ts": [],
+  "workflow/tests/declared-ways.test.ts": ["workflow/goals/"],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],
   "workflow/tests/discovery-aim.test.ts": ["parity/fixtures/characters/", "parity/fixtures/settings/"],
@@ -54,6 +55,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/discovery-plan-actions.test.ts": ["contracts/schemas/"],
   "workflow/tests/fix-fixtures.ts": ["fixes/"],
   "workflow/tests/goal-graph.test.ts": ["workflow/goals/"],
+  "workflow/tests/goal-publication.test.ts": ["workflow/goals/"],
   "workflow/tests/goal-rules.test.ts": ["workflow/goals/"],
   "workflow/tests/guarded-goals.test.ts": [], // starts the command it names
   "workflow/tests/host.test.ts": [],
@@ -68,6 +70,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/lock-holder.ts": [],
   "workflow/tests/loop-dashboard.test.ts": [],
   "workflow/tests/repair-fixtures.ts": ["contracts/examples/"],
+  "workflow/tests/source-ways.test.ts": [...appSource, "parity/discovery/", "parity/fixtures/characters/", "workflow/goals/"],
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
   "workflow/tests/widening-fixtures.ts": ["contracts/examples/"],
 };

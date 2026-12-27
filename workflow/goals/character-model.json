@@ -3,9 +3,9 @@
   "name": "character-model",
   "title": "Split the character model from XML and Windows Forms",
   "statements": [
-    { "says": "Core/ is a .NET Standard library.", "proof": "measure" },
-    { "says": "Chummer.Character and every class it depends on, directly or through others, contain no XML code: reading and writing characters, game data, options and translations happens outside the model, in code that knows the model and that the model does not know.", "proof": "measure" },
-    { "says": "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file.", "proof": "comparison" }
+    { "says": "Core/ is a .NET Standard library.", "proof": "measure", "kept": "measure" },
+    { "says": "Chummer.Character and every class it depends on, directly or through others, contain no XML code: reading and writing characters, game data, options and translations happens outside the model, in code that knows the model and that the model does not know.", "proof": "measure", "kept": "measure" },
+    { "says": "The app behaves as before: every screen looks the same, and a character that is opened and saved gives the same file.", "proof": "comparison", "kept": "earlier-goal" }
   ],
   "after": "coverage",
   "step": "develop",
@@ -37,5 +37,5 @@
     "Moving XML behind an interface or a delegate that the model calls only hides it. The model should hold plain data and rules; what loads and saves it calls the model.",
     "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
   ],
-  "approved": { "date": "2026-12-27", "pullRequest": 215 }
+  "approved": { "date": "2026-12-27", "pullRequest": 262 }
 }

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readDocument } from "../steps/read-document.js";
-import type { GoalFile, SourceGoal } from "./goal-file.js";
+import type { CoverageGoal, GoalFile, SourceGoal } from "./goal-file.js";
 import { GoalRecordSchema, goalRecordPath, goalSha256, readGoals } from "./met-goal.js";
 import { assessReport, remaining, type ClosureReport } from "./model-assessment.js";
 
@@ -60,14 +60,20 @@ export function brokenGoal(goal: SourceGoal, report: ClosureReport): string | nu
   ].join("\n");
 }
 
-/** What the records and a build break; `closure` measures the build for a goal. */
+/**
+ * What the records and a build break. `closure` measures the build for a goal whose steps change
+ * the source, and `brokenWays` says what a coverage goal's ways no longer reach.
+ */
 export function checkGuarded(
   repositoryRoot: string,
   closure: (goal: SourceGoal) => ClosureReport,
+  brokenWays: (goal: CoverageGoal) => string | null,
 ): { readonly kept: readonly string[]; readonly problems: readonly string[] } {
   const { goals, problems } = readGuarded(repositoryRoot);
-  const source = goals.filter((goal) => goal.step === "develop");
-  const checked = source.map((goal) => ({ goal, broken: brokenGoal(goal, closure(goal)) }));
+  const checked = goals.map((goal) => ({
+    goal,
+    broken: goal.step === "develop" ? brokenGoal(goal, closure(goal)) : brokenWays(goal),
+  }));
   return {
     kept: checked.filter(({ broken }) => broken === null).map(({ goal }) => goal.name),
     problems: [...problems, ...checked.flatMap(({ broken }) => (broken === null ? [] : [broken]))],

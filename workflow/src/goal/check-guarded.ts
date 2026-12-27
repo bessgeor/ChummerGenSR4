@@ -1,10 +1,11 @@
-// Checks that a build keeps every goal that was met, for CI and by hand.
+// Checks that a build and its source keep every goal that was met, for CI and by hand.
 //   node --import tsx workflow/src/goal/check-guarded.ts <project folder> <folder of the built app>
 // It needs the built `Parity.ModelClosure` once a goal that changes the source was met. Exit
-// status: 0 every such goal still holds; 1 one is broken, or a record does not fit its goal's file;
+// status: 0 every goal still holds; 1 one is broken, or a record does not fit its goal's file;
 // 2 wrong usage or a check that could not run.
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import { brokenWaysOf } from "../coverage/source-ways.js";
 import { harnessRoot } from "../harness-root.js";
 import { createScratchFolder } from "../host/scratch-folder.js";
 import { SetupError } from "../host/setup-error.js";
@@ -42,7 +43,12 @@ if (project === undefined || app === undefined) {
   process.exitCode = 2;
 } else {
   try {
-    const { kept, problems } = checkGuarded(resolve(project), (goal) => closureOf(goal, resolve(app)));
+    const root = resolve(project);
+    const { kept, problems } = checkGuarded(
+      root,
+      (goal) => closureOf(goal, resolve(app)),
+      (goal) => brokenWaysOf(root, goal),
+    );
     for (const problem of problems) console.error(problem);
     console.log(`Met goals this build keeps: ${kept.length === 0 ? "none" : kept.join(", ")}`);
     process.exitCode = problems.length === 0 ? 0 : 1;

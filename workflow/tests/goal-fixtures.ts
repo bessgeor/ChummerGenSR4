@@ -34,7 +34,7 @@ export const fixtureGoal: SourceGoal = SourceGoalSchema.parse({
   schemaVersion: 2,
   name: "plain-model",
   title: "A model without XML",
-  statements: [{ says: "The model has no XML.", proof: "measure" }],
+  statements: [{ says: "The model has no XML.", proof: "measure", kept: "measure" }],
   step: "develop",
   measure: {
     tool: "model-closure",
