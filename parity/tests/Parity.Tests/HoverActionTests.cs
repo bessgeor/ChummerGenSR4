@@ -168,10 +168,15 @@ public sealed class HoverActionTests
     // Given in screen pixels already, which the item's height in them tells.
     [InlineData(2.0, 160, 360, 120, 32, 160, 360, 120, 32)]
     [InlineData(1.25, 138, 300, 75, 20, 138, 300, 75, 20)]
+    // Given in the tree's own pixels from the corner as the tree counts it too, which the node's sixth row tells.
+    [InlineData(2.0, 80, 180, 60, 16, 160, 360, 120, 32)]
+    [InlineData(1.25, 110, 240, 60, 16, 138, 300, 75, 20)]
     public void A_trees_node_is_where_the_screen_has_it_whichever_pixels_it_was_given_in(
         double scale, int x, int y, int width, int height, int screenX, int screenY, int screenWidth, int screenHeight)
     {
-        Rectangle found = TreeNodeArea.OnScreen(new Rectangle(x, y, width, height), new Point(100, 200), scale, itemHeight: 16);
+        Point client = new(100, 200), own = new((int)(100 / scale), (int)(200 / scale));
+
+        Rectangle found = TreeNodeArea.OnScreen(new Rectangle(x, y, width, height), client, own, scale, itemHeight: 16, row: 5);
 
         Assert.Equal(new Rectangle(screenX, screenY, screenWidth, screenHeight), found);
     }
@@ -277,6 +282,19 @@ public sealed class HoverActionTests
         Assert.Equal(Middle, _desktop.Position);
         Assert.Equal(Middle, session.Resting);
         Assert.Equal(FakeHoverDesktop.Text, session.Describe(Tree())[^1].Name);
+    }
+
+    [Fact]
+    public void A_tooltip_still_up_is_raised_anew_for_the_capture()
+    {
+        SessionHover session = new(_actions);
+        session.Start(_context, "lblAttributes", Spot);
+        int moves = _desktop.Moves.Count;
+
+        using Bitmap picture = session.Capture(Take);
+
+        Assert.Equal(Spot, _desktop.Moves[moves]);
+        Assert.Equal(Middle, _desktop.Moves[^1]);
     }
 
     [Fact]

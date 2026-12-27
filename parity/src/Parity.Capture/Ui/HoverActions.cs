@@ -2,9 +2,9 @@ namespace Parity.Capture.Ui;
 
 /// <summary>
 /// Rests the pointer on a control of the active window until its tooltip shows, and takes the tooltip's picture then.
-/// Windows and the app take a tooltip down again after some seconds, a tree's sooner than a balloon: a capture that finds
-/// it gone raises it once more. A hover that shows no tooltip fails as one that changed nothing, with the pointer back
-/// where it was.
+/// Windows and the app take a tooltip down again after some seconds, a tree's sooner than a balloon: a capture therefore
+/// raises it once more. A hover that shows no tooltip fails as one that changed nothing, with the pointer back where it
+/// was.
 /// </summary>
 internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows, StillPicture still, TimeProvider time)
 {
@@ -14,10 +14,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     public static readonly TimeSpan Attempt = TimeSpan.FromMilliseconds(1500);
     public static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>
-    /// Between two moves onto the control. Short, so that all of them fit in the delay after which a tooltip shows and it
-    /// shows with the pointer where it comes to rest.
-    /// </summary>
+    /// <summary>Between two moves onto the control: short, so that all of them fit in the delay before a tooltip shows.</summary>
     public static readonly TimeSpan MovePause = TimeSpan.FromMilliseconds(50);
 
     public Action<TimeSpan> Sleep { get; init; } = Thread.Sleep;
@@ -58,18 +55,20 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     public void EnsureResting(Hover hover) => pointer.EnsureAt(hover.Point);
 
     /// <summary>
-    /// The hover with its tooltip up: as it is while the tooltip still shows, and else, as one that timed out or that the
-    /// capture closed, with the tooltip raised once more and pictured again. It is not raised when the mouse no longer
-    /// reaches the control, as what showed then would be another's.
+    /// The hover with its tooltip raised once more and pictured again, also while the one before still shows: whether it
+    /// does depends on how long the capture took, which the picture must not tell. It is not raised when the mouse no
+    /// longer reaches the control, as what showed then would be another's.
     /// </summary>
     public Hover Renew(Hover hover)
     {
+        EnsureResting(hover);
+        // One still up is taken down first: it can lie over the control.
         if (windows.Tooltips(hover.ProcessId).Contains(hover.Tooltip))
         {
-            return hover;
+            pointer.MoveTo(hover.Spot);
+            AwaitNoTooltip(hover.ProcessId);
         }
 
-        EnsureResting(hover);
         if (!windows.Reaches(hover.Target, hover.Point))
         {
             throw new ActionFailedException(
@@ -116,10 +115,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
         }
     }
 
-    /// <summary>
-    /// The tooltip with a text that shows with the pointer on the point. The failure says whether no tooltip window showed
-    /// at all or one whose text could not be read, which never passes.
-    /// </summary>
+    /// <summary>The tooltip with a text that shows with the pointer on the point; one whose text cannot be read never passes.</summary>
     private TooltipWindow Raise(string control, HoverArea area, Point point, Point spot, int processId)
     {
         // A tooltip still up from before would pass for this one.
@@ -218,10 +214,7 @@ internal sealed class HoverActions(IHoverPointer pointer, IHoverWindows windows,
     }
 }
 
-/// <summary>
-/// A pointer resting on a control: on which window, on which area of which of its controls, where, where it goes back to,
-/// in which app process, and the tooltip that showed with the picture taken of it then.
-/// </summary>
+/// <summary>A pointer resting on a control, with the tooltip that showed and the picture taken of it then.</summary>
 internal sealed record Hover(
     string Control, IntPtr Window, HoverArea Area, Point Point, Point Spot, int ProcessId, TooltipWindow Tooltip, Bitmap Picture)
 {

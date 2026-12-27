@@ -24,8 +24,8 @@ internal sealed class SessionHover(HoverActions actions)
     }
 
     /// <summary>
-    /// The picture <paramref name="take"/> gives of the active window, with the pending hover's tooltip drawn over it. A
-    /// tooltip that has closed by then is raised once more; one that does not come back fails the capture.
+    /// The picture <paramref name="take"/> gives of the active window, with the pending hover's tooltip drawn over it. The
+    /// tooltip is raised once more for it; one that does not come back fails the capture.
     /// </summary>
     public Bitmap Capture(Func<WindowPicture> take)
     {

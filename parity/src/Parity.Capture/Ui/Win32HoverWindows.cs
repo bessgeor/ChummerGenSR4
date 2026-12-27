@@ -8,6 +8,8 @@ namespace Parity.Capture.Ui;
 /// <summary>The hovered control through UI Automation, and the tooltip windows through the window list and <c>PrintWindow</c>.</summary>
 internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geometry) : IHoverWindows
 {
+    private static readonly IntPtr PerMonitorAware = new(-3);
+
     public IReadOnlyList<HoverArea> FindHoverAreas(Func<IntPtr> window, string control) =>
         [.. finder.FindEach(window, control).Select(AreaOf).OfType<HoverArea>()];
 
@@ -44,15 +46,47 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
 
     private Rectangle NodeOnScreen(IntPtr tree, Rectangle reported)
     {
-        NativeMethods.PointStruct client = default;
-        if (!NativeMethods.ClientToScreen(tree, ref client))
+        // The screen's pixels, then the tree's, whatever the thread is set to once UI Automation has answered.
+        IntPtr before = NativeMethods.SetThreadDpiAwarenessContext(PerMonitorAware);
+        try
         {
-            throw new InvalidOperationException($"ClientToScreen failed for the tree window {tree}.");
+            Point client = Corner(tree);
+            int width = geometry.GetWindowRectangle(tree).Width;
+            return geometry.InPixelsOf(tree, () => TreeNodeArea.OnScreen(
+                reported, client, Corner(tree), width / (double)geometry.GetWindowRectangle(tree).Width,
+                (int)NativeMethods.SendMessage(tree, NativeMethods.TvmGetItemHeight, IntPtr.Zero, IntPtr.Zero), RowOfSelected(tree)));
+        }
+        finally
+        {
+            NativeMethods.SetThreadDpiAwarenessContext(before);
+        }
+    }
+
+    private static Point Corner(IntPtr window)
+    {
+        NativeMethods.PointStruct corner = default;
+        return NativeMethods.ClientToScreen(window, ref corner)
+            ? new Point(corner.X, corner.Y)
+            : throw new InvalidOperationException($"ClientToScreen failed for the tree window {window}.");
+    }
+
+    /// <summary>The rows the tree shows above its selected node, asked without a pointer into the app's memory.</summary>
+    private static int RowOfSelected(IntPtr tree)
+    {
+        IntPtr Item(int which, IntPtr from) => NativeMethods.SendMessage(tree, NativeMethods.TvmGetNextItem, which, from);
+        IntPtr selected = Item(NativeMethods.TvgnCaret, IntPtr.Zero);
+        IntPtr shown = Item(NativeMethods.TvgnFirstVisible, IntPtr.Zero);
+        for (int row = 0; shown != IntPtr.Zero; row++, shown = Item(NativeMethods.TvgnNextVisible, shown))
+        {
+            if (shown == selected)
+            {
+                return row;
+            }
         }
 
-        double scale = geometry.GetWindowRectangle(tree).Width / (double)geometry.GetRenderedWindowRectangle(tree).Width;
-        int itemHeight = (int)NativeMethods.SendMessage(tree, NativeMethods.TvmGetItemHeight, IntPtr.Zero, IntPtr.Zero);
-        return TreeNodeArea.OnScreen(reported, new Point(client.X, client.Y), scale, itemHeight);
+        StringBuilder name = new(256);
+        NativeMethods.GetClassName(tree, name, name.Capacity);
+        throw new ActionFailedException(ActionFailureKind.Other, $"The window {tree} of class {name} shows no selected node.");
     }
 
     public Rectangle VisibleBounds(IntPtr window) => geometry.GetVisibleBounds(window);
@@ -82,10 +116,7 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
         return tooltips;
     }
 
-    /// <summary>
-    /// In the tooltip's own pixels, as the window's picture is in the window's. A balloon is shaped by its window region,
-    /// outside which the picture is transparent.
-    /// </summary>
+    /// <summary>In the tooltip's own pixels; outside the window region that shapes a balloon it is transparent.</summary>
     public Bitmap Picture(TooltipWindow tooltip) => geometry.InPixelsOf(tooltip.Handle, () =>
     {
         Rectangle whole = geometry.GetWindowRectangle(tooltip.Handle);
@@ -137,10 +168,7 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
         }
     }
 
-    /// <summary>
-    /// Asked of the window itself, since the window list holds no text of another process's control; UI Automation's name
-    /// when the window gives none.
-    /// </summary>
+    /// <summary>Asked of the window, as the window list holds no other process's text; else UI Automation's name.</summary>
     private static string Text(IntPtr window)
     {
         int length = (int)NativeMethods.SendMessage(window, NativeMethods.WmGetTextLength, IntPtr.Zero, IntPtr.Zero);

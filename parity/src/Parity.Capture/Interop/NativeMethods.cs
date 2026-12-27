@@ -103,6 +103,7 @@ internal static class NativeMethods
     public const int WmGetText = 0x000D;
     public const int WmGetTextLength = 0x000E;
     public const int TvmGetItemHeight = 0x111C;
+    public const int TvmGetNextItem = 0x110A, TvgnFirstVisible = 5, TvgnNextVisible = 6, TvgnCaret = 9;
     public const int EmSetSel = 0x00B1;
     public const int EmReplaceSel = 0x00C2;
 
