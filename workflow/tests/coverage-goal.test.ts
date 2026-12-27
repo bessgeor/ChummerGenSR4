@@ -5,9 +5,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { CaptureResult } from "../../contracts/generated/typescript/parity-capture-results.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
+import { goalSha256 } from "../src/goal/met-goal.js";
 import {
   coverageFolder,
-  coverageGoalSha256,
   Exceptions,
   readCoverageGoal,
   wasCompared,
@@ -694,7 +694,7 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
     );
   record("another goal's");
   equal(resolved().goal!.coverage!.name, "coverage");
-  record(coverageGoalSha256(due.goal!.coverage!));
+  record(goalSha256(due.goal!.coverage!));
   equal(resolved().goal!.coverage, null);
   equal(resolved().discovery!.targets, 3);
   // The build is compared in every case before a step, until a thread found it like the original.
@@ -709,4 +709,11 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   );
   equal(resolved().goal!.comparison, null);
   deepStrictEqual(parted().cases, ["a"]);
+  // Without a person's approval a goal is a proposal, which no thread works toward.
+  for (const name of ["coverage", "character-model"]) {
+    const path = join(goals, `${name}.json`);
+    const { approved: _, ...proposed } = JSON.parse(readFileSync(path, "utf8")) as CoverageGoal;
+    writeFileSync(path, JSON.stringify(proposed));
+    throws(resolved, new RegExp(`${name} is only proposed`));
+  }
 });

@@ -29,6 +29,7 @@ import { isExpected } from "../publication/merge-once-passed.js";
 import { processBranchGit, type BranchGit } from "../git/branch-git.js";
 import { Worktrees } from "../git/worktrees.js";
 import { newThreadId } from "../graph/run-workflow.js";
+import { standingLines } from "../goal/goals-here.js";
 import { gitHubHost, processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
@@ -59,6 +60,7 @@ function composeLoop(repositoryRoot: string, profile: Profile, loopId: string, n
     // The loop's control file pauses the desktop lanes of the composed workflow.
     const workflow = composeWorkflow(repositoryRoot, profile, log, signal, { loopFolder: paths.folder(loopId) });
     opened.push(workflow.close);
+    for (const line of standingLines(workflowPaths(repositoryRoot))) log(line);
     const checkpointer = openLoopCheckpointer(paths);
     opened.push(() => checkpointer.db.close());
     const evals = composeEvalContext(repositoryRoot, log, signal);

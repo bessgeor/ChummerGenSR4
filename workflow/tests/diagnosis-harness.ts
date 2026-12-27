@@ -1,3 +1,4 @@
+import { recordMet } from "../src/goal/met-goal.js";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -313,6 +314,7 @@ export function diagnosisHarness(options: HarnessOptions) {
       return integrate(branchGit, worktrees, request);
     },
     removeWorktree: (folder) => worktrees.remove(folder),
+    recordMet: (goal, threadId) => recordMet(join(root, "goals"), goal, threadId, new Date("2026-10-01T14:00:00Z")),
   });
   const goalHost = options.goal?.host(wideningHost, sourceRepository) ?? null;
   // The candidate the thread captured, which a saves baseline runs.

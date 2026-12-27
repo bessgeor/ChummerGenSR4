@@ -16,7 +16,8 @@ import { sha256Lines, sha256Text } from "../steps/fingerprint.js";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { LevelCapture } from "../widening/level-capture.js";
-import { comparedPath, coverageGoalSha256, metPath, originalMethodsPath } from "./coverage-goal.js";
+import { goalSha256, metPath } from "../goal/met-goal.js";
+import { comparedPath, originalMethodsPath } from "./coverage-goal.js";
 import { CoverageGoalSchema, type CoverageGoal } from "../goal/goal-file.js";
 import { measureNames, type MeasureName } from "./coverage-measure.js";
 import {
@@ -206,7 +207,7 @@ export class CoverageService {
 
   private record(path: string, goal: CoverageGoal, thread: string): void {
     const metUtc = this.dependencies.now().toISOString();
-    writeDocument(path, { goalSha256: coverageGoalSha256(goal), thread, metUtc });
+    writeDocument(path, { goalSha256: goalSha256(goal), thread, metUtc });
   }
 
   /** Where the results are that hold for one app and the same conditions. */

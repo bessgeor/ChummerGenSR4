@@ -102,7 +102,7 @@ export async function mergeSelfChange(dependencies: MergeDependencies, pullReque
   await mergeOncePassed(dependencies, await withHead(dependencies, pullRequest, commit));
 }
 
-const loopBranch = /^loop-(?:fix|tuning|cases|self|proposal)\//;
+const loopBranch = /^loop-(?:fix|tuning|cases|goal|self|proposal)\//;
 
 const inFlightPollMilliseconds = 30_000;
 const inFlightPolls = 120;

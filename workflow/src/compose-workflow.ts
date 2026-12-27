@@ -16,6 +16,7 @@ import { discoveryPaths } from "./discovery/discovery-paths.js";
 import { composeDiscovery, hostDiscovery } from "./discovery/discovery-runner.js";
 import { registryPaths } from "./discovery/registry.js";
 import { RunnerDiscovery } from "./discovery/thread-discovery.js";
+import { metGoalsFolder, recordMet } from "./goal/met-goal.js";
 import { coverageFolder, readCoverageGoal } from "./coverage/coverage-goal.js";
 import { CoverageService } from "./coverage/coverage-service.js";
 import { ProcessGoalHost } from "./goal/goal-host.js";
@@ -139,6 +140,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     const loop = new LoopService({
       threadFolder: paths.threadFolder, integrate: (request) => integrate(branchGit, worktrees, request, { log }),
       removeWorktree: (folder) => worktrees.remove(folder), now,
+      recordMet: (goal, threadId) => recordMet(metGoalsFolder(paths.workflowFolder), goal, threadId, now()),
     });
     const allCases = (caseFile: string) => planCases(caseFile, [], []).cases;
     const goal = new GoalService({
