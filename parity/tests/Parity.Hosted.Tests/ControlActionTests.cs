@@ -190,6 +190,8 @@ public sealed class ControlActionTests
             SelectedIndex = 1,
         }));
 
+        host.Activate();
+
         ActionFailedException error = Assert.Throws<ActionFailedException>(() => host.Actions.SelectItem(host.Context, "cboCategory", "Armor"));
 
         Assert.Equal(ActionFailureKind.NoChange, error.Kind);
