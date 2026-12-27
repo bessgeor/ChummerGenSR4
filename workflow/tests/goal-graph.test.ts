@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { processBranchGit } from "../src/git/branch-git.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import type { GoalDependencies } from "../src/goal/goal-service.js";
-import { CoverageGoalSchema, type CoverageGoal, type SourceGoal } from "../src/goal/goal-file.js";
+import type { CoverageGoal, SourceGoal } from "../src/goal/goal-file.js";
 import type { CoverageOutcome } from "../src/coverage/coverage-report.js";
 import { listRecords } from "../src/evals/eval-record.js";
 import { goalHistory, tunedSize } from "../src/goal/goal-history.js";
@@ -19,7 +19,6 @@ import {
 import type { GoalDocument } from "../src/goal/goal-report.js";
 import type { GoalOutcome } from "../src/loop/outcome.js";
 import type { GoalOptions } from "../src/options/run-options.js";
-import { projectRoot } from "../src/project-root.js";
 import { sha256Text } from "../src/steps/fingerprint.js";
 import { repository, scratch } from "./diagnosis-fixtures.js";
 import {
@@ -29,6 +28,7 @@ import {
   type HarnessOptions,
 } from "./diagnosis-harness.js";
 import {
+  fixtureCoverageGoal,
   fixtureGoal,
   changed,
   FakeGoalHost,
@@ -595,11 +595,6 @@ test("a build that failed to save a character before the step too is not the ste
   equal(run.goal().steps[0]!.executionFailure, true);
 });
 
-const coverageGoal = () =>
-  CoverageGoalSchema.parse(
-    JSON.parse(readFileSync(join(projectRoot, "workflow", "goals", "coverage.json"), "utf8")),
-  );
-
 test("a thread that only covers builds nothing, fixes nothing and takes no step, also when it meets the coverage goal", async () => {
   const measure = { covered: 1, total: 3, atLeast: 50 };
   const measures = {
@@ -609,7 +604,7 @@ test("a thread that only covers builds nothing, fixes nothing and takes no step,
     methods: measure,
     characters: measure,
   };
-  const goal = coverageGoal();
+  const goal = fixtureCoverageGoal;
   const held: CoverageOutcome = { goal: "coverage", met: false, measures };
   // Nothing drops the cluster here: a retake or a diagnosis of it would show in the calls.
   const run = goalHarness({ coverage: { goal, outcome: held }, harness: { retakeDrops: [] } });
@@ -684,7 +679,7 @@ test("a step whose source has something that no stored case reaches goes back wi
 });
 
 test("a goal of discoveries is met when the cases cover all of it, and takes no step", async () => {
-  const goal = coverageGoal();
+  const goal = fixtureCoverageGoal;
   const measure = { covered: 3, total: 3, atLeast: 100 };
   const measures = { controls: measure, actions: measure, messages: measure, methods: measure, characters: measure };
   const run = goalHarness({ options: { file: goal }, coverage: { goal, outcome: { goal: "coverage", met: true, measures } } });
@@ -696,7 +691,7 @@ test("a goal of discoveries is met when the cases cover all of it, and takes no 
 });
 
 test("a goal takes no step before the build does what the original did in every case", async () => {
-  const goal = coverageGoal();
+  const goal = fixtureCoverageGoal;
   const run = goalHarness({ comparison: { goal, held: "held until: 1 of 9 cases differ" } });
   equal(await run.start(), 1, run.lines.join("\n"));
   deepStrictEqual([run.kinds(), run.goal().steps], [[], []]);

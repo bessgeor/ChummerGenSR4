@@ -3,7 +3,6 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { PlannedCase } from "../src/cases/case-plan.js";
-import { readCoverageGoal } from "../src/coverage/coverage-goal.js";
 import {
   brokenWays,
   declareWays,
@@ -11,10 +10,16 @@ import {
   type ScreenItems,
   type WaysInput,
 } from "../src/coverage/declared-ways.js";
-import { projectRoot } from "../src/project-root.js";
+import type { CoverageGoal } from "../src/goal/goal-file.js";
+import { fixtureCoverageGoal } from "./goal-fixtures.js";
 import { inventory, scratch } from "./inventory-fixtures.js";
 
-const goal = readCoverageGoal(projectRoot, "coverage");
+const { measure } = fixtureCoverageGoal;
+const all = Object.fromEntries(Object.keys(measure.atLeast).map((name) => [name, 100]));
+const goal: CoverageGoal = {
+  ...fixtureCoverageGoal,
+  measure: { ...measure, atLeast: { ...measure.atLeast, ...all }, exceptions: [] },
+};
 const character = join(scratch(), "a.chum");
 writeFileSync(character, "<character>\n</character>\n");
 

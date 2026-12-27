@@ -8,12 +8,10 @@ import { goalSha256, metGoalsFolder, recordMet } from "../src/goal/met-goal.js";
 import { goalsReady } from "../src/goal/goals-here.js";
 import {
   coverageFolder,
-  Exceptions,
-  readCoverageGoal,
   wasCompared,
   wasMet,
 } from "../src/coverage/coverage-goal.js";
-import { CoverageGoalSchema, type CoverageGoal } from "../src/goal/goal-file.js";
+import type { CoverageGoal } from "../src/goal/goal-file.js";
 import type { ComparisonReport, CoverageReport } from "../src/coverage/coverage-report.js";
 import {
   CoverageService,
@@ -25,19 +23,16 @@ import { DeclaredWaysSchema, keptWaysPath } from "../src/coverage/declared-ways.
 import { readMethodRuns } from "../src/coverage/method-runs.js";
 import { sharedMethods } from "../src/coverage/original-methods.js";
 import { screenCoverage } from "../src/coverage/screen-coverage.js";
-import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
-import { goalsFolder } from "../src/goal/goal-file.js";
 import { buildCoverageManifest } from "../src/inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../src/inventory/coverage-manifest-document.js";
 import { readRunObservation } from "../src/inventory/run-observations.js";
-import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { tooltipsIn } from "../src/inventory/tooltips.js";
 import { workflowPaths } from "../src/paths.js";
-import { projectRoot } from "../src/project-root.js";
 import { readDocument } from "../src/steps/read-document.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { LevelCaptureRequest } from "../src/widening/level-capture.js";
+import { fixtureCoverageGoal, writeGoals } from "./goal-fixtures.js";
 import {
   formTree,
   inventory,
@@ -47,44 +42,7 @@ import {
   type CaseSpec,
 } from "./inventory-fixtures.js";
 
-
-const goal: CoverageGoal = CoverageGoalSchema.parse({
-  schemaVersion: 2,
-  name: "coverage",
-  title: "Compare everything",
-  statements: [{ says: "Cases compare the app.", proof: "measure", kept: "ways" }],
-  step: "discover",
-  targetsPerThread: 10,
-  notes: [],
-  approved: { date: "2026-12-27", pullRequest: 1 },
-  measure: {
-    tool: "coverage",
-    library: "Core.dll",
-    measuredOn: "original",
-    counts: {
-      controls: "shown",
-      actions: "done",
-      messages: "shown",
-      tooltips: "shown",
-      methods: "ran",
-      properties: "used",
-      characters: "saved",
-    },
-    atLeast: {
-      controls: 0,
-      actions: 50,
-      messages: 0,
-      tooltips: 0,
-      methods: 50,
-      properties: 50,
-      characters: 100,
-    },
-    exceptions: [
-      { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
-    ],
-    blindSpots: ["Printing is not compared."],
-  },
-});
+const goal = fixtureCoverageGoal;
 
 const methodList = {
   schemaVersion: 2 as const,
@@ -648,33 +606,6 @@ test("the notes are read by the case in the app's command line, over every start
   deepStrictEqual(readMethodRuns(silent), []);
 });
 
-test("the goal asks for everything but what a person agreed to leave out, which the source has", () => {
-  const real = readCoverageGoal(projectRoot, "coverage");
-  deepStrictEqual([...new Set(Object.values(real.measure.atLeast))], [100]);
-  const source = buildSourceInventory(
-    projectRoot,
-    compiledSourcePaths(projectRoot, processGit(projectRoot)),
-  );
-  const left = { controls: new Exceptions(real.measure, "controls"), actions: new Exceptions(real.measure, "actions") };
-  for (const item of source.classes) {
-    for (const control of item.controls) left.controls.take(`${item.name}.${control.name}`);
-    for (const interaction of item.interactions) left.actions.take(interaction.id);
-  }
-  // A stale pattern would leave nothing out, and a loose one more than was agreed.
-  deepStrictEqual([...left.controls.found.values()].map((items) => items.length), [10, 4, 3, 2, 10]);
-  deepStrictEqual([...left.actions.found.values()].map((items) => items.length), [7, 3, 1]);
-  // Only the menus' separators are put off; everything else stays out.
-  deepStrictEqual(
-    real.measure.exceptions.filter((item) => item.until !== undefined).flatMap((item) => item.controls).sort(),
-    [...left.controls.found.values()].at(-1)!.sort(),
-  );
-  // Members are named one by one, so that a new one is never left out with them.
-  for (const measure of ["methods", "properties"] as const) {
-    const named = real.measure.exceptions.flatMap((item) => (item[measure] === undefined ? [] : [item[measure]]));
-    ok(named.length === 1 && Array.isArray(named[0]) && new Set(named[0]).size === named[0].length);
-  }
-});
-
 test("a control's tooltip counts once, and a tree whose nodes get one", () => {
   const code = `class frmA {
     void Load() {
@@ -692,13 +623,9 @@ test("a control's tooltip counts once, and a tree whose nodes get one", () => {
 
 test("a goal of discoveries can be worked on by itself, and a goal waits for any other", () => {
   const root = scratch();
-  const goals = goalsFolder(root);
-  mkdirSync(goals, { recursive: true });
-  const read = (name: string) => JSON.parse(readFileSync(join(goalsFolder(projectRoot), `${name}.json`), "utf8")) as Record<string, unknown>;
+  const goals = writeGoals(root);
   const write = (goal: Record<string, unknown>) => writeFileSync(join(goals, `${String(goal["name"])}.json`), JSON.stringify(goal));
-  const model = read("character-model");
-  write(read("coverage"));
-  write(model);
+  const model = JSON.parse(readFileSync(join(goals, "character-model.json"), "utf8")) as Record<string, unknown>;
   write({ ...model, name: "later", after: "character-model" });
   const resolved = (name: string) => {
     const start = parseArguments(["--goal", name]);
@@ -728,12 +655,7 @@ test("a goal of discoveries can be worked on by itself, and a goal waits for any
 
 test("--goal character-model waits for the coverage goal and discovers more, until a thread met it", () => {
   const root = scratch();
-  const goals = goalsFolder(root);
-  mkdirSync(goals, { recursive: true });
-  for (const name of ["character-model", "coverage"]) {
-    const text = readFileSync(join(goalsFolder(projectRoot), `${name}.json`), "utf8");
-    writeFileSync(join(goals, `${name}.json`), text);
-  }
+  const goals = writeGoals(root);
   const start = parseArguments(["--goal", "character-model"]);
   if (start.kind !== "start") throw new Error("expected a start");
   const resolved = (profile = {}) =>

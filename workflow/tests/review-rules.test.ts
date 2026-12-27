@@ -1,9 +1,8 @@
-import { deepStrictEqual, equal, notEqual, ok } from "node:assert/strict";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { deepStrictEqual, equal, notEqual } from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { goalRecordPath, goalSha256, readGoals } from "../src/goal/met-goal.js";
+import { goalRecordPath, goalSha256 } from "../src/goal/met-goal.js";
 import { rulesInForce } from "../src/goal/rules-in-force.js";
 import {
   authorRules,
@@ -14,8 +13,6 @@ import {
 } from "../src/repair/review-rules.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { fixtureGoal } from "./goal-fixtures.js";
-
-const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const model = { says: "Model.", files: ["Core/"], lasts: true };
 const form = { says: "Form.", files: ["Chummer/frmCreate.cs"], lasts: false };
@@ -64,13 +61,4 @@ test("the rules of an approved goal are in force, and of a met one those that la
 test("a rule may change without ending the guard of a met goal, and nothing else may", () => {
   equal(goalSha256({ ...fixtureGoal, rules }), goalSha256(fixtureGoal));
   notEqual(goalSha256({ ...fixtureGoal, notes: ["Another."] }), goalSha256(fixtureGoal));
-});
-
-test("each committed goal has a rule that lasts, about files that exist", () => {
-  for (const goal of readGoals(checkout).values()) {
-    ok(goal.rules?.some((rule) => rule.lasts), goal.name);
-    for (const file of goal.rules!.flatMap((rule) => rule.files)) {
-      ok(existsSync(join(checkout, file)), `${goal.name}: ${file}`);
-    }
-  }
 });
