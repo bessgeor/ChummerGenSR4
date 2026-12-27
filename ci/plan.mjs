@@ -24,7 +24,8 @@ const areas = {
   typecheck: [/^workflow\/.*\.tsx?$/, /^workflow\/.*\/tsconfig\.json$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
-  dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
+  lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
+  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */
@@ -173,7 +174,7 @@ export function plan({ files: tracked, read, changed, maxShards = 4 }) {
   }
   const runs = (area) => cause !== undefined || changed.some((file) => matches(areas[area], file));
   return {
-    typecheck: runs("typecheck"), contracts: runs("contracts"), specs: runs("specs"), dotnet: runs("dotnet"),
+    typecheck: runs("typecheck"), contracts: runs("contracts"), specs: runs("specs"), lines: runs("lines"), dotnet: runs("dotnet"),
     shards: shards(Object.keys(why), maxShards), testsPicked: Object.keys(why).length, testsTotal: tests.length, why,
   };
 }

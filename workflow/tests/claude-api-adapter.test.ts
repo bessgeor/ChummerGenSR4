@@ -67,7 +67,7 @@ test("a job that answers through the answer tool succeeds, with the tokens of ev
   const { result, requests, job: given } = await runWith([message([call("submit_answer", { answer: 42 })])]);
   ok(result.ok);
   deepStrictEqual(result.output, { answer: 42 });
-  deepStrictEqual(result.usage, { inputTokens: 1110, cachedInputTokens: 1000, outputTokens: 50, costUsd: null });
+  deepStrictEqual(result.usage, { inputTokens: 1110, cachedInputTokens: 1000, cacheWriteTokens: 100, outputTokens: 50, costUsd: null });
   equal(result.sessionId?.startsWith("msg_"), true);
   const params = requests[0]!.params;
   equal(params["model"], "claude-opus-5-6");

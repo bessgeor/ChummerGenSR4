@@ -315,7 +315,7 @@ test("a plan acts on the controls of the user controls its form hosts, listed un
   const inventory: SourceInventory = {
     schemaVersion: 5, sourceSha256: "a".repeat(64), languageSha256: null, totals: { classes: 8, controls: 9, interactions: 3 },
     classes: [
-      { ...inventoryClass("frmCareer", [inventoryControl("tabSkills", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
+      { ...inventoryClass("frmCareer", [inventoryControl("tabRanks", "System.Windows.Forms.TabPage", "TabPage", { text: "Skills" })]), interactions: [], hosts: ["PetControl", "SkillControl", "SpiritControl"] },
       { ...inventoryClass("frmCreate", [button("cmdAddSpirit")]), interactions: [], hosts: ["SkillControl"] },
       userControl("SkillControl", [button("cmdImproveSkill"), inventoryControl("lblSkillName", "System.Windows.Forms.Label", "Label")], [click("SkillControl", "cmdImproveSkill", { prompts: shows })]),
       userControl("SpiritControl", [button("cmdBind")], [click("SpiritControl", "cmdBind", { effects: ["Process.Start"] })]),

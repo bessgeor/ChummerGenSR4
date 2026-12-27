@@ -1,21 +1,34 @@
 // Composition root of `npm run retro -- <command>`: what the harness's model jobs can learn from
-// their own runs. Exits with 0 or 3 (see --help).
+// their own runs. Exits with 0, 1 or 3 (see --help).
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { composeEvalContext } from "../evals/compose-eval-context.js";
 import { readRecord } from "../evals/eval-record.js";
 import { readHarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { runRetroCommand } from "./retro-commands.js";
+import { readRetros } from "./retro-history.js";
+import { runRetro } from "./retro-job.js";
 import { recordedEnds } from "./run-ends.js";
+import { recordedGoals } from "./run-goals.js";
 
 const setupErrorStatus = 3;
+
+/** Ctrl+C and closing the console stop the running model job. */
+function interruptSignal(): AbortSignal {
+  const controller = new AbortController();
+  for (const signal of ["SIGINT", "SIGHUP", "SIGBREAK"] as const)
+    process.once(signal, () => controller.abort());
+  return controller.signal;
+}
 
 async function main(): Promise<number> {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   const paths = workflowPaths(root);
+  const log = (line: string) => console.log(line);
   return runRetroCommand(process.argv.slice(2), {
     records: async () => {
       if (!existsSync(paths.store))
@@ -30,9 +43,19 @@ async function main(): Promise<number> {
       }
     },
     ends: () => recordedEnds(paths),
+    goals: () => recordedGoals(paths),
+    retros: () => readRetros(paths),
+    retro: async (request) => {
+      const { context, close } = composeEvalContext(root, log, interruptSignal());
+      try {
+        return await runRetro(context, request);
+      } finally {
+        close();
+      }
+    },
     settings: () => readHarnessSettings(),
     now: () => new Date(),
-    log: (line) => console.log(line),
+    log,
   });
 }
 

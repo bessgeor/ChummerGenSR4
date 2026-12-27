@@ -70,7 +70,7 @@ function scenarioRun(cases: readonly CaseSpec[], options: {
 
 const armorSpec: CaseSpec = {
   case: armorCase, actions: [{ action: "selectTab:Street Gear", outcome: "performed" }, { action: "selectTab:Armor", outcome: "performed" }, { action: "capture:armor", outcome: "performed" }],
-  captures: [{ capture: "armor", outcome: "performed", tree: formTree("Street Gear", "Armor", [["lblArmorCost", 7], ["lblKarma", 2]]) }],
+  captures: [{ capture: "armor", outcome: "performed", tree: formTree("Street Gear", "Armor", [["lblArmorCost", 7], ["lblPoints", 2]]) }],
 };
 const tabsSpec: CaseSpec = {
   case: tabsCase,
@@ -81,7 +81,7 @@ const tabsSpec: CaseSpec = {
   ],
 };
 const plan = [{ name: armorCase, mode: "build" as const, captures: ["armor"] }, { name: tabsCase, mode: "build" as const, captures: ["lifestyle", "armor"] }];
-const observedBefore = ["frmMain.menuStrip", "frmCreate.tabCharacterTabs", "frmCreate.tabStreetGear", "frmCreate.tabStreetGearTabs", "frmCreate.lblKarma"];
+const observedBefore = ["frmMain.menuStrip", "frmCreate.tabAllPages", "frmCreate.tabStreetGear", "frmCreate.tabStreetGearTabs", "frmCreate.lblPoints"];
 
 function prove(runFolder: string, proved: { controls?: string[]; interactions?: string[] } = {}) {
   return proveScenarios({

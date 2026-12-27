@@ -18,7 +18,7 @@ export type RunCounts = {
   /** Made by an earlier prompt version or another model. */
   readonly earlier: number;
   /** Something that follows from them is still running or waits for an answer. */
-  readonly open: number;
+  readonly open: readonly EvalRecord[];
   /** What counts toward the next retro, the oldest first. */
   readonly counted: readonly EvalRecord[];
 };
@@ -63,12 +63,13 @@ export function runCounts(records: readonly EvalRecord[], ends: RunEnds, now: Da
     const start = startOfPresent(answered);
     const present = answered.slice(start);
     const counted = present.filter(hasEnded);
+    const open = present.filter((run) => !counted.includes(run));
     return {
       jobKind,
       all: all.length,
       cutShort: all.length - answered.length,
       earlier: start,
-      open: present.length - counted.length,
+      open,
       counted,
     };
   });

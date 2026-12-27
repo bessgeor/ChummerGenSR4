@@ -37,24 +37,24 @@ const designer = `namespace Chummer
     {
         private void InitializeComponent()
         {
-            this.tabCharacterTabs.Controls.Add(this.tabCommon);
-            this.tabCharacterTabs.Controls.Add(this.tabSkills);
-            this.tabCharacterTabs.SelectedIndexChanged += new System.EventHandler(this.tabCharacterTabs_SelectedIndexChanged);
-            this.tabCommon.Controls.Add(this.lblNuyen);
-            this.tabCommon.Text = "Common";
-            this.tabSkills.Controls.Add(this.lblKarma);
-            this.tabSkills.Text = "Skills";
-            this.lblNuyen.Text = "Nuyen";
-            this.lblKarma.Text = "Karma";
-            this.Controls.Add(this.tabCharacterTabs);
+            this.tabAllPages.Controls.Add(this.tabBasics);
+            this.tabAllPages.Controls.Add(this.tabRanks);
+            this.tabAllPages.SelectedIndexChanged += new System.EventHandler(this.tabAllPages_SelectedIndexChanged);
+            this.tabBasics.Controls.Add(this.lblTokens);
+            this.tabBasics.Text = "Common";
+            this.tabRanks.Controls.Add(this.lblPoints);
+            this.tabRanks.Text = "Skills";
+            this.lblTokens.Text = "Nuyen";
+            this.lblPoints.Text = "Karma";
+            this.Controls.Add(this.tabAllPages);
             this.Name = "frmCreate";
         }
 
-        private System.Windows.Forms.TabControl tabCharacterTabs;
-        private System.Windows.Forms.TabPage tabCommon;
-        private System.Windows.Forms.TabPage tabSkills;
-        private System.Windows.Forms.Label lblNuyen;
-        private System.Windows.Forms.Label lblKarma;
+        private System.Windows.Forms.TabControl tabAllPages;
+        private System.Windows.Forms.TabPage tabBasics;
+        private System.Windows.Forms.TabPage tabRanks;
+        private System.Windows.Forms.Label lblTokens;
+        private System.Windows.Forms.Label lblPoints;
     }
 }
 `;
@@ -81,7 +81,7 @@ const code = `namespace Chummer
 {
     public partial class frmCreate : Form
     {
-        private void tabCharacterTabs_SelectedIndexChanged(object sender, EventArgs e) { }
+        private void tabAllPages_SelectedIndexChanged(object sender, EventArgs e) { }
     }
 }
 `;
@@ -97,7 +97,7 @@ export const fixtureCase = "build-Alpha";
 
 /** The tree of the build form showing one tab page with its label. */
 export function formTree(page: "Common" | "Skills"): UiNode[] {
-  return nodes([["frmCreate", null], ["tabCharacterTabs", 0], tabItem(page, 1), [page === "Common" ? "lblNuyen" : "lblKarma", 2]]);
+  return nodes([["frmCreate", null], ["tabAllPages", 0], tabItem(page, 1), [page === "Common" ? "lblTokens" : "lblPoints", 2]]);
 }
 
 /**

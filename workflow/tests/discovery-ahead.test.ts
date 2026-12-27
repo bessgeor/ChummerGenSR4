@@ -13,8 +13,8 @@ import type { LoopDocument } from "../src/loop-driver/loop-document.js";
 import { baselineThread, discoveryHarness, fixtureCase, type Harness, type Reply } from "./discovery-harness.js";
 import { holdLocks } from "./lock-holder.js";
 
-const skills = "frmCreate/tabSkills";
-const selection = "frmCreate.tabCharacterTabs#selection";
+const skills = "frmCreate/tabRanks";
+const selection = "frmCreate.tabAllPages#selection";
 const thread = "disc-wf-2";
 const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const actions = [act("capture", { name: "common" }), act("selectTab", { name: "Skills" }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })];

@@ -372,7 +372,7 @@ test("what a case does after its last matching capture is not compared", async (
   // button was seen only in captures that differ.
   const { uncovered, casesWithoutMethods } = run.report();
   ok(uncovered.actions.includes("frmCreate.cmdAdd.Click"));
-  ok(uncovered.actions.includes("frmCreate.tabCharacterTabs.SelectedIndexChanged"));
+  ok(uncovered.actions.includes("frmCreate.tabAllPages.SelectedIndexChanged"));
   ok(!uncovered.actions.includes("frmCreate.tabStreetGearTabs.SelectedIndexChanged"));
   ok(uncovered.controls.includes("frmCreate.cmdAdd"));
   // Nor do its methods count, since the case did not match as a whole.
@@ -643,13 +643,13 @@ test("a control's tooltip counts once, and a tree whose nodes get one", () => {
       tipTooltip.SetToolTip(lblSource, "a"); // tip.SetToolTip(lblOld, "b");
       this.tip.SetToolTip(this.lblSource, Read(1, 2));
       tip.SetToolTip(objRow.imgNotes, "c");
-      treGear.SelectedNode.ToolTipText = objGear.Notes;
-      objNode.ToolTipText = objGear.Notes;
-      if (treGear.SelectedNode.ToolTipText == "") return;
+      treItems.SelectedNode.ToolTipText = objItem.Notes;
+      objNode.ToolTipText = objItem.Notes;
+      if (treItems.SelectedNode.ToolTipText == "") return;
     }
   }`;
-  const declared = new Set(["lblSource", "lblOld", "treGear"]);
-  deepStrictEqual(tooltipsIn("a.cs", code, declared), ["lblSource", "treGear.nodes"]);
+  const declared = new Set(["lblSource", "lblOld", "treItems"]);
+  deepStrictEqual(tooltipsIn("a.cs", code, declared), ["lblSource", "treItems.nodes"]);
 });
 
 test("--goal character-model waits for the coverage goal and discovers more, until a thread met it", () => {

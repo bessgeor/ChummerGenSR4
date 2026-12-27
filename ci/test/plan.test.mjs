@@ -41,8 +41,14 @@ test("AGENTS.md runs the .NET job, whose tests compare the canonical hash in it"
 test("app code runs the .NET job and the tests that read the app", () => {
   const planned = planOf("Core/Character.cs");
   deepEqual(jobs(planned), ["dotnet"]);
+  deepEqual([jobs(planOf("tests/Chummer.Tests/EquipmentTests.cs")), planOf("tests/Chummer.Tests/EquipmentTests.cs").testsPicked], [["dotnet"], 0]);
   ok("workflow/tests/inventory-scope.test.ts" in planned.why);
   ok(!("workflow/tests/loop-graph.test.ts" in planned.why));
+});
+
+test("the app's lines are looked for when its code or the harness's changes, and in a full run", () => {
+  for (const file of ["Core/Character.cs", "workflow/tests/triage.test.ts", "parity/src/Parity.Cases/ContractJson.cs", "contracts/schemas/parity-cases.schema.json", "ci/app-lines.mjs"]) equal(planOf(file).lines, true, file);
+  for (const file of ["README.md", "openspec/config.yaml", "parity/cases/characters.json"]) equal(planOf(file).lines, false, file);
 });
 
 test("a schema runs the contract, type and .NET checks that depend on it", () => {

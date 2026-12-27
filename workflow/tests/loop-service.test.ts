@@ -81,7 +81,7 @@ const inventory: InventorySummary = {
 
 test("outcome.json records the thread's coverage: its inventory's counts, with its discovery's proofs, bindings out of reach and targets", () => {
   const outOfReach = { total: 7, events: [{ event: "Click", count: 5 }, { event: "Opening", count: 2 }], types: [{ type: "System.Windows.Forms.Label", count: 7 }] };
-  const targets = { feasibleUntried: ["frmCareer#cmdKarma_Click"], tried: ["frmCreate#cmdA_Click"], infeasible: ["frmCreate#cmdPrint_Click"], covered: ["frmCreate/tabSkills"] };
+  const targets = { feasibleUntried: ["frmCareer#cmdKarma_Click"], tried: ["frmCreate#cmdA_Click"], infeasible: ["frmCreate#cmdPrint_Click"], covered: ["frmCreate/tabRanks"] };
   const discovery: ThreadDiscovery = {
     threadId: "disc-wf-1", exitStatus: 0, admitted: ["build-a@s1"], differing: [], documentPath: "discovery.json",
     coverage: { proved: { controls: 3, interactions: 2 }, outOfReach, targets },

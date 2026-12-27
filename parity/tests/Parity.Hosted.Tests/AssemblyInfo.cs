@@ -1,2 +1,2 @@
-// The library's data cache, `XmlManager`, is a static list without a lock, and every test shares the one registered host.
+// The tests show windows and take the foreground, which only one of them can have at a time.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]

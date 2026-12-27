@@ -766,9 +766,9 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
       before: { controls: { active: 10, observed: 3 }, interactions: { active: 8, exercised: 1 } },
       after: { controls: { active: 10, observed: 5 }, interactions: { active: 8, exercised: 2 } },
       outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
-      coveredTargets: ["frmCreate/tabSkills"],
+      coveredTargets: ["frmCreate/tabRanks"],
     },
-    attempts: { path: "attempts.json", feasibleUntried: ["frmCreate#cmdC_Click"], tried: ["frmCreate/tabSkills"], infeasible: [] },
+    attempts: { path: "attempts.json", feasibleUntried: ["frmCreate#cmdC_Click"], tried: ["frmCreate/tabRanks"], infeasible: [] },
   };
   const run = harness(["a", "b"], new FakeSteps(), new MemorySaver(), undefined, setup);
   equal(await run.startRun(), 1, run.lines.join("\n"));
@@ -787,7 +787,7 @@ test("a clean scope discovers in thread disc-<thread> from its own inventory, re
     coverage: {
       proved: { controls: 2, interactions: 1, prompts: 0 },
       outOfReach: { total: 4, events: [{ event: "Click", count: 4 }], types: [{ type: "System.Windows.Forms.Label", count: 4 }] },
-      targets: { feasibleUntried: ["frmCreate#cmdC_Click"], tried: [], infeasible: [], covered: ["frmCreate/tabSkills"] },
+      targets: { feasibleUntried: ["frmCreate#cmdC_Click"], tried: [], infeasible: [], covered: ["frmCreate/tabRanks"] },
     },
   });
   ok(state.outcome !== null);
