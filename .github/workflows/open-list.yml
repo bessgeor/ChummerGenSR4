@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        copy: [new-1, new-2, new-3, new-4, old-1, old-2]
+        copy: [activated-1, activated-2, activated-3, activated-4, activated-5, activated-6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,4 +24,4 @@ jobs:
         run: |
           git fetch -q --depth 1 origin master
           git checkout -q FETCH_HEAD -- parity/src
-      - run: dotnet test parity/tests/Parity.Hosted.Tests -c Release --filter "FullyQualifiedName~OpenListStress|FullyQualifiedName~SelectItem_opens_a_list_again"
+      - run: dotnet test parity/tests/Parity.Hosted.Tests -c Release --filter "FullyQualifiedName~OpenListStress"

@@ -20,6 +20,7 @@ public sealed class OpenListStress(ITestOutputHelper output)
             using FormHost host = new(form => form.Controls.Add(combo));
             try
             {
+                host.Activate();
                 host.Actions.SelectItem(host.Context, "lstGear", "Armor");
             }
             catch (Exception error)

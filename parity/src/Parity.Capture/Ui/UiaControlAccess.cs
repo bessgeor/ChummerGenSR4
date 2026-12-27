@@ -98,7 +98,7 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             try
             {
                 dropDown.Expand();
-                shown = ShownItem(element, dropDown, item);
+                shown = ShownItem(element, item);
             }
             catch
             {
@@ -119,10 +119,9 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
 
     /// <summary>
     /// The item of a combo box that was just opened. The list can take a moment to show up among the descendants, so it
-    /// is looked for until it is there or <see cref="ItemTimeout"/> has passed. Windows closes the list again when the
-    /// window loses the foreground just then; a closed one is opened again.
+    /// is looked for until it is there or <see cref="ItemTimeout"/> has passed.
     /// </summary>
-    private static SelectionItemPattern? ShownItem(AutomationElement comboBox, ExpandCollapsePattern dropDown, string item)
+    private static SelectionItemPattern? ShownItem(AutomationElement comboBox, string item)
     {
         Stopwatch timer = Stopwatch.StartNew();
         while (true)
@@ -138,10 +137,6 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             }
 
             Thread.Sleep(50);
-            if (dropDown.Current.ExpandCollapseState == ExpandCollapseState.Collapsed)
-            {
-                dropDown.Expand();
-            }
         }
     }
 
