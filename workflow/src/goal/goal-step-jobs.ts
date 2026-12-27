@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { threadBranches } from "../git/thread-source.js";
-import { ReviewOutputSchema, validateReview } from "../repair/review.js";
+import {
+  developRound,
+  reviewRound,
+  unfinished,
+  type Bench,
+  type DeveloperAnswer,
+  type JobEnd,
+} from "../repair/develop-review.js";
+import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import { goalHistory, mayPrepare } from "./goal-history.js";
 import { runGoalJob, type GoalJobRequest } from "./goal-jobs.js";
 import {
@@ -14,15 +22,12 @@ import {
 import type { PlanBrief } from "./goal-prompts.js";
 import { GoalChangeSchema, GoalPlanSchema, validateChange, validatePlan } from "./goal-schemas.js";
 import type { GoalInput } from "./goal-service.js";
-import type { GoalFeedback, GoalState } from "./goal-state.js";
+import type { GoalState, GoalStep } from "./goal-state.js";
 import { restoreLineEndings } from "./line-endings.js";
-import { GoalStepBase, type StepWork } from "./goal-step-base.js";
+import { goalRules, GoalStepBase, type StepWork } from "./goal-step-base.js";
 
 /** A plan is made at most this many times before its step is given up. */
 export const maximumPlans = 2;
-
-/** Comes between feedback and the note that a job stopped before it answered it. */
-const stoppedJob = "\n\n[The last job did not finish this.]\n";
 
 /** What a job of a step gave: its answer, or the state to go on with when there is none. */
 type Asked<T> =
@@ -181,13 +186,44 @@ export class GoalStepJobs extends GoalStepBase {
     );
   }
 
-  /**
-   * A round of the developer, whose work becomes a commit on the step's branch also when the job
-   * did not finish.
-   */
-  async develop(input: GoalInput, store: BaseStore): Promise<GoalState> {
+  /** A round of the developer. */
+  develop(input: GoalInput, store: BaseStore): Promise<GoalState> {
+    return this.round(input, store, developRound);
+  }
+
+  review(input: GoalInput, store: BaseStore): Promise<GoalState> {
+    return this.round(input, store, reviewRound);
+  }
+
+  /** One job of the shared rounds, whose end is the step's next phase. */
+  private async round(
+    input: GoalInput,
+    store: BaseStore,
+    run: typeof developRound,
+  ): Promise<GoalState> {
+    const { step, settings } = this.work(input);
+    /** The goal as the job leaves it; `held` when a limit ended the round. */
+    const left = { goal: input.goal, held: null as GoalState | null };
+    const bench: Bench<GoalStep> = {
+      develop: (work) => this.developJob(input, store, work, left),
+      review: (work) => this.reviewJob(input, store, work, left),
+      sentBack: (work, source) => this.sentBack(work, source),
+    };
+    const next = await run(bench, goalRules(settings), step);
+    if (next.to === "held") return left.held!;
+    const work = { step: next.work, settings, goal: left.goal };
+    if (next.to === "give-up") return this.reject(work, next.stage, next.reason);
+    return this.next(work, {}, next.to === "pass" ? "prove" : next.to);
+  }
+
+  /** The developer's work becomes a commit on the step's branch also when the job did not finish. */
+  private async developJob(
+    input: GoalInput,
+    store: BaseStore,
+    step: GoalStep,
+    left: { goal: GoalState; held: GoalState | null },
+  ): Promise<JobEnd<GoalStep, DeveloperAnswer>> {
     const { worktrees } = this.dependencies;
-    const { step } = this.work(input);
     const from = step.tip ?? step.start;
     let tip = from;
     const blobText = (path: string) => {
@@ -219,62 +255,37 @@ export class GoalStepJobs extends GoalStepBase {
       },
       false,
     );
-    const unfinished: GoalFeedback = {
-      source: "job",
-      folders: [],
-      text: "The job that wrote it was stopped before it finished. Finish the task from what is there.",
-    };
     if (asked.kind === "state") {
       // A usage limit stopped the job: its next run goes on from what it left, in the same round.
       const { state } = asked;
-      if (state.waiting === null || state.step === null || tip === from) return state;
-      return {
-        ...state,
-        step: { ...state.step, tip, unchecked: true, feedback: step.feedback ?? unfinished },
-      };
+      const isLeft = state.waiting !== null && state.step !== null && tip !== from;
+      const feedback = step.feedback ?? unfinished;
+      left.held = isLeft
+        ? { ...state, step: { ...state.step, tip, unchecked: true, feedback } }
+        : state;
+      return { kind: "held" };
     }
-    const { work } = asked;
-    const devRecord = work.step.records.at(-1)!;
-    const done = {
-      ...work,
-      step: {
-        ...work.step,
-        rounds: step.rounds + 1,
-        tip: tip === step.start ? null : tip,
-        unchecked: step.unchecked || tip !== from,
-        devRecord,
-      },
+    left.goal = asked.work.goal;
+    const work = {
+      ...asked.work.step,
+      tip: tip === step.start ? null : tip,
+      unchecked: step.unchecked || tip !== from,
+      devRecord: asked.work.step.records.at(-1)!,
     };
-    if (asked.kind === "failed") {
-      // What the job was to answer is still open.
-      const open = step.feedback ?? unfinished;
-      const stopped = `${step.feedback === null ? "" : `${unfinished.text}\n`}It stopped with: `;
-      const text = `${open.text.split(stoppedJob)[0]!}${stoppedJob}${stopped}${asked.reason}`;
-      return this.back(done, { ...open, text });
-    }
+    if (asked.kind === "failed") return { kind: "failed", work, reason: asked.reason };
     const { outcome, reason, summary } = asked.output;
-    if (outcome === "stuck")
-      return this.reject(done, "job", `the developer could not do the task: ${reason}`);
-    const answered = {
-      ...done,
-      step: { ...done.step, summary, reply: step.feedback === null ? null : reason },
-    };
-    if (tip === step.start) return this.reject(answered, "patch", "the developer changed nothing");
-    if (answered.step.unchecked) return this.next(answered, {}, "check");
-    // Nothing changed in answer to the feedback: a reviewer may be convinced by the reply, a
-    // check cannot.
-    if (step.feedback?.source === "review") return this.next(answered, {}, "review");
-    if (step.feedback?.source === "job") return this.next(answered, {}, "check");
-    return this.reject(
-      answered,
-      step.feedback?.source ?? "patch",
-      `the developer changed nothing in answer to: ${step.feedback?.text.slice(0, 2000)}`,
-    );
+    const made = outcome === "changed";
+    const answer = { made, moved: tip !== from, changed: tip !== step.start, reason, summary };
+    return { kind: "answered", work, answer };
   }
 
-  async review(input: GoalInput, store: BaseStore): Promise<GoalState> {
-    const { step, settings, goal } = this.work(input);
-    const diff = readFileSync(join(step.folder, "change.diff"), "utf8");
+  private async reviewJob(
+    input: GoalInput,
+    store: BaseStore,
+    step: GoalStep,
+    left: { goal: GoalState; held: GoalState | null },
+  ): Promise<JobEnd<GoalStep, ReviewOutput>> {
+    const { goal } = input;
     const asked = await this.ask(
       input,
       store,
@@ -283,7 +294,7 @@ export class GoalStepJobs extends GoalStepBase {
         source: { commit: step.tip!, branch: null },
         context: {
           ...this.modelContext(goal),
-          "change.diff": diff,
+          "change.diff": readFileSync(join(step.folder, "change.diff"), "utf8"),
           "model-after.json": readFileSync(step.after!.report, "utf8"),
         },
         schema: ReviewOutputSchema,
@@ -291,22 +302,14 @@ export class GoalStepJobs extends GoalStepBase {
       },
       true,
     );
-    if (asked.kind === "state") return asked.state;
-    if (asked.kind === "failed")
-      return this.reject(asked.work, "job", `the review failed: ${asked.reason}`);
-    const reviews = [...step.reviews, asked.output];
-    if (asked.output.verdict === "approve")
-      return this.next(asked.work, { reviews, feedback: null }, "prove");
-    const refusals = reviews.filter((review) => review.verdict === "revise").length;
-    const text = asked.output.findings.map((finding) => `- ${finding}`).join("\n");
-    if (refusals >= settings.reviewRounds) {
-      return this.reject(
-        asked.work,
-        "review",
-        `${refusals} reviews asked for changes; the last: ${asked.output.findings.join("; ")}`,
-        { reviews },
-      );
+    if (asked.kind === "state") {
+      left.held = asked.state;
+      return { kind: "held" };
     }
-    return this.back(asked.work, { source: "review", text, folders: [] }, { reviews });
+    left.goal = asked.work.goal;
+    const work = asked.work.step;
+    return asked.kind === "failed"
+      ? { kind: "failed", work, reason: asked.reason }
+      : { kind: "answered", work, answer: asked.output };
   }
 }

@@ -46,13 +46,53 @@ public sealed class ClosureWalkerTests
     }
 
     [Fact]
-    public void AnImplementerTheModelDoesNotNameIsListedApart()
+    public void AnImplementerTheModelDoesNotNameIsFoundWhereTheModelNamesItsInterface()
     {
         ClosureReport report = Walk("HookModel");
-        Assert.Empty(report.Findings);
+        Assert.All(report.Findings, item => Assert.Equal((FindingKind.Interface, Models + "IStore"), (item.Kind, item.Target)));
+        Assert.Contains(report.Findings, item => (item.Type, item.Member) == (Models + "HookModel", "set_Store"));
         Implementer found = Assert.Single(report.Implementers);
         Assert.Equal((Models + "XmlStore", Models + "IStore"), (found.Type, found.Implements));
         Assert.True(found.Findings > 0);
+    }
+
+    [Theory]
+    [InlineData("HelpedHookModel", "IHelpedStore")]
+    [InlineData("InheritedHookModel", "IInheritedStore")]
+    public void AnImplementerCountsForWhatItReachesAndForWhatStandsBetween(string root, string door)
+    {
+        Assert.Contains(
+            Walk(root).Findings, item => item.Kind == FindingKind.Interface && item.Target == Models + door);
+    }
+
+    [Theory]
+    [InlineData("ObjectFieldModel", "Held", "field")]
+    [InlineData("ObjectListModel", "Held", "field")]
+    [InlineData("OldListModel", "Held", "field")]
+    [InlineData("WideFieldModel", "Held", "field")]
+    [InlineData("ObjectParameterModel", "Hold", "parameter")]
+    [InlineData("ObjectParameterModel", "HoldAny", "parameter")]
+    [InlineData("AskingModel", "Invoke", "result", "GiveObject")]
+    [InlineData("AskingInterfaceModel", "Give", "result", "IGiver")]
+    public void WhatComesInWithoutItsTypeIsFound(string root, string member, string target, string? type = null)
+    {
+        Assert.Contains(new Finding(Models + (type ?? root), member, FindingKind.Untyped, target), Walk(root).Findings);
+    }
+
+    [Theory]
+    [InlineData("DynamicModel", "Microsoft.CSharp.RuntimeBinder.Binder")]
+    [InlineData("MemberByNameModel", "System.Reflection.PropertyInfo")]
+    [InlineData("MadeByTypeModel", "System.Activator.CreateInstance")]
+    [InlineData("InvokedModel", "System.Delegate.DynamicInvoke")]
+    public void WhatIsChosenWhileRunningIsFound(string root, string target)
+    {
+        Assert.Contains(Walk(root).Findings, item => item.Kind == FindingKind.LateBound && item.Target == target);
+    }
+
+    [Fact]
+    public void WhatTheFrameworkPrescribesOrTheModelHandsOutIsNoFinding()
+    {
+        Assert.Empty(Walk("PrescribedModel").Findings);
     }
 
     [Fact]

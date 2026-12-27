@@ -31,16 +31,28 @@ internal sealed partial class ClosureWalker : IDisposable
 
         HashSet<Finding> findings = [];
         HashSet<TypeKey> reached = [];
+        List<(TypeKey Type, Mention Mention)> mentions = [];
         Queue<TypeKey> queue = new([new TypeKey(_start, rootHandle)]);
         while (queue.TryDequeue(out TypeKey? next))
         {
             if (reached.Add(next))
             {
-                foreach (TypeKey other in new TypeVisit(next, this, findings).Run())
+                TypeVisit visit = new(next, this, findings);
+                foreach (TypeKey other in visit.Run())
                 {
                     queue.Enqueue(other);
                 }
+
+                mentions.AddRange(visit.Mentions.Select(mention => (next, mention)));
             }
+        }
+
+        List<(Implementer Implementer, IReadOnlyList<TypeKey> Behind)> implementers = Implementers(reached);
+        HashSet<TypeKey> doors = [.. implementers.SelectMany(item => item.Behind)];
+        foreach ((TypeKey type, Mention mention) in mentions.Where(
+            item => doors.Contains(item.Mention.Type) && item.Type != item.Mention.Type))
+        {
+            findings.Add(new Finding(type.Name, mention.Member, FindingKind.Interface, mention.Type.Name));
         }
 
         string[] walked = [.. reached.Select(item => item.Assembly.Name).Distinct().Order(StringComparer.Ordinal)];
@@ -53,8 +65,9 @@ internal sealed partial class ClosureWalker : IDisposable
             walked,
             [.. reached.Select(item => item.Name).Order(StringComparer.Ordinal)],
             [.. findings.OrderBy(item => item.Type, StringComparer.Ordinal)
-                .ThenBy(item => item.Member, StringComparer.Ordinal).ThenBy(item => item.Target, StringComparer.Ordinal)],
-            Implementers(reached));
+                .ThenBy(item => item.Member, StringComparer.Ordinal).ThenBy(item => item.Target, StringComparer.Ordinal)
+                .ThenBy(item => item.Kind)],
+            [.. implementers.Select(item => item.Implementer).OrderBy(item => item.Type, StringComparer.Ordinal)]);
     }
 
     public bool IsForbidden(string typeName) =>
@@ -108,31 +121,77 @@ internal sealed partial class ClosureWalker : IDisposable
         }
     }
 
-    private List<Implementer> Implementers(HashSet<TypeKey> reached)
+    /// <summary>
+    /// The types outside the model that stand behind its interfaces and base types and use a forbidden namespace,
+    /// themselves or through what they reach, each with the model's types it stands behind.
+    /// </summary>
+    private List<(Implementer Implementer, IReadOnlyList<TypeKey> Behind)> Implementers(HashSet<TypeKey> reached)
     {
-        List<Implementer> found = [];
+        List<(Implementer, IReadOnlyList<TypeKey>)> found = [];
         // The app itself, which the model does not name, may implement the model's interfaces.
         foreach (ModelAssembly assembly in AppAssemblies())
         {
             foreach (TypeDefinitionHandle handle in assembly.Metadata.TypeDefinitions)
             {
                 TypeKey type = new(assembly, handle);
-                HashSet<Finding> own = [];
-                TypeVisit visit = new(type, this, own);
-                if (reached.Contains(type) || visit.Parents().FirstOrDefault(reached.Contains) is not { } parent)
+                if (reached.Contains(type) || Behind(type, reached) is not { Count: > 0 } behind)
                 {
                     continue;
                 }
 
-                visit.Run();
-                if (own.Count > 0)
+                int uses = UsesOutside(type, reached);
+                if (uses > 0)
                 {
-                    found.Add(new Implementer(assembly.Name, type.Name, parent.Name, own.Count));
+                    found.Add((new Implementer(assembly.Name, type.Name, behind[0].Name, uses), behind));
                 }
             }
         }
 
-        return [.. found.OrderBy(item => item.Type, StringComparer.Ordinal)];
+        return found;
+    }
+
+    /// <summary>The model's types that a type outside it derives from or implements, also through types between them.</summary>
+    private List<TypeKey> Behind(TypeKey type, HashSet<TypeKey> reached)
+    {
+        List<TypeKey> found = [];
+        HashSet<TypeKey> seen = [type];
+        Queue<TypeKey> queue = new([type]);
+        while (queue.TryDequeue(out TypeKey? next))
+        {
+            foreach (TypeKey parent in new TypeVisit(next, this, []).Parents().Where(seen.Add))
+            {
+                if (reached.Contains(parent))
+                {
+                    found.Add(parent);
+                }
+                else
+                {
+                    queue.Enqueue(parent);
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The forbidden references and texts in a type outside the model and in the others outside it that it reaches.</summary>
+    private int UsesOutside(TypeKey start, HashSet<TypeKey> reached)
+    {
+        HashSet<Finding> findings = [];
+        HashSet<TypeKey> seen = [start];
+        Queue<TypeKey> queue = new([start]);
+        while (queue.TryDequeue(out TypeKey? next))
+        {
+            foreach (TypeKey other in new TypeVisit(next, this, findings).Run())
+            {
+                if (!reached.Contains(other) && seen.Add(other))
+                {
+                    queue.Enqueue(other);
+                }
+            }
+        }
+
+        return findings.Count(item => item.Kind is FindingKind.Reference or FindingKind.Literal);
     }
 
     private List<ModelAssembly> AppAssemblies()
