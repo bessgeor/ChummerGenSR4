@@ -30,6 +30,8 @@ export const AdapterSchema = z.strictObject({
     about: text,
     /** What the folders it is run with hold, to follow "<folders> its". */
     inputs: text,
+    /** What the reader of a fixture file's facts gives for each file, to follow "what it says:". */
+    fileFacts: text,
   }),
   /** The file name of the app's executable, the original's and every build's. */
   executable: name,
@@ -55,7 +57,13 @@ export const AdapterSchema = z.strictObject({
    */
   saveProof: z.strictObject({
     scenario: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-    actions: z.array(ScenarioActionSchema).min(1),
+    actions: z
+      .array(ScenarioActionSchema)
+      .refine((actions) => actions.at(-1)?.type === "capture", "the last action is a capture")
+      .refine(
+        (actions) => actions.some((action) => action.type === "saveReload"),
+        "one action saves the file and opens it again",
+      ),
   }),
 });
 export type Adapter = z.infer<typeof AdapterSchema>;

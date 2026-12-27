@@ -3,13 +3,16 @@ import type { RankContext, ScenarioContext } from "./discovery-context.js";
 import { rankPromptVersion, scenarioPromptVersion } from "./job-schemas.js";
 import { maximumActions, maximumCaptures, maximumTextLength, maximumWaitMilliseconds } from "./plan-validator.js";
 import { contextSection, guidanceSection, printsContext, tunedPromptVersion, type Tuning } from "../tuning/tuning.js";
-import { appIs, inputsPhrase } from "../app-text.js";
+import { app, appIs, breakBefore, formsPhrase, inputsPhrase } from "../app-text.js";
+
+const [formsHead, formsTail] = breakBefore(formsPhrase, 2);
+const [factsHead, factsTail] = breakBefore(app.fileFacts, 21);
 
 function situation(paths: PromptPaths, extra: string, contextPrinted: boolean): string[] {
   const folders = paths.compiledFolders.map((folder) => `${folder}/`);
   return [
-    `${appIs} A test suite opens character files in the app (build mode in frmCreate, career mode`,
-    "in frmCareer), acts on the window and captures it; after each capture it records the UI Automation tree, which shows which controls",
+    `${appIs} A test suite opens character files in the app (${formsHead}`,
+    `${formsTail}), acts on the window and captures it; after each capture it records the UI Automation tree, which shows which controls`,
     "were on screen. Some controls of the classes in scope were never on screen in any capture; the targets below group them by the tab",
     "pages that contain them. A tab control whose selection events no capture proved is a target too: it is proved when two consecutive",
     "captures show two different pages of it with a selectTab between them. A tab page itself counts as shown only when the text on its tab equals",
@@ -35,8 +38,8 @@ function situation(paths: PromptPaths, extra: string, contextPrinted: boolean): 
     "  the menus' items and every binding with the forms its code opens (opens), whether it can show a message box (prompts), whether it",
     "  closes its form (closes) and, for a binding no scenario may raise, why (unsafe); under hosted, the same for each user control the class",
     "  hosts (such as one row of a list of skills), whose controls a scenario acts on in that class; fixtures/ holds each fixture case's character file",
-    "  (fixtures[].copy.path), and fixtures[].facts what it says: the mode it was saved in, its karma and nuyen, its build method and the",
-    "  build points it was built with (an allowance, not what is left of it), and whether magic and resonance are enabled. Weigh them",
+    `  (fixtures[].copy.path), and fixtures[].facts what it says: ${factsHead}`,
+    `  ${factsTail}. Weigh them`,
     "  against what an action costs or needs; read a file for the other traits the code checks before it shows a page or control.",
     `- ${paths.snapshotFolder}: the app's source snapshot (${folders.join(" and ")} ${folders.length === 1 ? "is" : "are"} the C# source with the designer files,`,
     `  ${inputsPhrase}). Read the code that shows, hides, renames or fills a page or control.`,

@@ -113,7 +113,7 @@ function closeOf(tokens: readonly Token[], open: number): number {
 const languagePrefix: readonly string[] = adapter.languageCall.receiver.split(".").flatMap((part) => [part, "."]);
 
 /**
- * The key token of the language string an operand reads: `[LanguageManager.Instance.]GetString("<key>")`, optionally
+ * The key token of the language string an operand reads: `[<receiver>.]<method>("<key>")` of the adapter's `languageCall`, optionally
  * followed by `.Replace(…)` calls (see `unreplaced`).
  */
 function languageKey(operand: readonly Token[]): Token | null {

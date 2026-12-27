@@ -26,7 +26,7 @@ const FixtureSchema = z.strictObject({
   captures: z.array(z.string()),
   /** The copy of its character file in the context folder (`fixtures/<file>`), with its SHA-256 so the context hash covers it. */
   copy: z.strictObject({ path: z.string().min(1), sha256: z.string() }),
-  /** What its character file says: the mode it was saved in, karma, nuyen, build points, whether magic and resonance are enabled, metatype and the rules its settings turn on. */
+  /** What its file says, as the app's reader of facts gives it. */
   facts: CharacterFactsSchema,
   /** Its expanded actions; only a scenario context has them. */
   actions: z.array(ContextActionSchema).optional(),
