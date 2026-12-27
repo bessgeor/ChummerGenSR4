@@ -1,10 +1,10 @@
 # Design
 
-- **A share of methods, not a list of tests.** Which tests are needed shows only while the model changes. The share can be computed at any time, needs no earlier build to compare with, and a person can read and approve it.
-- **What counts.** The library's methods with code of their own, now 682, and the app's that have nothing to do with windows. The goal lets loading and saving move into the app, which would otherwise be a way around the rule. A test project compiles such files, as it does already. Windows stay with the comparison of screens.
-- **100 %.** Any lower number leaves open which methods are not kept, and nobody would choose them. A method that cannot be tested is named as an exception, by a person.
-- **At the end, not at each step.** Steps stay as they are. When the measure is met and the tests are not enough, the stage plans steps whose progress is the number of methods without a quick test. The planner sees that number from the start and may plan such tests earlier.
-- **Before the audit.** The auditor reads the source with the tests that will keep it, and is asked whether they would notice what matters: to be run is not to be checked.
-- **The tool that notes the methods is the one that coverage uses.** Coverlet does the same, but would have to be installed on the machine that runs the harness.
-- **A second run on a copy.** The tests are judged as they are built. Then a copy of them notes its methods. A .NET program loads only what its `deps.json` lists, so the copy lists the probe.
-- **CI has no agent and needs none.** It runs the same tests and the same count.
+- **From the sentence, not from a number.** For each sentence: which change would break it, and does the check fail on that change? "The model contains no XML" breaks with one use, which the measure finds in the build. "Stored cases reach everything" breaks when something new appears or a case goes, which a list and its declared ways find.
+- **"The app behaves as before" is kept by the earlier goal.** It compares two versions of the app, so it is a condition on each step, checked in the cases of the coverage goal. After the last step what has to stay is that those cases still reach everything.
+- **The list comes from the source each time.** The inventory that the discovery uses lists controls, actions, messages and tooltips in four seconds without a build. A list stored with the goal would not know what was added later.
+- **One case for an item.** Naming every case that reaches it would make the file hundreds of times larger. A pull request that removes a case which others could stand in for has to have the goal measured again.
+- **A way is tied to what the case did.** The hash covers its actions and its character, so a changed case is not taken for the one that was seen to reach the item.
+- **Implemented means:** the case is in a case file, does what it did, every control it uses is in the source, and the tool performs every kind of action.
+- **What it does not show.** That a case still shows the item when it runs. Only running it does, which the comparison of a step and of a build does. This check is the quick one in between.
+- **Methods, properties and saved characters** are counted on the released app, which never changes. For them the declared cases have to stay.

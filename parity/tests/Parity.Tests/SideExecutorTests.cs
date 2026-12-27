@@ -1,7 +1,9 @@
 using Parity.Capture.Execution;
 using Parity.Capture.Ui;
 using Parity.Cases;
+using Parity.Contracts.ParityCases;
 using Parity.Tests.Fakes;
+using CharacterMode = Parity.Cases.CharacterMode;
 
 namespace Parity.Tests;
 
@@ -50,6 +52,41 @@ public sealed class SideExecutorTests : IDisposable
         Assert.Equal(
             ["capture", "setValue:txtCharacterName=Example", "selectItem:treGear=Commlink", "contextMenu:treGear=Add as Plugin", "click:cmdCancel", "capture"],
             _driver.Calls.Skip(1));
+    }
+
+    [Fact]
+    public void Every_kind_of_action_a_case_can_declare_is_performed()
+    {
+        _driver.Tabs.Add("Skills");
+        CaseAction[] declared =
+        [
+            new() { Type = CaseActionType.SelectTab, Name = "Skills" },
+            new() { Type = CaseActionType.WaitFor, Label = "Active Skills" },
+            new() { Type = CaseActionType.Wait, Milliseconds = 1 },
+            new() { Type = CaseActionType.SetValue, Control = "txtName", Value = "Example" },
+            new() { Type = CaseActionType.Click, Control = "cmdAdd" },
+            new() { Type = CaseActionType.SelectItem, Control = "treGear", Item = "Commlink" },
+            new() { Type = CaseActionType.ContextMenu, Control = "treGear", Item = "Add" },
+            new() { Type = CaseActionType.AnswerMessageBox, Button = MessageBoxButton.Ok },
+            new() { Type = CaseActionType.SaveReload },
+            new() { Type = CaseActionType.Hover, Control = "cmdAdd" },
+            new() { Type = CaseActionType.Include, Name = "shown" },
+        ];
+        Dictionary<string, List<CaseAction>> sequences = new()
+        {
+            ["shown"] = [new() { Type = CaseActionType.Capture, Name = "after" }],
+        };
+
+        // A kind that the contract gains has to be added above, and then has to be performed.
+        Assert.Equal(
+            Enum.GetValues<CaseActionType>().Order(),
+            declared.Concat(sequences["shown"]).Select(action => action.Type).Order());
+        IReadOnlyList<ParityAction> actions = new ActionExpander().Expand(declared, sequences, "test");
+        SideRun run = Run(Case([.. actions]));
+
+        Assert.False(run.Failed, run.Failure);
+        Assert.Equal(declared.Length, run.Actions.Count);
+        Assert.All(run.Actions, action => Assert.Equal(OutcomeKind.Performed, action.Outcome));
     }
 
     [Fact]

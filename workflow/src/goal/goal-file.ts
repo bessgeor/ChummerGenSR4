@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { CoverageMeasureSchema, items } from "../coverage/coverage-measure.js";
+import { CoverageMeasureSchema } from "../coverage/coverage-measure.js";
 import { SetupError } from "../host/setup-error.js";
 import { readDocument } from "../steps/read-document.js";
 
@@ -22,30 +22,32 @@ const ModelMeasureSchema = z.strictObject({
   targetFramework: z.string().min(1),
 });
 
-const statement = z.strictObject({
-  says: z.string().min(1),
-  proof: z.enum(["measure", "comparison"]),
-});
-
-/** What every goal has. */
-const shared = {
-  schemaVersion: z.literal(2),
-  name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
-  title: z.string().min(1),
-  /** The goal in sentences, each of which must hold, and what proves it. */
-  statements: z.array(statement).min(1),
-  /** The goal, another file of the folder, that must be met before this one starts. */
-  after: z.string().min(1).optional(),
-  notes: z.array(z.string().min(1)),
-  /** When a person approved the measure, and the pull request that shows it; absent until then. */
-  approved: z
-    .strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() })
-    .optional(),
-};
+/** What every goal has; `kept` is what can keep a sentence of its kind once the goal is met. */
+function shared<Kept extends z.ZodType>(kept: Kept) {
+  return {
+    schemaVersion: z.literal(2),
+    name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+    title: z.string().min(1),
+    /** The goal in sentences: each must hold, and `proof` shows that it does. */
+    statements: z
+      .array(
+        z.strictObject({ says: z.string().min(1), proof: z.enum(["measure", "comparison"]), kept }),
+      )
+      .min(1),
+    /** The goal, another file of the folder, that must be met before this one starts. */
+    after: z.string().min(1).optional(),
+    notes: z.array(z.string().min(1)),
+    /** When a person approved the measure, and the pull request that shows it; absent until then. */
+    approved: z
+      .strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() })
+      .optional(),
+  };
+}
 
 /** A goal whose steps are cases that a thread discovers in the original app. */
 export const CoverageGoalSchema = z.strictObject({
-  ...shared,
+  /** Kept by its `ways`: each item has a declared case that reaches it (`declared-ways.ts`). */
+  ...shared(z.literal("ways")),
   step: z.literal("discover"),
   /** How many targets a thread's discovery takes while the goal is not met. */
   targetsPerThread: z.number().int().min(1).max(10),
@@ -56,28 +58,18 @@ export type CoverageGoal = z.infer<typeof CoverageGoalSchema>;
 /** A goal whose steps are changes of the source that agents plan, write and review. */
 export const SourceGoalSchema = z
   .strictObject({
-    ...shared,
     /**
-     * The goal in sentences, and what keeps each true once the goal is met: CI measures every later
-     * change again, or quick tests run the code. The goal is met only once that is in place.
+     * Kept by its `measure`, which CI takes of every later build, or by the `earlier-goal` that
+     * this one comes after, when that goal keeps what the sentence is about.
      */
-    statements: z.array(statement.extend({ kept: z.enum(["measure", "quick-tests"]) })).min(1),
-    /** What a sentence kept by quick tests needs: tests without a model and a window. */
-    quickTests: z
-      .strictObject({
-        /** The percentage of the methods with code of their own that such tests have to run. */
-        atLeast: z.number().min(1).max(100),
-        /** What a person agreed to leave out. */
-        exceptions: z.array(z.strictObject({ reason: z.string().min(1), methods: items })),
-      })
-      .optional(),
+    ...shared(z.enum(["measure", "earlier-goal"])),
     step: z.literal("develop"),
     measure: ModelMeasureSchema,
     /** What must pass besides the measure. */
     acceptance: z.strictObject({
       /**
-       * What a build does before the first step, in the cases of the goal this one comes after; each
-       * step is then compared, too.
+       * What a build does before the first step, in the cases of the goal this one comes after;
+       * each step is then compared, too.
        */
       comparison: z.string().min(1),
       /** The app's test projects; one that drives real windows needs the desktop. */
@@ -94,13 +86,9 @@ export const SourceGoalSchema = z
     areas: z.array(folder).min(1),
   })
   .refine(
-    (goal) =>
-      goal.statements.some((item) => item.kept === "quick-tests") === (goal.quickTests !== undefined),
-    "quickTests says what the sentences kept by quick tests need, and only they have it",
-  )
-  .refine(
-    (goal) => goal.quickTests === undefined || goal.acceptance.tests.some((item) => !item.desktop),
-    "a goal kept by quick tests needs a test project without a desktop",
+    ({ after, statements }) =>
+      after !== undefined || statements.every(({ kept }) => kept !== "earlier-goal"),
+    "a sentence is kept by an earlier goal, and `after` names none",
   );
 export type SourceGoal = z.infer<typeof SourceGoalSchema>;
 
