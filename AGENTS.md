@@ -57,6 +57,14 @@
 - `npm run retro -- findings` lists what the retros found, with the value when it was found, the target and where it stands. A finding is solved only when the newest runs or tasks since then reach the target: as many as the table had, at least 5 and at most 40. Merged code alone solves nothing. The next retro reads the same in `earlier.json`. Findings stored before version 3 of `retro.json` have no measure.
 - `npm run retro -- costs [--days <n>]` adds up what the model jobs cost at API prices, by job kind, by block of work and by goal. A provider's own figure is taken as it is; where there is none, `job-cost.ts` works it out from the tokens and the price list of `@pydantic/genai-prices`, which needs no network. Update that package when a role gets a model it does not know; until then the jobs' cost is shown as not known. The sums leave the certificates' and comparisons' costs alone, which count only what a provider reported. A job's goal is read from its thread's `outcome.json`.
 
+## Build engine
+
+- `@opengsd/gsd-path` (GSD Path, MIT) at one exact version is the engine that is to take a goal from its intent to its finished build. Nothing in the loop calls it yet.
+- Start its scripts only through `workflow/src/engine/gsd-path.ts`. It compares every installed file with a recorded fingerprint first, and gives the scripts no keys, no outside review (`GSD_PATH_JEV`) and a home folder of the harness's own.
+- Never edit the package's files, and never run its installer or `npx gsd-path`: that would replace the GSD Path skills of the user's account.
+- To move to another version, read what changed, then change the version in `workflow/package.json`, the lock file, the fingerprint and the test together. Only a person or a thread of ours does it; the loop cannot.
+- It needs Python 3 and git, on Windows also Git Bash (`GSD_PATH_BASH` names another one).
+
 ## Contracts
 
 - Data read or written by more than one language is defined by a JSON Schema in `contracts/schemas/`. Edit the schema, then run `npm run contracts:generate`; never edit `contracts/generated/` by hand.
