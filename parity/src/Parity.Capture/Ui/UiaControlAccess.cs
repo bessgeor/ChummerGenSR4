@@ -11,6 +11,9 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
 {
     public static readonly TimeSpan MenuTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long an opened combo box may take to show an item.</summary>
+    public static readonly TimeSpan ItemTimeout = TimeSpan.FromSeconds(2);
+
     public IValueBox FindValueBox(Func<IntPtr> window, string control)
     {
         AutomationElement element = finder.Find(window, control);
@@ -69,7 +72,8 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
 
     /// <summary>
     /// The item among the control's descendants. A combo box that does not show its items while it is closed is opened
-    /// with its expand pattern and searched; it is closed again before the item is selected, or when the search fails.
+    /// with its expand pattern and searched until the item shows; it is closed again before the item is selected, or when
+    /// the search fails.
     /// </summary>
     public ISelectableItem FindItem(Func<IntPtr> window, string control, string item)
     {
@@ -94,7 +98,7 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
             try
             {
                 dropDown.Expand();
-                shown = SelectableItem(element, item);
+                shown = ShownItem(element, item);
             }
             catch
             {
@@ -111,6 +115,29 @@ internal sealed class UiaControlAccess(ControlFinder finder, KeyboardInput keybo
         }
 
         throw new ActionFailedException(ActionFailureKind.NoItem, $"'{control}' has no selectable item '{item}'.");
+    }
+
+    /// <summary>
+    /// The item of a combo box that was just opened. The list can take a moment to show up among the descendants, so it
+    /// is looked for until it is there or <see cref="ItemTimeout"/> has passed.
+    /// </summary>
+    private static SelectionItemPattern? ShownItem(AutomationElement comboBox, string item)
+    {
+        Stopwatch timer = Stopwatch.StartNew();
+        while (true)
+        {
+            if (SelectableItem(comboBox, item) is { } shown)
+            {
+                return shown;
+            }
+
+            if (timer.Elapsed >= ItemTimeout)
+            {
+                return null;
+            }
+
+            Thread.Sleep(50);
+        }
     }
 
     private static SelectionItemPattern? SelectableItem(AutomationElement element, string item)
