@@ -24,6 +24,7 @@ import { runCaptureRunner } from "../steps/capture-step.js";
 import { hostLevelCapture } from "../widening/level-capture.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import { stopRequested, type LoopPaths } from "./loop-document.js";
+import { adapter } from "../adapter.js";
 
 const windowTests = "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj";
 const timeoutMilliseconds = 20 * 60_000;
@@ -110,7 +111,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     const status = await onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source: tree, output, log, signal: stop }));
     if (typeof status !== "number") return status;
     if (status !== 0) throw new SetupError(`the app for the trial could not be built (exit ${status}, ${log})`);
-    const executable = join(output, "bin", "ChummerGenSR4.exe");
+    const executable = join(output, "bin", adapter.executable);
     candidates.set(output, executable);
     return executable;
   };

@@ -21,6 +21,7 @@ import {
 } from "./save-proof.js";
 import { styleOf } from "./style-report.js";
 import { GoalStepBase } from "./goal-step-base.js";
+import { adapter } from "../adapter.js";
 
 /** The phases of a step that build, test and compare its change. */
 export class GoalStepProof extends GoalStepBase {
@@ -261,7 +262,7 @@ export class GoalStepProof extends GoalStepBase {
       label,
       folder,
       suite: this.dependencies.allCases(input.options.caseFile),
-      executable: join(app, "ChummerGenSR4.exe"),
+      executable: join(app, adapter.executable),
       options: input.options,
       ...(input.signal === undefined ? {} : { signal: input.signal }),
     };

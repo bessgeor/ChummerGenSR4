@@ -19,6 +19,7 @@ import type { StepContext, StepOutcome } from "./steps/step-outcome.js";
 import type { StepStore } from "./steps/step-store.js";
 import { runRetake, type RetakeInput, type RetakeSummary } from "./triage/retake.js";
 import { runTriage } from "./triage/triage.js";
+import { adapter } from "./adapter.js";
 
 const toolProjects = ["Parity.Capture", "Parity.Compare"];
 
@@ -63,7 +64,7 @@ export class HostSteps implements WorkflowSteps {
     });
     if (status !== 0) throw new SetupError(`The candidate build failed (exit ${status}); nothing was captured.`);
     recordCandidateSource(this.paths, compiled);
-    recordCandidateSha256(this.paths, await sha256File(join(this.paths.candidateApp, "ChummerGenSR4.exe")));
+    recordCandidateSha256(this.paths, await sha256File(join(this.paths.candidateApp, adapter.executable)));
   }
 
   private async buildTools(signal: AbortSignal | undefined): Promise<void> {

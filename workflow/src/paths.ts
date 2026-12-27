@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { adapter } from "./adapter.js";
 
 /** Where the workflow keeps its state and the tools it runs, relative to the repository root. */
 export type WorkflowPaths = {
@@ -32,7 +33,7 @@ export function workflowPaths(repositoryRoot: string): WorkflowPaths {
     store: join(workflowFolder, "store.sqlite"),
     steps: join(workflowFolder, "steps"),
     laneScratch: join(workflowFolder, "lane-scratch"),
-    canonicalApp: join(repositoryRoot, "bin"),
+    canonicalApp: join(repositoryRoot, ...adapter.originalFolder.split("/")),
     candidateApp: join(repositoryRoot, "out", "candidate", "bin"),
     captureTools: toolFolder("Parity.Capture"),
     compareTools: toolFolder("Parity.Compare"),

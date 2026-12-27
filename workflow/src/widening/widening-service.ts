@@ -29,6 +29,7 @@ import type { AcceptedState, ClusterWidening, LevelResult, WideningStage, Wideni
 import { levelSelection, nextLevel, type LevelName } from "./ladder.js";
 import type { LevelCapture } from "./level-capture.js";
 import { describeWidening, wideningDocument, writeJson } from "./widening-report.js";
+import { adapter } from "../adapter.js";
 
 export type WideningDependencies = {
   readonly threadFolder: (threadId: string) => string;
@@ -89,7 +90,7 @@ export const maximumLevelRetake = 20;
 /** At most this many times: a text cursor or a clock differs in one capture of two or three, a difference the patch brings in every one. */
 export const maximumLevelRetakes = 3;
 
-const executable = (build: string) => join(build, "bin", "ChummerGenSR4.exe");
+const executable = (build: string) => join(build, "bin", adapter.executable);
 
 /** Where a fix commit holds its archived fix change, relative to the repository. */
 const fixArchiveFolder = fixArchiveInRepository();

@@ -35,6 +35,7 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  * that locates it and is missing here is taken to read everything.
  */
 export const CHECKOUT_READS = {
+  "workflow/src/adapter.ts": [], // names workflow/adapter.json itself
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
   "workflow/src/dashboard/dashboard-main.ts": [],
   "workflow/tests/case-plan.test.ts": [],

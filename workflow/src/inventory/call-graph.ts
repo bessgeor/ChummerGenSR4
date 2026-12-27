@@ -1,15 +1,16 @@
+import { adapter } from "../adapter.js";
 import { SetupError } from "../host/setup-error.js";
 import { bodyFacts, type BodyFacts, type Call, type CodeFile, type CodeMethod, type Token } from "./code-parser.js";
 
 /** Types whose use opens a window or a connection outside the app's forms under test. */
 const effectTypes: readonly string[] = [
-  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "PrintDocument", "PrintPreviewDialog", "frmViewer", "HttpWebRequest", "WebClient", "HttpClient",
+  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "PrintDocument", "PrintPreviewDialog", ...adapter.outsideWindows, "HttpWebRequest", "WebClient", "HttpClient",
 ];
 /** Static calls that start another program or end the app. */
 const effectMembers: readonly string[] = ["Process.Start", "Application.Exit"];
 /** Every effect in the order a reason lists them. */
 export const effectOrder: readonly string[] = [
-  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "Process.Start", "PrintDocument", "PrintPreviewDialog", "frmViewer",
+  "OpenFileDialog", "SaveFileDialog", "FolderBrowserDialog", "Process.Start", "PrintDocument", "PrintPreviewDialog", ...adapter.outsideWindows,
   "HttpWebRequest", "WebClient", "HttpClient", "Application.Exit", "Close", "Dispose",
 ];
 const closingCalls: ReadonlySet<string> = new Set(["Close", "Dispose"]);

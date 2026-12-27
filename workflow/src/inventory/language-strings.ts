@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SetupError } from "../host/setup-error.js";
+import { adapter } from "../adapter.js";
 
 /** The English language file of the app, relative to its source root. */
-export const languageFile = join("bin", "lang", "en-us.xml");
+export const languageFile = join(...adapter.languageFile.split("/"));
 
 export type LanguageString = { readonly key: string; readonly text: string };
 

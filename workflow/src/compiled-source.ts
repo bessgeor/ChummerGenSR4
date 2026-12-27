@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { adapter } from "./adapter.js";
 
 /** The folders the candidate is compiled from: the app and its class library. A repair may change files under them and nowhere else. */
-export const compiledFolders = ["Chummer", "Core"] as const;
+export const compiledFolders: readonly string[] = adapter.compiledFolders;
 
 /** The compiled folders as prompts and messages name them. */
 export const compiledFoldersText = compiledFolders.map((folder) => `${folder}/`).join(" and ");

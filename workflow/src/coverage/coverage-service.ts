@@ -41,8 +41,9 @@ import {
   type MethodRun,
 } from "./method-runs.js";
 import { screenCoverage, type ComparedCapture } from "./screen-coverage.js";
+import { adapter } from "../adapter.js";
 
-const executable = "ChummerGenSR4.exe";
+const executable = adapter.executable;
 
 /** Cases one run of the instrumented app takes; an interruption loses at most one run. */
 const casesPerRun = 10;

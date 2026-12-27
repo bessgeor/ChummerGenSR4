@@ -4,9 +4,10 @@ import { dirname, join } from "node:path";
 import { compiledFolders, isCompiledPath } from "../compiled-source.js";
 import { SetupError } from "../host/setup-error.js";
 import { sha256File, sha256Lines } from "../steps/fingerprint.js";
+import { adapter } from "../adapter.js";
 
 /** The folders the candidate is built and run from: the app's source and its tracked data and translations. */
-export const snapshotFolders = [...compiledFolders, "bin/data", "bin/lang"] as const;
+export const snapshotFolders = [...compiledFolders, ...adapter.inputFolders];
 
 /**
  * SHA-256 over the lines (`path<TAB>SHA-256`) of the compiled source files among the snapshot lines. `bin/data` and `bin/lang`
