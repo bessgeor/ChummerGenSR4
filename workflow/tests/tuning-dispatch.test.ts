@@ -92,14 +92,14 @@ test("a thread whose stored configuration went stale stops at its job with a set
 test("discovery prompts and records the scenario job with its active configuration", async () => {
   const configuration = tuning();
   const harness = await discoveryHarness((job) => (job.kind === "rank"
-    ? { answer: { rankings: [{ targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: "build-Alpha", reason: "r" }, { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.1, feasibility: "infeasible", case: null, reason: "r" }] } }
+    ? { answer: { rankings: [{ targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: "build-Alpha", reason: "r" }, { targetId: "frmCreate.tabAllPages#selection", score: 0.1, feasibility: "infeasible", case: null, reason: "r" }] } }
     : { answer: { outcome: "abstain", reason: "No plan.", plan: null } }), undefined, { tuning: { scenario: configuration } });
   await harness.run({ targets: 1 });
   match(harness.agents.calls[0]!.prompt, /^PROMPT_VERSION=rank-v7\n/);
   const version = `scenario-v6+${tuningId(configuration)}`;
   ok(harness.agents.calls[1]!.prompt.startsWith(`PROMPT_VERSION=${version}\n`), harness.agents.calls[1]!.prompt.slice(0, 80));
   const threadId = threadOf(harness.lines);
-  equal((await getRecord(harness.store, "scenario", `${threadId}/frmCreate/tabSkills/scenario/1`)).promptVersion, version);
+  equal((await getRecord(harness.store, "scenario", `${threadId}/frmCreate/tabRanks/scenario/1`)).promptVersion, version);
 });
 
 test("an unattended thread that may discover needs rank and scenario certificates for the configurations it stored", () => {

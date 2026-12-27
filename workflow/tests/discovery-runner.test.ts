@@ -13,8 +13,8 @@ const plan: Plan = {
 };
 const reply = (job: AgentJob<unknown>): Reply => job.kind === "rank"
   ? { answer: { rankings: [
-    { targetId: "frmCreate/tabSkills", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "Selecting the Skills tab shows it." },
-    { targetId: "frmCreate.tabCharacterTabs#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "Two captures around a tab change." },
+    { targetId: "frmCreate/tabRanks", score: 0.9, feasibility: "feasible", case: fixtureCase, reason: "Selecting the Skills tab shows it." },
+    { targetId: "frmCreate.tabAllPages#selection", score: 0.5, feasibility: "uncertain", case: null, reason: "Two captures around a tab change." },
   ] } }
   : { answer: { outcome: "plan", reason: "Select Skills.", plan } };
 

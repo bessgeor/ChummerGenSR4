@@ -34,15 +34,15 @@ export const inventory: SourceInventory = {
   classes: [
     inventoryClass("SkillControl", [control("cmdImprove", "System.Windows.Forms.Button", "(self)")], [["cmdImprove", "Click"]]),
     inventoryClass("frmCreate", [
-      control("tabCharacterTabs", "System.Windows.Forms.TabControl", "(self)"),
-      control("tabSkills", "System.Windows.Forms.TabPage", "tabCharacterTabs", "Skills"),
-      control("tabStreetGear", "System.Windows.Forms.TabPage", "tabCharacterTabs", "Street Gear"),
+      control("tabAllPages", "System.Windows.Forms.TabControl", "(self)"),
+      control("tabRanks", "System.Windows.Forms.TabPage", "tabAllPages", "Skills"),
+      control("tabStreetGear", "System.Windows.Forms.TabPage", "tabAllPages", "Street Gear"),
       control("tabStreetGearTabs", "System.Windows.Forms.TabControl", "tabStreetGear"),
       control("tabLifestyle", "System.Windows.Forms.TabPage", "tabStreetGearTabs", "Lifestyle"),
       control("tabArmor", "System.Windows.Forms.TabPage", "tabStreetGearTabs", "Armor"),
-      control("cmdAdd", "System.Windows.Forms.Button", "tabSkills"),
-      control("panSkills", "System.Windows.Forms.Panel", "tabSkills"),
-    ], [["tabCharacterTabs", "SelectedIndexChanged"], ["tabStreetGearTabs", "SelectedIndexChanged"], ["cmdAdd", "Click"], [null, "Load"]]),
+      control("cmdAdd", "System.Windows.Forms.Button", "tabRanks"),
+      control("panSkills", "System.Windows.Forms.Panel", "tabRanks"),
+    ], [["tabAllPages", "SelectedIndexChanged"], ["tabStreetGearTabs", "SelectedIndexChanged"], ["cmdAdd", "Click"], [null, "Load"]]),
     inventoryClass("frmMain", [
       control("menuStrip", "System.Windows.Forms.MenuStrip", "(self)"),
       control("mnuFile", "System.Windows.Forms.ToolStripMenuItem", "menuStrip", "File"),
@@ -85,7 +85,7 @@ export function tabItem(text: string, parent: number): NodeSpec {
  * to 7) or a content pane (node 5); `extra` follows, then an item of a page that is not shown.
  */
 export function formTree(characterPage: string, streetGearPage: string | null, extra: readonly NodeSpec[] = []): UiNode[] {
-  const specs: NodeSpec[] = [["frmMain", null], ["65538", 0], ["frmCreate", 1], ["tabCharacterTabs", 2], tabItem(characterPage, 3)];
+  const specs: NodeSpec[] = [["frmMain", null], ["65538", 0], ["frmCreate", 1], ["tabAllPages", 2], tabItem(characterPage, 3)];
   if (streetGearPage !== null) specs.push(["tabStreetGearTabs", 4], tabItem(streetGearPage, 5), ["131074", 6]);
   else specs.push(["131074", 4]);
   return nodes([...specs, ...extra, tabItem("Improvements", 3)]);

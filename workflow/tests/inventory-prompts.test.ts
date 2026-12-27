@@ -25,9 +25,9 @@ import { nodes, scratch, writeRun, type CaseSpec } from "./inventory-fixtures.js
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-const notEnoughKarma = "You do not have enough Karma for this expense.";
-const confirmKarma = "Are you sure you want to spend Karma on improving {0} to {1} for {2} Karma?";
-const deleteContact = "Are you sure you want to delete this Contact?";
+const notEnoughKarma = "Too few points are left.";
+const confirmKarma = "Spend points to raise {0} to {1} for {2}?";
+const deleteContact = "Drop this friend?";
 
 function designer(name: string, buttons: readonly string[], handlers: readonly (readonly [string, string])[]): string {
   return [
@@ -69,35 +69,35 @@ function sourceRoot(files: Readonly<Record<string, string>>, strings?: readonly 
  * a parameter; the delete button asks one question; the note button shows a literal joined with a computed name.
  */
 const careerSources: Readonly<Record<string, string>> = {
-  "Chummer/frmCareer.Designer.cs": designer("frmCareer", ["cmdImproveBOD", "cmdDelete", "cmdNote"], [
-    ["cmdImproveBOD", "cmdImproveBOD_Click"], ["cmdDelete", "cmdDelete_Click"], ["cmdNote", "cmdNote_Click"],
+  "Chummer/frmCareer.Designer.cs": designer("frmCareer", ["cmdRaiseBody", "cmdDrop", "cmdNote"], [
+    ["cmdRaiseBody", "cmdRaiseBody_Click"], ["cmdDrop", "cmdDrop_Click"], ["cmdNote", "cmdNote_Click"],
   ]),
   "Chummer/frmCareer.cs": form("frmCareer", `
         private int _intKarma;
 
         public frmCareer() { InitializeComponent(); }
 
-        private void cmdImproveBOD_Click(object sender, EventArgs e)
+        private void cmdRaiseBody_Click(object sender, EventArgs e)
         {
             int intKarmaCost = 20;
             if (intKarmaCost > _intKarma)
             {
-                MessageBox.Show(LanguageManager.Instance.GetString("Message_NotEnoughKarma"), LanguageManager.Instance.GetString("MessageTitle_NotEnoughKarma"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(LanguageManager.Instance.GetString("Message_TooFewPoints"), LanguageManager.Instance.GetString("MessageTitle_TooFewPoints"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (!ConfirmKarmaExpense(LanguageManager.Instance.GetString("Message_ConfirmKarmaExpense").Replace("{0}", "BOD").Replace("{1}", "4").Replace("{2}", intKarmaCost.ToString())))
+            if (!AskToSpend(LanguageManager.Instance.GetString("Message_AskToSpend").Replace("{0}", "BOD").Replace("{1}", "4").Replace("{2}", intKarmaCost.ToString())))
                 return;
             _intKarma -= intKarmaCost;
         }
 
-        public bool ConfirmKarmaExpense(string strMessage)
+        public bool AskToSpend(string strMessage)
         {
-            return MessageBox.Show(strMessage, LanguageManager.Instance.GetString("MessageTitle_ConfirmKarmaExpense"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            return MessageBox.Show(strMessage, LanguageManager.Instance.GetString("MessageTitle_AskToSpend"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
 
-        private void cmdDelete_Click(object sender, EventArgs e)
+        private void cmdDrop_Click(object sender, EventArgs e)
         {
-            if (MessageBox.Show(LanguageManager.Instance.GetString("Message_DeleteContact"), "Delete", MessageBoxButtons.YesNo) == DialogResult.No)
+            if (MessageBox.Show(LanguageManager.Instance.GetString("Message_DropContact"), "Delete", MessageBoxButtons.YesNo) == DialogResult.No)
                 return;
         }
 
@@ -109,8 +109,8 @@ const careerSources: Readonly<Record<string, string>> = {
 };
 
 const careerStrings: readonly (readonly [string, string])[] = [
-  ["Message_NotEnoughKarma", notEnoughKarma], ["Message_ConfirmKarmaExpense", confirmKarma], ["Message_DeleteContact", deleteContact],
-  ["MessageTitle_NotEnoughKarma", "Not Enough Karma"], ["MessageTitle_ConfirmKarmaExpense", "Confirm Karma Expense"],
+  ["Message_TooFewPoints", notEnoughKarma], ["Message_AskToSpend", confirmKarma], ["Message_DropContact", deleteContact],
+  ["MessageTitle_TooFewPoints", "Not Enough Karma"], ["MessageTitle_AskToSpend", "Confirm Karma Expense"],
 ];
 
 function careerInventory(): SourceInventory {
@@ -127,11 +127,11 @@ function binding(id: string) {
 }
 
 test("a binding records each message box its code can show by language string, a parameter followed back to its argument", () => {
-  deepStrictEqual(binding("frmCareer.cmdImproveBOD.Click").prompts, [
-    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
-    { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"], ambiguous: false },
+  deepStrictEqual(binding("frmCareer.cmdRaiseBody.Click").prompts, [
+    { id: "Message_AskToSpend", text: confirmKarma, keys: ["Message_AskToSpend"], ambiguous: false },
+    { id: "Message_TooFewPoints", text: notEnoughKarma, keys: ["Message_TooFewPoints"], ambiguous: false },
   ]);
-  deepStrictEqual(binding("frmCareer.cmdDelete.Click").prompts, [{ id: "Message_DeleteContact", text: deleteContact, keys: ["Message_DeleteContact"], ambiguous: false }]);
+  deepStrictEqual(binding("frmCareer.cmdDrop.Click").prompts, [{ id: "Message_DropContact", text: deleteContact, keys: ["Message_DropContact"], ambiguous: false }]);
 });
 
 test("string literals keep their values, escapes and doubled quotes decoded; an interpolated string has none", () => {
@@ -308,7 +308,7 @@ test("a prompt reached only through a name several classes define is ambiguous a
 
 /** A tree of the career form with its buttons. */
 function careerTree(): UiNode[] {
-  return nodes([["frmMain", null], ["65538", 0], ["frmCareer", 1], ["cmdImproveBOD", 2], ["cmdDelete", 2], ["cmdNote", 2]]);
+  return nodes([["frmMain", null], ["65538", 0], ["frmCareer", 1], ["cmdRaiseBody", 2], ["cmdDrop", 2], ["cmdNote", 2]]);
 }
 
 /** A message box as the capture runner records it: a standard dialog with its text and its buttons. */
@@ -336,12 +336,12 @@ const noKarma: CaseSpec = {
   case: "career-a",
   actions: [
     { action: "capture:before", outcome: "performed" },
-    { action: "click:cmdImproveBOD", outcome: "performed" },
+    { action: "click:cmdRaiseBody", outcome: "performed" },
     { action: "wait:200", outcome: "performed" },
     { action: "capture:no-karma", outcome: "performed" },
     { action: "answerMessageBox:OK", outcome: "performed" },
     { action: "capture:back", outcome: "performed" },
-    { action: "click:cmdDelete", outcome: "performed" },
+    { action: "click:cmdDrop", outcome: "performed" },
     { action: "capture:deleted", outcome: "performed" },
   ],
   captures: [
@@ -357,13 +357,13 @@ const confirmation: CaseSpec = {
   case: "career-b",
   actions: [
     { action: "capture:before", outcome: "performed" },
-    { action: "click:cmdImproveBOD", outcome: "performed" },
+    { action: "click:cmdRaiseBody", outcome: "performed" },
     { action: "capture:confirm", outcome: "performed" },
     { action: "answerMessageBox:Yes", outcome: "performed" },
   ],
   captures: [
     { capture: "before", outcome: "performed", tree: careerTree() },
-    { capture: "confirm", outcome: "performed", tree: messageBoxTree("Are you sure you want to spend Karma on improving BOD to 4 for 20 Karma?", ["Yes", "No"]) },
+    { capture: "confirm", outcome: "performed", tree: messageBoxTree("Spend points to raise BOD to 4 for 20?", ["Yes", "No"]) },
   ],
 };
 
@@ -374,7 +374,7 @@ function interaction(result: CoverageManifest, id: string) {
 test("a message box tree's texts are its dialog's text elements, and a prompt matches them with its placeholders and computed parts as any text", () => {
   deepStrictEqual(messageBoxTexts(messageBoxTree(notEnoughKarma)), [notEnoughKarma]);
   deepStrictEqual(messageBoxTexts(careerTree()), []);
-  ok(promptMatches(confirmKarma, "Are you sure you want to spend Karma on improving BOD to 4 for 20 Karma?"));
+  ok(promptMatches(confirmKarma, "Spend points to raise BOD to 4 for 20?"));
   ok(promptMatches("Line one\nline two.", "Line one\r\nline two."), "line breaks are whitespace");
   ok(promptMatches("Saved {…}.", "Saved Ann."));
   ok(!promptMatches(confirmKarma, notEnoughKarma));
@@ -386,14 +386,14 @@ test("a message box tree's texts are its dialog's text elements, and a prompt ma
 
 test("a prompt is proved from the tree of the capture after the acting action that proved its binding", () => {
   const result = manifest([noKarma]);
-  const body = interaction(result, "frmCareer.cmdImproveBOD.Click");
+  const body = interaction(result, "frmCareer.cmdRaiseBody.Click");
   equal(body.status, "exercised");
   deepStrictEqual(body.prompts, [
-    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, ambiguous: false, status: "unproved" },
-    { id: "Message_NotEnoughKarma", text: notEnoughKarma, ambiguous: false, status: "proved", proofs: [{ case: "career-a", capture: "no-karma", action: "click:cmdImproveBOD", actionIndex: 1 }] },
+    { id: "Message_AskToSpend", text: confirmKarma, ambiguous: false, status: "unproved" },
+    { id: "Message_TooFewPoints", text: notEnoughKarma, ambiguous: false, status: "proved", proofs: [{ case: "career-a", capture: "no-karma", action: "click:cmdRaiseBody", actionIndex: 1 }] },
   ]);
-  const remove = interaction(result, "frmCareer.cmdDelete.Click");
-  deepStrictEqual(remove.status === "deferred" ? null : remove.prompts, [{ id: "Message_DeleteContact", text: deleteContact, ambiguous: false, status: "unproved" }], "its capture shows no message box");
+  const remove = interaction(result, "frmCareer.cmdDrop.Click");
+  deepStrictEqual(remove.status === "deferred" ? null : remove.prompts, [{ id: "Message_DropContact", text: deleteContact, ambiguous: false, status: "unproved" }], "its capture shows no message box");
 });
 
 test("a message box after another acting action, or one that shows another text, proves no prompt", () => {
@@ -401,12 +401,12 @@ test("a message box after another acting action, or one that shows another text,
     case: "career-a",
     actions: [
       { action: "capture:before", outcome: "performed" },
-      { action: "click:cmdImproveBOD", outcome: "performed" },
+      { action: "click:cmdRaiseBody", outcome: "performed" },
       { action: "click:cmdNote", outcome: "performed" },
       { action: "capture:shown", outcome: "performed" },
       { action: "answerMessageBox:OK", outcome: "performed" },
       { action: "capture:back", outcome: "performed" },
-      { action: "click:cmdDelete", outcome: "performed" },
+      { action: "click:cmdDrop", outcome: "performed" },
       { action: "capture:other", outcome: "performed" },
     ],
     captures: [
@@ -416,10 +416,10 @@ test("a message box after another acting action, or one that shows another text,
       { capture: "other", outcome: "performed", tree: messageBoxTree("Something else entirely.") },
     ],
   }]);
-  const body = interaction(result, "frmCareer.cmdImproveBOD.Click");
+  const body = interaction(result, "frmCareer.cmdRaiseBody.Click");
   equal(body.status, "exercised");
   ok(body.prompts.every((prompt) => prompt.status === "unproved"), "a click stands between the body click and the capture");
-  const remove = interaction(result, "frmCareer.cmdDelete.Click");
+  const remove = interaction(result, "frmCareer.cmdDrop.Click");
   ok(remove.status !== "deferred" && remove.prompts.every((prompt) => prompt.status === "unproved"));
 });
 
@@ -427,35 +427,35 @@ function targets(result: CoverageManifest, proved: ReadonlySet<string> = new Set
   return computeTargets({ baselineThread: "wf-1", inventory, manifest: result, provedControls: new Set(), provedInteractions: proved });
 }
 
-test("cmdImproveBOD_Click proved through Message_NotEnoughKarma stays a target naming its confirmation prompt", () => {
+test("cmdRaiseBody_Click proved through Message_TooFewPoints stays a target naming its confirmation prompt", () => {
   const document = targets(manifest([noKarma]));
-  const karma = document.targets.find((target) => target.id === "frmCareer#cmdImproveBOD_Click");
+  const karma = document.targets.find((target) => target.id === "frmCareer#cmdRaiseBody_Click");
   deepStrictEqual(karma, {
-    id: "frmCareer#cmdImproveBOD_Click", kind: "handler", class: "frmCareer", mode: "career", pages: [],
-    controls: [{ name: "cmdImproveBOD", type: "System.Windows.Forms.Button", text: null }], tabControl: null,
-    interactions: [], prompts: [{ interaction: "frmCareer.cmdImproveBOD.Click", id: "Message_ConfirmKarmaExpense", text: confirmKarma }],
+    id: "frmCareer#cmdRaiseBody_Click", kind: "handler", class: "frmCareer", mode: "career", pages: [],
+    controls: [{ name: "cmdRaiseBody", type: "System.Windows.Forms.Button", text: null }], tabControl: null,
+    interactions: [], prompts: [{ interaction: "frmCareer.cmdRaiseBody.Click", id: "Message_AskToSpend", text: confirmKarma }],
   });
   equal(document.outOfReach.total, 0, "an exercised binding is never out of reach");
 });
 
 test("a handler with one prompt is covered once its binding is exercised, proved prompt or not", () => {
   const document = targets(manifest([noKarma]));
-  equal(document.targets.some((target) => target.id === "frmCareer#cmdDelete_Click"), false);
-  const unexercised = targets(manifest([confirmation])).targets.find((target) => target.id === "frmCareer#cmdDelete_Click");
-  deepStrictEqual([unexercised?.interactions, unexercised?.prompts], [["frmCareer.cmdDelete.Click"], []], "while unexercised it is a target of its binding only");
+  equal(document.targets.some((target) => target.id === "frmCareer#cmdDrop_Click"), false);
+  const unexercised = targets(manifest([confirmation])).targets.find((target) => target.id === "frmCareer#cmdDrop_Click");
+  deepStrictEqual([unexercised?.interactions, unexercised?.prompts], [["frmCareer.cmdDrop.Click"], []], "while unexercised it is a target of its binding only");
 });
 
 test("a binding whose every prompt was proved is covered, by the captures or by the registry", () => {
   const both = targets(manifest([noKarma, confirmation]));
-  equal(both.targets.some((target) => target.id === "frmCareer#cmdImproveBOD_Click"), false);
+  equal(both.targets.some((target) => target.id === "frmCareer#cmdRaiseBody_Click"), false);
 
-  const proved = new Set([promptProofId("frmCareer.cmdImproveBOD.Click", "Message_ConfirmKarmaExpense")]);
+  const proved = new Set([promptProofId("frmCareer.cmdRaiseBody.Click", "Message_AskToSpend")]);
   const registry = targets(manifest([noKarma]), proved);
-  equal(registry.targets.some((target) => target.id === "frmCareer#cmdImproveBOD_Click"), false);
+  equal(registry.targets.some((target) => target.id === "frmCareer#cmdRaiseBody_Click"), false);
   equal(registry.coveredByRegistry.interactions, 1);
-  const karma = targets(manifest([noKarma])).targets.find((target) => target.id === "frmCareer#cmdImproveBOD_Click")!;
+  const karma = targets(manifest([noKarma])).targets.find((target) => target.id === "frmCareer#cmdRaiseBody_Click")!;
   ok(isCovered(karma, { controls: new Set(), interactions: proved }));
-  ok(!isCovered(karma, { controls: new Set(), interactions: new Set(["frmCareer.cmdImproveBOD.Click"]) }), "proving the binding again leaves its prompt");
+  ok(!isCovered(karma, { controls: new Set(), interactions: new Set(["frmCareer.cmdRaiseBody.Click"]) }), "proving the binding again leaves its prompt");
 });
 
 /** A scenario run of clean sides, every capture compared and within the threshold. */
@@ -486,13 +486,13 @@ test("a scenario that proves the remaining prompt of an exercised binding proves
     runFolder: scenarioRun([scenario]), inventory, scope, baseline, provedControls: new Set(), provedInteractions: new Set(),
     scenarios: plan([scenario]),
   });
-  deepStrictEqual(proofs[0]!.proofs.interactions, [promptProofId("frmCareer.cmdImproveBOD.Click", "Message_ConfirmKarmaExpense")]);
+  deepStrictEqual(proofs[0]!.proofs.interactions, [promptProofId("frmCareer.cmdRaiseBody.Click", "Message_AskToSpend")]);
   ok(isProven(proofs[0]!));
   equal(scenarioYield(proofs[0]!), 1);
 
   const again = proveScenarios({
     runFolder: scenarioRun([scenario]), inventory, scope, baseline, provedControls: new Set(),
-    provedInteractions: new Set([promptProofId("frmCareer.cmdImproveBOD.Click", "Message_ConfirmKarmaExpense")]), scenarios: plan([scenario]),
+    provedInteractions: new Set([promptProofId("frmCareer.cmdRaiseBody.Click", "Message_AskToSpend")]), scenarios: plan([scenario]),
   });
   deepStrictEqual(again.proofs[0]!.proofs.interactions, [], "what the registry proved is no new proof");
 
@@ -506,28 +506,28 @@ test("a prompt without a text asks for nothing: a binding with one prompt that h
     ...inventory,
     classes: inventory.classes.map((item) => ({
       ...item,
-      interactions: item.interactions.map((entry) => entry.id !== "frmCareer.cmdImproveBOD.Click" ? entry
-        : { ...entry, prompts: [computed, entry.prompts.find((prompt) => prompt.id === "Message_NotEnoughKarma")!] }),
+      interactions: item.interactions.map((entry) => entry.id !== "frmCareer.cmdRaiseBody.Click" ? entry
+        : { ...entry, prompts: [computed, entry.prompts.find((prompt) => prompt.id === "Message_TooFewPoints")!] }),
     })),
   };
-  deepStrictEqual(countedPrompts(partly.classes[0]!.interactions.find((entry) => entry.id === "frmCareer.cmdImproveBOD.Click")!.prompts), []);
+  deepStrictEqual(countedPrompts(partly.classes[0]!.interactions.find((entry) => entry.id === "frmCareer.cmdRaiseBody.Click")!.prompts), []);
   const run = writeRun(scratch(), "run-1", [noKarma]);
   const result = CoverageManifestSchema.parse(buildCoverageManifest({ inventory: partly, scope, scopePath: scope.path, plan: plan([noKarma]), runs: [readRunObservation(run)] }));
   const document = computeTargets({ baselineThread: "wf-1", inventory: partly, manifest: result, provedControls: new Set(), provedInteractions: new Set() });
-  equal(document.targets.some((target) => target.id === "frmCareer#cmdImproveBOD_Click"), false);
+  equal(document.targets.some((target) => target.id === "frmCareer#cmdRaiseBody_Click"), false);
 });
 
 test("the app's own source: cmdImproveBOD_Click asks for the karma warning and its confirmation only, and the cyberzombie requirements match their added lines", () => {
   const app = buildSourceInventory(repositoryRoot, compiledSourcePaths(repositoryRoot, processGit(repositoryRoot)));
   const of = (id: string) => app.classes.find((item) => item.name === "frmCareer")!.interactions.find((item) => item.id === id)!.prompts;
+  const strings = new Map(readLanguageStrings(repositoryRoot).map((entry) => [entry.key, entry.text]));
   deepStrictEqual(countedPrompts(of("frmCareer.cmdImproveBOD.Click")), [
-    { id: "Message_ConfirmKarmaExpense", text: confirmKarma, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
-    { id: "Message_NotEnoughKarma", text: notEnoughKarma, keys: ["Message_NotEnoughKarma"], ambiguous: false },
+    { id: "Message_ConfirmKarmaExpense", text: strings.get("Message_ConfirmKarmaExpense")!, keys: ["Message_ConfirmKarmaExpense"], ambiguous: false },
+    { id: "Message_NotEnoughKarma", text: strings.get("Message_NotEnoughKarma")!, keys: ["Message_NotEnoughKarma"], ambiguous: false },
   ]);
   const cyberzombie = countedPrompts(of("frmCareer.mnuSpecialCyberzombie.Click"));
   deepStrictEqual(cyberzombie.map((prompt) => prompt.id), ["Message_CyberzombieConfirm", "Message_CyberzombieRequirements + …"]);
   deepStrictEqual(cyberzombie[1]!.keys, ["Message_CyberzombieRequirements", "Message_CyberzombieRequirementsEssence", "Message_CyberzombieRequirementsStimulator"]);
-  const strings = new Map(readLanguageStrings(repositoryRoot).map((entry) => [entry.key, entry.text]));
   const box = cyberzombie[1]!.keys.map((key) => strings.get(key)!).join("\n\t");
   ok(promptMatches(cyberzombie[1]!.text, box), box);
   // Its confirmations are filled with .Replace where they are passed on.

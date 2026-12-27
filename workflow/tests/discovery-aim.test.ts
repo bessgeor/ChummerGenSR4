@@ -17,8 +17,8 @@ import type { Target } from "../src/discovery/targets.js";
 import { alphaCharacter, baselineThread, discoveryHarness, discoveryRepository, fixtureCase, formTree, threadOf, type Reply } from "./discovery-harness.js";
 import { scratch } from "./inventory-fixtures.js";
 
-const skills = "frmCreate/tabSkills";
-const selection = "frmCreate.tabCharacterTabs#selection";
+const skills = "frmCreate/tabRanks";
+const selection = "frmCreate.tabAllPages#selection";
 const fixturesFolder = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "parity", "fixtures", "characters");
 const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const planOn = (caseName: string): Plan => ({
@@ -158,8 +158,8 @@ test("a covered target names the registry's proof, the named targets keep the ta
   const targets = [target(skills), career, target(selection), dialog];
   deepStrictEqual(aimedTargets(targets, [], { onlyTargets: [selection, skills] }).map((item) => item.id), [skills, selection]);
   deepStrictEqual(aimedTargets(targets, [], {}), targets);
-  throws(() => aimedTargets(targets, ["frmCreate/tabCommon"], { onlyTargets: ["frmCreate/tabCommon", "x"] }), (error: Error) => error instanceof SetupError
-    && error.message === "--target: 'frmCreate/tabCommon' is covered: the registry proved all of it for this source; 'x' is no target of the baseline. targets.json of a discovery without --target lists the targets.");
+  throws(() => aimedTargets(targets, ["frmCreate/tabBasics"], { onlyTargets: ["frmCreate/tabBasics", "x"] }), (error: Error) => error instanceof SetupError
+    && error.message === "--target: 'frmCreate/tabBasics' is covered: the registry proved all of it for this source; 'x' is no target of the baseline. targets.json of a discovery without --target lists the targets.");
   // A build case shows no career form: its targets are left out, and naming one is a setup error; a dialog's target stays.
   deepStrictEqual(aimedTargets(targets, [], {}, "build").map((item) => item.id), [skills, selection, dialog.id]);
   deepStrictEqual(aimedTargets(targets, [], {}, "career").map((item) => item.id), [career.id, dialog.id]);

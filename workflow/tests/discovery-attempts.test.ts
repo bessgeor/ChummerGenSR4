@@ -17,8 +17,8 @@ import { SetupError } from "../src/host/setup-error.js";
 import { discoveryHarness, discoveryRepository, fixtureCase, formTree, threadOf, type Reply } from "./discovery-harness.js";
 import { scratch } from "./inventory-fixtures.js";
 
-const skills = "frmCreate/tabSkills";
-const selection = "frmCreate.tabCharacterTabs#selection";
+const skills = "frmCreate/tabRanks";
+const selection = "frmCreate.tabAllPages#selection";
 const source = "a".repeat(64);
 const act = (type: string, fields: Record<string, unknown> = {}) => ({ type, name: null, label: null, milliseconds: null, optional: null, control: null, value: null, item: null, button: null, ...fields });
 const plan: Plan = {
@@ -49,7 +49,7 @@ function attemptsOf(root: string): Record<string, [string, string][]> {
 
 /** Trees that never show the Skills page, so a plan that selects it runs and proves nothing. */
 const commonOnly = () => formTree("Common");
-const onSkills = (name: string) => name.includes("@frmcreate-tabskills-");
+const onSkills = (name: string) => name.includes("@frmcreate-tabranks-");
 
 test("both sides failing the same action the same way is a failed plan: its attempt is recorded and the exit status is unchanged", async () => {
   const harness = await discoveryHarness(replies(), undefined, {
@@ -135,7 +135,7 @@ test("attempts are written when nothing is admitted, and a second discovery on t
   const secondDocument = documentOf(second.out, second.lines);
   // The rank scores the tried target higher, yet the untried one is selected; both jobs saw the attempt.
   deepStrictEqual(secondDocument.targets.selected, [selection]);
-  match(second.agents.calls[0]!.prompt, /"attempts": \{\s+"frmCreate\.tabCharacterTabs#selection": \[\],\s+"frmCreate\/tabSkills": \[\s+\{\s+"outcome": "no-new-proof"/);
+  match(second.agents.calls[0]!.prompt, /"attempts": \{\s+"frmCreate\.tabAllPages#selection": \[\],\s+"frmCreate\/tabRanks": \[\s+\{\s+"outcome": "no-new-proof"/);
   deepStrictEqual(attemptsOf(repository.root), { [selection]: [["no-new-proof", threadOf(second.lines)]], [skills]: [["no-new-proof", threadOf(first.lines)]] });
   deepStrictEqual([secondDocument.attempts!.feasibleUntried, secondDocument.attempts!.tried], [[], [selection, skills]]);
 
