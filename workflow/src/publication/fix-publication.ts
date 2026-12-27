@@ -6,7 +6,8 @@ import { SetupError } from "../host/setup-error.js";
 import { inAreas } from "../goal/goal-file.js";
 import { describeFix, markedFix, type FixEvidence } from "./fix-evidence.js";
 import { valueWithoutPaths, withoutPaths } from "./without-paths.js";
-import { isAncestor, isExpected, mergeOncePassed, NotMerged, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
+import { isAncestor, isExpected, mergeOncePassed, NotMerged, Outdated, StillWaiting, type MergeDependencies } from "./merge-once-passed.js";
+import { withHead } from "./own-branch.js";
 import type { FixesPublication } from "./publication-document.js";
 import { refused, type PullRequest } from "./pull-request-host.js";
 
@@ -150,21 +151,47 @@ function appliedTree(git: BranchGit, fix: PendingFix, base: string): string | nu
   }
 }
 
-/** Whether `commit` is the fix and nothing else, on a commit of the default branch. */
+/** Whether `commit` is the fix and nothing else, on a commit of the default branch, or that with a later one merged. */
 function holdsOnlyFix(git: BranchGit, fix: PendingFix, commit: string, base: string): boolean {
   const parents = git(["log", "-1", "--format=%P", commit]).trim().split(" ").filter((parent) => parent.length > 0);
-  if (parents.length !== 1 || !isAncestor(git, parents[0]!, base)) return false;
-  return appliedTree(git, fix, parents[0]!) === git(["rev-parse", `${commit}^{tree}`]).trim();
+  const on = parents.at(-1);
+  if (on === undefined || parents.length > 2 || !isAncestor(git, on, base)) return false;
+  if (appliedTree(git, fix, on) !== git(["rev-parse", `${commit}^{tree}`]).trim()) return false;
+  return parents.length === 1 || holdsOnlyFix(git, fix, parents[0]!, base);
+}
+
+/** The folders whose changes on the default branch can make what CI said of a fix wrong. */
+const judgedWith = (areas: readonly string[]): string[] => [...compiledFolders.map((folder) => `${folder}/`), ...areas, "workflow/goals/"];
+
+/** Whether `base` has changes to the source or the goals that `commit`, and so CI's check of it, lacks. */
+function lacksChanges(git: BranchGit, commit: string, base: string, areas: readonly string[]): boolean {
+  const since = git(["merge-base", commit, base]).trim();
+  return git(["diff-tree", "-r", "--no-renames", "--name-only", since, base, "--", ...judgedWith(areas)]).trim().length > 0;
+}
+
+/** The author and dates of the fix's commit, for a commit made of it. */
+function identity(git: BranchGit, fix: PendingFix): Record<string, string> {
+  const [name, email, date] = git(["log", "-1", "--format=%an%x00%ae%x00%aI", `${fix.merge}^2`]).trim().split("\0");
+  return { GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date!, GIT_COMMITTER_NAME: name!, GIT_COMMITTER_EMAIL: email!, GIT_COMMITTER_DATE: date! };
 }
 
 /** The fix as one commit on `base`, with the fix commit's author and dates: the same commit whenever it is made. Its message holds no text of a model. */
 function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string, title: string): string {
-  const [name, email, date] = git(["log", "-1", "--format=%an%x00%ae%x00%aI", `${fix.merge}^2`]).trim().split("\0");
-  return git(["commit-tree", tree, "-p", base, "-F", "-"], {
-    input: `${title}\n\nLoop-Fix: ${fix.fix}\n${evolutionTrailer}\n`,
-    env: { GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date!, GIT_COMMITTER_NAME: name!, GIT_COMMITTER_EMAIL: email!, GIT_COMMITTER_DATE: date! },
-  }).trim();
+  return git(["commit-tree", tree, "-p", base, "-F", "-"], { input: `${title}\n\nLoop-Fix: ${fix.fix}\n${evolutionTrailer}\n`, env: identity(git, fix) }).trim();
 }
+
+/** Brings the pull request on top of `base`, so that CI builds, measures and tests both changes together. */
+async function onTop(dependencies: PublicationDependencies, fix: PendingFix, pullRequest: PullRequest, tree: string, base: string): Promise<PullRequest> {
+  const { git, host, log } = dependencies;
+  const commit = git(["commit-tree", tree, "-p", pullRequest.headCommit, "-p", base, "-F", "-"], { input: `Merge the default branch\n\nLoop-Fix: ${fix.fix}\n`, env: identity(git, fix) }).trim();
+  await dependencies.sleep(0);
+  host.push(commit, pullRequest.branch);
+  log(`Fix ${fix.fix}: the default branch changed; ${pullRequest.url} is checked again on top of it.`);
+  return withHead(dependencies, pullRequest, commit);
+}
+
+/** How often a fix is brought on top of a default branch that changed again. */
+const toleratedMoves = 5;
 
 /** Opens the fix's pull request, on its branch when an earlier try pushed it already. */
 async function openPullRequest(dependencies: PublicationDependencies, fix: PendingFix, tree: string, base: { readonly branch: string; readonly commit: string }, files: readonly string[], evidence: FixEvidence): Promise<PullRequest> {
@@ -182,7 +209,7 @@ async function openPullRequest(dependencies: PublicationDependencies, fix: Pendi
   return host.open({ branch, base: base.branch, title, body });
 }
 
-async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, ownCommits: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string, onWaiting: () => void): Promise<PublishedFix> {
+async function publishFix(dependencies: PublicationDependencies, fix: PendingFix, ownCommits: ReadonlySet<string>, existing: PullRequest | null, baseBranch: string, onWaiting: () => void, moves = 0): Promise<PublishedFix> {
   const { git, host, log } = dependencies;
   let pullRequest = existing;
   const result = (status: PublishedFix["status"], reason: string | null): PublishedFix => ({ fix: fix.fix, status, pullRequest: pullRequest?.url ?? null, reason });
@@ -212,9 +239,12 @@ async function publishFix(dependencies: PublicationDependencies, fix: PendingFix
       log(`Fix ${fix.fix}: ${pullRequest.url} is open; waiting for CI.`);
     }
     if (host.fetch(pullRequest.branch) !== pullRequest.headCommit || !holdsOnlyFix(git, fix, pullRequest.headCommit, base)) throw new NotMerged("its branch holds something else than the fix");
-    await mergeOncePassed(dependencies, pullRequest);
+    if (lacksChanges(git, pullRequest.headCommit, base, areas)) pullRequest = await onTop(dependencies, fix, pullRequest, tree, base);
+    const { headCommit } = pullRequest;
+    await mergeOncePassed(dependencies, pullRequest, () => lacksChanges(git, headCommit, host.fetch(baseBranch) ?? base, areas));
     return result("merged", null);
   } catch (error) {
+    if (error instanceof Outdated && moves < toleratedMoves) return publishFix(dependencies, fix, ownCommits, pullRequest, baseBranch, onWaiting, moves + 1);
     if (!(error instanceof NotMerged || isExpected(error))) throw error;
     if (error instanceof StillWaiting) onWaiting();
     return result("not_merged", error.message);
