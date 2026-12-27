@@ -6,7 +6,7 @@ import type { AgentFailure, AgentJob, AgentResult, AgentRunner, AgentUsage } fro
 import { JobLog } from "./job-log.js";
 import { childEnvironment } from "./child-environment.js";
 import { claudeNativeBesideShim, resolveExecutable, type ResolvedExecutable } from "./executable.js";
-import { classifyFailure, failure, finishOutput, jsonSchemaOf } from "./job-output.js";
+import { classifyFailure, failure, finishOutput, jsonSchemaOf, maxInvalidAnswers } from "./job-output.js";
 
 /** The only tools a read-only Claude job gets: reading and searching files. */
 export const claudeTools = ["Read", "Grep", "Glob"] as const;
@@ -84,12 +84,46 @@ function succeededCalls(event: Record<string, unknown>): string[] {
   return contentOf(event).flatMap((block) => (block.type === "tool_result" && block.tool_use_id !== undefined && block.is_error !== true ? [block.tool_use_id] : []));
 }
 
+/** The least time another answer is worth asking for. */
+const minimumMinutes = 1;
+
+/** The log file of a job's `number`th answer, beside the first one's. */
+export function answerLogFile(logFile: string, number: number): string {
+  const suffix = ".jsonl";
+  const isJsonl = logFile.endsWith(suffix);
+  return `${isJsonl ? logFile.slice(0, -suffix.length) : logFile}-answer-${number}${isJsonl ? suffix : ""}`;
+}
+
+/** The prompt of the next answer: each run of the CLI is a new session, so it is shown the refused answer. */
+function promptAfter(prompt: string, answer: unknown, problem: string): string {
+  return [
+    prompt, "", "You answered this before, and the answer was refused. That answer:", JSON.stringify(answer),
+    "What was wrong with it:", problem, "Give the whole answer again with this corrected.", "",
+  ].join("\n");
+}
+
+/** What two runs of one job used; a count either lacks is unknown. */
+function sumOf(first: AgentUsage | null, second: AgentUsage | null): AgentUsage | null {
+  if (first === null || second === null) return null;
+  return {
+    inputTokens: first.inputTokens + second.inputTokens,
+    cachedInputTokens: first.cachedInputTokens + second.cachedInputTokens,
+    outputTokens: first.outputTokens + second.outputTokens,
+    costUsd: first.costUsd === null || second.costUsd === null ? null : first.costUsd + second.costUsd,
+  };
+}
+
+/** A run's result, with the answer when that is what was refused. */
+type Run<T> = { readonly result: AgentResult<T>; readonly refused?: { readonly answer: unknown } };
+
 /** How a run of the CLI ended, before its answer is judged. */
 type Ending = { result: ResultEvent | null; guard: AgentFailure | null; timedOut: boolean; code: number | null; stderr: string; diagnostics: string[]; read: string[] };
 
 /**
  * Runs a job with the Claude Code CLI in headless mode, under the user's Claude subscription: file tools only
  * (edits only for a writable job), no MCP servers, no settings or saved session, and the job folder as working directory.
+ * A read-only job whose answer does not match the schema or fails the job's checks is asked again with what was wrong, as
+ * on the Claude API, within the job's time limit. A writable job is not: its files changed already.
  */
 export class ClaudeAdapter implements AgentRunner {
   constructor(
@@ -103,16 +137,31 @@ export class ClaudeAdapter implements AgentRunner {
   ) {}
 
   async run<T>(job: AgentJob<T>): Promise<AgentResult<T>> {
+    let run = await this.runOnce(job);
+    let result = run.result;
+    for (let number = 2; number <= maxInvalidAnswers && !result.ok && run.refused !== undefined && job.workspace.writable !== true; number++) {
+      const timeoutMinutes = job.choice.timeoutMinutes - result.durationMs / 60_000;
+      if (timeoutMinutes < minimumMinutes) break;
+      run = await this.runOnce({
+        ...job, prompt: promptAfter(job.prompt, run.refused.answer, result.failure.message),
+        choice: { ...job.choice, timeoutMinutes }, logFile: answerLogFile(job.logFile, number),
+      });
+      result = { ...run.result, usage: sumOf(result.usage, run.result.usage), durationMs: result.durationMs + run.result.durationMs };
+    }
+    return result;
+  }
+
+  private async runOnce<T>(job: AgentJob<T>): Promise<Run<T>> {
     const started = this.clock();
     const program = this.resolve(this.executable, this.environment);
     if ("problem" in program) {
-      return { ok: false, failure: failure("infra", `${job.label}: the Claude CLI cannot be started: ${program.problem}`), usage: null, durationMs: this.clock() - started, sessionId: null };
+      return { result: { ok: false, failure: failure("infra", `${job.label}: the Claude CLI cannot be started: ${program.problem}`), usage: null, durationMs: this.clock() - started, sessionId: null } };
     }
     const ending = await this.execute(job, program.path);
     const durationMs = this.clock() - started;
     const sessionId = ending.sessionId;
     const usage = ending.result === null ? null : usageOf(ending.result);
-    const failed = (value: AgentFailure): AgentResult<T> => ({ ok: false, failure: value, usage, durationMs, sessionId });
+    const failed = (value: AgentFailure): Run<T> => ({ result: { ok: false, failure: value, usage, durationMs, sessionId } });
     if (ending.guard !== null) return failed(ending.guard);
     if (ending.timedOut) return failed(failure("timeout", `${job.label}: the Claude job ran longer than ${job.choice.timeoutMinutes} minutes and was stopped.`));
     const result = ending.result;
@@ -138,7 +187,8 @@ export class ClaudeAdapter implements AgentRunner {
       return failed(failure("invalid_output", `${job.label}: the result has no structured output: ${(result.result ?? "").slice(0, 500)}`));
     }
     const finished = finishOutput(job, result.structured_output);
-    return finished.ok ? { ok: true, output: finished.output, usage, durationMs, sessionId } : failed(finished.failure);
+    if (!finished.ok) return { ...failed(finished.failure), refused: { answer: result.structured_output } };
+    return { result: { ok: true, output: finished.output, usage, durationMs, sessionId } };
   }
 
   private execute<T>(job: AgentJob<T>, program: string): Promise<Ending & { sessionId: string | null }> {

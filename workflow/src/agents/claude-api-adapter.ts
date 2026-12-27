@@ -5,7 +5,7 @@ import { SetupError } from "../host/setup-error.js";
 import type { AgentFailure, AgentJob, AgentResult, AgentRunner, AgentUsage } from "./agent-job.js";
 import { FileTools, fileTools } from "./claude-api-tools.js";
 import { JobLog } from "./job-log.js";
-import { classifyFailure, failure, finishOutput, jsonSchemaOf } from "./job-output.js";
+import { classifyFailure, failure, finishOutput, jsonSchemaOf, maxInvalidAnswers } from "./job-output.js";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type BetaMessageParam = Anthropic.Beta.Messages.BetaMessageParam;
@@ -33,7 +33,6 @@ const fallbackModels = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-
 const answerTool = "submit_answer";
 const maxTokens = 64_000;
 const maxRequests = 200;
-const maxInvalidAnswers = 3;
 const maxNudges = 2;
 
 export function claudeApiModel(model: string | null): string {
