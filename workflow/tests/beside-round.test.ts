@@ -1,10 +1,10 @@
 import { deepStrictEqual, equal, match, rejects, throws } from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { PooledAgentRunner } from "../src/agents/pooled-agent-runner.js";
+import { GitCommandError, pastOtherWorktrees } from "../src/git/branch-git.js";
 import { MemoryGate } from "../src/host/memory-gate.js";
 import { SharedSlots } from "../src/host/shared-slots.js";
 import { BesideRound, besideRestMilliseconds, pausesWithLoop } from "../src/loop-driver/beside-round.js";
@@ -198,8 +198,8 @@ test("a thread that merges and work beside it use worktrees of the same reposito
   deepStrictEqual([plain("show", "HEAD:thread"), plain("show", "refs/kept:beside"), plain("worktree", "list").split("\n").length], ["12", "12", 1]);
 });
 
-test("a process waits while another works on the worktrees, and a fetch outlasts a registration that vanishes", async () => {
-  const { folder, git, plain } = publishingRepository({ "a.txt": "a\n" });
+test("a process waits while another works on the worktrees, and goes on when that one is killed", async () => {
+  const { folder, plain } = publishingRepository({ "a.txt": "a\n" });
   const other = await holdLocks(join(folder, ".git", "workflow-worktrees.lock"));
   const child = spawn(process.execPath, ["--import", "tsx", "workflow/tests/worktree-user.ts", "beside", folder], { stdio: "ignore" });
   const ended = new Promise<number | null>((resolve) => void child.on("close", resolve));
@@ -207,13 +207,17 @@ test("a process waits while another works on the worktrees, and a fetch outlasts
   deepStrictEqual([child.exitCode, plain("worktree", "list").split("\n").length], [null, 1]);
   await other.kill();
   equal(await ended, 0);
-  // As another process leaves a registration for a moment while it removes the worktree.
-  const registration = join(folder, ".git", "worktrees", "gone");
-  mkdirSync(registration, { recursive: true });
-  for (const [name, text] of [["HEAD", `${"1".repeat(40)}\n`], ["commondir", "../..\n"], ["gitdir", `${join(folder, "..", "gone", ".git")}\n`]] as const) writeFileSync(join(registration, name), text);
-  const fetch = () => git(["fetch", "--quiet", ".", "+HEAD:refs/kept"]);
-  throws(fetch, /worktrees\/gone/);
-  const remover = spawn(process.execPath, ["-e", "console.log(1); setTimeout(() => require('node:fs').rmSync(process.argv[1], { recursive: true }), 300)", registration], { stdio: ["ignore", "pipe", "inherit"] });
-  await new Promise((resolve) => remover.stdout.once("data", resolve));
-  fetch();
+});
+
+test("a command that met a registration that vanished runs again, and any other failure is one", () => {
+  const failing = (times: number, stderr: string) => {
+    let runs = 0;
+    return () => {
+      if (runs++ < times) throw new GitCommandError("git failed", 128, "", stderr);
+      return runs;
+    };
+  };
+  for (const stderr of ["fatal: bad object worktrees/thread-4/HEAD\nerror: . did not send all necessary objects", "fatal: failed to read D:/a/.git/worktrees/thread-4/commondir: No such file or directory"]) equal(pastOtherWorktrees(failing(3, stderr)), 4);
+  throws(() => pastOtherWorktrees(failing(100, "fatal: bad object worktrees/lost/HEAD")), /git failed/);
+  throws(() => pastOtherWorktrees(failing(1, "fatal: bad object 1234")), /git failed/);
 });

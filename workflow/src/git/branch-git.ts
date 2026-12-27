@@ -56,6 +56,18 @@ const repeatMilliseconds = 50;
 /** Whether git failed on another worktree's registration, which another process was adding or removing. */
 const metAnotherWorktree = (error: unknown) => error instanceof GitCommandError && /\bworktrees[\\/]/.test(error.stderr) && /bad object|failed to read|could not open|No such file or directory/.test(error.stderr);
 
+/** Runs a command that may be repeated, again while it meets a registration that another process adds or removes. */
+export function pastOtherWorktrees<T>(run: () => T): T {
+  for (let repeats = 0; ; repeats++) {
+    try {
+      return run();
+    } catch (error) {
+      if (repeats === maximumRepeats || !metAnotherWorktree(error)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, repeatMilliseconds);
+    }
+  }
+}
+
 /**
  * The repository's git: commands run with its git folder (found once) in `cwd`, or in a worktree when `worktree` is given,
  * where git finds the worktree's own git folder. Git does not guard the registrations of worktrees against another process,
@@ -94,13 +106,6 @@ export function processBranchGit(repositoryRoot: string): BranchGit {
         release();
       }
     }
-    for (let repeats = 0; ; repeats++) {
-      try {
-        return runIn(args, options);
-      } catch (error) {
-        if (repeats === maximumRepeats || !readsWorktrees.has(args[0]!) || !metAnotherWorktree(error)) throw error;
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, repeatMilliseconds);
-      }
-    }
+    return readsWorktrees.has(args[0]!) ? pastOtherWorktrees(() => runIn(args, options)) : runIn(args, options);
   };
 }
