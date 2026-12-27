@@ -28,7 +28,7 @@ jobs:
           Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$pack/1.0.3/$pack.1.0.3.nupkg" -OutFile pack.zip
           Expand-Archive pack.zip pack
           $msbuild = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe | Select-Object -First 1
-          $common = @('orig/Chummer/Chummer.csproj', '-t:Rebuild', '-p:Configuration=Release', "-p:TargetFrameworkRootPath=$PWD\pack\build\", '-v:m', '-nologo', '-clp:ErrorsOnly')
+          $common = @('orig/Chummer/Chummer.csproj', '-t:Rebuild', '-p:Configuration=Release', "-p:TargetFrameworkRootPath=$PWD\pack\build\", '-v:m', '-nologo', '-clp:ErrorsOnly', '-p:LangVersion=default', "-p:CustomAfterMicrosoftCommonTargets=$PWD\workflow\prototypes\original-debug-build\no-copy.targets", '-p:GenerateManifests=false', '-p:SignManifests=false')
           & $msbuild @common "-p:OutputPath=$PWD\new\" '-p:DebugType=portable'
           "new compiler: $LASTEXITCODE"
           & $msbuild @common "-p:OutputPath=$PWD\old\" '-p:DebugType=pdbonly' "-p:CscToolPath=$env:windir\Microsoft.NET\Framework\v4.0.30319" '-p:UseSharedCompilation=false'
