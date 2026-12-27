@@ -66,6 +66,15 @@
 - To move to another version, read what changed, then change the version in `workflow/package.json`, the lock file, the fingerprint and the test together. Only a person or a thread of ours does it; the loop cannot.
 - It needs Python 3 and git, on Windows also Git Bash (`GSD_PATH_BASH` names another one).
 
+## Blocks
+
+- A block is one piece of work around the engine that a goal or the harness can name. `workflow/src/blocks/` holds what every block goes through; the loop cannot change it.
+- A block has a place: `build-task`, `check-task`, `close-wave` and `finish` are those of a goal and judge its work, `read-fixtures` only says what the project's fixture files hold. Nothing names blocks for a goal's places yet.
+- Names are looked up in three homes (`block-lists.ts`): the core's own list, the packs the project names (`workflow/packs/<pack>/blocks.json` in the harness's folder), and the project's list, `workflow/blocks/blocks.json` beside its adapter. The project's block wins over a pack's. Nothing can replace `develop-review`, the block with the review. Only a person changes a list.
+- A pack's or a project's block is a program of its own, in any language, and the harness never imports its code. An entry says what it does, its places, its command (started in the list's folder; `node` is the harness's own Node), its files and the minutes a run may take.
+- The program gets the paths of two JSON files as its last arguments: the request to read and the answer to write (`envelope.ts`). What it prints goes to `output.log` beside them. It ends with status 0 once it has answered, also when its answer is `failed`; a failed answer says why in a finding. Another status, no answer, an answer that breaks the contract, a missing proof or a run past its time is a setup error (`run-block.ts`).
+- A block gets no variable whose name says that it holds a key. That is no sandbox: it runs as the user, so read a block before you list it.
+
 ## Contracts
 
 - Data read or written by more than one language is defined by a JSON Schema in `contracts/schemas/`. Edit the schema, then run `npm run contracts:generate`; never edit `contracts/generated/` by hand.

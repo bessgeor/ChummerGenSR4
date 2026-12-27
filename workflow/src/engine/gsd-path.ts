@@ -2,8 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { billingVariables } from "../agents/claude-adapter.js";
-import { childEnvironment } from "../agents/child-environment.js";
+import { keylessEnvironment } from "../agents/child-environment.js";
 import { resolveExecutable } from "../agents/executable.js";
 import { harnessRoot } from "../harness-root.js";
 import { killTree } from "../host/host-runner.js";
@@ -24,8 +23,6 @@ const scripts = {
   workflow: "gsd-path/scripts/workflow_run.py",
 } as const;
 export type GsdPathScript = keyof typeof scripts;
-
-const secret = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
 
 /** `GSD_PATH_JEV` sends a change to an outside service; Python's variables could replace code. */
 const unwanted = /^(?:GSD_PATH_JEV|PYTHON)/i;
@@ -70,11 +67,10 @@ export function gsdPathEnvironment(
   folders: GsdPathFolders,
   userHome = homedir(),
 ): Record<string, string> {
-  const names = Object.keys(environment);
-  const removed = names.filter((name) => secret.test(name) || unwanted.test(name));
-  return childEnvironment(
+  const removed = Object.keys(environment).filter((name) => unwanted.test(name));
+  return keylessEnvironment(
     environment,
-    [...removed, ...billingVariables, "HOME", "USERPROFILE", "GSD_PATH_WORKTREE_ROOT"],
+    [...removed, "HOME", "USERPROFILE", "GSD_PATH_WORKTREE_ROOT"],
     {
       HOME: folders.home,
       USERPROFILE: folders.home,
