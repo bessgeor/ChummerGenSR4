@@ -97,7 +97,8 @@ test("after a retro without an answer its job kind waits a day, and another does
 async function machine(reply: Reply) {
   const agents = new FakeAgents(() => reply);
   const host = evalContext({ agents: () => agents });
-  mkdirSync(join(host.paths.repositoryRoot, "workflow", "src"), { recursive: true });
+  for (const part of ["workflow", "parity"])
+    mkdirSync(join(host.paths.repositoryRoot, part, "src"), { recursive: true });
   mkdirSync(dirname(host.paths.store), { recursive: true });
   const store = new SqliteStore(host.paths.store);
   for (const run of runs("self-review", 5)) await putRecord(store, run);
