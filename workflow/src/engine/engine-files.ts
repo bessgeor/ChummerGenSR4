@@ -140,6 +140,13 @@ export const successCriteria = (project: string): string[] =>
     ),
   );
 
+/** How the plan wants a wave reviewed. GSD Path takes a wave without a word on it as `full`. */
+export function reviewDepth(project: string, wave: number): string {
+  const plan = readFileSync(join(project, engineRecords, "plan", "PLAN.md"), "utf8");
+  const part = plan.split(/^## /m).find((text) => new RegExp(`^Wave ${wave}\\b`).test(text)) ?? "";
+  return /^Review depth:[ \t]*(\S+)/m.exec(part)?.[1] ?? "full";
+}
+
 /** The phase of GSD Path that the project is in, such as `build`. */
 export const enginePhase = (project: string): string | undefined =>
   /^phase:[ \t]*(\S+)/m.exec(

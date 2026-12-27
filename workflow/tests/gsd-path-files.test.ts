@@ -49,6 +49,7 @@ test("a refusal is laid to the tasks whose files it names", () => {
     waveReview({
       wave: 1,
       cycle: 1,
+      depth: "full",
       tasks: [task, other],
       criteria: ["The model loads nothing."],
       problem: { source: "build", text: said, folders: [] },
@@ -69,7 +70,9 @@ test("the reviewer's command hands over the verdict on exactly the commit it is 
   const checked = "a".repeat(40);
   const task = readTask("T001-move.md", source);
   const criteria = ["The model loads nothing."];
-  keepReview(folder, checked, { wave: 1, cycle: 2, tasks: [task], criteria, problem: null });
+  keepReview(folder, checked, {
+    wave: 1, cycle: 2, depth: "full", tasks: [task], criteria, problem: null,
+  });
   const output = join(folder, "sidecar", "wave-1.cycle2.md");
   const ask = (base: string) =>
     spawnSync(reviewCommand(folder), {

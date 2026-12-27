@@ -161,7 +161,7 @@ Project verify: \`${wholeCheck}\`
 - review_panel: off
 - finding_skeptics: off
 
-${waves.map((wave) => `## Wave ${wave} — files\n\nGoal: files\nReview depth: full\n`).join("\n")}
+${waves.map((wave) => `## Wave ${wave} — files\n\nGoal: files\nReview depth: ${wave === 1 ? "full" : "verify-only"}\n`).join("\n")}
 ## Intent coverage
 
 | Criterion | Task | Acceptance |

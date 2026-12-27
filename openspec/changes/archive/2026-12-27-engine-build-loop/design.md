@@ -11,7 +11,12 @@ A wave starts only after the one before has passed. GSD Path would allow the nex
 
 ## The verdict as a review
 
-GSD Path starts a command as the wave's reviewer and reads a file with a fixed form. The harness writes that file from the
+Each task was reviewed before it landed. The plan says per wave whether the reviewer reads the combined change as well
+(`full`) or only the checks decide (`verify-only`). GSD Path insists on `full` for the first wave. The reviewer gets the
+wave as one task, with the same prompt as in a goal's step. For a wave that only checks decide, GSD Path starts no reviewer
+and leaves the file to whoever runs its build, so the harness writes and commits it.
+
+For the others GSD Path starts a command as the wave's reviewer and reads a file with a fixed form. The harness writes that file from the
 result of its checks, under the commit that was checked. The command only copies the file for the commit named in its
 brief, and fails when there is none, so a verdict cannot count for other code.
 
@@ -34,7 +39,8 @@ source, as it is what gets published.
 - A task's command is killed: GSD Path reports a failed try. The harness gives its folder up, and the next round starts it
   again from the harness's checkpoints. A task that is alone in its round works in the project's own folder, which holds
   nothing else then; there the harness goes back to the last commit.
-- A check cannot run to its end: that is no verdict. The build ends without a result and checks again when it is started.
+- A check cannot run to its end, or the reviewer gives no answer: that is no verdict. The build ends without a result and
+  checks again when it is started. After a disturbed capture only what needs the desktop runs again.
 - A task runs out of rounds, or a wave out of reviews: the build ends with the reason. Planning anew is a later change.
 - Anything else that GSD Path refuses is a setup error with its words.
 

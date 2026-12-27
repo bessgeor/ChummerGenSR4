@@ -19,8 +19,8 @@ to do it so that a build survives a restart and no wave starts on a result that 
 
 ## Impact
 
-- Area: what judges the work in the new engine. GSD Path's own reviewer job is replaced by the harness's verdict: each task
-  was reviewed before it landed, and the combined result went through every check. No prompt changes.
+- Area: what judges the work in the new engine. GSD Path's own reviewer job is replaced by the harness's verdict: every check
+  on the combined result, and the harness's reviewer where the plan asks for a review. No prompt changes.
 - Nothing in the loop starts a build yet. Goals get plans of this kind with the next change, and the switch per goal comes
   with it, so the present way of taking steps stays as it is.
 - Evidence: whole builds by the real GSD Path with scripted agents, builds and captures, on Linux and in CI on Windows.

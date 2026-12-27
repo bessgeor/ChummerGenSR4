@@ -5,13 +5,19 @@ import { recursionLimit } from "../graph/run-workflow.js";
 import type { GoalFeedback, GoalState } from "../goal/goal-state.js";
 import { SetupError } from "../host/setup-error.js";
 import { BuildDriver, reasonsOf, type Receipt } from "./build-driver.js";
-import { enginePhase, planOf, readTasks, successCriteria } from "./engine-files.js";
+import {
+  enginePhase,
+  planOf,
+  readTasks,
+  reviewDepth,
+  successCriteria,
+} from "./engine-files.js";
 import type { GsdPath } from "./gsd-path.js";
 import { apart, type StepState } from "./step-graph.js";
 import { openTaskDesk, type TaskDesk } from "./task-desk.js";
 import { taskBuilder, taskStep, type EngineWorkDependencies, type Wave } from "./task-work.js";
-import { waveChecker } from "./wave-check.js";
-import { keepReview, reviewCommand } from "./wave-review.js";
+import { waveChecker, waveStep } from "./wave-check.js";
+import { keepReview, reviewCommand, writeReview, type ReviewDepth } from "./wave-review.js";
 
 export type BuildInput = Omit<Wave, "planOf"> & {
   /** The engine's project with the approved plan: a worktree of the thread's repository. */
@@ -31,7 +37,7 @@ export type BuildEnd = {
   readonly reason: string | null;
   /** Whether a check could not run to its end, so that the build goes on when it is run again. */
   readonly executionFailure: boolean;
-  /** Model time of all tasks, also of those that were built side by side. */
+  /** Model time of all jobs, also of tasks that were built side by side. */
   readonly spentMs: number;
 };
 
@@ -130,23 +136,40 @@ export async function runBuild(
     throw new SetupError(`GSD Path's wave ${building} did not go on after ${mostRetries} retries.`);
   };
 
-  const landed = () => tasksOf().filter((task) => task.status === "done");
+  const depthOf = (number: number): ReviewDepth => {
+    const depth = reviewDepth(project, number);
+    if (depth === "full" || depth === "verify-only") return depth;
+    throw new SetupError(`Wave ${number} asks for a ${depth} review, which the harness has not.`);
+  };
+
+  const landedTasks = () => tasksOf().filter((task) => task.status === "done");
 
   const checkWave = async ({ wave: number, cycle }: Position): Promise<Partial<Position>> => {
     const commit = await driver.head();
-    const ids = landed().map((task) => task.id);
-    const verdict = await check({ wave: number, folder: project, commit, tasks: ids }, signal);
+    const ids = landedTasks().map((task) => task.id);
+    const depth = depthOf(number);
+    const isReviewed = depth === "full";
+    const landed = { wave: number, folder: project, commit, tasks: ids, isReviewed };
+    const verdict = await check(landed, signal);
     if (verdict.executionFailure)
       throw new CheckFailure(`wave ${number} could not be checked: ${verdict.problem!.text}`);
     const tasks = tasksOf().filter((task) => task.wave === number);
     const criteria = successCriteria(project);
     const { problem } = verdict;
-    keepReview(reviews, commit, { wave: number, cycle, tasks, criteria, problem });
+    const reviewed = { wave: number, cycle, depth, tasks, criteria, problem };
+    keepReview(reviews, commit, reviewed);
+    if (!isReviewed) writeReview(project, reviewed);
     return { next: "review", problem, built: problem === null ? verdict.state : null };
   };
 
-  const review = async (position: Position): Promise<Partial<Position>> => {
-    const { wave: number, cycle, problem, built, goal } = position;
+  /** Has GSD Path take the verdict in. Without a reviewer it leaves the file to the harness. */
+  const handOver = async ({ wave: number, cycle, problem }: Position): Promise<void> => {
+    if (depthOf(number) === "verify-only") {
+      // The checkpoint of a refusal comes with its repair tasks.
+      if (problem === null)
+        await driver.keepRecords(`build: record wave ${number} cycle ${cycle} review`, signal);
+      return;
+    }
     let receipt: Receipt;
     do {
       signal.throwIfAborted();
@@ -154,6 +177,11 @@ export async function runBuild(
     } while (receipt.status === "in-flight");
     if (receipt.status !== (problem === null ? "pass" : "blocked") || receipt.blocked.length > 0)
       throw new SetupError(`GSD Path did not take the review: ${reasonsOf(receipt)}`);
+  };
+
+  const review = async (position: Position): Promise<Partial<Position>> => {
+    const { wave: number, problem, built, goal } = position;
+    await handOver(position);
     if (problem !== null) return { next: "repair" };
     const later = tasksOf().filter((task) => task.wave > number && !task.isRepair);
     if (later.length === 0) return { next: "complete" };
@@ -201,9 +229,25 @@ export async function runBuild(
     .compile({ checkpointer });
 
   const configurable = { thread_id: `${input.threadId}/build` };
-  const spentMs = async () => {
-    const steps = await Promise.all(tasksOf().map((task) => taskStep(dependencies, wave, task.id)));
-    return steps.reduce((sum, step) => sum + (step?.spentMs ?? 0), 0);
+  /** Every step that jobs worked on: the tasks', and the waves' for their reviews. */
+  const steps = async () => {
+    const tasks = tasksOf();
+    const waves = [...new Set(tasks.map((task) => task.wave))];
+    const all = await Promise.all([
+      ...tasks.map((task) => taskStep(dependencies, wave, task.id)),
+      ...waves.map((number) => waveStep(dependencies, wave, number)),
+    ]);
+    return all.filter((step) => step !== null);
+  };
+  /** The result with the records and the model time of the whole build. */
+  const ended = async (end: Omit<BuildEnd, "spentMs">): Promise<BuildEnd> => {
+    const worked = await steps();
+    const spentMs = worked.reduce((sum, step) => sum + step.spentMs, 0);
+    if (end.built === null) return { ...end, spentMs };
+    const { goal } = end.built;
+    const records = [...new Set(worked.flatMap((step) => step.records))];
+    const step = { ...goal.step!, records, spentMs };
+    return { ...end, spentMs, built: { ...end.built, goal: { ...goal, step } } };
   };
   try {
     const saved = await apart(() => graph.getState({ configurable }));
@@ -225,11 +269,11 @@ export async function runBuild(
         ? (saved.values as Position)
         : await apart(() => graph.invoke(isNew ? start : null, options));
     const built = end.reason === null ? end.built : null;
-    return { built, reason: end.reason, executionFailure: false, spentMs: await spentMs() };
+    return await ended({ built, reason: end.reason, executionFailure: false });
   } catch (error) {
     if (!(error instanceof CheckFailure)) throw error;
     log(`The build waits: ${error.message}`);
-    return { built: null, reason: error.message, executionFailure: true, spentMs: await spentMs() };
+    return await ended({ built: null, reason: error.message, executionFailure: true });
   } finally {
     await (desk as TaskDesk | null)?.close();
   }

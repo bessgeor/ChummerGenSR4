@@ -17,7 +17,8 @@ test("a plan of two waves is built, each wave checked and reviewed before the ne
   const changes = run.dependencies.worktrees.changes(step.start, step.tip!);
   deepEqual(changes.map((item) => item.path).sort(), [second, third, file].sort());
   equal(end.spentMs, step.spentMs);
-  equal(step.records.length, 6);
+  // A round and a review for each task, and the review of the first wave, which the plan asks for.
+  equal(step.records.length, 7);
   deepEqual(run.reviews(), ["wave-1.cycle1.md", "wave-2.cycle1.md"]);
   equal(enginePhase(run.project), "ship");
   ok(findProof(run.proofs, "whole", codeTree(run.project, "HEAD")));

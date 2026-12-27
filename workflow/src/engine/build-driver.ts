@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import type { GsdPath } from "./gsd-path.js";
+import { engineRecords } from "./proofs.js";
 
 const StoppedSchema = z.looseObject({
   task_id: z.string().optional(),
@@ -66,6 +67,16 @@ export class BuildDriver {
     const which = ["--wave", String(wave), "--cycle", String(cycle)];
     const child = ["--child-command", command, "--wait", String(this.patience)];
     return this.act(signal, "review", ...which, ...child);
+  }
+
+  /** Commits the engine's records, as its driver does after each of its own steps. */
+  async keepRecords(subject: string, signal: AbortSignal): Promise<void> {
+    if ((await this.git(this.project, "status", "--porcelain")) === "") return;
+    const commit = ["--expected-head", await this.head(), "--subject", subject];
+    const why = ["--body", "Why: persist the harness's verdict", "--allow-path", engineRecords];
+    const given = ["checkpoint", "--repo", this.project, ...commit, ...why];
+    const { status, stderr } = await this.engine.run("isolation", given, this.project, signal);
+    if (status !== 0) throw new SetupError(`GSD Path kept no records: ${stderr.trim()}`);
   }
 
   /** Has the driver write tasks that repair what the review of a wave refused. */

@@ -3,11 +3,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { GoalFeedback } from "../goal/goal-state.js";
 import type { EngineTask } from "./engine-files.js";
+import { engineRecords } from "./proofs.js";
+
+export type ReviewDepth = "full" | "verify-only";
 
 export type ReviewedWave = {
   readonly wave: number;
   /** How often the wave was reviewed, this time included. */
   readonly cycle: number;
+  /** `full` when the reviewer read the combined change, `verify-only` when only checks ran. */
+  readonly depth: ReviewDepth;
   readonly tasks: readonly EngineTask[];
   readonly criteria: readonly string[];
   /** Why the harness refuses the wave; null when all its checks passed. */
@@ -34,9 +39,9 @@ function blamed({ tasks, problem }: ReviewedWave): readonly EngineTask[] {
 
 /**
  * GSD Path's review file of a wave, from the harness's verdict: each task was reviewed before it
- * was taken in, and their combined result went through every check. A refusal that is laid to
- * several tasks fails the success criteria they serve, since GSD Path then writes one repair task
- * that may change the files of all of them.
+ * was taken in, and their combined result went through every check, and the review if it is due. A
+ * refusal that is laid to several tasks fails the success criteria they serve, since GSD Path then
+ * writes one repair task that may change the files of all of them.
  */
 export function waveReview(reviewed: ReviewedWave): string {
   const { wave, cycle, tasks, criteria, problem } = reviewed;
@@ -90,7 +95,7 @@ export function waveReview(reviewed: ReviewedWave): string {
     "",
     `Wave verdict: ${problem === null ? "pass" : "blocked"}`,
     `Cycle: ${cycle}`,
-    "Depth: full",
+    `Depth: ${reviewed.depth}`,
     `Tasks reviewed: ${tasks.length}`,
     "",
     ...tasks.flatMap(taskBlock),
@@ -117,6 +122,14 @@ export function waveReview(reviewed: ReviewedWave): string {
 /** The review's name among the kept ones. It counts only for the commit that was checked. */
 export const reviewFile = (commit: string, wave: number, cycle: number) =>
   `${commit}-wave-${wave}.cycle${cycle}.md`;
+
+/** Writes the review into the project, as GSD Path wants it from whoever runs its build. */
+export function writeReview(project: string, reviewed: ReviewedWave): void {
+  const folder = join(project, engineRecords, "review");
+  mkdirSync(folder, { recursive: true });
+  const { wave, cycle } = reviewed;
+  writeFileSync(join(folder, `wave-${wave}.cycle${cycle}.md`), waveReview(reviewed));
+}
 
 /** Keeps the review of a wave, for the command that GSD Path starts as its reviewer. */
 export function keepReview(folder: string, commit: string, reviewed: ReviewedWave): void {

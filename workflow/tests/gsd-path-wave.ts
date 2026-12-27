@@ -161,9 +161,9 @@ export async function wave(replies: GoalReplies = {}, scripts: WaveScripts = {})
     build: (given: TaskRequest, signal = new AbortController().signal) =>
       taskBuilder(dependencies, shared)(given, signal),
     /** Checks what the tasks make together, with a new checker. */
-    check: (tasks: readonly string[], number = 1) =>
+    check: (tasks: readonly string[], number = 1, isReviewed = false) =>
       waveChecker(dependencies, shared)(
-        { wave: number, folder: sources, commit: git("rev-parse", "HEAD"), tasks },
+        { wave: number, folder: sources, commit: git("rev-parse", "HEAD"), tasks, isReviewed },
         new AbortController().signal,
       ),
   };

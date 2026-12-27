@@ -90,6 +90,17 @@ test("a screen that the tasks change together refuses the wave", async () => {
   equal(run.proof(), null);
 });
 
+test("a reviewer without an answer is no verdict on the code, and is asked again", async () => {
+  const run = await landedWave();
+  const failure = { failure: { kind: "timeout", message: "no answer", resetsAt: null } as never };
+  const { reply } = run.agents;
+  run.agents.reply = () => failure;
+  const refused = await run.check(["T001", "T002"], 1, true);
+  equal(refused.executionFailure, true, refused.problem?.text);
+  run.agents.reply = reply;
+  equal((await run.check(["T001", "T002"], 1, true)).problem, null);
+});
+
 test("a check that could not run is no verdict on the code, and runs again", async () => {
   const run = await landedWave({ goal: { savesStatus: () => 2 } });
   const { problem, executionFailure } = await run.check(["T001", "T002"]);
