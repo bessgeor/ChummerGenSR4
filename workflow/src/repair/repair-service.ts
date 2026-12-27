@@ -21,7 +21,7 @@ import { AttemptDeadline } from "./attempt-deadline.js";
 import { AttemptProgress } from "./attempt-progress.js";
 import { attemptFolder, tryFolderName, writeArchive, type AttemptDocument, type TryDocument, type TrySummary } from "./attempt-archive.js";
 import { checkNarrowly, type AttemptBuild, type CheckRow, type NarrowCheck } from "./attempt-host.js";
-import type { AttemptSummary, CheckExecution, ClusterRepair, EarlierAttempt, RepairStatus, RepairUpdate } from "./cluster-repair.js";
+import { noPatchReason, type AttemptSummary, type CheckExecution, type ClusterRepair, type EarlierAttempt, type RepairStatus, type RepairUpdate } from "./cluster-repair.js";
 import { commitPatch, type Patch } from "./patch.js";
 import { guardPatch } from "./patch-guard.js";
 import { PlannedAttempt, type JobsOutcome } from "./planned-attempt.js";
@@ -605,7 +605,7 @@ export class RepairService {
     if (failure !== null) return rejected(failure.kind === "timeout" ? "deadline" : "model", `${failure.kind}: ${failure.message}`);
     if (jobs.rejection !== null) return rejected(jobs.rejection.stage, jobs.rejection.reason);
     if (answer === null) throw new Error(`${label}: a finished job without a failure has an answer.`);
-    if (answer.outcome === "no_patch") return rejected("model", `no_patch: ${answer.reason}`);
+    if (answer.outcome === "no_patch") return rejected("model", noPatchReason(answer.reason));
     const guard = guardPatch(patch, answer.files);
     if (guard.length > 0) return rejected("patch", guard.join("; "), { guard });
     const remaining = deadline - this.dependencies.now().getTime();
