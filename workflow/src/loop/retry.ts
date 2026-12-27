@@ -1,5 +1,5 @@
 import type { RunOptions } from "../options/run-options.js";
-import { attemptLostExecution, finishedAttempts, type ClusterRepair, type EarlierAttempt, type RepairUpdate } from "../repair/cluster-repair.js";
+import { attemptLostExecution, finishedAttempts, madeNoPatch, type ClusterRepair, type EarlierAttempt, type RepairUpdate } from "../repair/cluster-repair.js";
 import type { ClusterWidening, WideningStage } from "../widening/cluster-widening.js";
 
 /** The latest rejection of a cluster's attempt, as an earlier attempt would record it, and whether it was an execution failure. */
@@ -66,12 +66,13 @@ export function nextAttempts(clusterIds: readonly string[], repairs: Readonly<Re
   return result;
 }
 
+/** An attempt whose jobs found no patch gets no next one: that would be asked the same, of the same source, with no patch to learn from. */
 export function retryPlan(repairs: Readonly<Record<string, ClusterRepair>>, widenings: Readonly<Record<string, ClusterWidening>>, limits: RetryLimits): RetryPlan {
   const retry: string[] = [];
   const budget: string[] = [];
   for (const repair of Object.values(repairs).sort((left, right) => (left.clusterId < right.clusterId ? -1 : left.clusterId > right.clusterId ? 1 : 0))) {
     const rejection = latestRejection(repair, widenings[repair.clusterId]);
-    if (rejection === null || !repeatable(rejection) || finishedAttempts(repair) >= limits.maxAttempts) continue;
+    if (rejection === null || !repeatable(rejection) || madeNoPatch(repair.attempt!) || finishedAttempts(repair) >= limits.maxAttempts) continue;
     (limits.budgetSpent ? budget : retry).push(repair.clusterId);
   }
   return { retry, budget };
