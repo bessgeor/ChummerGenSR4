@@ -8,7 +8,7 @@ import { fixtureCaseFile } from "../src/cases/case-plan.js";
 import { writeSuite } from "../src/cases/suite.js";
 import { registryPaths } from "../src/discovery/registry.js";
 
-type Pass = { name: string; app: string; cases: string[]; cache?: boolean };
+type Pass = { name: string; app: string; cases: string[]; cache?: boolean; uiTree?: boolean };
 const root = process.cwd();
 const machines = JSON.parse(readFileSync(process.argv[2]!, "utf8")).machines as Pass[][];
 const suite = join(root, "parity", "cases", "trial-suite.json");
@@ -32,6 +32,7 @@ for (const pass of machines[Number(process.argv[3])]!) {
   const run = spawnSync(process.execPath, ["--import", "tsx", "workflow/src/steps/capture-main.ts",
     "--case-file", suite, ...pass.cases.flatMap((name) => ["--case", name]), "--settings-overlay", overlay,
     ...(pass.cache ? ["--canonical-cache", join(root, "out", "canonical-cache")] : []),
+    ...(pass.uiTree ? ["--ui-tree"] : []),
     "--candidate-exe", pass.app === "original" ? copyOfOriginal() : join(root, "out", "apps", pass.app, "bin", "ChummerGenSR4.exe"),
     "--run-folder-file", folderFile], { stdio: "inherit" });
   const seconds = Math.round((Date.now() - started) / 1000);

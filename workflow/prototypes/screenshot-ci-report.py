@@ -44,3 +44,20 @@ lines = {tuple(l for l in json.load(open(f, encoding="utf-8"))["keyLines"] if no
 print("environments", len(lines))
 common = set.intersection(*map(set, lines)) if lines else set()
 for index, item in enumerate(lines): print(index, [l for l in item if l not in common] or [l for l in item if not l.startswith(("system-colour", "window-metric", "runner"))])
+
+from PIL import Image, ImageChops
+charts = collections.defaultdict(collections.Counter)
+for row in rows:
+    if "chart" in row["pass"] or "cmdkarmagained-click-b6bc" in row["case"]:
+        for side in ("original", "candidate"): charts[row["case"], row["capture"]][row["machine"], row[side][:6]] += 1
+for key, value in charts.items(): print(key, dict(value))
+shown = 0
+for row in rows:
+    if not row["passed"] and 0 < row["difference"] < 0.001 and shown < 6:
+        shown += 1
+        base = glob.glob(glob.escape(f"{folder}/machine-{row['machine']}/{row['pass']}/captures") + "/*/canonical/" + row["capture"] + ".png")
+        one = [path for path in base if "karmagained" in path or len(base) == 1]
+        a, b = (Image.open(path).convert("RGB") for path in (one[0], one[0].replace("canonical", "candidate")))
+        difference = ImageChops.difference(a, b)
+        x0, y0, x1, y1 = difference.getbbox()
+        print(row["machine"], row["pass"], row["capture"], "box", (x0, y0, x1, y1), [((x, y), a.getpixel((x, y)), b.getpixel((x, y))) for y in range(y0, y1) for x in range(x0, x1) if difference.getpixel((x, y)) != (0, 0, 0)][:12])
