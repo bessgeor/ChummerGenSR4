@@ -3560,6 +3560,140 @@
       "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
+      "case": "build-Skull Carver - precareer@powercontrol-chkdiscountedgeas-checkedchanged-d9519cbc",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "powercontrol-chkdiscountedgeas-checkedchanged-d9519cbc",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "chkDiscountedGeas"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "geas-toggled"
+        },
+        {
+          "type": "click",
+          "control": "chkDiscountedGeas"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "geas-restored"
+        }
+      ],
+      "actionsSha256": "87f36e0fdf63d5b83703c386c5aef230509d32ebcbd0ef8e57b491471e529549",
+      "target": "PowerControl#chkDiscountedGeas_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PowerControl.chkDiscountedGeas.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/PowerControl#chkDiscountedGeas_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@powercontrol-cmddelete-click-6521508f",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "powercontrol-cmddelete-click-6521508f",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-power-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-after"
+        }
+      ],
+      "actionsSha256": "5560c11c3ea23a4e56fe0d29acebffcf85b1401bb57247f694a2fb52cb2b8901",
+      "target": "PowerControl#cmdDelete_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PowerControl.cmdDelete.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/PowerControl#cmdDelete_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@skillcontrol-cboskillname-selectedindexchanged-f19d61aa",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -20810,6 +20944,90 @@
       "admittedUtc": "2026-12-26T02:57:37.866Z"
     },
     {
+      "case": "build-technotest@frmselectquality-cmdok-click-a9c9bdcb",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectquality-cmdok-click-a9c9bdcb",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Astral Chameleon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "requirement-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "back-on-common"
+        }
+      ],
+      "actionsSha256": "3ef38804872e50099519efc72c923530bcd7dcbffe1e2c800843f5d9d6728394",
+      "target": "frmSelectQuality#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.cmdOK.Click#Message_SelectQuality_QualityRequirement + …"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmSelectQuality#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
       "case": "build-technotest@frmselectvehicle-chkusedvehicle-checkedchanged-3db07e64",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -21461,6 +21679,211 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-chkphysicalcm-checkedchanged-a5494404",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-a5494404",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-before"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-4"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-5"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-6"
+        }
+      ],
+      "actionsSha256": "13a19169743776a1f5d243bcbb88051fda2cdfe54cf1c157c4ca0c33ae2048a7",
+      "target": "frmCareer#chkPhysicalCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkPhysicalCM6.CheckedChanged",
+          "frmCareer.chkPhysicalCM5.CheckedChanged",
+          "frmCareer.chkPhysicalCM4.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmCareer#chkPhysicalCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-chkstuncm-checkedchanged-cf0c7646",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-cf0c7646",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Stun"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Long Stun Track"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "8"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-track-extended"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM13"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-13-filled"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM14"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-14-filled"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM15"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-15-filled"
+        }
+      ],
+      "actionsSha256": "23d0ae2b761caf8664988f4823380cb2d0ba301b995972744b100e3bf16a5533",
+      "target": "frmCareer#chkStunCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkStunCM15.CheckedChanged",
+          "frmCareer.chkStunCM14.CheckedChanged",
+          "frmCareer.chkStunCM13.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmCareer#chkStunCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-chkweaponaccessoryinstalled-checkedcha-03e29119",
@@ -29379,6 +29802,105 @@
       "admittedUtc": "2026-12-26T01:14:40.991Z"
     },
     {
+      "case": "career-mage_optional_career@frmcreatespell-chkmodifier-checkedchanged-797118e7",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-797118e7",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-health"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier3"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier4"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 300
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier5"
+        }
+      ],
+      "actionsSha256": "ee09122c0fca47bedcacb76e14dd2e51c80ed7d0eda5aaf699dc4a190e967e71",
+      "target": "frmCreateSpell#chkModifier_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.chkModifier5.CheckedChanged",
+          "frmCreateSpell.chkModifier4.CheckedChanged",
+          "frmCreateSpell.chkModifier3.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmCreateSpell#chkModifier_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
       "case": "career-mage_optional_career@frmselectcyberware-nudessdiscount-valuechanged-81bf3de8",
       "fixtureCase": "career-mage_optional_career",
       "mode": "career",
@@ -31764,6 +32286,123 @@
         ]
       },
       "admittedUtc": "2026-12-27T00:56:27.776Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmdaddmaneuver-click-12c1d49e",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmaneuver-click-12c1d49e",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "10"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMartialArts",
+          "item": "Judo"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddManeuver"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "maneuver-not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ],
+      "actionsSha256": "f8ae309ac137d8fe340b3310ecf7f78b220461ea09619a779e5cf39335e8872d",
+      "target": "frmCareer#cmdAddManeuver_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddManeuver.Click#Message_NotEnoughKarma"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmCareer#cmdAddManeuver_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-cmdarmorbincrease-click-db90fbba",
@@ -36570,6 +37209,115 @@
         ]
       },
       "admittedUtc": "2026-11-30T03:11:13.422Z"
+    },
+    {
+      "case": "career-test_adept@frmcareer-cmdimproveagi-click-d31e94b7",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveagi-click-d31e94b7",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Agility (AGI)"
+        },
+        {
+          "type": "capture",
+          "name": "common-no-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveAGI"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "20"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Agility (AGI)"
+        },
+        {
+          "type": "capture",
+          "name": "common-with-karma"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveAGI"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        }
+      ],
+      "actionsSha256": "4300ee545ddf6e5c9c21d27b3b81c99f7ee5479e3749466b3b2be398777e61fb",
+      "target": "frmCareer#cmdImproveAGI_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdImproveAGI.Click#Message_ConfirmKarmaExpense",
+          "frmCareer.cmdImproveAGI.Click#Message_NotEnoughKarma"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T010423Z-b81456f4",
+        "runId": "20261227T013635Z-72320686",
+        "records": [
+          "disc-wf-20261227T010423Z-b81456f4/rank/1",
+          "disc-wf-20261227T010423Z-b81456f4/frmCareer#cmdImproveAGI_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T01:46:28.652Z"
     },
     {
       "case": "career-test_adept@frmcareer-tabadept-152801cb",
