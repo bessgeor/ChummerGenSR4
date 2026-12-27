@@ -4532,6 +4532,57 @@
     {
       "path": "../fixtures/characters/hacker4boegspriet.chum",
       "mode": "build",
+      "scenario": "frmcreate-cmdaddarmor-click-b948ef5b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/hacker4boegspriet.chum",
+      "mode": "build",
       "scenario": "frmcreate-cmddeletegear-click-21790935",
       "actions": [
         {
@@ -18959,6 +19010,34 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-trequalities-afterselect-15a0e8c4",
+      "actions": [
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Mystic Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-trespells-afterselect-31ba2a1f",
       "actions": [
         {
@@ -19138,6 +19217,42 @@
         {
           "type": "capture",
           "name": "common-alias-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-txtbackground-textchanged-89422ddd",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "character-info-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtBackground",
+          "value": "Seattle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "background-changed"
         }
       ]
     },
@@ -20957,6 +21072,82 @@
     {
       "path": "../fixtures/characters/rigger_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-txtconcept-textchanged-7b794200",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "concept-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtConcept",
+          "value": "Rigger"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "concept-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-txtdescription-textchanged-831562db",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "description-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtDescription",
+          "value": "Tall"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "description-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
       "scenario": "frmselectvehicle-nudmarkup-valuechanged-88ce70f8",
       "actions": [
         {
@@ -21211,6 +21402,45 @@
         {
           "type": "capture",
           "name": "contact-renamed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkcommlinks-checkedchanged-b9be1076",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-commlinks"
+        },
+        {
+          "type": "click",
+          "control": "chkCommlinks"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "gear-commlinks-checked"
         }
       ]
     },
@@ -24731,6 +24961,61 @@
     {
       "path": "../fixtures/characters/test_adept.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-2b8280d9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-before"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-one"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-two"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-three"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
       "scenario": "frmcareer-chkstuncm-checkedchanged-cce0b8fa",
       "actions": [
         {
@@ -27763,6 +28048,57 @@
         {
           "type": "capture",
           "name": "common-after-wil"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmdkarmaspent-click-ad3e1701",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "karma-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaSpent"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "karma-spent-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-page-after-cancel"
         }
       ]
     },
