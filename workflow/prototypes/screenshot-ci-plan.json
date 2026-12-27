@@ -1,0 +1,156 @@
+{
+ "machines": [
+  [
+   {
+    "name": "same",
+    "app": "original",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "career-rigger_career@frmcareer-cmdimprovestr-click-a7da0d5d",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-ai_optional@frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+     "career-mage_optional_career@frmcareer-tslifestylename-click-e17eded9",
+     "build-spirit@frmselectcritterpower-2bd66a4f",
+     "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df",
+     "build-hacker4boegspriet@frmcreate-txtsex-textchanged-1bd8eeed",
+     "career-Skull Carver - career@frmcareer-treweapons-afterselect-72e33c15",
+     "career-technomancer_optional_career@frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
+     "build-rigger@frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db"
+    ],
+    "cache": true
+   },
+   {
+    "name": "master",
+    "app": "master",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "career-rigger_career@frmcareer-cmdimprovestr-click-a7da0d5d",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-ai_optional@frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+     "career-mage_optional_career@frmcareer-tslifestylename-click-e17eded9",
+     "build-spirit@frmselectcritterpower-2bd66a4f",
+     "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df",
+     "build-hacker4boegspriet@frmcreate-txtsex-textchanged-1bd8eeed",
+     "career-Skull Carver - career@frmcareer-treweapons-afterselect-72e33c15",
+     "career-technomancer_optional_career@frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
+     "build-rigger@frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db"
+    ],
+    "cache": true
+   },
+   {
+    "name": "nofix",
+    "app": "nofix",
+    "cases": [
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db",
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b"
+    ],
+    "cache": true
+   },
+   {
+    "name": "digit",
+    "app": "digit",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df"
+    ],
+    "cache": true
+   }
+  ],
+  [
+   {
+    "name": "same",
+    "app": "original",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "career-rigger_career@frmcareer-cmdimprovestr-click-a7da0d5d",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-ai_optional@frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+     "career-mage_optional_career@frmcareer-tslifestylename-click-e17eded9",
+     "build-spirit@frmselectcritterpower-2bd66a4f",
+     "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df",
+     "build-hacker4boegspriet@frmcreate-txtsex-textchanged-1bd8eeed",
+     "career-Skull Carver - career@frmcareer-treweapons-afterselect-72e33c15",
+     "career-technomancer_optional_career@frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
+     "build-rigger@frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db"
+    ],
+    "cache": true
+   },
+   {
+    "name": "master",
+    "app": "master",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "career-rigger_career@frmcareer-cmdimprovestr-click-a7da0d5d",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-ai_optional@frmselectmartialartmaneuver-cmdcancel-click-1af9517e",
+     "career-mage_optional_career@frmcareer-tslifestylename-click-e17eded9",
+     "build-spirit@frmselectcritterpower-2bd66a4f",
+     "career-Шпала - карьера@frmcareer-tremetamagic-afterselect-129358e8",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df",
+     "build-hacker4boegspriet@frmcreate-txtsex-textchanged-1bd8eeed",
+     "career-Skull Carver - career@frmcareer-treweapons-afterselect-72e33c15",
+     "career-technomancer_optional_career@frmcareer-nudcomplexformrating-valuechanged-4296dcfc",
+     "build-rigger@frmselectadvancedlifestyle-cbonecessities-select-373ca6d0",
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db"
+    ],
+    "cache": true
+   },
+   {
+    "name": "nofix",
+    "app": "nofix",
+    "cases": [
+     "build-facemage_Sam@spiritcontrol-cmddelete-click-fd3fa347",
+     "build-rigger@frmcreate-cmdaddgear-click-14b72d2d",
+     "career-Skull Carver - career@frmcareer-cmdaddweek-click-c6243b29",
+     "career-technotest - career@frmcareer-cmdaddcomplexform-click-3b26aed3",
+     "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
+     "career-Шпала - карьера@frmcareer-cmdimprovebod-click-317a14db",
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b"
+    ],
+    "cache": true
+   },
+   {
+    "name": "digit",
+    "app": "digit",
+    "cases": [
+     "build-technotest@frmcreate-tsmartialartsnotes-click-caef464b",
+     "build-Diego_v_alpha2_by_bessgeor@frmcreate-tssafehouse-click-43c5ff28",
+     "build-mage_karma_optional@frmcreate-tslifestylename-click-8752b4df"
+    ],
+    "cache": true
+   }
+  ]
+ ]
+}
