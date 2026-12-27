@@ -1357,6 +1357,66 @@
       "admittedUtc": "2026-11-30T01:14:17.221Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-nudrating-valuechanged-1c5feb4e",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "powercontrol-nudrating-valuechanged-1c5feb4e",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "3"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-rating-changed"
+        }
+      ],
+      "actionsSha256": "92c098e11255749f5d868c837745df49bd4b65042e27c63790e2469067225139",
+      "target": "PowerControl#nudRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PowerControl.nudRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/PowerControl#nudRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@skillcontrol-cboknonwledgeskillcategory-selected-3e4331da",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -3257,6 +3317,104 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectcyberware-nudrating-valuechanged-0049bac9",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectcyberware-nudrating-valuechanged-0049bac9",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Rating:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Muscle Toner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-rated-item"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-rating-two"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-rating-four"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "8677c677d016e1cd39db5a158580533fd09fad9cace4320413e0d37dd2516bde",
+      "target": "frmSelectCyberware#nudRating_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCyberware.nudRating.ValueChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmSelectCyberware#nudRating_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmselectgear-cmdokadd-click-9e8fbca1",
@@ -12849,6 +13007,87 @@
       "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
+      "case": "build-rigger@frmcreate-tsvehiclename-click-3eba3b3b",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tsvehiclename-click-3eba3b3b",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Name Vehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Vehicle (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-vehicle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-closed"
+        }
+      ],
+      "actionsSha256": "76723c637fda6b163f9102c94f0ab711274174417450e10b983cb4abd0d66b67",
+      "target": "frmCreate#tsVehicleName_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsVehicleName.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmCreate#tsVehicleName_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
+    },
+    {
       "case": "build-rigger@frmcreate-tsweaponaddaccessory-click-6b988470",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -17874,6 +18113,90 @@
       "admittedUtc": "2026-12-24T08:32:58.483Z"
     },
     {
+      "case": "build-spirit@frmselectcritterpower-trepowers-afterselect-71551163",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmselectcritterpower-trepowers-afterselect-71551163",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCritterPower"
+        },
+        {
+          "type": "waitFor",
+          "label": "Range:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-dialog"
+        },
+        {
+          "type": "selectItem",
+          "control": "trePowers",
+          "item": "Animal Control"
+        },
+        {
+          "type": "waitFor",
+          "label": "Points:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "critter-powers-after-cancel"
+        }
+      ],
+      "actionsSha256": "48ad9dcb40c8f27ad7ad3b7ecc7524063c670466dc61615e3b824ba0cd535d00",
+      "target": "frmSelectCritterPower#trePowers_AfterSelect",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCritterPower.trePowers.AfterSelect"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmSelectCritterPower#trePowers_AfterSelect/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
+    },
+    {
       "case": "build-spirit@skillgroupcontrol-nudskill-valuechanged-927e94da",
       "fixtureCase": "build-spirit",
       "mode": "build",
@@ -18407,6 +18730,103 @@
         ]
       },
       "admittedUtc": "2026-12-27T05:09:55.486Z"
+    },
+    {
+      "case": "build-technomancer_optional@frmcreate-tabstreetgear-tabweapons-87f0a6a6",
+      "fixtureCase": "build-technomancer_optional",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tabweapons-87f0a6a6",
+      "fixture": "../fixtures/characters/technomancer_optional.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Black Market Pipeline"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "quality-value"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-black-market"
+        }
+      ],
+      "actionsSha256": "d74201d2e196a8f6ce53779ecf59dd3fe92c9ca1c88b6ce1ed0bfcdca39aa378",
+      "target": "frmCreate/tabStreetGear/tabWeapons",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.chkWeaponBlackMarketDiscount"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmCreate/tabStreetGear/tabWeapons/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
       "case": "build-technomancer_optional@frmselectmartialartadvantage-cmdok-click-a1522e55",
@@ -20442,6 +20862,87 @@
         ]
       },
       "admittedUtc": "2026-12-25T14:06:23.000Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-tabvehicles-c0b72a04",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-tabvehicles-c0b72a04",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "waitFor",
+          "label": "Vehicle Modification"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-confirmation"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Vehicle Weapon"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-selected"
+        }
+      ],
+      "actionsSha256": "d9295e2bbc1c9f769c48bb43bfb3c50be81abd89b939725d5e0f42d0348ef514",
+      "target": "frmCreate/tabVehicles",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.lblVehicleWeaponAmmo",
+          "frmCreate.lblVehicleWeaponMode",
+          "frmCreate.lblVehicleWeaponName",
+          "frmCreate.lblVehicleWeaponAP",
+          "frmCreate.lblVehicleWeaponCategory",
+          "frmCreate.lblVehicleWeaponDamage"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmCreate/tabVehicles/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
       "case": "build-technotest@frmcreate-trecomplexforms-afterselect-98b7471e",
@@ -31197,6 +31698,73 @@
         ]
       },
       "admittedUtc": "2026-12-26T19:38:10.587Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmcareer-cmdaddvehiclelocation-click-61fc1fe2",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddvehiclelocation-click-61fc1fe2",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicleLocation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after"
+        }
+      ],
+      "actionsSha256": "9b336d12b406075c7ab0e6bf5e1c4f2e1362546a8b63e58ee4d6141053ab9250",
+      "target": "frmCareer#cmdAddVehicleLocation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddVehicleLocation.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmCareer#cmdAddVehicleLocation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
       "case": "career-mage_optional_career@frmcareer-cmdrolldrain-click-1e821586",
@@ -45091,6 +45659,135 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:10:20.036Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdweaponbuyammo-click-7e9a8d94",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdweaponbuyammo-click-7e9a8d94",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Contact Lenses (Rating 3)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "waitFor",
+          "label": "Markup:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Flare Compensation"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-overfilled"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Defiance EX Shocker"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ammo Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "capacity-reached"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "after-message"
+        }
+      ],
+      "actionsSha256": "9d7937819cad4858782706f3b5404b8d2900e02e4458fdd419b12e44949a38cd",
+      "target": "frmCareer#cmdWeaponBuyAmmo_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdWeaponBuyAmmo.Click",
+          "frmCareer.cmdWeaponBuyAmmo.Click#Message_CapacityReached"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T055103Z-01277296",
+        "runId": "20261227T061049Z-709300f4",
+        "records": [
+          "disc-wf-20261227T055103Z-01277296-ahead/rank/1",
+          "disc-wf-20261227T055103Z-01277296-ahead/frmCareer#cmdWeaponBuyAmmo_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
