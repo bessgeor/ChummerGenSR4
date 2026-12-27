@@ -23,6 +23,9 @@ export function failure(kind: AgentFailureKind, message: string): AgentFailure {
   return { kind, message: message.length > 4000 ? `${message.slice(0, 4000)}…` : message };
 }
 
+/** How many answers a job may give before a refused one is its result. */
+export const maxInvalidAnswers = 3;
+
 /** Validates a job's answer: its schema, then the job's own checks. Anything that fails is `invalid_output`. */
 export function finishOutput<T>(job: Pick<AgentJob<T>, "schema" | "validate">, answer: unknown):
   { readonly ok: true; readonly output: T } | { readonly ok: false; readonly failure: AgentFailure } {

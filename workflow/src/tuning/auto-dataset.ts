@@ -14,8 +14,8 @@ import { defaultMaximumExposures, type Exposure } from "./holdout.js";
 /** The automatic dataset's seed and test share: fixed, so every version keeps each cluster and target in its partition. */
 export const autoDatasetSeed = "auto";
 export const autoDatasetTestPercent = 50;
-/** The most items a partition of an automatic dataset has: every one costs a model job in up to two runs. */
-export const autoDatasetItems = 12;
+/** The most items a partition of an automatic dataset has: every one costs a model job in up to two runs. A ranking reads every target, so its jobs take many times as long as the others. */
+export const autoDatasetItems: Readonly<Record<EvaluatedJobKind, number>> = { hypothesis: 24, challenge: 24, rank: 12, scenario: 24 };
 
 /** The records of a job kind. One search reads them: pages by offset would repeat or miss a record that a running workflow stores in between. */
 async function recordsOf(store: BaseStore, jobKind: EvaluatedJobKind): Promise<EvalRecord[]> {
@@ -78,7 +78,7 @@ export function selectedItems(records: readonly EvalRecord[], exposures: readonl
   for (const record of newestFirst) {
     const key = partitionKeyOf(record);
     const partition = partitionOf(autoDatasetSeed, key, autoDatasetTestPercent);
-    if (chosen.has(itemOf(record)) || items[partition] >= autoDatasetItems) continue;
+    if (chosen.has(itemOf(record)) || items[partition] >= autoDatasetItems[record.jobKind as EvaluatedJobKind]) continue;
     const added = partition === "development" ? [] : exposures.filter((exposure) => exposure.jobKind === record.jobKind && exposure.testItems.includes(key) && !seen.has(exposure));
     if (added.length > 0 && seen.size + added.length >= defaultMaximumExposures) continue;
     // Reads the thread's folder, so it comes last and only until the partitions are full.

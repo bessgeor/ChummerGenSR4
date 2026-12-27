@@ -182,9 +182,9 @@ test("an invalid autoTuning in the profile is a setup error naming the profile, 
   const path = join(folder, "profile.json");
   const write = (autoTuning: unknown) => writeFileSync(path, JSON.stringify({ autoTuning }));
   write({ every: 5, dataset: "auto-next", minPass: 0.4, candidates: 3 });
-  deepStrictEqual(resolveAutoTuning(loadProfile({ PARITY_WORKFLOW_PROFILE: path }).autoTuning), { every: 5, dataset: "auto-next", minPass: 0.4, candidates: 3 });
+  deepStrictEqual(resolveAutoTuning(loadProfile({ PARITY_WORKFLOW_PROFILE: path }).autoTuning), { every: 5, dataset: "auto-next", minPass: 0.4, candidates: 3, minPairs: 8 });
   write({});
-  deepStrictEqual(resolveAutoTuning(loadProfile({ PARITY_WORKFLOW_PROFILE: path }).autoTuning), { every: 12, dataset: "auto-hypothesis", minPass: 0.5, candidates: 1 });
+  deepStrictEqual(resolveAutoTuning(loadProfile({ PARITY_WORKFLOW_PROFILE: path }).autoTuning), { every: 12, dataset: "auto-hypothesis", minPass: 0.5, candidates: 1, minPairs: 8 });
   for (const autoTuning of [{ every: 0 }, { every: 2.5 }, { every: "12" }, { dataset: "Auto Hypothesis" }, { minPass: 1.5 }, { candidates: 4 }, { candidates: 0 }, { cadence: 3 }]) {
     write(autoTuning);
     throws(() => loadProfile({ PARITY_WORKFLOW_PROFILE: path }), (error: Error) => error instanceof SetupError && error.message.includes(path), JSON.stringify(autoTuning));

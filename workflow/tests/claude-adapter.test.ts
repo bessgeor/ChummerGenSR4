@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { z } from "zod";
 import type { AgentJob, AgentResult } from "../src/agents/agent-job.js";
-import { ClaudeAdapter, claudeArguments } from "../src/agents/claude-adapter.js";
+import { answerLogFile, ClaudeAdapter, claudeArguments } from "../src/agents/claude-adapter.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { fakeSpawn, stopFake, type Script } from "./fake-process.js";
 
@@ -98,6 +98,51 @@ test("a missing or invalid structured output is invalid_output", async () => {
   equal(failureOf(wrong.result).kind, "invalid_output");
   const rejected = await runWith([{ lines: [init(), result({ structured_output: { answer: -1 } })], code: 0 }]);
   ok(/negative/.test(failureOf(rejected.result).message));
+});
+
+const patient = (overrides: Partial<AgentJob<Answer>> = {}) => job({ choice: { provider: "claude", model: "sonnet", effort: "high", timeoutMinutes: 10 }, ...overrides });
+const answers = (...given: unknown[]): Script[] => given.map((answer) => ({ lines: [init(), result({ structured_output: { answer } })], code: 0 }));
+
+test("a refused answer is asked for again with what was wrong, and the runs count together", async () => {
+  const { result: outcome, calls, job: given } = await runWith(answers(-1, "42", 42), {}, patient());
+  deepStrictEqual(outcome, {
+    ok: true, output: { answer: 42 }, sessionId: "s-1", durationMs: 3000,
+    usage: { inputTokens: 3330, cachedInputTokens: 3000, outputTokens: 150, costUsd: 0.06 },
+  });
+  equal(calls.length, 3);
+  equal(calls[0]!.input, "What is the answer?");
+  ok(calls[1]!.input.startsWith("What is the answer?") && calls[1]!.input.includes('{"answer":-1}') && /negative/.test(calls[1]!.input));
+  ok(calls[2]!.input.includes('{"answer":"42"}') && !/negative/.test(calls[2]!.input));
+  for (const file of [given.logFile, answerLogFile(given.logFile, 2), answerLogFile(given.logFile, 3)]) ok(existsSync(file), file);
+});
+
+test("a job ends with its third refused answer, and one without time or with changed files with its first", async () => {
+  const third = await runWith(answers(-1, -2, -3, 42), {}, patient());
+  equal(failureOf(third.result).kind, "invalid_output");
+  equal(third.calls.length, 3);
+  const late = await runWith(answers(-1, 42));
+  equal(failureOf(late.result).kind, "invalid_output");
+  equal(late.calls.length, 1);
+  const folder = mkdtempSync(join(tmpdir(), "workflow-claude-"));
+  const writable = await runWith(answers(-1, 42), {}, patient({ workspace: { folder, readOnly: [], writable: true } }));
+  equal(failureOf(writable.result).kind, "invalid_output");
+  equal(writable.calls.length, 1);
+});
+
+test("another answer that ends in a usage limit ends the job with that limit", async () => {
+  const { result: outcome } = await runWith([...answers(-1), { lines: [], stderr: "You've hit your usage limit", code: 1 }], {}, patient());
+  equal(failureOf(outcome).kind, "quota_exhausted");
+  equal(outcome.usage, null);
+});
+
+test("a further answer that never comes leaves the job with its refused answer", async () => {
+  const crash: Script = { lines: [init()], stderr: "Segmentation fault", code: 3 };
+  const { result: outcome, calls } = await runWith([...answers(-1), crash, ...answers(42)], {}, patient());
+  const failure = failureOf(outcome);
+  equal(failure.kind, "invalid_output");
+  ok(/negative/.test(failure.message));
+  equal(outcome.durationMs, 2000);
+  equal(calls.length, 2);
 });
 
 test("a CLI that crashes, cannot start or prints a usage limit without a result is classified from its output", async () => {

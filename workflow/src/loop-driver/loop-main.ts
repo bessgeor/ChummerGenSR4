@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { composeWorkflow } from "../compose-workflow.js";
 import { fixtureCaseFile } from "../cases/case-plan.js";
+import { discoveryPaths } from "../discovery/discovery-paths.js";
+import { discoveryThreadId } from "../discovery/thread-discovery.js";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { setupErrorStatus } from "../graph/run-workflow.js";
@@ -109,7 +111,9 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   /** What a change of the program works with. */
   const programOf = (context: EvalContext, loopId: string, thread: string | undefined, signal: AbortSignal) => {
     const git = context.branchGit;
-    const folders = [paths.folder(loopId), ...(thread === undefined ? [] : [context.paths.threadFolder(thread)])].filter((folder) => existsSync(folder));
+    // The thread's discovery has a folder of its own, which names why one of its jobs failed.
+    const threadFolders = thread === undefined ? [] : [context.paths.threadFolder(thread), discoveryPaths(repositoryRoot).thread(discoveryThreadId(thread)).root];
+    const folders = [paths.folder(loopId), ...threadFolders].filter((folder) => existsSync(folder));
     return {
       agents: context.agents, worktrees: new Worktrees(git, repositoryRoot), createScratchFolder: context.createScratchFolder, now, log, git, store: context.store,
       settings: context.agentSettings(), repositoryRoot, selfFolder,

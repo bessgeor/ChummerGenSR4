@@ -19,7 +19,7 @@ const certificate = "workflow/evals/certificates/hypothesis.json";
 async function tuned(outcome: "activated" | "rejected", gate: () => GateState = () => "passed", guidance = "Cite the capture.") {
   let state = gate();
   const repository = publishingRepository({ ".gitignore": "/out/\n", "README.md": "one\n", "workflow/evals/certificates/README.md": "Certificates.\n" }, { gate: () => state });
-  const fake = outcome === "activated" ? agents([proposal(guidance)], "test", { [guidance]: "all" }) : agents([proposal("Overfit.")], "test", { "Overfit.": "development" });
+  const fake = outcome === "activated" ? agents([proposal(guidance)], "none", { [guidance]: "all" }) : agents([proposal("Overfit.")], "test", { "Overfit.": "development" });
   const { context } = await dueTuning(fake, repository.folder, {
     tuningFolder: () => join(repository.folder, "workflow", "evals", "tuning"), certificatesFolder: () => join(repository.folder, "workflow", "evals", "certificates"),
   });

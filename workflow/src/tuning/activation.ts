@@ -2,7 +2,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { certificateFor, certificatePath, readCertificate, writeCertificate, type Certificate, type Thresholds } from "../evals/certificate.js";
-import { compareRuns } from "../evals/comparison.js";
+import { compareRuns, type Comparison } from "../evals/comparison.js";
 import type { EvaluatedJobKind } from "../evals/evaluated-job-kinds.js";
 import { failedCaptureReasons } from "../evals/eval-run.js";
 import { requireCapturedYield } from "../evals/metrics.js";
@@ -20,7 +20,7 @@ export type ActivationFolders = {
   readonly ledgerGuard?: () => void;
 };
 
-export type ActivationRequest = { readonly run: string; readonly baseline: string; readonly thresholds: Thresholds; /** The least pairs, and then a mean that did not fall; none when absent. */ readonly minPairs?: number };
+export type ActivationRequest = { readonly run: string; readonly baseline: string; readonly thresholds: Thresholds; /** The least pairs, and then a clear gain on them (see `unclearGain`); none when absent. */ readonly minPairs?: number };
 
 export type ActivationOutcome =
   | { readonly refused: readonly string[]; readonly comparison: ComparisonSummary | null }
@@ -29,6 +29,17 @@ export type ActivationOutcome =
 /** The code's prompt as an entry, with the job kind's certificate as it is now. */
 function codeEntry(certificate: Certificate | null): Entry {
   return { tuning: null, activatedUtc: null, evidence: null, certificate };
+}
+
+/**
+ * Why a mean paired difference is no clear gain, or null when it is one: it is above zero and above its own standard error. A
+ * mean that only did not fall lets guidance without any effect through in about 3 of 10 tries.
+ */
+export function unclearGain({ meanDifference, standardError }: Pick<Comparison, "meanDifference" | "standardError">): string | null {
+  const gain = meanDifference ?? 0;
+  if (gain <= 0) return gain < 0 ? `fell by ${-gain}` : "did not rise";
+  const error = standardError ?? 0;
+  return gain > error ? null : `rose by ${gain}, no more than its standard error ${error.toFixed(3)}`;
 }
 
 /**
@@ -77,8 +88,11 @@ function activateLocked(folders: ActivationFolders, request: ActivationRequest, 
   reasons.push(...pairing);
   reasons.push(...failedCaptureReasons([join(runs, request.baseline), join(runs, request.run)]));
   let comparison: ComparisonSummary | null = null;
+  let unclear: string | null = null;
   if (pairing.length === 0 && candidate.complete && baseline.complete) {
-    comparison = comparisonSummary(compareRuns(join(runs, request.baseline), join(runs, request.run), request.thresholds.metric, now));
+    const compared = compareRuns(join(runs, request.baseline), join(runs, request.run), request.thresholds.metric, now);
+    comparison = comparisonSummary(compared);
+    unclear = unclearGain(compared);
     if (comparison.unpaired > 0) {
       reasons.push(`on ${comparison.unpaired} items the candidate has a value of ${request.thresholds.metric} on fewer repetitions than the active configuration`);
     }
@@ -89,7 +103,7 @@ function activateLocked(folders: ActivationFolders, request: ActivationRequest, 
   }
   if (comparison !== null && request.minPairs !== undefined) {
     if (comparison.pairs < request.minPairs) reasons.push(`only ${comparison.pairs} test items could be compared, and ${request.minPairs} are needed`);
-    else if ((comparison.meanDifference ?? 0) < 0) reasons.push(`the mean of ${request.thresholds.metric} fell by ${-comparison.meanDifference!} on the test items`);
+    else if (unclear !== null) reasons.push(`the mean of ${request.thresholds.metric} ${unclear} on the test items`);
   }
   const certified = certificateFor(join(runs, request.run), request.thresholds, now);
   if ("refused" in certified) reasons.push(...certified.refused.map((reason) => `certificate: ${reason}`));

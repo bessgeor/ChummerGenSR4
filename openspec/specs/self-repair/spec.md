@@ -6,7 +6,7 @@ Let the loop go on after a failure of its own code without a person, while what 
 ## Requirements
 
 ### Requirement: The loop repairs its own code after a failure
-With `--self-repair`, which goes with `--pull-requests` or `--resume`, `npm run loop` SHALL run the loop in a process of its own. When that process ends with status 2 or 3 or without memory, no person stopped it, its loop is still running or failed, and its loop is recorded with `--pull-requests`, it SHALL first merge the default branch when that brings a newer program, and else plan, write, review, check and publish a repair. After either it SHALL resume a running loop, or start one with the failed loop's options and the threads left of `--max-runs`, in a new process. In every other case, but for a proposal or an ability, it SHALL end with the loop's own exit status and say why.
+With `--self-repair`, which goes with `--pull-requests` or `--resume`, `npm run loop` SHALL run the loop in a process of its own. When that process ends with status 2 or 3 or without memory, no person stopped it, its loop is still running or failed, and its loop is recorded with `--pull-requests`, it SHALL first merge the default branch when that brings a newer program, and else plan, write, review, check and publish a repair. The jobs of a repair or an ability SHALL be able to read the folder of the loop, of its last thread and of that thread's discovery. After either it SHALL resume a running loop, or start one with the failed loop's options and the threads left of `--max-runs`, in a new process. In every other case, but for a proposal or an ability, it SHALL end with the loop's own exit status and say why.
 
 #### Scenario: A repaired failure
 - **WHEN** the loop stops on an error in `workflow/src/diagnosis/`
@@ -15,6 +15,10 @@ With `--self-repair`, which goes with `--pull-requests` or `--resume`, `npm run 
 #### Scenario: A failure that is not the code's
 - **WHEN** the plan finds that the API credit is spent
 - **THEN** no code is written, the reason is recorded in `out/self/repairs.json`, and the loop stays stopped
+
+#### Scenario: A failure in the discovery of a thread
+- **WHEN** the loop fails because a job of its thread's discovery failed
+- **THEN** the repair's plan can read that discovery's folder, which names the job and its failure
 
 ### Requirement: What judges the loop is out of its reach
 A repair, which the loop merges itself, SHALL change only the files `workflow/src/self/self-scope.ts` lists, and add tests only as new files. What a job changed besides SHALL be put back. It SHALL change no existing test, CI, package, goal, measurement, grading, publishing, parity tool or this module, delete no file, and hold no path, name or key of the machine. A program SHALL check this before a reviewer sees the change.
@@ -157,3 +161,17 @@ The model jobs that all processes of a checkout run at the same time SHALL NOT e
 #### Scenario: Two processes
 - **WHEN** a thread runs `modelPool` model jobs
 - **THEN** a job beside it waits until one of them ends
+
+### Requirement: A cut-off revision leaves what was open
+A revision of a proposal SHALL record what its last round left open before the next round starts. A revision that goes on from its unpushed work SHALL be told, also when the earlier one was killed. It SHALL NOT be published.
+
+#### Scenario: The loop failed meanwhile
+- **WHEN** a revision is ended while it answers a window test that failed, and the next one starts
+- **THEN** it starts from the last committed round and is told how that test failed
+
+### Requirement: Processes share the repository's worktrees
+Of all processes of a checkout, one SHALL run `git worktree` commands at a time, and the others SHALL wait; a killed process SHALL hold nobody up. A fetch or checkout that fails on another worktree's registration SHALL run again.
+
+#### Scenario: Both at once
+- **WHEN** a thread lists the worktrees while the work beside it removes one
+- **THEN** the thread waits for the removal and lists the rest

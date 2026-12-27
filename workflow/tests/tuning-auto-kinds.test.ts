@@ -113,11 +113,12 @@ test("a ranking can be measured once one of its thread's targets was tried, a sc
 });
 
 test("an automatic dataset takes the newest items of each partition and no test items that enough candidates saw", () => {
-  const records = Array.from({ length: 80 }, (_, index) => ({
+  const most = autoDatasetItems.scenario;
+  const records = Array.from({ length: 120 }, (_, index) => ({
     recordId: `r-${index}`, jobKind: "scenario", subject: { kind: "discovery-target", id: `target-${index}` }, contextHash: `context-${index}`, finishedUtc: new Date(index * 60_000).toISOString(),
   }) as unknown as EvalRecord);
   const inPartition = (wanted: string) => records.filter((record) => partition(record.subject.id) === wanted).reverse();
-  const newest = [...inPartition("test").slice(0, autoDatasetItems), ...inPartition("development").slice(0, autoDatasetItems)];
+  const newest = [...inPartition("test").slice(0, most), ...inPartition("development").slice(0, most)];
   const chosen = (selected: ReturnType<typeof selectedItems>) => records.filter(selected.includes);
   const byId = (items: readonly EvalRecord[]) => items.map((item) => item.recordId).sort();
   const all = () => true;
@@ -126,10 +127,10 @@ test("an automatic dataset takes the newest items of each partition and no test 
   const exposure = (item: EvalRecord) => ({ jobKind: "scenario", testItems: [item.subject.id] }) as unknown as Exposure;
   const selected = selectedItems(records, [exposure(first), exposure(first), exposure(first), exposure(second), exposure(third), exposure(third)], all);
   deepStrictEqual([first, second, third].map(selected.includes), [false, true, false]);
-  deepStrictEqual(selected.items, { development: autoDatasetItems, test: autoDatasetItems });
+  deepStrictEqual(selected.items, { development: most, test: most });
   // A record that cannot be frozen gives its place to the next older one.
   const without = selectedItems(records, [], (record) => record !== first);
-  deepStrictEqual([without.includes(first), without.items.test], [false, autoDatasetItems]);
+  deepStrictEqual([without.includes(first), without.items.test], [false, most]);
 });
 
 test("the profile changes or turns off the other job kinds' tunings", () => {
