@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stop as stopEsbuild } from "esbuild";
 import { CommandOptions } from "../evals/command-options.js";
+import { readHarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
 import { loopPaths } from "../loop-driver/loop-document.js";
@@ -19,7 +20,7 @@ import { FileCache } from "./file-cache.js";
 import { graphSources } from "./graph-sources.js";
 import { GraphReader } from "./graphs.js";
 import { listen, servesDashboard } from "./listen.js";
-import { recordReader } from "./record-cache.js";
+import { answerlessReader, recordReader } from "./record-cache.js";
 
 /** How long a loop's dashboard waits for the one before it to give up the port. */
 const portPatienceMilliseconds = 15_000;
@@ -52,7 +53,9 @@ async function main(): Promise<number> {
   const graphs = graphSources(repositoryRoot).map((source) => new GraphReader(source));
   const server = createDashboardServer({
     loops: loopPaths(repositoryRoot), lanes: () => laneDefinitions(loadProfile(process.env).lanes), threadFolder: paths.threadFolder, threadsRoot: join(paths.workflowFolder, "threads"),
-    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), records: recordReader(store), store: paths.store, files: new FileCache(), graphs, bundle, now: () => new Date(), log: (line) => console.log(line),
+    tuningCycles: join(paths.evalsFolder, "tuning", "cycles"), records: recordReader(store), store: paths.store, files: new FileCache(), graphs, bundle,
+    learning: { paths, records: answerlessReader(store), settings: () => readHarnessSettings(), now: () => new Date() },
+    now: () => new Date(), log: (line) => console.log(line),
   });
   const close = () => {
     for (const reader of graphs) reader.close();

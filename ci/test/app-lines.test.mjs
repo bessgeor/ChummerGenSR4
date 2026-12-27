@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { appLinesIn, check, indexLines, isExcepted, isOwn } from "../app-lines.mjs";
+import { appLinesIn, check, indexLines, isExcepted, isOwn, linksIn } from "../app-lines.mjs";
 
 const app = [["App/Engine.cs", [
   "using System;",
@@ -42,6 +42,17 @@ test("an exception covers a file, a folder, or one line of a file", () => {
   const exceptions = [{ path: "tools/a.ts" }, { path: "samples/" }, { path: "tools/b.ts", line: "one" }];
   const covered = [["tools/a.ts", "x"], ["samples/deep/c.ts", "x"], ["tools/b.ts", "one"], ["tools/b.ts", "two"], ["tools/a.tsx", "x"]];
   deepEqual(covered.map(([file, line]) => isExcepted(exceptions, file, line)), [true, true, true, false, false]);
+});
+
+test("a project that links the app, its files or its tests is found, and one that links the harness is not", () => {
+  const project = String.raw`<Project>
+  <ProjectReference Include="..\..\src\Tool\Tool.csproj" />
+  <ProjectReference Include="..\..\..\App\App.csproj" />
+  <Compile Include="..\..\..\App\Engine.cs" Link="App\Engine.cs" />
+  <PackageReference Include="App" Version="1.0.0" />
+  <Compile Include="../../../tests/App.Tests/Fake.cs" />`;
+  deepEqual(linksIn("parity/tests/Tool.Tests/Tool.Tests.csproj", project, ["App", "tests"]).map(({ number, place }) => [number, place]),
+    [[3, "App/App.csproj"], [4, "App/Engine.cs"], [6, "tests/App.Tests/Fake.cs"]]);
 });
 
 test("a line of the app planted in the harness is found, and nothing to compare with is a failure", () => {

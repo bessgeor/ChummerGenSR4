@@ -3,10 +3,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { HttpError, requireOwnOrigin } from "../review/http-error.js";
 import { applyControl, ControlRequestSchema } from "./controls.js";
 import { takeSnapshot, type DashboardSources } from "./dashboard-data.js";
+import { takeLearning, type LearningSources } from "./learning.js";
 import type { GraphDrawings, Snapshot } from "./snapshot.js";
 import { z } from "zod";
 
 export type DashboardDependencies = DashboardSources & {
+  /** Where the costs and retros are read from. */
+  readonly learning: LearningSources;
   /** The client bundle, built once when the server starts. */
   readonly bundle: string;
   readonly log: (line: string) => void;
@@ -57,7 +60,7 @@ export function shellPage(token: string): string {
     + `<body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
 }
 
-/** The dashboard: the page, its bundle, the snapshot, the graphs' drawings and the pause and resume controls. Serve it on 127.0.0.1 only. */
+/** The dashboard: the page, its bundle, the snapshot, the costs and retros, the graphs' drawings and the pause and resume controls. Serve it on 127.0.0.1 only. */
 export function createDashboardServer(dependencies: DashboardDependencies): Server {
   // Every control carries this token; one without it, such as a request another site's page makes, is refused.
   const token = randomBytes(24).toString("hex");
@@ -85,6 +88,13 @@ export function createDashboardServer(dependencies: DashboardDependencies): Serv
     }
     if (request.method === "GET" && url.pathname === "/api/snapshot") {
       sendJson(response, 200, await snapshot(url.searchParams.get("loop")));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/learning") {
+      const days = url.searchParams.get("days");
+      if (days !== null && !/^[1-9]\d{0,4}$/.test(days))
+        throw new HttpError(400, "days must be a whole number from 1 on.");
+      sendJson(response, 200, await takeLearning(dependencies.learning, days === null ? null : Number(days)));
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/graphs") {

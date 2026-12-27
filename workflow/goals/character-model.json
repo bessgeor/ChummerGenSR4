@@ -19,6 +19,8 @@
   "acceptance": {
     "comparison": "No step starts before the rebuilt app ran every stored case once and showed the same pictures, saved every test character alike, and ran every method and property that only the rebuilt library has. What differs is fixed first.",
     "tests": [
+      { "project": "tests/Chummer.Tests/Chummer.Tests.csproj", "desktop": false },
+      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true },
       { "project": "parity/tests/Parity.Tests/Parity.Tests.csproj", "desktop": false },
       { "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", "desktop": true }
     ]
@@ -28,12 +30,12 @@
     "maximumLineWidth": 100,
     "wholeTypes": true
   },
-  "areas": ["Core/", "Chummer/", "parity/tests/Parity.Tests/", "parity/tests/Parity.Hosted.Tests/"],
+  "areas": ["Core/", "Chummer/", "tests/Chummer.Tests/", "tests/Chummer.Hosted.Tests/"],
   "notes": [
     "The app (Chummer/) is a Windows Forms program on .NET Framework 4.8.1 and stays one. Code that has to know XML may live there, or in Core/ in classes the model does not reach.",
     "Core/ also uses the Windows registry (Options.cs), which .NET Standard does not have.",
     "Moving XML behind an interface or a delegate that the model calls only hides it. The model should hold plain data and rules; what loads and saves it calls the model.",
-    "The projects list no source file by hand except Parity.Tests and Parity.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
+    "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
   ],
   "approved": { "date": "2026-12-27", "pullRequest": 215 }
 }

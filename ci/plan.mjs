@@ -25,7 +25,7 @@ const areas = {
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
   lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
-  dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
+  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */
@@ -37,6 +37,7 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
  */
 export const CHECKOUT_READS = {
   "workflow/src/adapter.ts": [], // names workflow/adapter.json itself
+  "workflow/src/harness-root.ts": [], // only names the checkout; who reads there names the path
   "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
   "workflow/src/dashboard/dashboard-main.ts": [],

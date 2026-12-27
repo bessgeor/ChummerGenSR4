@@ -1,0 +1,5 @@
+# As in parity/, so that a checkout holds the same bytes everywhere.
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.slnx text eol=crlf

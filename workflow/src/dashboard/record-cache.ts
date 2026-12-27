@@ -11,14 +11,21 @@ export function statRecord({ recordId, jobKind, origin, threadId, subject, durat
   };
 }
 
-/** The eval records the stats use, without the agents' answers, read again only when another process changed the store. */
-export function recordReader(store: SqliteStore): () => Promise<readonly StatRecord[]> {
-  let kept: { readonly version: number; readonly records: readonly StatRecord[] } | null = null;
+/** What `part` keeps of each eval record, read again only when another process changed the store. */
+function cachedReader<T>(store: SqliteStore, part: (record: EvalRecord) => T): () => Promise<readonly T[]> {
+  let kept: { readonly version: number; readonly records: readonly T[] } | null = null;
   return async () => {
     const version = store.version();
     if (kept?.version === version) return kept.records;
-    const records = (await listRecords(store)).map(statRecord);
+    const records = (await listRecords(store)).map(part);
     kept = { version, records };
     return records;
   };
 }
+
+/** The eval records the stats use. */
+export const recordReader = (store: SqliteStore) => cachedReader(store, statRecord);
+
+/** Whole eval records but for the agents' answers, which would fill the dashboard's memory. */
+export const answerlessReader = (store: SqliteStore) =>
+  cachedReader(store, (record): EvalRecord => ({ ...record, output: null }));

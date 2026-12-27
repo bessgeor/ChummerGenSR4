@@ -1,5 +1,3 @@
 [
-  { "path": "workflow/evals/benchmark/", "reason": "Recorded work on the app, which holds patches of it and stays with the app." },
-  { "path": "parity/tests/Parity.Tests/", "reason": "Tests of the app's code and of the tools in one project, until it is split." },
-  { "path": "parity/tests/Parity.Hosted.Tests/", "reason": "Tests of the app's code and of the tools in one project, until it is split." }
+  { "path": "workflow/evals/benchmark/", "reason": "Recorded work on the app, which holds patches of it and stays with the app." }
 ]
