@@ -7,8 +7,8 @@ import { CHECKOUT_READS, inputKey, plan, readCheckout, shards, testFiles } from 
 const checkout = readCheckout(resolve(import.meta.dirname, "..", ".."));
 const all = testFiles(checkout.files);
 const planOf = (...changed) => plan({ ...checkout, changed });
-const jobs = (planned) => ["typecheck", "contracts", "specs", "dotnet"].filter((job) => planned[job]);
-const everyJob = ["typecheck", "contracts", "specs", "dotnet"];
+const jobs = (planned) => everyJob.filter((job) => planned[job]);
+const everyJob = ["typecheck", "contracts", "specs", "tools", "app", "records"];
 
 test("a document runs nothing", () => {
   const planned = planOf("README.md", "docs/rider-mcp.md");
@@ -34,20 +34,20 @@ test("a file a test starts as a child process counts", () => {
   ok("workflow/tests/checkpoint-database.test.ts" in planOf("workflow/tests/checkpoint-reader.ts").why);
 });
 
-test("AGENTS.md runs the .NET job, whose tests compare the canonical hash in it", () => {
-  deepEqual(jobs(planOf("AGENTS.md")), ["dotnet"]);
-  equal(planOf("workflow/adapter.json").dotnet, true);
+test("AGENTS.md runs the tools' tests, which compare the canonical hash in it", () => {
+  deepEqual(jobs(planOf("AGENTS.md")), ["tools"]);
+  equal(planOf("workflow/adapter.json").app, true);
 });
 
-test("a goal's file or record runs the .NET job, which holds the build to the met goals", () => {
-  ok(jobs(planOf("workflow/goals/coverage.json")).includes("dotnet"));
-  ok(jobs(planOf("workflow/goals/met/coverage.json")).includes("dotnet"));
+test("a goal's file or record runs the app's job, which holds the build to the met goals", () => {
+  ok(jobs(planOf("workflow/goals/coverage.json")).includes("app"));
+  ok(jobs(planOf("workflow/goals/met/coverage.json")).includes("app"));
 });
 
-test("app code runs the .NET job and the tests that read the app", () => {
+test("app code runs the app's job and the tests that read the app, and none of the harness's jobs", () => {
   const planned = planOf("Core/Character.cs");
-  deepEqual(jobs(planned), ["dotnet"]);
-  deepEqual([jobs(planOf("tests/Chummer.Tests/EquipmentTests.cs")), planOf("tests/Chummer.Tests/EquipmentTests.cs").testsPicked], [["dotnet"], 0]);
+  deepEqual([jobs(planned), planned.shards], [["app"], []]);
+  deepEqual([jobs(planOf("tests/Chummer.Tests/EquipmentTests.cs")), planOf("tests/Chummer.Tests/EquipmentTests.cs").testsPicked], [["app"], 0]);
   ok("workflow/tests/app-inventory.test.ts" in planned.why);
   ok(!("workflow/tests/loop-graph.test.ts" in planned.why));
 });
@@ -57,14 +57,14 @@ test("the app's lines are looked for when its code or the harness's changes, and
   for (const file of ["README.md", "parity/cases/characters.json"]) equal(planOf(file).lines, false, file);
 });
 
-test("a schema runs the contract, type and .NET checks that depend on it", () => {
-  deepEqual(jobs(planOf("contracts/schemas/parity-cases.schema.json")), ["contracts", "dotnet"]);
-  deepEqual(jobs(planOf("contracts/generated/typescript/parity-cases.ts")), ["typecheck", "contracts", "dotnet"]);
+test("a schema runs the contract, type and C# checks that depend on it", () => {
+  deepEqual(jobs(planOf("contracts/schemas/parity-cases.schema.json")), ["contracts", "tools", "app"]);
+  deepEqual(jobs(planOf("contracts/generated/typescript/parity-cases.ts")), ["typecheck", "contracts", "tools", "app"]);
 });
 
 test("specs run only their validation, and the fixes also the tests that read them", () => {
   const specs = planOf("openspec/config.yaml");
-  deepEqual([jobs(specs), specs.testsPicked], [["specs"], 0]);
+  deepEqual([jobs(specs), specs.testsPicked], [["specs", "records"], 0]);
   ok("workflow/tests/fix-changes.test.ts" in planOf("fixes/openspec/config.yaml").why);
 });
 
@@ -82,6 +82,19 @@ test("a file that locates the checkout and is not declared is taken to read ever
   const files = new Set(["workflow/tests/new.test.ts", "Core/Character.cs"]);
   const read = (file) => (file.endsWith("new.test.ts") ? "const root = join(import.meta.dirname, '..');" : "");
   equal(plan({ files, read, changed: ["Core/Character.cs"] }).testsPicked, 1);
+});
+
+test("the harness's tests are those that the sample project is enough for", () => {
+  const { shards: harness, projectShards: project } = plan({ ...checkout, changed: null });
+  const files = (list) => list.flatMap(({ tests }) => tests);
+  deepEqual([...files(harness), ...files(project)].sort(), all);
+  for (const name of ["loop-graph", "fix-changes", "adapter"]) ok(files(harness).includes(`workflow/tests/${name}.test.ts`), name);
+  for (const name of ["app-inventory", "committed-cases", "committed-tuning"]) ok(files(project).includes(`workflow/tests/${name}.test.ts`), name);
+});
+
+test("a case runs the project's checks only", () => {
+  const planned = planOf("parity/cases/characters.json");
+  deepEqual([jobs(planned), planned.shards], [["app"], []]);
 });
 
 test("every declared reader and folder exists", () => {

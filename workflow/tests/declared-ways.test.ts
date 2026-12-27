@@ -1,8 +1,7 @@
 import { equal, match } from "node:assert/strict";
 import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import { readCoverageGoal } from "../src/coverage/coverage-goal.js";
 import {
@@ -12,10 +11,10 @@ import {
   type ScreenItems,
   type WaysInput,
 } from "../src/coverage/declared-ways.js";
+import { projectRoot } from "../src/project-root.js";
 import { inventory, scratch } from "./inventory-fixtures.js";
 
-const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const goal = readCoverageGoal(checkout, "coverage");
+const goal = readCoverageGoal(projectRoot, "coverage");
 const character = join(scratch(), "a.chum");
 writeFileSync(character, "<character>\n</character>\n");
 

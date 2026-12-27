@@ -70,6 +70,16 @@ test("a line of the app planted in the harness is found, and nothing to compare 
     execFileSync("git", ["init", "-q"], { cwd: root });
     execFileSync("git", ["add", "-A"], { cwd: root, stdio: "ignore" });
     deepEqual(check(root), ["docs/notes.md", "workflow/tests/planted.test.ts"].map((file) => ({ file, number: 2, line: "lblFuel.Text = strEmpty;", place: "App/Engine.cs:5" })));
+    const other = join(root, "other");
+    mkdirSync(join(other, "workflow"), { recursive: true });
+    mkdirSync(join(other, "Engine"));
+    writeFileSync(join(other, "workflow", "adapter.json"), JSON.stringify({ compiledFolders: ["Engine"] }));
+    writeFileSync(join(other, "Engine", "Valve.cs"), "    lblValve.Text = strPressure;\n");
+    for (const args of [["init", "-q"], ["add", "-A"]]) execFileSync("git", args, { cwd: other, stdio: "ignore" });
+    deepEqual(check(root, other), [], "the lines are those of the project it is given");
+    write("docs/valve.md", "`lblValve.Text = strPressure;`\n");
+    execFileSync("git", ["add", "docs"], { cwd: root });
+    deepEqual(check(root, other).map(({ file, place }) => [file, place]), [["docs/valve.md", "Engine/Valve.cs:1"]]);
     write("workflow/adapter.json", JSON.stringify({ compiledFolders: ["Gone"] }));
     throws(() => check(root), /nothing could be compared/);
   } finally {

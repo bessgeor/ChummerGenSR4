@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 /** The jobs that did not end as planned. */
 export function notAsPlanned(needs, { proposal = false, pullRequest = false } = {}) {
   if (needs.plan?.result !== "success") return ["plan"];
-  const { shards, ...jobs } = JSON.parse(needs.plan.outputs.plan);
-  const planned = { ...jobs, workflow: shards.length > 0, proposal, origin: pullRequest };
+  const { shards, projectShards, ...jobs } = JSON.parse(needs.plan.outputs.plan);
+  const planned = { ...jobs, workflow: shards.length > 0, "project-tests": projectShards.length > 0, proposal, origin: pullRequest };
   return Object.keys(needs).filter((job) => job !== "plan" && needs[job].result !== (planned[job] ? "success" : "skipped"));
 }
 

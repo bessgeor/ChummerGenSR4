@@ -5,11 +5,16 @@
 // (imports, and files started as a child process) and the folders CHECKOUT_READS declares. Whatever cannot be placed
 // runs everything. A wrong entry in the lists below can still hide a failure until the next full run: keep them true to
 // what the tests read.
+//
+// The harness's jobs (typecheck, contracts, specs, tools, shards) run without the project's files, and the project's (app,
+// lines, records, projectShards) with the harness beside it. A test file is the project's when it reads more of the project
+// than the sample project holds.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readOwnership, sidesOf } from "./ownership.mjs";
 
 /** A change of one of these can affect every job. */
 const everything = [
@@ -23,9 +28,11 @@ const harmless = [/^[^/]+\.md$/, /^LICENSES\//, /^docs\//, /^\.agents\//, /^\.cl
 const areas = {
   typecheck: [/^workflow\/.*\.tsx?$/, /^workflow\/.*\/tsconfig\.json$/, /^contracts\/generated\/typescript\//],
   contracts: [/^contracts\//],
-  specs: [/^openspec\//, /^fixes\//],
+  specs: [/^openspec\//],
+  tools: [/^parity\/(?!cases\/|discovery\/|fixtures\/|inventory\/)/, /^contracts\//, /^AGENTS\.md$/, /^workflow\/tests\/sample-project\//], // C# tests read the hash in AGENTS.md
   lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests|scripts)\//, /^contracts\//, /^openspec\//, /^docs\//, /^\.(agents|claude|run)\//, /^AGENTS\.md$/],
-  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/, /^workflow\/adapter\.json$/], // C# tests read the hash in both, and the build is held to the met goals
+  app: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^workflow\/adapter\.json$/], // the build is held to the met goals
+  records: [/^openspec\//, /^fixes\//],
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */
@@ -46,7 +53,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],
   "workflow/tests/committed-tuning.test.ts": ["workflow/evals/"],
-  "workflow/tests/coverage-goal.test.ts": ["workflow/goals/"],
+  "workflow/tests/coverage-goal.test.ts": [...appSource, "workflow/goals/"],
   "workflow/tests/dashboard.test.ts": [],
   "workflow/tests/declared-ways.test.ts": ["workflow/goals/"],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
@@ -136,6 +143,15 @@ export function reach(test, files, read) {
   return { files: reached, folders: [...folders] };
 }
 
+/** A project for the tests that need one but not Chummer; the same files at the same paths (ci/test/sample-project.test.mjs). */
+export const sampleProject = "workflow/tests/sample-project/";
+
+/** Whether a test that reaches this reads more of the project than the sample holds, so that it is one of the project's. */
+export function needsProject(reached, files, ownership) {
+  const isSampled = (path) => [...files].some((file) => file.startsWith(sampleProject + path));
+  return [...reached.files, ...reached.folders].some((path) => path === "" || (sidesOf(path, ownership).includes("project") && !isSampled(path)));
+}
+
 const reaches = (reached, file) => reached.files.has(file) || reached.folders.some((folder) => file.startsWith(folder));
 
 /** Changes when anything a test file reaches changes; its stored coverage counts only for the same key. */
@@ -160,7 +176,7 @@ export function shards(tests, most) {
 }
 
 /** `changed` is null to run everything. */
-export function plan({ files: tracked, read, changed, maxShards = 4 }) {
+export function plan({ files: tracked, read, changed, maxShards = 4, ownership = readOwnership() }) {
   const files = new Set([...tracked, ...(changed ?? [])]);
   const tests = testFiles(tracked);
   const reached = new Map(tests.map((test) => [test, reach(test, files, read)]));
@@ -175,10 +191,13 @@ export function plan({ files: tracked, read, changed, maxShards = 4 }) {
     else if (unreached !== undefined) why[test] = `no test reaches ${unreached}`;
     else if (hit !== undefined) why[test] = `reaches ${hit}`;
   }
+  const isProjects = (test) => needsProject(reached.get(test), files, ownership);
   const runs = (area) => cause !== undefined || changed.some((file) => matches(areas[area], file));
   return {
-    typecheck: runs("typecheck"), contracts: runs("contracts"), specs: runs("specs"), lines: runs("lines"), dotnet: runs("dotnet"),
-    shards: shards(Object.keys(why), maxShards), testsPicked: Object.keys(why).length, testsTotal: tests.length, why,
+    ...Object.fromEntries(Object.keys(areas).map((area) => [area, runs(area)])),
+    shards: shards(Object.keys(why).filter((test) => !isProjects(test)), maxShards),
+    projectShards: shards(Object.keys(why).filter(isProjects), maxShards),
+    testsPicked: Object.keys(why).length, testsTotal: tests.length, why,
   };
 }
 

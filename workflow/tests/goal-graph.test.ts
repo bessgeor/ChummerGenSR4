@@ -18,6 +18,7 @@ import {
 import type { GoalDocument } from "../src/goal/goal-report.js";
 import type { GoalOutcome } from "../src/loop/outcome.js";
 import type { GoalOptions } from "../src/options/run-options.js";
+import { projectRoot } from "../src/project-root.js";
 import { sha256Text } from "../src/steps/fingerprint.js";
 import { repository, scratch } from "./diagnosis-fixtures.js";
 import {
@@ -585,7 +586,7 @@ test("a build that failed to save a character before the step too is not the ste
 
 const coverageGoal = () =>
   CoverageGoalSchema.parse(
-    JSON.parse(readFileSync(new URL("../goals/coverage.json", import.meta.url), "utf8")),
+    JSON.parse(readFileSync(join(projectRoot, "workflow", "goals", "coverage.json"), "utf8")),
   );
 
 test("a thread that only covers builds nothing, fixes nothing and takes no step, also when it meets the coverage goal", async () => {

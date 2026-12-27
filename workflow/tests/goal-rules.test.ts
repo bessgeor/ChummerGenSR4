@@ -1,12 +1,12 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { InMemoryStore } from "@langchain/langgraph";
 import { SetupError } from "../src/host/setup-error.js";
 import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { resolveRunOptions } from "../src/options/run-options.js";
+import { projectRoot } from "../src/project-root.js";
 import type { Patch } from "../src/repair/patch.js";
 import {
   currentGoal,
@@ -45,10 +45,9 @@ import { styleOf } from "../src/goal/style-report.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { fixtureGoal, goalPlan } from "./goal-fixtures.js";
 
-const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 test("the character model's goal asks for .NET Standard, a model without XML, short whole files and narrow lines", () => {
-  const goal = readGoal(checkout, "character-model");
+  const goal = readGoal(projectRoot, "character-model");
   deepStrictEqual(goal.preferences, {
     maximumFileLines: 600,
     maximumLineWidth: 100,
@@ -66,29 +65,29 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
   ]) {
     equal(inAreas(goal.areas, path), false, path);
   }
-  throws(() => readGoal(checkout, "no-such-goal"), SetupError);
-  throws(() => readGoal(checkout, "../goals/character-model"), SetupError);
+  throws(() => readGoal(projectRoot, "no-such-goal"), SetupError);
+  throws(() => readGoal(projectRoot, "../goals/character-model"), SetupError);
 });
 
 test("every goal file has the one shape, a proof for each sentence and a person's approval", () => {
-  const files = readdirSync(goalsFolder(checkout)).filter((file) => file.endsWith(".json"));
+  const files = readdirSync(goalsFolder(projectRoot)).filter((file) => file.endsWith(".json"));
   const goals = files.map((file) =>
-    GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(checkout), file), "utf8"))),
+    GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(projectRoot), file), "utf8"))),
   );
   deepStrictEqual(goals.map((goal) => `${goal.name}.json`), files);
   for (const goal of goals) {
     ok(goal.statements.some((item) => item.proof === "measure"), goal.name);
     ok(goal.after === undefined || goals.some((other) => other.name === goal.after), goal.name);
   }
-  throws(() => readGoal(checkout, "coverage"), SetupError, "it is no goal of the source");
+  throws(() => readGoal(projectRoot, "coverage"), SetupError, "it is no goal of the source");
 });
 
 test("a thread keeps its goal, except one of a shape that an earlier program wrote", () => {
-  const goal = readGoal(checkout, "character-model");
+  const goal = readGoal(projectRoot, "character-model");
   const kept = { ...goal, title: "As it was at the start" };
-  equal(currentGoal(checkout, kept, SourceGoalSchema), kept);
+  equal(currentGoal(projectRoot, kept, SourceGoalSchema), kept);
   const old = { schemaVersion: 1, name: goal.name, objective: [] } as unknown as SourceGoal;
-  deepStrictEqual(currentGoal(checkout, old, SourceGoalSchema), goal);
+  deepStrictEqual(currentGoal(projectRoot, old, SourceGoalSchema), goal);
 });
 
 function start(args: string[]): Arguments {
@@ -103,7 +102,7 @@ test("--goal reads the goal's file into the options, with the profile's limits, 
     start(["--goal", "character-model"]),
     { goal: { steps: 2, stepMinutes: 90 } },
     { LOCALAPPDATA: root },
-    checkout,
+    projectRoot,
   ).goal!;
   deepStrictEqual(
     [

@@ -1,8 +1,7 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { CaptureResult } from "../../contracts/generated/typescript/parity-capture-results.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
 import { goalSha256, metGoalsFolder, recordMet } from "../src/goal/met-goal.js";
@@ -34,6 +33,7 @@ import { readRunObservation } from "../src/inventory/run-observations.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { tooltipsIn } from "../src/inventory/tooltips.js";
 import { workflowPaths } from "../src/paths.js";
+import { projectRoot } from "../src/project-root.js";
 import { readDocument } from "../src/steps/read-document.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
@@ -47,7 +47,6 @@ import {
   type CaseSpec,
 } from "./inventory-fixtures.js";
 
-const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const goal: CoverageGoal = CoverageGoalSchema.parse({
   schemaVersion: 2,
@@ -650,11 +649,11 @@ test("the notes are read by the case in the app's command line, over every start
 });
 
 test("the goal asks for everything but what a person agreed to leave out, which the source has", () => {
-  const real = readCoverageGoal(checkout, "coverage");
+  const real = readCoverageGoal(projectRoot, "coverage");
   deepStrictEqual([...new Set(Object.values(real.measure.atLeast))], [100]);
   const source = buildSourceInventory(
-    checkout,
-    compiledSourcePaths(checkout, processGit(checkout)),
+    projectRoot,
+    compiledSourcePaths(projectRoot, processGit(projectRoot)),
   );
   const left = { controls: new Exceptions(real.measure, "controls"), actions: new Exceptions(real.measure, "actions") };
   for (const item of source.classes) {
@@ -695,7 +694,7 @@ test("a goal of discoveries can be worked on by itself, and a goal waits for any
   const root = scratch();
   const goals = goalsFolder(root);
   mkdirSync(goals, { recursive: true });
-  const read = (name: string) => JSON.parse(readFileSync(join(goalsFolder(checkout), `${name}.json`), "utf8")) as Record<string, unknown>;
+  const read = (name: string) => JSON.parse(readFileSync(join(goalsFolder(projectRoot), `${name}.json`), "utf8")) as Record<string, unknown>;
   const write = (goal: Record<string, unknown>) => writeFileSync(join(goals, `${String(goal["name"])}.json`), JSON.stringify(goal));
   const model = read("character-model");
   write(read("coverage"));
@@ -732,7 +731,7 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   const goals = goalsFolder(root);
   mkdirSync(goals, { recursive: true });
   for (const name of ["character-model", "coverage"]) {
-    const text = readFileSync(join(goalsFolder(checkout), `${name}.json`), "utf8");
+    const text = readFileSync(join(goalsFolder(projectRoot), `${name}.json`), "utf8");
     writeFileSync(join(goals, `${name}.json`), text);
   }
   const start = parseArguments(["--goal", "character-model"]);

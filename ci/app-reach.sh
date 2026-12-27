@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Measures with coverlet which code lines of the app's library its C# tests run, before a pull request and with it, and
-# holds the pull request to the first share (app-reach.mjs). Runs in CI on the merge commit, whose first parent is the base.
-#   bash ci/app-reach.sh <coverlet> <empty folder for the reports and the base's checkout>
+# holds the pull request to the first share (app-reach.mjs). Runs in CI on the merge commit, whose first parent is the base,
+# from the project's folder.
+#   bash <harness>/ci/app-reach.sh <coverlet> <empty folder for the reports and the base's checkout>
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 coverlet=$(realpath "$1")
 mkdir -p "$2"
 work=$(realpath "$2")
@@ -29,4 +31,4 @@ measure() { # <checkout> <folder for the reports>
 git worktree add --quiet --detach "$work/base" HEAD^1
 measure "$work/base" "$work/before"
 measure . "$work/after"
-node ci/app-reach.mjs "$work/before" "$work/after"
+node "$here/app-reach.mjs" "$work/before" "$work/after"
