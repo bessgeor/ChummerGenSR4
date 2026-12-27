@@ -39,7 +39,7 @@ export function aheadDue(document: LoopDocument, folders: DiscoveryPaths): { rea
 const hasNoHost = () => Promise.reject(new Error("A thread that writes ahead uses neither the tools nor the screen."));
 
 /** The model jobs, each of which first waits for `beforeJob`. */
-function guarded(agents: AgentRunners, beforeJob: () => Promise<void>): AgentRunners {
+export function guarded(agents: AgentRunners, beforeJob: () => Promise<void>): AgentRunners {
   return (settings) => ({
     run: async (job) => {
       await beforeJob();
