@@ -18,6 +18,7 @@ public sealed class HoverTooltipTests
     private static readonly WindowGeometry Geometry = new();
     private static readonly ConcurrentQueue<string> Seen = new();
     private static string? _worked;
+    private static int _runs;
 
     [Theory]
     [InlineData("lblTipped", "The attributes of the character.")]
@@ -116,8 +117,9 @@ public sealed class HoverTooltipTests
         Rectangle found = area.Bounds;
 
         // Top and height tell: the middle of a rectangle in the wrong pixels can still lie on a node at the top.
+        // A wrong window, or a thread UI Automation left in other pixels, shows in what was asked before and measured after.
         string where = $"The node is at {node} in its tree at {client.X}, {client.Y}, {scale:0.##} screen pixels to one, and was found at {found}. "
-            + $"{Asked(area, tree)}";
+            + $"Its window is {(area.Control == tree ? "the tree" : "another")}, node '{area.Node}'. {area.Measured}";
         Assert.True(Math.Abs(found.Y - client.Y - node.Y * scale) <= scale && Math.Abs(found.Height - node.Height * scale) <= scale, where);
         // The tree finds its only node at the middle of what was found, and none one row further down.
         Point middle = new(found.Left + found.Width / 2, found.Top + found.Height / 2);
@@ -125,15 +127,17 @@ public sealed class HoverTooltipTests
         Assert.False(windows.OnSelectedNode(tree, new Point(middle.X, middle.Y + found.Height)), where);
     }
 
-    /// <summary>What tells a wrong window, or a thread UI Automation left in other pixels, from a wrong conversion.</summary>
-    private static string Asked(HoverArea area, IntPtr tree) =>
-        $"Its window is {(area.Control == tree ? "the tree" : "another")}, node '{area.Node}', the thread's awareness after "
-        + $"{Awareness()}. {area.Measured}";
+    /// <summary>What the thread says of its pixels and what it measures; DWM's bounds are the screen's whatever it says.</summary>
+    private static string Measures(IntPtr window)
+    {
+        IntPtr context = NativeMethods.GetThreadDpiAwarenessContext();
+        _ = NativeMethods.DwmGetWindowAttribute(
+            window, NativeMethods.DwmwaExtendedFrameBounds, out NativeMethods.Rect dwm, Marshal.SizeOf<NativeMethods.Rect>());
+        return $"awareness {NativeMethods.GetAwarenessFromDpiAwarenessContext(context)} (context {context:X}), window "
+            + $"{Geometry.GetWindowRectangle(window)}, DWM's {dwm.Left},{dwm.Top} to {dwm.Right},{dwm.Bottom}";
+    }
 
-    /// <summary>0 for a thread in logical pixels, 2 for one in the screen's.</summary>
-    private static int Awareness() => GetAwarenessFromDpiAwarenessContext(NativeMethods.GetThreadDpiAwarenessContext());
-
-    [DllImport("user32.dll")] private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+    [DllImport("shcore.dll")] private static extern int GetProcessDpiAwareness(IntPtr process, out int awareness);
 
     private static Shot Run(string control, TimeSpan untilCapture = default)
     {
@@ -151,8 +155,11 @@ public sealed class HoverTooltipTests
             return new WindowPicture(capturer.Capture(host.Handle, bounds), bounds, host.Handle);
         }
 
+        // Where between these the thread's pixels change tells what changes them: UI Automation is first asked in the hover.
+        _ = GetProcessDpiAwareness(IntPtr.Zero, out int process);
+        string pixels = $"run {++_runs} of the process, of awareness {process}, spot {spot}; before the first picture {Measures(host.Handle)}";
         using Bitmap plain = Take().Picture;
-        string pixels = $"spot {spot}, thread awareness {Awareness()}";
+        pixels += $"; after it {Measures(host.Handle)}";
         Point? Start()
         {
             session.Start(host.Context, control, spot);
@@ -160,10 +167,10 @@ public sealed class HoverTooltipTests
         }
 
         Explained(Start, Start);
-        pixels += $", then {Awareness()} with the pointer at {session.Resting}";
+        pixels += $"; after the hover, with the pointer at {session.Resting}, {Measures(host.Handle)}";
         Thread.Sleep(untilCapture);
         using Bitmap hovered = Explained(() => session.Capture(Take), Start);
-        pixels += $", and {Awareness()} after the picture";
+        pixels += $"; after the picture {Measures(host.Handle)}";
         IReadOnlyList<UiNode> tree = session.Describe(new UiTreeReader().Read(host.Handle));
         session.LeaveCaptured();
         Assert.True(NativeMethods.GetCursorPos(out NativeMethods.PointStruct rests));

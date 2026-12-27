@@ -215,10 +215,9 @@ internal static class NativeMethods
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PhysicalToLogicalPointForPerMonitorDPI(IntPtr window, ref PointStruct point);
 
-    /// <summary>A point in the window's own pixels on the screen, whatever the caller's are.</summary>
+    /// <summary>0 for a context in logical pixels, 1 for the system's, 2 for the screen's.</summary>
     [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool LogicalToPhysicalPointForPerMonitorDPI(IntPtr window, ref PointStruct point);
+    public static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
 
     /// <summary>What <see cref="GetWindowRgn"/> returns for a window without a region.</summary>
     public const int RegionError = 0;

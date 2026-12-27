@@ -57,8 +57,8 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
         if (node is not null)
         {
             // The node's place is asked of the tree: UI Automation can give it in either pixels of a window Windows scales.
-            (Rectangle onScreen, string measured) = NodeOnScreen(handle);
-            return new HoverArea(onScreen, handle, node, measured);
+            (Rectangle onScreen, Rectangle inTree) = NodeOnScreen(handle);
+            return new HoverArea(onScreen, handle, node, $"The node is at {inTree} in its tree. {Measures(handle)}");
         }
 
         // So can a control's, whose window tells it in the thread's. Without a window the mouse does not reach it anyway.
@@ -75,28 +75,23 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
     }
 
     /// <summary>
-    /// All is asked in the tree's own pixels, and Windows converts the points to the screen's itself: that holds whatever
-    /// pixels the asking thread is in, or is taken to be in.
+    /// The node's place in the tree's own pixels, then the window and its client corner in this thread's, which the pointer
+    /// moves in. The window's two sizes give the scale, as they do for a captured picture: no point is converted here, as
+    /// <c>LogicalToPhysicalPointForPerMonitorDPI</c> refused one of a tree on a screen at 200 %.
     /// </summary>
-    private (Rectangle OnScreen, string Measured) NodeOnScreen(IntPtr tree)
+    private (Rectangle OnScreen, Rectangle InTree) NodeOnScreen(IntPtr tree)
     {
-        (Point corner, Rectangle window, Rectangle node) = geometry.InPixelsOf(
-            tree, () => (Corner(tree), geometry.GetWindowRectangle(tree), SelectedNode(tree)));
-        // Up to the last pixel inside the window, as only a point of the window is sure to be converted.
-        Size own = window.Size - new Size(1, 1);
-        Point client = ToScreen(tree, corner), first = ToScreen(tree, window.Location), last = ToScreen(tree, window.Location + own);
-        Size screen = new(last.X - first.X, last.Y - first.Y);
-        return (TreeNodeArea.OnScreen(node, client, screen, own),
-            $"Worked out from: the node at {node} in its tree, client corner {client}, window {screen} on screen and {own} to itself.");
+        (Rectangle own, Rectangle node) = geometry.InPixelsOf(tree, () => (geometry.GetWindowRectangle(tree), SelectedNode(tree)));
+        return (TreeNodeArea.OnScreen(node, Corner(tree), geometry.GetWindowRectangle(tree).Size, own.Size), node);
     }
 
-    private static Point ToScreen(IntPtr window, Point own)
-    {
-        NativeMethods.PointStruct point = new() { X = own.X, Y = own.Y };
-        return NativeMethods.LogicalToPhysicalPointForPerMonitorDPI(window, ref point)
-            ? new Point(point.X, point.Y)
-            : throw new InvalidOperationException($"LogicalToPhysicalPointForPerMonitorDPI failed for the window {window}.");
-    }
+    /// <summary>What tells wrong pixels from a wrong place: the window as this thread and as itself measure it.</summary>
+    private string Measures(IntPtr window) =>
+        $"The window {window} is at {geometry.GetWindowRectangle(window)} to this thread, of awareness "
+        + $"{Awareness(NativeMethods.GetThreadDpiAwarenessContext())}, and at {geometry.GetRenderedWindowRectangle(window)} to itself, "
+        + $"of awareness {Awareness(NativeMethods.GetWindowDpiAwarenessContext(window))}.";
+
+    private static int Awareness(IntPtr context) => NativeMethods.GetAwarenessFromDpiAwarenessContext(context);
 
     private static Point Corner(IntPtr window)
     {
@@ -128,12 +123,19 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
 
     /// <summary>
     /// The point reaches the tree's pixels by Windows' own conversion, not by the scale its node was placed with, which
-    /// would cancel a wrong one out.
+    /// would cancel a wrong one out. A conversion Windows refuses fails as itself, not as a point off the node.
     /// </summary>
     public bool OnSelectedNode(IntPtr tree, Point point)
     {
         NativeMethods.PointStruct logical = new() { X = point.X, Y = point.Y };
-        return NativeMethods.PhysicalToLogicalPointForPerMonitorDPI(tree, ref logical) && geometry.InPixelsOf(tree, () =>
+        if (!NativeMethods.PhysicalToLogicalPointForPerMonitorDPI(tree, ref logical))
+        {
+            throw new ActionFailedException(
+                ActionFailureKind.Other,
+                $"PhysicalToLogicalPointForPerMonitorDPI refused {point}, so whether it is on the selected node is unknown. {Measures(tree)}");
+        }
+
+        return geometry.InPixelsOf(tree, () =>
         {
             Point own = Corner(tree);
             // A TVHITTESTINFO, of which the point alone is filled in: the node found is what the message returns.

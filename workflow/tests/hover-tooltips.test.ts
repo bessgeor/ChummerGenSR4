@@ -22,9 +22,14 @@ import { formTree, inventory, scope, scratch, writeRun, type ActionSpec, type Ca
 const caseName = "build-Alpha@tooltip";
 const runId = "20261003T120000Z-0000aaaa";
 
+// The skills page and its tab control, by what the fixtures call them: the page that holds cmdAdd, and that page's parent.
+const createControls = inventory.classes.find((item) => item.name === "frmCreate")!.controls;
+const skillsPage = createControls.find((item) => item.name === "cmdAdd")!.parent!;
+const characterTabs = createControls.find((item) => item.name === skillsPage)!.parent!;
+
 function added(name: string, formsType: string): InventoryControl {
   return {
-    name, type: `System.Windows.Forms.${formsType}`, parent: "tabSkills", line: 1, text: null, tag: null, contextMenu: null, dialogResult: null,
+    name, type: `System.Windows.Forms.${formsType}`, parent: skillsPage, line: 1, text: null, tag: null, contextMenu: null, dialogResult: null,
     dropDownStyle: null, formsType, nodeMenus: [],
   };
 }
@@ -144,7 +149,7 @@ test("a manifest, a registry entry and a sealed vocabulary written before toolti
   equal(measured(CoverageManifestSchema.parse(older), true).uncovered.length, 5);
   const entry = RegistryEntrySchema.parse({
     case: caseName, fixtureCase: "build-Alpha", mode: "build", scenario: "tooltip", fixture: "Alpha.chum", actions: [{ type: "capture", name: "after" }],
-    actionsSha256: "d".repeat(64), target: "frmCreate/tabSkills", sourceSha256: app.sourceSha256, proofs: { controls: [], interactions: [] },
+    actionsSha256: "d".repeat(64), target: `frmCreate/${skillsPage}`,sourceSha256: app.sourceSha256, proofs: { controls: [], interactions: [] },
     visual: { outcome: "clear", differing: [] }, provenance: { thread: "t", runId, records: ["r"] }, admittedUtc: "2026-10-03T12:00:00.000Z",
   });
   const registry = { ...emptyRegistry({ startupDelaySeconds: 1, settleMilliseconds: 100 }), entries: [entry] };
@@ -185,7 +190,7 @@ test("a capture with a tooltip over it compares nothing an action or tab selecti
   ), click, "a click after the tooltip's capture is compared by the next one");
 
   const gear = (...extra: NodeSpec[]) => formTree("Street Gear", "Armor", extra);
-  const tab = ["frmCreate.tabCharacterTabs.SelectedIndexChanged"];
+  const tab = [`frmCreate.${characterTabs}.SelectedIndexChanged`];
   deepStrictEqual(exercised(performed("capture:before", "selectTab:Street Gear", "capture:after"), [captured("before"), captured("after", gear())]), tab);
   deepStrictEqual(exercised(
     performed("capture:before", "selectTab:Street Gear", "hover:cmdAdd", "capture:after"),
@@ -248,8 +253,8 @@ test("targets ask for at most three unshown tooltips of one class and page, with
   const { document, targets } = tooltipTargets();
   deepStrictEqual(targets.map((item) => [item.id, item.tooltips]), [
     ["SkillControl/-#tooltips-cmdImprove", ["SkillControl.cmdImprove"]],
-    ["frmCreate/tabSkills#tooltips-cmdAdd", ["frmCreate.cmdAdd", "frmCreate.panSkills", "frmCreate.treGear.nodes"]],
-    ["frmCreate/tabSkills#tooltips-lblOne", ["frmCreate.lblOne"]],
+    [`frmCreate/${skillsPage}#tooltips-cmdAdd`, ["frmCreate.cmdAdd", "frmCreate.panSkills", "frmCreate.treGear.nodes"]],
+    [`frmCreate/${skillsPage}#tooltips-lblOne`, ["frmCreate.lblOne"]],
   ]);
   ok(targets.every((item) => item.proof !== undefined && /hover/.test(item.proof)));
   equal(document.coveredByRegistry.tooltips, undefined);
