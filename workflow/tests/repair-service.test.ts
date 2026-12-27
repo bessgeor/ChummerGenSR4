@@ -17,6 +17,7 @@ import { RepairService, type RepairInput } from "../src/repair/repair-service.js
 import { challengeAnswer, diagnosisHarness, FakeAgents, hypothesisAnswer, twoClusters, type JobCall, type Reply } from "./diagnosis-harness.js";
 import { FakeRepairHost, patchedReply, repairedSource, type BuildBehaviour, type CheckBehaviour } from "./repair-fixtures.js";
 import { record } from "./eval-fixtures.js";
+import { fixtureRules, showsRules } from "./review-rules-fixtures.js";
 
 const cluster = "d-0000000000000100";
 
@@ -65,7 +66,7 @@ async function diagnosed(setup: Setup = {}) {
   const service = new RepairService({
     threadFolder, agents: () => agents, quota: new QuotaWaiter("process-1", async (milliseconds) => {
       sleeps.push(milliseconds);
-    }), build: host.build, narrowCheck: host.narrowCheck,
+    }), build: host.build, narrowCheck: host.narrowCheck, reviewRules: () => fixtureRules,
     createScratchFolder, ...gitOf(harness.sourceRepository, setup.refuseWorktreeRemoval === true), now: setup.now ?? (() => new Date()), log: (line) => lines.push(line),
   });
   const repairs = service.prepare(threadId, state.clusters, state.diagnosisCheck);
@@ -148,7 +149,7 @@ test("a passed attempt edits only its own worktree, is built and checked narrowl
   ok(readFileSync(join(attempt.folder, "files", "before", "Chummer", "frmCreate.cs"), "utf8").includes("moved"));
   ok(existsSync(join(attempt.folder, "build.log")));
   const stored = EvalRecordSchema.parse((await setup.store.get(recordNamespace("repair"), recordId))!.value);
-  deepStrictEqual([stored.jobKind, stored.origin, stored.subject, stored.promptVersion, stored.result.status], ["repair", "workflow", { kind: "discrepancy-cluster", id: cluster }, "repair-v4", "succeeded"]);
+  deepStrictEqual([stored.jobKind, stored.origin, stored.subject, stored.promptVersion, stored.result.status], ["repair", "workflow", { kind: "discrepancy-cluster", id: cluster }, "repair-v5", "succeeded"]);
   deepStrictEqual({ ...stored.labels, repair: { ...stored.labels.repair!, labelledUtc: "t" } }, { ...noLabels, repair: { outcome: "passed", stage: null, reason: null, labelledUtc: "t" } });
 });
 
@@ -439,6 +440,8 @@ test("a patched change is reviewed before its build, revised when the reviewer a
   deepStrictEqual(step.update.records, [recordId, `${recordId}/review-1`, `${recordId}/revision-1`, `${recordId}/review-2`]);
   const kinds = setup.agents.calls.filter((call) => call.kind === "repair" || call.kind === "review").map((call) => call.kind);
   deepStrictEqual(kinds, ["repair", "review", "repair", "review"]);
+  showsRules(setup.agents.calls, "repair", ["The app rule.", "The app's other rule."]);
+  showsRules(setup.agents.calls, "review", ["The app rule."]);
   const firstReview = setup.agents.calls.find((call) => call.kind === "review")!;
   ok(firstReview.prompt.includes("Chummer/frmCreate.cs") && firstReview.prompt.includes("restored"), "the review sees the change as a diff");
   const secondReview = setup.agents.calls.filter((call) => call.kind === "review")[1]!;

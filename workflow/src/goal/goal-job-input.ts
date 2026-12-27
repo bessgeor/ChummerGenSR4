@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { ReviewRule } from "../repair/review-rules.js";
 import { sha256Text } from "../steps/fingerprint.js";
 import { writeDocument } from "../steps/write-document.js";
 import type { SourceGoal } from "./goal-file.js";
@@ -31,12 +32,15 @@ export type GoalQuestion =
       readonly goal: SourceGoal;
       readonly assessment: ModelAssessment;
       readonly step: GoalStep;
+      /** Absent in an older kept input. */
+      readonly rules?: readonly ReviewRule[];
     }
   | {
       readonly kind: "goal-review";
       readonly goal: SourceGoal;
       readonly before: ModelAssessment;
       readonly step: GoalStep;
+      readonly rules?: readonly ReviewRule[];
     }
   | {
       readonly kind: "goal-audit";
@@ -60,10 +64,10 @@ export function goalPrompt(
     case "goal-challenge":
       return challengePrompt(asked.brief, asked.plan, asked.step, paths);
     case "goal-dev":
-      return developPrompt(asked.goal, asked.assessment, asked.step, paths);
+      return developPrompt(asked.goal, asked.assessment, asked.step, paths, asked.rules);
     case "goal-review": {
-      const { goal, before, step } = asked;
-      return goalReviewPrompt({ goal, before, step, diff: context["change.diff"]! }, paths);
+      const { kind: _, ...brief } = asked;
+      return goalReviewPrompt({ ...brief, diff: context["change.diff"]! }, paths);
     }
     case "goal-audit":
       return auditPrompt(asked.goal, asked.assessment, asked.longFiles, paths);

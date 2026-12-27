@@ -32,12 +32,14 @@ import { runRecordedJob, type AttemptJobs, type RecordedJob } from "./repair-job
 import { repairDocument, writeRepairDocument } from "./repair-report.js";
 import { maximumSubtasks } from "./plan-schemas.js";
 import { sizedPromptVersion } from "../diagnosis/prompts.js";
+import { rulesOfFiles, rulesOfFolders, type ReviewRule } from "./review-rules.js";
 import { RepairOutputSchema, repairPromptVersion, validateRepair, type RepairOutput } from "./repair-schemas.js";
 import { ReviewOutputSchema, reviewPrompt, reviewPromptVersion, revisionPrompt, validateReview, type ReviewOutput, type ReviewRound } from "./review.js";
 import type { AgentChoice, AgentFailure, AgentResult } from "../agents/agent-job.js";
 import type { EvalRecord } from "../evals/eval-record.js";
 import { changesOutsideSource, removeWorkspace, stageWorkspace, workspaceIn, WorktreeGuard, type AttemptWorkspace } from "./workspace.js";
 import { adapter } from "../adapter.js";
+import { compiledFolders } from "../compiled-source.js";
 
 export type RepairDependencies = {
   readonly threadFolder: (threadId: string) => string;
@@ -50,6 +52,8 @@ export type RepairDependencies = {
   /** The repository's git and worktrees: the thread's source commit, the attempts' worktrees, branches and commits. */
   readonly git: BranchGit;
   readonly worktrees: Worktrees;
+  /** The rules that the goals in force have for a reviewer. */
+  readonly reviewRules: () => readonly ReviewRule[];
   readonly now: () => Date;
   readonly log: (line: string) => void;
 };
@@ -511,6 +515,8 @@ export class RepairService {
       stage();
       worktrees.restore(workspace.source, kept.commit);
     }
+    const rules = review === null ? [] : this.dependencies.reviewRules();
+    const forAuthor = rulesOfFolders(rules, compiledFolders.map((folder) => `${folder}/`));
     const rounds = ({ reviews }: ChangeWork): ReviewRound[] => reviews.map((item, index) => ({ round: index + 1, review: item }));
     const bench: Bench<ChangeWork> = {
       develop: async (work) => {
@@ -519,7 +525,7 @@ export class RepairService {
         const result = ended(await runRecordedJob<RepairOutput>(jobs, {
           ...shared, timeoutMinutes, label: round === 0 ? label : `${label} revision ${round}`, recordId: round === 0 ? recordId : `${recordId}/revision-${round}`,
           promptVersion: sizedPromptVersion(repairPromptVersion, brief.manifest),
-          prompt: round === 0 ? repairPrompt(brief, paths) : revisionPrompt(brief, paths, earlier.at(-1)!, earlier.slice(0, -1)),
+          prompt: round === 0 ? repairPrompt(brief, paths, forAuthor) : revisionPrompt(brief, paths, earlier.at(-1)!, earlier.slice(0, -1), forAuthor),
           schema: RepairOutputSchema, validate: validateRepair, workspace: { folder: workspace.source, readOnly: [workspace.context], writable: true },
           logFile: logFiles(round === 0 ? "" : `-revision-${round}`),
           stage: () => {
@@ -544,9 +550,10 @@ export class RepairService {
       review: async (work) => {
         const { rounds: round } = work;
         const diff = worktrees.stagedDiff(workspace.source, review!.source);
+        const touched = rulesOfFiles(rules, worktrees.stagedNames(workspace.source, review!.source));
         const ran = await runRecordedJob<ReviewOutput>(jobs, {
           ...shared, timeoutMinutes, kind: "review", choice: review!.choice, label: `${label} review ${round}`, recordId: `${recordId}/review-${round}`,
-          promptVersion: sizedPromptVersion(reviewPromptVersion, brief.manifest), prompt: reviewPrompt(brief, paths, diff, round, review!.rounds, rounds(work)),
+          promptVersion: sizedPromptVersion(reviewPromptVersion, brief.manifest), prompt: reviewPrompt(brief, paths, diff, round, review!.rounds, rounds(work), touched),
           schema: ReviewOutputSchema, validate: validateReview, workspace: { folder: workspace.source, readOnly: [workspace.context] },
           logFile: logFiles(`-review-${round}`), stage: () => deadline.start(),
         });

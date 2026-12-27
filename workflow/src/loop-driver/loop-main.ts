@@ -32,6 +32,7 @@ import { littleRoom, subscriptionUse } from "../self/subscription-use.js";
 import { textOf } from "../self/self-work.js";
 import { isExpected } from "../publication/merge-once-passed.js";
 import { newThreadId } from "../graph/run-workflow.js";
+import { rulesInForce } from "../goal/rules-in-force.js";
 import { standingLines } from "../goal/goals-here.js";
 import { processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
@@ -129,7 +130,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       ...programIn(selfFolder), agents: context.agents, createScratchFolder: context.createScratchFolder, now, log, store: context.store,
       settings: context.agentSettings(), selfFolder,
       quota: new QuotaWaiter(loopId, sleepUnlessStopped(() => stopRequested(paths, loopId)), log),
-      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, openSpec: processOpenSpecCli(harnessRoot),
+      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, reviewRules: () => rulesInForce(repositoryRoot), openSpec: processOpenSpecCli(harnessRoot),
       runFiles: (id: string) => ({ folders, loopJson: textOf(paths.document(id)) }),
       sleep: (milliseconds: number) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, loopId), signal,
     };

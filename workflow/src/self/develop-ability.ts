@@ -128,7 +128,8 @@ class AbilityWork {
     const { output, ...made } = await this.work.change<AbilityChange>({
       reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds, specs,
       ...(from === null ? {} : { leftOpen: from.leftOpen, from: { tip: from.tip, ...(from.left === null ? {} : { left: from.left }), feedback: { source: "its open pull request", text: from.objection } } }),
-      dev: (paths, feedback, { size, last }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null, specs }), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, specs, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
+      dev: (paths, feedback, { size, last, goalRules }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null, specs, goalRules }),
+      review: (paths, diff, earlier, change, since, goalRules) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, specs, earlier, goalRules, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
     });

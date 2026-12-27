@@ -24,6 +24,7 @@ import { processNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
+import { fixtureRules } from "./review-rules-fixtures.js";
 
 const app = "Chummer/a.cs";
 const character = "parity/fixtures/characters/a.chum";
@@ -127,6 +128,7 @@ function repair(project: Repository, harness: Repository, file: string) {
     names: ["DESKTOP-1"],
     node: async () => ({ passed: true, output: "" }),
     check: async () => null,
+    reviewRules: () => fixtureRules,
     runFiles: () => ({ folders: [], loopJson: "{}" }),
     sleep: harness.pass,
     stopRequested: () => false,

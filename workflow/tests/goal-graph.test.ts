@@ -42,6 +42,7 @@ import {
 } from "./goal-fixtures.js";
 import { FakeRepairHost } from "./repair-fixtures.js";
 import { FakeWideningHost, type WideningScript } from "./widening-fixtures.js";
+import { showsRules } from "./review-rules-fixtures.js";
 
 function git(root: string, ...args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
@@ -119,6 +120,9 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
     "goal-review",
     "goal-audit",
   ]);
+
+  showsRules(run.agents.calls, "goal-dev", ["The app rule.", "The app's other rule."]);
+  showsRules(run.agents.calls, "goal-review", ["The app rule."]);
 
   const goal = run.goal();
   equal(goal.status, "met");

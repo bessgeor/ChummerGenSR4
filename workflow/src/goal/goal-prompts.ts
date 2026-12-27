@@ -1,4 +1,5 @@
 import type { ReviewOutput } from "../repair/review.js";
+import { authorRules, reviewerRules, type ReviewRule } from "../repair/review-rules.js";
 import type { SourceGoal } from "./goal-file.js";
 import { sizeTolerance } from "./goal-guard.js";
 import type { GoalHistoryEntry } from "./goal-history.js";
@@ -11,7 +12,7 @@ import { adapter } from "../adapter.js";
 import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
-export const goalPromptVersion = "goal-v3";
+export const goalPromptVersion = "goal-v4";
 
 /** The most of a diff a prompt carries; the whole diff lies in the context folder. */
 export const maximumDiffCharacters = 60_000;
@@ -229,6 +230,7 @@ export function developPrompt(
   assessment: ModelAssessment,
   step: GoalStep,
   paths: GoalJobPaths,
+  rules: readonly ReviewRule[] = [],
 ): string {
   const { feedback, reviews } = step;
   return [
@@ -253,6 +255,8 @@ export function developPrompt(
     ...keptTestLines(step.keptTests?.map((test) => test.name)),
     "- Do not get around the measure: no XML behind interfaces, delegates, reflection or " +
       "strings the model uses.",
+    ...authorRules(rules),
+    "",
     'Answer "changed" with a summary of the whole step, or "stuck" with the reason when the ' +
       "task cannot be done as planned.",
     ...task(goal, step.number, step.plan!),
@@ -279,6 +283,8 @@ export type ReviewBrief = {
   readonly before: ModelAssessment;
   readonly step: GoalStep;
   readonly diff: string;
+  /** The rules of the files it changes. */
+  readonly rules?: readonly ReviewRule[];
 };
 
 export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): string {
@@ -311,6 +317,8 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
         ]),
     "- Does it keep to the preferences where that makes the code clearer? Name what is worth " +
       "changing now.",
+    ...reviewerRules(brief.rules ?? []),
+    "",
     'Answer "approve", or "revise" with findings, each a concrete change the developer must ' +
       "make. Do not ask for work of later steps.",
     "",

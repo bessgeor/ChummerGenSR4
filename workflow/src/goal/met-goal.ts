@@ -27,8 +27,10 @@ export function goalRecordPath(name: string): string {
   return `workflow/goals/met/${name}.json`;
 }
 
+/** What a met goal was measured by. Its review rules measure nothing, so they may change later. */
 export function goalSha256(goal: GoalFile): string {
-  return sha256Text(JSON.stringify(goal));
+  const { rules: _, ...measured } = goal;
+  return sha256Text(JSON.stringify(measured));
 }
 
 /** Where this machine keeps the source goals that were met. */
