@@ -1,6 +1,12 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { SourceGoalSchema, type SourceGoal } from "../src/goal/goal-file.js";
+import {
+  CoverageGoalSchema,
+  goalsFolder,
+  SourceGoalSchema,
+  type CoverageGoal,
+  type SourceGoal,
+} from "../src/goal/goal-file.js";
 import type { ClosureRequest, GoalHost, TestOutcome, TestRequest } from "../src/goal/goal-host.js";
 import type { GoalPlan } from "../src/goal/goal-schemas.js";
 import type { ClosureReport } from "../src/goal/model-assessment.js";
@@ -55,6 +61,56 @@ export const fixtureGoal: SourceGoal = SourceGoalSchema.parse({
   notes: [],
   approved: { date: "2026-12-27", pullRequest: 1 },
 });
+
+/** A goal of discoveries. */
+export const fixtureCoverageGoal: CoverageGoal = CoverageGoalSchema.parse({
+  schemaVersion: 2,
+  name: "coverage",
+  title: "Compare everything",
+  statements: [{ says: "Cases compare the app.", proof: "measure", kept: "ways" }],
+  step: "discover",
+  targetsPerThread: 10,
+  notes: [],
+  approved: { date: "2026-12-27", pullRequest: 1 },
+  measure: {
+    tool: "coverage",
+    library: "Core.dll",
+    measuredOn: "original",
+    counts: {
+      controls: "shown",
+      actions: "done",
+      messages: "shown",
+      tooltips: "shown",
+      methods: "ran",
+      properties: "used",
+      characters: "saved",
+    },
+    atLeast: {
+      controls: 0,
+      actions: 50,
+      messages: 0,
+      tooltips: 0,
+      methods: 50,
+      properties: 50,
+      characters: 100,
+    },
+    exceptions: [
+      { reason: "a tool for developers", controls: "^frmMain\\.mnuFile$", methods: "\\.Print\\(" },
+    ],
+    blindSpots: ["Printing is not compared."],
+  },
+});
+
+/** Writes the two goals into a project's folder, the model's after the coverage's, and returns the goals' folder. */
+export function writeGoals(root: string): string {
+  const folder = goalsFolder(root);
+  mkdirSync(folder, { recursive: true });
+  const model = { ...fixtureGoal, name: "character-model", after: fixtureCoverageGoal.name };
+  for (const goal of [fixtureCoverageGoal, model]) {
+    writeFileSync(join(folder, `${goal.name}.json`), JSON.stringify(goal));
+  }
+  return folder;
+}
 
 export const goalOptions: GoalOptions = {
   file: fixtureGoal,

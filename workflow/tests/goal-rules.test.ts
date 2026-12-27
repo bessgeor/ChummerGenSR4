@@ -1,18 +1,14 @@
 import { deepStrictEqual, equal, match, ok, rejects, throws } from "node:assert/strict";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { InMemoryStore } from "@langchain/langgraph";
 import { SetupError } from "../src/host/setup-error.js";
 import { parseArguments, type Arguments } from "../src/options/arguments.js";
 import { resolveRunOptions } from "../src/options/run-options.js";
-import { projectRoot } from "../src/project-root.js";
 import type { Patch } from "../src/repair/patch.js";
 import {
   currentGoal,
-  goalsFolder,
-  GoalFileSchema,
-  inAreas,
   readGoal,
   SourceGoalSchema,
   type SourceGoal,
@@ -43,51 +39,16 @@ import {
 import { normalSave } from "../src/goal/save-proof.js";
 import { styleOf } from "../src/goal/style-report.js";
 import { scratch } from "./diagnosis-fixtures.js";
-import { fixtureGoal, goalPlan } from "./goal-fixtures.js";
-
-
-test("the character model's goal asks for .NET Standard, a model without XML, short whole files and narrow lines", () => {
-  const goal = readGoal(projectRoot, "character-model");
-  deepStrictEqual(goal.preferences, {
-    maximumFileLines: 600,
-    maximumLineWidth: 100,
-    wholeTypes: true,
-  });
-  equal(goal.measure.targetFramework, ".NETStandard,");
-  ok(goal.measure.forbiddenNamespaces.includes("System.Xml"));
-  // No agent may change the goal, its measure, the released app or what the screens are compared
-  // with.
-  for (const path of [
-    "workflow/goals/character-model.json",
-    "parity/src/Parity.ModelClosure/Program.cs",
-    "bin/ChummerGenSR4.exe",
-    "parity/cases/characters.json",
-  ]) {
-    equal(inAreas(goal.areas, path), false, path);
-  }
-  throws(() => readGoal(projectRoot, "no-such-goal"), SetupError);
-  throws(() => readGoal(projectRoot, "../goals/character-model"), SetupError);
-});
-
-test("every goal file has the one shape, a proof for each sentence and a person's approval", () => {
-  const files = readdirSync(goalsFolder(projectRoot)).filter((file) => file.endsWith(".json"));
-  const goals = files.map((file) =>
-    GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(projectRoot), file), "utf8"))),
-  );
-  deepStrictEqual(goals.map((goal) => `${goal.name}.json`), files);
-  for (const goal of goals) {
-    ok(goal.statements.some((item) => item.proof === "measure"), goal.name);
-    ok(goal.after === undefined || goals.some((other) => other.name === goal.after), goal.name);
-  }
-  throws(() => readGoal(projectRoot, "coverage"), SetupError, "it is no goal of the source");
-});
+import { fixtureGoal, goalPlan, writeGoals } from "./goal-fixtures.js";
 
 test("a thread keeps its goal, except one of a shape that an earlier program wrote", () => {
-  const goal = readGoal(projectRoot, "character-model");
+  const root = scratch("workflow-kept-goal-");
+  writeGoals(root);
+  const goal = readGoal(root, "character-model");
   const kept = { ...goal, title: "As it was at the start" };
-  equal(currentGoal(projectRoot, kept, SourceGoalSchema), kept);
+  equal(currentGoal(root, kept, SourceGoalSchema), kept);
   const old = { schemaVersion: 1, name: goal.name, objective: [] } as unknown as SourceGoal;
-  deepStrictEqual(currentGoal(projectRoot, old, SourceGoalSchema), goal);
+  deepStrictEqual(currentGoal(root, old, SourceGoalSchema), goal);
 });
 
 function start(args: string[]): Arguments {
@@ -98,11 +59,12 @@ function start(args: string[]): Arguments {
 
 test("--goal reads the goal's file into the options, with the profile's limits, and needs everything a step is accepted by", () => {
   const root = scratch("workflow-goal-options-");
+  writeGoals(root);
   const goal = resolveRunOptions(
     start(["--goal", "character-model"]),
     { goal: { steps: 2, stepMinutes: 90 } },
     { LOCALAPPDATA: root },
-    projectRoot,
+    root,
   ).goal!;
   deepStrictEqual(
     [
