@@ -5,6 +5,7 @@ import type { RepairStage } from "../evals/eval-record.js";
 import type { Worktrees } from "../git/worktrees.js";
 import type { ScratchFolder } from "../host/scratch-folder.js";
 import type { AttemptDeadline } from "./attempt-deadline.js";
+import type { AttemptProgress, KeptChange } from "./attempt-progress.js";
 import { planPrompt, subtaskPrompt } from "./plan-prompt.js";
 import { sizedPromptVersion } from "../diagnosis/prompts.js";
 import { blockerClosure, PlanOutputSchema, planPromptVersion, subtaskPromptVersion, validatePlan, type PlanOutput, type Subtask } from "./plan-schemas.js";
@@ -45,8 +46,6 @@ export type JobsOutcome =
     readonly kind: "quota";
     readonly failure: AgentFailure;
     readonly records: readonly string[];
-    /** The model time the jobs that finished before the usage limit used. */
-    readonly chargedMs: number;
   }
   | {
     readonly kind: "finished";
@@ -63,7 +62,7 @@ export type JobsOutcome =
 
 export type PlannedAttemptInput = {
   readonly label: string;
-  readonly jobs: AttemptJobs;
+  readonly jobs: AttemptJobs & { readonly progress: AttemptProgress };
   /** The attempt's record ID, which the plan job takes; subtask `k` takes `<recordId>/task-<k>`. */
   readonly recordId: string;
   readonly brief: RepairBrief;
@@ -73,6 +72,8 @@ export type PlannedAttemptInput = {
   readonly contextFolder: string;
   /** The worktrees, the thread's source commit, the attempt's branch and a subtask's branch. */
   readonly git: { readonly worktrees: Worktrees; readonly source: string; readonly branch: string; readonly subtaskBranch: (task: number) => string };
+  /** Makes a worktree of the source commit on a branch. */
+  readonly checkout: (folder: string, branch: string) => void;
   readonly logFile: (suffix: string) => string;
   /** The attempt's deadline, shared with its sibling tries. */
   readonly deadline: AttemptDeadline;
@@ -115,9 +116,7 @@ export class PlannedAttempt {
   }
 
   private parked(failure: AgentFailure): JobsOutcome {
-    // The usage limit's own job is not charged, as the job runner did not charge it.
-    const chargedMs = this.records.filter((record) => record.result.status !== "quota_exhausted").reduce((sum, record) => sum + record.durationMs, 0);
-    return { kind: "quota", failure, records: this.records.map((record) => record.recordId), chargedMs };
+    return { kind: "quota", failure, records: this.records.map((record) => record.recordId) };
   }
 
   /** The source commit's blobs, taken once for the attempt. */
@@ -129,6 +128,18 @@ export class PlannedAttempt {
     const { input } = this;
     const { workspace, jobs } = input;
     const guard = new WorktreeGuard(input.git.worktrees);
+    const stage = () => {
+      stageWorkspace(workspace, input.contextFolder, (folder) => {
+        input.checkout(folder, input.git.branch);
+        guard.record(folder);
+      });
+    };
+    const planned = jobs.progress.finished<PlanOutput>(input.recordId);
+    if (planned !== null) {
+      // Planned before a usage limit stopped the attempt: the subtasks go on in a new worktree.
+      this.started = new Date(planned.record.startedUtc);
+      stage();
+    }
     const ran = await runRecordedJob<PlanOutput>(jobs, {
       label: `${input.label} plan`, recordId: input.recordId, promptVersion: sizedPromptVersion(planPromptVersion, input.manifest),
       prompt: planPrompt(input.brief, { sourceFolder: workspace.source, contextFolder: workspace.context }),
@@ -136,10 +147,7 @@ export class PlannedAttempt {
       workspace: { folder: workspace.source, readOnly: [workspace.context] }, timeoutMinutes: () => Math.min(jobs.choice.timeoutMinutes, Math.max(input.deadline.minutesLeft(), 1 / 60)),
       expired: () => input.deadline.passed, logFile: input.logFile(""),
       stage: () => {
-        stageWorkspace(workspace, input.contextFolder, (folder) => {
-          input.git.worktrees.add(folder, input.git.branch, input.git.source);
-          guard.record(folder);
-        });
+        stage();
         this.started = jobs.now();
         input.deadline.start();
       },
@@ -242,8 +250,17 @@ export class PlannedAttempt {
     return joined.joined;
   }
 
+  /** What a subtask's answer changed; nothing without an answer. */
+  private changesOf({ result }: RecordedJob<RepairOutput>, { start, commit }: KeptChange): ReturnType<typeof subtaskChanges> {
+    return result.ok ? subtaskChanges(this.input.git.worktrees, start, commit) : { changes: [], others: [] };
+  }
+
   private async runSubtask(plan: PlanOutput, task: Subtask, blockers: ReadonlySet<number>): Promise<SubtaskRun> {
     const { input } = this;
+    const { progress } = input.jobs;
+    const recordId = `${input.recordId}/task-${task.id}`;
+    const done = progress.finished<RepairOutput>(recordId);
+    if (done !== null) return { kind: "ran", job: done, ...this.changesOf(done, progress.change(recordId)!) };
     const scratch = input.createScratchFolder("workflow-subtask-");
     const copy = workspaceIn(scratch, input.jobs.clusterId);
     const start = this.startOf(blockers);
@@ -255,13 +272,14 @@ export class PlannedAttempt {
     let failing = false;
     try {
       const job = await runRecordedJob<RepairOutput>(input.jobs, {
-        label, recordId: `${input.recordId}/task-${task.id}`, promptVersion: sizedPromptVersion(subtaskPromptVersion, input.manifest),
+        label, recordId, promptVersion: sizedPromptVersion(subtaskPromptVersion, input.manifest),
         prompt: subtaskPrompt(input.brief, plan, task, { sourceFolder: copy.source, contextFolder: copy.context }),
         images: crops(input.manifest, copy.context), schema: RepairOutputSchema, validate: validateRepair,
         workspace: { folder: copy.source, readOnly: [copy.context], writable: true },
         timeoutMinutes: () => Math.max(Math.min(input.jobs.choice.timeoutMinutes, this.minutesLeft()), 1 / 60), expired: () => input.deadline.passed, logFile: input.logFile(`-task-${task.id}`),
         stage: () => stageWorkspace(copy, input.contextFolder, (folder) => {
-          worktrees.add(folder, input.git.subtaskBranch(task.id), input.git.source);
+          input.checkout(folder, input.git.subtaskBranch(task.id));
+          input.deadline.start();
           applyJoin(worktrees, start, folder);
           startCommit = worktrees.commitAll(folder, `Start of subtask ${task.id}: the changes of the subtasks that block it\n`) ?? input.git.source;
           guard.record(folder);
@@ -271,7 +289,9 @@ export class PlannedAttempt {
       if (job === null) return { kind: "not-started" };
       // Whatever the job left is the subtask's commit; only an answer makes it the subtask's change.
       const commit = worktrees.commitAll(copy.source, `Subtask ${task.id}: ${task.title}\n`);
-      const { changes, others } = job.result.ok ? subtaskChanges(worktrees, startCommit, commit) : { changes: [], others: [] };
+      const change = { start: startCommit, commit };
+      progress.keep(recordId, change);
+      const { changes, others } = this.changesOf(job, change);
       input.log(`${label}: ${job.result.ok ? `${job.result.output.outcome}, ${changes.length + others.length} files changed` : `${job.result.failure.kind}: ${job.result.failure.message}`}`);
       return { kind: "ran", job, changes, others };
     } catch (error) {

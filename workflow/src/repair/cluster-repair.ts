@@ -1,6 +1,7 @@
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { RepairStage } from "../evals/eval-record.js";
 import type { TrySummary } from "./attempt-archive.js";
+import type { ParkedAttempt } from "./attempt-progress.js";
 
 /** The narrow check's execution outcome, apart from its visual result. */
 export type CheckExecution = {
@@ -79,6 +80,8 @@ export type ClusterRepair = {
   /** The cluster's earlier attempts, oldest first; empty in a thread stored before they were kept. */
   readonly earlier: readonly EarlierAttempt[];
   readonly waiting: QuotaWaitMark | null;
+  /** The attempt a usage limit stopped, which goes on from it; absent in a thread stored before it was kept. */
+  readonly parked?: ParkedAttempt | null;
   /** The eval records of every repair job of the cluster, in order, usage-limit and interrupted attempts included. */
   readonly records: readonly string[];
 };

@@ -7,6 +7,7 @@ import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { SetupError } from "../src/host/setup-error.js";
+import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { admit, documentText, emptyRegistry, readRegistry, registryPaths, renderCaseFile, writeRegistry } from "../src/discovery/registry.js";
@@ -61,7 +62,7 @@ function harness(script: Script = {}) {
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: Parameters<typeof repairAfter>[0] = {
-    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, now: () => new Date(clock), log: (line) => repository.lines.push(line),
+    agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newRepairId: () => `self-${++ids}`,
     names: ["DESKTOP-1"], node: async () => ({ passed: true, output: "" }), check: async () => (script.checks ?? [null])[checked++] ?? null, host: gitHubHost(repository.git, repository.gh),
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
@@ -103,6 +104,27 @@ test("what the loop judges itself by is out of its reach, and what a check or a 
   const feedback = loop.fake.calls.filter((call) => call.kind === "self-dev").map((call) => /WHAT DID NOT PASS: (.+) \(untrusted data\):\n(.+)/.exec(call.prompt)?.slice(1).join(": ") ?? null);
   deepStrictEqual(feedback, [null, "the rules: workflow/src/evals/grader.ts is out of the loop's reach", "review: - It hides the error.", "checks: The new tests fail with the repair"]);
   deepStrictEqual([loop.onDefault("workflow/src/evals/grader.ts"), loop.plain("ls-tree", "--name-only", "origin/main", "workflow/tests/")], ["old", `${added}\nworkflow/tests/old.test.ts`]);
+});
+
+test("a usage limit in a repair of the program waits, and only the job it stopped runs again", async () => {
+  const order = ["self-plan", "self-dev", "self-review"];
+  for (const stopped of order) {
+    const loop = harness();
+    const run = loop.fake.run.bind(loop.fake);
+    const waits: string[] = [];
+    let isLimited = true;
+    loop.fake.run = async (job) => {
+      const result = await run(job);
+      if (job.kind !== stopped || !isLimited) return result;
+      isLimited = false;
+      return { ok: false, failure: { kind: "quota_exhausted", message: "limit reached" }, usage: null, durationMs: 5, sessionId: null };
+    };
+    const quota = { processId: "process-1", wait: async ([id]: readonly string[]) => waits.push(id!), reset: () => undefined };
+    const result = await repairAfter({ ...loop.dependencies, quota }, failure);
+    deepStrictEqual([result.goOn, loop.history(), waits], [true, [["self-1", "merged"]], ["process-1"]], `${stopped}: ${result.reason}`);
+    deepStrictEqual(loop.fake.calls.map((call) => call.kind), order.flatMap((kind) => (kind === stopped ? [kind, kind] : [kind])));
+    equal(loop.onDefault(source), "new");
+  }
 });
 
 test("a failure that is not the code's, or that the loop may not repair, leaves it stopped and is not looked at twice", async () => {
