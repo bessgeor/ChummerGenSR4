@@ -5,8 +5,8 @@ using Parity.Capture.Interop;
 namespace Parity.Capture.Ui;
 
 /// <summary>
-/// Shows one fixed time in the list rows that hold the current time, for as long as a capture takes. The app writes the
-/// time into the karma and nuyen lists whenever a career character spends or gains some, and the two sides run at
+/// Shows one fixed time in the list rows that hold the current time, for as long as a capture takes. An app can
+/// write the time into a list, such as a log of what was spent, whenever an action changes something, and the two sides run at
 /// different times. Only what is drawn changes; the app is told nothing and each row gets its text back.
 /// </summary>
 internal sealed class CurrentTimeLists(TimeProvider time)

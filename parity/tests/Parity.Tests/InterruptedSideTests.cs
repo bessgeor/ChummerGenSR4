@@ -97,7 +97,7 @@ public sealed class InterruptedSideTests : IDisposable
     private CaseRun Run()
     {
         StagedRun staged = new(
-            Path.Combine(_root, "canonical.exe"), CanonicalExecutableGuard.PinnedSha256, Path.Combine(_root, "candidate.exe"), new string('1', 64), null,
+            Path.Combine(_root, "canonical.exe"), AppUnderTest.Original.Sha256, Path.Combine(_root, "candidate.exe"), new string('1', 64), null,
             new Dictionary<string, CharacterCopy> { [_case.Name] = _copies });
         FileHasher hasher = new();
         CaseRunner runner = new(

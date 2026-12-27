@@ -9,6 +9,19 @@ internal sealed class CaptureOptionsParser
     public const string Usage = """
         Usage: npm run parity -- [options]
 
+        npm run parity gives the options that say what the app under test is; without it they are needed:
+
+          --canonical-exe <path>     the released app's executable (verified by SHA-256, never modified)
+          --canonical-sha256 <hash>  the SHA-256 it must have
+          --support-files <names>    files and folders beside it that both staged apps get, comma-separated
+                                     (default: none)
+          --app-registry-key <key>   key under HKEY_CURRENT_USER with the app's options, which key the cache
+          --app-registry-ignored <starts>
+                                     how the names of the values under that key start that are no options,
+                                     comma-separated, such as recently used files (default: none)
+
+        Options of a run:
+
           --case <names>             case names or character file names, comma-separated (default: all)
           --capture <names>          capture names to write, comma-separated (default: all; every action still runs)
           --settings-overlay <dir>   folder copied over both staged apps, e.g. <dir>/settings/default.xml;
@@ -19,8 +32,7 @@ internal sealed class CaptureOptionsParser
                                      ui-trees/<case>/<capture>.json (default: off)
           --threshold <ratio>        largest passing share of differing pixels (default: 0, no pixel may differ)
           --case-file <path>         default: parity/cases/characters.json
-          --canonical-exe <path>     default: bin/ChummerGenSR4.exe (verified by SHA-256, never modified)
-          --candidate-exe <path>     default: out/candidate/bin/ChummerGenSR4.exe
+          --candidate-exe <path>     default: the canonical executable's file name in out/candidate/bin/
           --runs-dir <path>          default: out/runs
           --run-folder-file <path>   file that receives the run folder's full path once the folder exists
           --repo-root <path>         default: the current directory
@@ -70,6 +82,18 @@ internal sealed class CaptureOptionsParser
                 case "--canonical-exe":
                     options = options with { CanonicalExecutable = Value(args, ref index) };
                     break;
+                case "--canonical-sha256":
+                    options = options with { CanonicalSha256 = Sha256(Value(args, ref index)) };
+                    break;
+                case "--support-files":
+                    options = options with { SupportFiles = [.. List(Value(args, ref index)).Select(SupportFile)] };
+                    break;
+                case "--app-registry-key":
+                    options = options with { AppRegistryKey = Value(args, ref index) };
+                    break;
+                case "--app-registry-ignored":
+                    options = options with { AppRegistryIgnored = [.. List(Value(args, ref index))] };
+                    break;
                 case "--candidate-exe":
                     options = options with { CandidateExecutable = Value(args, ref index) };
                     break;
@@ -95,6 +119,17 @@ internal sealed class CaptureOptionsParser
 
     private static IEnumerable<string> List(string value) =>
         value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static string Sha256(string value) =>
+        value.Length == 64 && value.All(char.IsAsciiHexDigitLower)
+            ? value
+            : throw new ArgumentException($"--canonical-sha256 must be 64 hex digits in lower case, got '{value}'.");
+
+    /// <summary>A name directly beside the executable, so that nothing outside its folder is copied.</summary>
+    private static string SupportFile(string name) =>
+        name is not ("." or "..") && name.IndexOfAny(['/', '\\', ':']) < 0
+            ? name
+            : throw new ArgumentException($"--support-files takes names without a folder, got '{name}'.");
 
     private static double Threshold(string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double threshold) && threshold is >= 0 and <= 1

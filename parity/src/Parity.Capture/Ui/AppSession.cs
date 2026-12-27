@@ -11,7 +11,7 @@ namespace Parity.Capture.Ui;
 /// them when the app recreates its window or tab controls. Every action applies to the active window: the
 /// main window, or the modal dialog it shows. A save and reload replaces the process with a new one on the same file.
 /// </summary>
-internal sealed class ChummerSession(
+internal sealed class AppSession(
     Process process,
     Func<Process> restart,
     string characterPath,

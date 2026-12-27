@@ -65,10 +65,10 @@ internal static class Program
         services.AddTransient<DialogSafeCaller>();
         services.AddSingleton<Func<DialogSafeCaller>>(provider => provider.GetRequiredService<DialogSafeCaller>);
         services.AddSingleton<MessageRoundTrip>();
-        services.AddSingleton<ChummerUiDriver>();
+        services.AddSingleton<AppUiDriver>();
         services.AddSingleton<TimingRecorder>();
         services.AddSingleton<IUiDriver>(provider => new TimedUiDriver(
-            provider.GetRequiredService<ChummerUiDriver>(),
+            provider.GetRequiredService<AppUiDriver>(),
             provider.GetRequiredService<TimingRecorder>(),
             provider.GetRequiredService<TimeProvider>()));
 
