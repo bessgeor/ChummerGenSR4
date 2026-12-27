@@ -109,7 +109,7 @@ function setup(root = scratch()) {
   const host = new FakeHost(root);
   const lines: string[] = [];
   const dependencies = {
-    paths: workflowPaths(root), host, store: new StepStore(join(root, "steps")), log: (line: string) => lines.push(line),
+    paths: workflowPaths(root, root), host, store: new StepStore(join(root, "steps")), log: (line: string) => lines.push(line),
     now: () => new Date("2026-10-01T00:00:00Z"),
   };
   let apps = { ...fingerprints };
@@ -333,7 +333,7 @@ test("a capture that also ran another case is a setup error and is not recorded"
 });
 test("the comparer's fingerprint covers its native files and language data but not debug symbols, and a --tessdata folder is fingerprinted by content", async () => {
   const root = scratch();
-  const paths = workflowPaths(root);
+  const paths = workflowPaths(root, root);
   const files: Record<string, string> = {
     "Parity.Compare.dll": "a", "Parity.Compare.pdb": "s", "Tesseract.dll": "t", "x64/tesseract50.dll": "n", "tessdata/eng.traineddata": "d",
   };
@@ -365,7 +365,7 @@ test("the comparer's fingerprint covers its native files and language data but n
 
 test("the settings files of the fixtures count as support files, by size and time and by content", async () => {
   const root = scratch();
-  const paths = workflowPaths(root);
+  const paths = workflowPaths(root, root);
   const write = (path: string, content: string) => {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), content);
