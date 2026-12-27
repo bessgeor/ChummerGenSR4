@@ -64,7 +64,7 @@ export function isChangedTest(file: Patch["files"][number]): boolean {
 }
 
 /** The most lines a change may add and remove, without generated ones. */
-export const maximumLines = { repair: 400, proposal: 900, ability: 2500 } as const;
+export const maximumLines = { repair: 400, proposal: 900, ability: 3000 } as const;
 
 /** How many lines a change adds and removes, as its limit counts them, how many it may, and its largest files. */
 export type Size = { readonly lines: number; readonly limit: number; readonly largest: readonly { readonly path: string; readonly lines: number }[] };

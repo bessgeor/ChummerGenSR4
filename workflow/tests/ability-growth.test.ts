@@ -450,7 +450,7 @@ test("a revision goes on from what an earlier one left unpushed, and is told why
 });
 
 test("each round knows what the pull request asks, what an earlier round left open, its size and its last trial", async () => {
-  const long = `class Twist { }\n${"// more\n".repeat(2600)}`;
+  const long = `class Twist { }\n${"// more\n".repeat(3100)}`;
   const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class A { }\n" }, { [tool]: long }, { [tool]: "class B { }\n" }, { [tool]: "class Twist { }\n" }], trials: [2, null, null, null, null, 2] });
   await loop.develop();
   ok(!devPrompts(loop)[0]!.includes("ITS SIZE") && !devPrompts(loop)[0]!.includes("YOUR LAST TRIAL") && !devPrompts(loop)[0]!.includes("It revises a change"));
@@ -458,10 +458,10 @@ test("each round knows what the pull request asks, what an earlier round left op
   await loop.develop();
   const [first, second, third, fourth] = devPrompts(loop).slice(1);
   // The contract's generated code does not count.
-  match(first!, /its open pull request[\s\S]+Try a tree\.[\s\S]+It revises a change[\s\S]+ITS SIZE: 5 of at most 2500 lines, [^\n]+ 2495 are left\.[\s\S]+YOUR LAST TRIAL[\s\S]+"twist"/);
+  match(first!, /its open pull request[\s\S]+Try a tree\.[\s\S]+It revises a change[\s\S]+ITS SIZE: 5 of at most 3000 lines, [^\n]+ 2995 are left\.[\s\S]+YOUR LAST TRIAL[\s\S]+"twist"/);
   match(second!, /WHAT DID NOT PASS: its use in the real app [\s\S]+ALSO, unless you answered it since: its open pull request[\s\S]+Try a tree\./);
   equal(second!.split("Try a tree.").length, 2);
-  match(third!, /WHAT DID NOT PASS: the rules [\s\S]+2605 lines changed[\s\S]+Try a tree\.[\s\S]+its use in the real app, in an earlier round:\n[^\n]+failed in the real app[\s\S]+ITS SIZE: 2605 of at most 2500 lines, [^\n]+ 105 have to go\. The largest files:\n- parity\/src\/Parity\.Capture\/Actions\/Twist\.cs: 2601/);
+  match(third!, /WHAT DID NOT PASS: the rules [\s\S]+3105 lines changed[\s\S]+Try a tree\.[\s\S]+its use in the real app, in an earlier round:\n[^\n]+failed in the real app[\s\S]+ITS SIZE: 3105 of at most 3000 lines, [^\n]+ 105 have to go\. The largest files:\n- parity\/src\/Parity\.Capture\/Actions\/Twist\.cs: 3101/);
   // The next round kept the size, so nothing of it is open any more.
   ok(fourth!.includes("WHAT DID NOT PASS: its use in the real app") && !fourth!.includes("lines changed, more than"));
   equal(devPrompts(loop).length, 5);
