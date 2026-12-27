@@ -2,6 +2,7 @@
 //
 // An entry is a file, or a folder when it ends with a slash. The longest entry that covers a path decides, so an
 // entry may take a folder out of a larger one of the other side.
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -35,3 +36,12 @@ export function problems(files, list) {
 
 export const readOwnership = (root = resolve(import.meta.dirname, "..")) =>
   JSON.parse(readFileSync(join(root, "ci", "ownership.json"), "utf8"));
+
+/** The tracked files with the folder each lies in and the ID of its content: of two checkouts, each one's own side. */
+export function trackedFiles(harness, project = harness) {
+  const list = harness === project ? null : readOwnership(harness);
+  const read = (root, side) => execFileSync("git", ["ls-files", "-s", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 27 }).split("\0")
+    .filter((line) => line !== "").map((line) => line.split("\t")).filter(([, file]) => list === null || sidesOf(file, list).includes(side))
+    .map(([entry, file]) => [file, { root, blob: entry.split(" ")[1] }]);
+  return new Map(list === null ? read(harness) : [...read(harness, "harness"), ...read(project, "project")]);
+}
