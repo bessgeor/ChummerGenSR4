@@ -15,7 +15,7 @@ namespace Parity.Tests;
 public sealed class CanonicalCaptureCacheTests : IDisposable
 {
     private static readonly UiTiming Timing = new(TimeSpan.FromSeconds(3), TimeSpan.FromMilliseconds(300));
-    private static readonly string Pinned = CanonicalExecutableGuard.PinnedSha256;
+    private static readonly string Pinned = AppUnderTest.Original.Sha256;
 
     private readonly string _root = Directory.CreateTempSubdirectory("parity-cache-").FullName;
     private readonly ScriptedUiDriver _driver = new();
@@ -69,7 +69,7 @@ public sealed class CanonicalCaptureCacheTests : IDisposable
     {
         ScreenRect rect = new() { X = 0, Y = 0, Width = 1920, Height = 1080 };
         ScreenInfo[] screens = [new ScreenInfo { DeviceName = "DISPLAY1", Primary = true, Bounds = rect, WorkingArea = rect }];
-        CacheEnvironment environment = new CacheEnvironmentReader(_hasher).Read(screens);
+        CacheEnvironment environment = new CacheEnvironmentReader(_hasher).Read(screens, AppUnderTest.Registry);
 
         Assert.Equal("screen:DISPLAY1:primary:0,0,1920x1080:0,0,1920x1080", environment.Lines[0]);
         Assert.Matches(@"^monitor-dpi:DISPLAY1:\d+x\d+$", environment.Lines[1]);
@@ -85,7 +85,7 @@ public sealed class CanonicalCaptureCacheTests : IDisposable
         }
         Assert.Contains(environment.Lines, line => line.StartsWith("app-option:", StringComparison.Ordinal));
         Assert.Contains(environment.Lines, line => line.StartsWith("runner:Parity.Capture.dll:", StringComparison.Ordinal));
-        Assert.Equal(environment.Lines, new CacheEnvironmentReader(_hasher).Read(screens).Lines);
+        Assert.Equal(environment.Lines, new CacheEnvironmentReader(_hasher).Read(screens, AppUnderTest.Registry).Lines);
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed class CanonicalCaptureCacheTests : IDisposable
     [InlineData("omaeusername", false)]
     [InlineData("omaepassword", false)]
     public void App_options_in_the_key_leave_out_recent_files_and_the_omae_account(string name, bool inKey) =>
-        Assert.Equal(inKey, CacheEnvironmentReader.IsAppOption(name));
+        Assert.Equal(inKey, AppUnderTest.Registry.IsOption(name));
 
     [Fact]
     public void Runner_assemblies_do_not_embed_the_commit()
@@ -255,9 +255,10 @@ public sealed class CanonicalCaptureCacheTests : IDisposable
             Status = RunStatus.Passed,
             CaseFile = "parity/cases/characters.json",
             Threshold = 0.00004,
-            CanonicalSource = "bin/ChummerGenSR4.exe",
+            CanonicalSource = "bin/App.exe",
+            PinnedSha256 = Pinned,
             CanonicalSourceSha256Before = Pinned,
-            CandidateSource = "out/candidate/bin/ChummerGenSR4.exe",
+            CandidateSource = "out/candidate/bin/App.exe",
             UiTrees = false,
             Cache = _session,
             Screens = [],

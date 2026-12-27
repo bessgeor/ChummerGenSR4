@@ -35,7 +35,9 @@ export type WideningStatus =
   /** The patch did not apply, the build failed or a level failed; the rollback is due. */
   | "failed"
   | "promoted"
-  | "rejected";
+  | "rejected"
+  /** Not widened: a fix promoted before it already makes every capture of the cluster match. */
+  | "covered";
 
 /** Where one passed repair attempt's widening stands; checkpointed with the thread. */
 export type ClusterWidening = {
@@ -57,7 +59,10 @@ export type ClusterWidening = {
   readonly build: { readonly status: number; readonly durationMs: number } | null;
   readonly levels: readonly LevelResult[];
   readonly rejection: { readonly stage: WideningStage; readonly reason: string; readonly executionFailure: boolean } | null;
+  /** The fix commit of a promoted widening; for a covered one that of the fix that covers it. */
   readonly commit: string | null;
+  /** For a covered widening: the cluster whose promoted fix showed every capture of this one matching. */
+  readonly coveredBy?: string;
   /** For a step toward a goal instead of a repair attempt: what its commit says, and the commit whose tree it accepts. Its archive holds no attempt. */
   readonly goal?: { readonly name: string; readonly title: string; readonly summary: string; readonly commit: string };
 };
@@ -85,7 +90,7 @@ export type AcceptedState = {
 
 export type WideningUpdate = { readonly clusterId: string } & Partial<Omit<ClusterWidening, "clusterId">>;
 
-const final: readonly WideningStatus[] = ["promoted", "rejected"];
+const final: readonly WideningStatus[] = ["promoted", "rejected", "covered"];
 
 /** Merges widening updates by cluster; each update replaces the fields it names, and null removes the cluster's widening. */
 export function mergeWidenings(current: Readonly<Record<string, ClusterWidening>>, update: Readonly<Record<string, WideningUpdate | null>>): Record<string, ClusterWidening> {

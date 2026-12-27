@@ -6,7 +6,7 @@ The self-fixing loop routes each discrepancy cluster of a workflow thread throug
 ## Requirements
 
 ### Requirement: A rejected attempt is followed by a next attempt
-After widening finished, or after repair finished when widening is off, the workflow SHALL start a next repair attempt for each cluster that is retryable, and SHALL widen each next attempt that passes. A cluster SHALL be retryable only when its latest repair attempt was rejected, or passed and its widening was rejected; when that rejection was not an execution failure (a narrow check with status 2 or invalid coverage, or a level or baseline capture with execution failures) and not at widening stage `apply` or `promote`; when its finished attempts are fewer than `repair.maxAttempts` (from the profile, default 2; 1 for a thread whose stored options lack it); and when the thread's charged model time is below the run budget. A repair job that failed with `invalid_output` or `refused`, or that was not started for the budget, SHALL NOT be retried. Next attempts SHALL repeat until no cluster is retryable. A resumed thread SHALL NOT start a next attempt again that it already started.
+After widening finished, or after repair finished when widening is off, the workflow SHALL start a next repair attempt for each cluster that is retryable, and SHALL widen each next attempt that passes. A cluster SHALL be retryable only when its latest repair attempt was rejected, or passed and its widening was rejected; when that rejection was not an execution failure (a narrow check with status 2 or invalid coverage, or a level or baseline capture with execution failures) and not at widening stage `apply` or `promote`; when not every try of that attempt ended with a repair job's answer `no_patch` (the answer of a planned attempt's subtask speaks only against that plan); when its finished attempts are fewer than `repair.maxAttempts` (from the profile, default 2; 1 for a thread whose stored options lack it); and when the thread's charged model time is below the run budget. A repair job that failed with `invalid_output` or `refused`, or that was not started for the budget, SHALL NOT be retried. Next attempts SHALL repeat until no cluster is retryable. A resumed thread SHALL NOT start a next attempt again that it already started.
 
 #### Scenario: Rejected at the narrow check
 - **WHEN** a cluster's first attempt is rejected at stage `check` with a visual difference and `repair.maxAttempts` is 2
@@ -25,13 +25,21 @@ After widening finished, or after repair finished when widening is off, the work
 - **WHEN** a cluster's attempt is rejected at stage `check` after the thread's model time reached the run budget
 - **THEN** no next attempt starts and the cluster's disposition is `budget_exhausted`
 
+#### Scenario: No patch found
+- **WHEN** the repair job of a cluster's only try answers `no_patch` and `repair.maxAttempts` is 2
+- **THEN** the cluster gets no next attempt and ends as `repair_rejected` with that answer as its reason
+
 ### Requirement: A next attempt sees the earlier attempts
-A next attempt SHALL start from the thread's source snapshot like the first. Its prompt SHALL list every earlier attempt of the cluster as untrusted data: its number, whether repair or widening rejected it with the stage, the reason, and the patch text from its archive (empty without a patch, and cut after 20 000 characters with a note of the full length). An archive without its `patch.diff` SHALL end the run with a setup error rather than count as a patch that was never made. The repair prompt version SHALL change with this section.
+A next attempt SHALL start from the thread's source snapshot like the first. Its prompt SHALL list every earlier attempt of the cluster as untrusted data: its number, whether repair or widening rejected it with the stage, the reason, and the patch text from its archive (empty without a patch, and cut after 20 000 characters with a note of the full length). The prompt SHALL forbid repeating a rejected patch, except one rejected at stage `deadline`, which was never judged. An archive without its `patch.diff` SHALL end the run with a setup error rather than count as a patch that was never made. The repair prompt version SHALL change with this section.
 
 #### Scenario: Second attempt after a rejected check
 - **WHEN** the second attempt of a cluster starts after the first changed `Chummer/frmCreate.cs` and was rejected at stage `check`
 - **THEN** its prompt holds the first attempt's patch of `Chummer/frmCreate.cs`, the stage `check` and its reason
 - **AND** its source copy does not hold the first attempt's change
+
+#### Scenario: An earlier attempt that ran out of time
+- **WHEN** an earlier attempt's build was still running at the deadline
+- **THEN** the next prompt holds its patch and says that it may be used again, since nothing showed it to be wrong
 
 #### Scenario: A very large earlier patch
 - **WHEN** an earlier attempt was rejected at stage `patch` with a diff of more than 20 000 characters
@@ -42,7 +50,11 @@ A next attempt SHALL start from the thread's source snapshot like the first. Its
 - **THEN** the run ends with a setup error naming the missing file, and the model job does not start
 
 ### Requirement: Every cluster ends at a disposition
-When the run concludes, every cluster of the thread's `triage.json` SHALL have exactly one disposition: `not_reproduced`, with the stage `retake` and the reason of `retake.json`, when the retake dropped it; else `fixed` when its widening was promoted and its fix was merged into the branch the thread started on (or was promoted in a thread stored before merging existed); `merge_failed` when its widening was promoted and its fix was not merged; else `budget_exhausted` when its diagnosis or repair is `budget_exhausted` or it was retryable but for the spent budget; else `not_diagnosed`, `diagnosis_failed`, `abstained`, `refuted`, `undecided` (also without a check), `not_repaired`, `repair_failed`, `repair_rejected`, `not_widened` or `widening_rejected` after the stage where it stopped. Each disposition SHALL carry the cluster's number of attempts, the stage and reason of its latest rejection or failure (none for a `fixed` cluster, which carries the commit of its fix and its merge commit instead; its earlier rejections stay in `repair.json`); a `merge_failed` cluster SHALL carry the stage `merge`, the reason and the commit of its fix.
+When the run concludes, every cluster of the thread's `triage.json` SHALL have exactly one disposition: `not_reproduced`, with the stage `retake` and the reason of `retake.json`, when the retake dropped it; else `fixed` when its widening was promoted and its fix was merged into the branch the thread started on (or was promoted in a thread stored before merging existed); `merge_failed` when its widening was promoted and its fix was not merged; a cluster whose widening ended `covered` SHALL be `fixed` or `merge_failed` as the fix that covers it, naming its cluster; else `budget_exhausted` when its diagnosis or repair is `budget_exhausted` or it was retryable but for the spent budget; else `not_diagnosed`, `diagnosis_failed`, `abstained`, `refuted`, `undecided` (also without a check), `not_repaired`, `repair_failed`, `repair_rejected`, `not_widened` or `widening_rejected` after the stage where it stopped. Each disposition SHALL carry the cluster's number of attempts, the stage and reason of its latest rejection or failure (none for a `fixed` cluster, which carries the commit of its fix and its merge commit instead; its earlier rejections stay in `repair.json`); a `merge_failed` cluster SHALL carry the stage `merge`, the reason and the commit of its fix.
+
+#### Scenario: One fix for two clusters
+- **WHEN** the first cluster's fix was promoted and merged and the second ended `covered` by it
+- **THEN** both are `fixed` with the same commit and merge commit, the second naming the first, and one fix was merged
 
 #### Scenario: Refuted and fixed clusters
 - **WHEN** a thread's check refutes one cluster and another cluster's attempt is promoted and merged

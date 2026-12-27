@@ -1,31 +1,27 @@
+using Parity.Capture.Run;
 using Parity.Cases;
 
 namespace Parity.Capture.Staging;
 
 /// <summary>
-/// Builds the run folder: each app gets its executable plus copies of the canonical data, language,
-/// settings, sheet and export files and of the settings files fixtures name, then the optional overlay; the fixtures are copied too, once per side for a
+/// Builds the run folder: each app gets its executable plus copies of the files and
+/// folders the app reads beside the canonical one and of the settings files fixtures name, then the optional overlay; the fixtures are copied too, once per side for a
 /// case that acts on the character, so neither side opens what the other saved. The canonical executable is only read.
 /// </summary>
 internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guard, SettingsOverlayApplier overlayApplier)
 {
-    /// <summary>Folders and files the app reads from its own folder, copied from the canonical <c>bin/</c>.</summary>
-    public static readonly IReadOnlyList<string> SupportFolders = ["data", "lang", "settings", "sheets", "export"];
-
-    public static readonly IReadOnlyList<string> SupportFiles = ["manifestdata.xml", "manifestlang.xml"];
-
     /// <summary>The settings files a fixture can name, beside the canonical ones; both apps get them.</summary>
     public static readonly string FixtureSettings = Path.Combine("parity", "fixtures", "settings");
 
     public StagedRun Stage(
         RunLayout layout,
         string repositoryRoot,
-        string canonicalExecutable,
+        OriginalApp original,
         string candidateExecutable,
         string? overlayDirectory,
         IReadOnlyList<ParityCase> cases)
     {
-        string canonicalSource = Path.GetDirectoryName(canonicalExecutable)!;
+        string canonicalSource = Path.GetDirectoryName(original.Executable)!;
         if (!File.Exists(candidateExecutable))
         {
             throw new SetupException($"The candidate executable does not exist: {candidateExecutable} (run npm run build:candidate).");
@@ -36,10 +32,10 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
             UncommittableLocation.Ensure(repositoryRoot, overlayDirectory, "settings overlay");
         }
 
-        string canonicalStaged = Path.Combine(layout.CanonicalApp, Path.GetFileName(canonicalExecutable));
+        string canonicalStaged = Path.Combine(layout.CanonicalApp, Path.GetFileName(original.Executable));
         Directory.CreateDirectory(layout.CanonicalApp);
-        File.Copy(canonicalExecutable, canonicalStaged);
-        CopySupport(canonicalSource, layout.CanonicalApp);
+        File.Copy(original.Executable, canonicalStaged);
+        CopySupport(canonicalSource, original.SupportFiles, layout.CanonicalApp);
         CopyFixtureSettings(repositoryRoot, layout.CanonicalApp);
 
         Directory.CreateDirectory(layout.CandidateApp);
@@ -48,7 +44,7 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
             File.Copy(file, Path.Combine(layout.CandidateApp, Path.GetFileName(file)));
         }
 
-        CopySupport(canonicalSource, layout.CandidateApp);
+        CopySupport(canonicalSource, original.SupportFiles, layout.CandidateApp);
         CopyFixtureSettings(repositoryRoot, layout.CandidateApp);
         string candidateStaged = Path.Combine(layout.CandidateApp, Path.GetFileName(candidateExecutable));
 
@@ -64,7 +60,7 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
         }
 
         // Hashed after the overlay, so the hashes describe the executables that actually run.
-        string canonicalHash = guard.Verify(canonicalStaged, "staged canonical executable");
+        string canonicalHash = guard.Verify(canonicalStaged, original.Sha256, "staged canonical executable");
         string candidateHash = hasher.Sha256(candidateStaged);
 
         Dictionary<string, CharacterCopy> copies = new(StringComparer.Ordinal);
@@ -90,28 +86,24 @@ internal sealed class RunStager(FileHasher hasher, CanonicalExecutableGuard guar
         return copy;
     }
 
-    private static void CopySupport(string canonicalSource, string appDirectory)
+    private static void CopySupport(string canonicalSource, IReadOnlyList<string> names, string appDirectory)
     {
-        foreach (string folder in SupportFolders)
+        foreach (string name in names)
         {
-            string source = Path.Combine(canonicalSource, folder);
-            if (!Directory.Exists(source))
+            string source = Path.Combine(canonicalSource, name);
+            string target = Path.Combine(appDirectory, name);
+            if (Directory.Exists(source))
             {
-                throw new SetupException($"The canonical folder is missing: {source}");
+                CopyTree(source, target);
             }
-
-            CopyTree(source, Path.Combine(appDirectory, folder));
-        }
-
-        foreach (string file in SupportFiles)
-        {
-            string source = Path.Combine(canonicalSource, file);
-            if (!File.Exists(source))
+            else if (File.Exists(source))
             {
-                throw new SetupException($"The canonical file is missing: {source}");
+                File.Copy(source, target, overwrite: true);
             }
-
-            File.Copy(source, Path.Combine(appDirectory, file), overwrite: true);
+            else
+            {
+                throw new SetupException($"The canonical file or folder is missing: {source}");
+            }
         }
     }
 

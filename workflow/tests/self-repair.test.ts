@@ -6,6 +6,8 @@ import { InMemoryStore } from "@langchain/langgraph";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { resolveAgentSettings } from "../src/agents/agent-settings.js";
 import { Worktrees } from "../src/git/worktrees.js";
+import { processOpenSpecCli } from "../src/fixes/fix-archiver.js";
+import { harnessRoot } from "../src/harness-root.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { QuotaWaiter } from "../src/diagnosis/quota-waiter.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
@@ -17,7 +19,9 @@ import { bringsProgram, programDiffers, restoreSetAside, updateBlocker, updateCh
 import { heldBack, readRepairs, signatureOf, type LoopFailure, type Repair } from "../src/self/failure.js";
 import { checkRepair, compileProblem, type RunNode } from "../src/self/self-checks.js";
 import { repairAfter } from "../src/self/self-repair.js";
-import { guardRepair, repairableFiles } from "../src/self/self-scope.js";
+import type { SelfChange } from "../src/self/self-publication.js";
+import { recordName, repairRecord } from "../src/self/self-record.js";
+import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-scope.js";
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
@@ -63,7 +67,7 @@ function harness(script: Script = {}) {
   let ids = 0;
   const dependencies: Parameters<typeof repairAfter>[0] = {
     agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
-    git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newRepairId: () => `self-${++ids}`,
+    git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newRepairId: () => `self-${++ids}`, openSpec: processOpenSpecCli(harnessRoot),
     names: ["DESKTOP-1"], node: async () => ({ passed: true, output: "" }), check: async () => (script.checks ?? [null])[checked++] ?? null, host: gitHubHost(repository.git, repository.gh),
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
     programDiffers: (commit) => programDiffers(repository.git, repository.folder, commit), bringsProgram: (commit) => bringsProgram(repository.git, commit),
@@ -81,9 +85,22 @@ test("a failure of the loop's own code becomes one merged pull request, and the 
   const [pull] = loop.pulls;
   deepStrictEqual([loop.pulls.length, pull!.branch, pull!.title, pull!.state], [1, "loop-self/self-1", "Loop self-repair: Read the field", "MERGED"]);
   ok(pull!.body.startsWith("<!-- parity-loop-self: self-1 -->\n") && pull!.body.includes("| Found the cause | claude-fable-5-2 |") && pull!.body.includes(added), pull!.body);
-  equal(loop.plain("diff", "--name-only", `${pull!.headCommit}^`, pull!.headCommit), `${source}\n${added}`);
+  const paths = loop.plain("diff", "--name-only", `${pull!.headCommit}^`, pull!.headCommit).split("\n");
+  deepStrictEqual(paths.filter((path) => !path.startsWith("openspec/")), [source, added]);
+  const [record] = paths;
+  match(record!, /^openspec\/changes\/archive\/\d{4}-\d{2}-\d{2}-repair-read-the-field-self-1\/\.openspec\.yaml$/);
+  deepStrictEqual(paths.slice(0, 5).map((path) => path.slice(record!.lastIndexOf("/") + 1)), [".openspec.yaml", "design.md", "proposal.md", "tasks.md", "verification.md"]);
+  match(loop.onDefault(record!), /^schema: spec-driven\n[\s\S]*skip_specs: true$/);
+  match(loop.onDefault(record!.replace(".openspec.yaml", "proposal.md")), /^# Read the field\n\nOrigin: evolution\n\n## Why\n[\s\S]+The reader forgets a field\.[\s\S]+Reads the field\./);
   equal(loop.onDefault(source), "new");
   deepStrictEqual([readFileSync(join(loop.folder, source), "utf8"), loop.plain("status", "--porcelain"), loop.plain("branch", "--show-current")], ["new\n", "?? note.txt", "loop/x"]);
+});
+
+test("a repair's OpenSpec change has a name the CLI takes and holds nothing private", () => {
+  const change = { repairId: "self-20261227T100000Z-1a2b3c4d", plan: { ...plan, title: "Read E.g. `x`: 100% of the very long and winding title", cause: "DESKTOP-1 lacks it." }, summary: "Reads it.", reviews: [], models: [], files: [source], tests: [added] } as unknown as SelfChange;
+  equal(recordName(change), "repair-read-e-g-x-100-of-the-very-long-and-wind-1a2b3c4d");
+  const files = repairRecord(change, ["DESKTOP-1"]);
+  ok(!JSON.stringify(files).includes("DESKTOP-1") && files["proposal.md"]!.includes("_Left out"));
 });
 
 test("a newer program on the default branch is taken before anything is repaired", async () => {
@@ -240,6 +257,22 @@ test("a proposal reaches the code that judges and the parity tools, but no goal,
   for (const [path, line] of [[tool, 'Process.Start("x");'], [tool, "using System.Net.Http;"], [tool, 'Environment.Exit(0);'], [toolTest, "form.ShowDialog();"], [toolTest, "[assembly: CollectionBehavior(DisableTestParallelization = true)]"], [toolTest, "[ModuleInitializer]"],
     [tool, "using P = System.Diagnostics.Process;"], [tool, "using static System.Environment;"], [tool, 'StartInfo = new() { FileName = "x" }'], [toolTest, "Form form = new() { Visible = true };"]] as const) {
     equal(guardRepair(patch(good, inTool(path, line)), [], "proposal").length, 1, line);
+  }
+});
+
+test("the jobs are told what lines are refused, and each example is", async () => {
+  const [tool, toolTest] = ["parity/src/Parity.Capture/Ui/A.cs", "parity/tests/Parity.Tests/ATests.cs"];
+  const files = [[grader, "modified"], [tool, "modified"], [added, "added"], [toolTest, "added"]] as const;
+  const broken = (path: string, text: string) => guardRepair(patch(files, diff(text).replaceAll("a/x", `a/${path}`).replaceAll("b/x", `b/${path}`)), [], "proposal");
+  for (const [path, examples] of [[grader, refusedExamples.script], [tool, refusedExamples.tool], [toolTest, refusedExamples.toolTest]] as const) {
+    for (const text of examples) equal(broken(path, `x ${text} y`).length, 1, text);
+  }
+  for (const text of refusedExamples.toolTest) deepStrictEqual(broken(tool, `x ${text} y`), [], `${text} is refused only in a test`);
+  const [repair, given] = [harness(), harness({ plan: proposal, rounds: [{ [grader]: "better\n", [added]: "test\n" }] })];
+  for (const [loop, isProposal] of [[repair, false], [given, true]] as const) {
+    await loop.repair();
+    const { prompt } = loop.fake.calls.find((call) => call.kind === "self-dev")!;
+    deepStrictEqual([prompt.includes(refusedExamples.script.join("  ")), prompt.includes("ModuleInitializer")], [true, isProposal]);
   }
 });
 

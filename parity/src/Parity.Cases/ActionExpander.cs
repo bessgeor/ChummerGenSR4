@@ -94,6 +94,9 @@ public sealed class ActionExpander
             case CaseActionType.SaveReload:
                 Allow(action, location);
                 return new SaveReloadAction();
+            case CaseActionType.Hover:
+                Allow(action, location, control: true);
+                return new HoverAction(action.Control!);
             default:
                 throw new InvalidDataException($"{location}: action type {action.Type} cannot be mapped.");
         }
@@ -163,6 +166,7 @@ public sealed class ActionExpander
         CaseActionType.ContextMenu => "contextMenu",
         CaseActionType.AnswerMessageBox => "answerMessageBox",
         CaseActionType.SaveReload => "saveReload",
+        CaseActionType.Hover => "hover",
         _ => type.ToString(),
     };
 }

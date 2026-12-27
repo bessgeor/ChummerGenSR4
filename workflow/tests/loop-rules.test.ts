@@ -10,7 +10,7 @@ import { threadOutcome } from "../src/loop/outcome.js";
 import { latestRejection, nextAttempts, retryLimits, retryPlan } from "../src/loop/retry.js";
 import type { RunOptions } from "../src/options/run-options.js";
 import { repairStatus } from "../src/repair/repair-report.js";
-import { finishedAttempts, mergeRepairs, type AttemptSummary, type CheckExecution, type ClusterRepair } from "../src/repair/cluster-repair.js";
+import { finishedAttempts, mergeRepairs, noPatchReason, type AttemptSummary, type CheckExecution, type ClusterRepair } from "../src/repair/cluster-repair.js";
 import type { ClusterWidening, WideningStage } from "../src/widening/cluster-widening.js";
 
 const execution = (status: 0 | 1 | 2, coverageValid = status !== 2): CheckExecution => ({
@@ -59,6 +59,23 @@ test("a rejection by repair or by widening is followed by a next attempt unless 
   none({ "d-1": repair("budget_exhausted", null) });
   // The widening of an earlier attempt does not count for a later one.
   none({ "d-1": repair("passed", attempt(2, null), 1) }, { "d-1": widening("rejected", "mode", false, 1) });
+});
+
+test("a cluster whose every try answered that no patch helps is not asked again", () => {
+  const declined = { ...attempt(1, "model"), reason: noPatchReason("the text comes from the data") };
+  const plan = (latest: AttemptSummary, earlier = 0) => retryPlan({ "d-1": repair("rejected", latest, earlier) }, {}, { maxAttempts: 3, budgetSpent: false }).retry;
+  deepStrictEqual([plan(declined), plan({ ...declined, attempt: 2 }, 1)], [[], []]);
+  // An attempt of several tries joins their reasons in its own.
+  const tries = (...reasons: readonly (readonly ["model" | "check", string])[]) => plan({
+    ...declined, reason: reasons.map(([stage, reason], index) => `try ${index + 1} (${stage}): ${reason}`).join("; "),
+    tries: reasons.map(([stage, reason]) => ({ stage, reason, check: null })) as unknown as AttemptSummary["tries"] & object,
+  });
+  deepStrictEqual(tries(["model", declined.reason], ["model", noPatchReason("as well")]), []);
+  // The patch of the other try, or another plan, is something new.
+  deepStrictEqual(tries(["model", declined.reason], ["check", "still differs"]), ["d-1"]);
+  deepStrictEqual(plan({ ...declined, reason: "subtask a: no_patch: not here" }), ["d-1"]);
+  // Nor does it end as one that only the budget stopped.
+  deepStrictEqual(retryPlan({ "d-1": repair("rejected", declined) }, {}, { maxAttempts: 3, budgetSpent: true }).budget, []);
 });
 
 test("the attempt limit and the run budget stop the next attempts", () => {
@@ -137,6 +154,13 @@ test("each cluster ends at the stage where its route stopped", () => {
   const failed = clusterEnd("d-1", { ...promoted, budgetBlocked: [], merges: { "d-1": { merged: false, mergeCommit: null, reason: "the rebase onto master conflicts in Chummer/frmCreate.cs" } } });
   deepStrictEqual([failed.disposition, failed.attempts, failed.stage, failed.reason, failed.commit, failed.mergeCommit], ["merge_failed", 1, "merge", "the rebase onto master conflicts in Chummer/frmCreate.cs", "c0ffee", null]);
   throws(() => clusterEnd("d-1", { ...promoted, budgetBlocked: [], merges: {} }), /promoted but not merged/);
+  // A cluster another one's fix solved too ends as that fix does.
+  const covered = { ...promoted, budgetBlocked: [], widenings: { "d-1": { ...widening("covered"), coveredBy: "d-0", commit: "c0ffee" } } };
+  const solved = clusterEnd("d-1", { ...covered, merges: { "d-0": { merged: true, mergeCommit: "m0", reason: null } } });
+  deepStrictEqual([solved.disposition, solved.coveredBy, solved.commit, solved.mergeCommit], ["fixed", "d-0", "c0ffee", "m0"]);
+  const unsolved = clusterEnd("d-1", { ...covered, merges: { "d-0": { merged: false, mergeCommit: null, reason: "conflict" } } });
+  deepStrictEqual([unsolved.disposition, unsolved.reason], ["merge_failed", "conflict"]);
+  deepStrictEqual(retryPlan(covered.repairs, covered.widenings, { maxAttempts: 9, budgetSpent: false }), { retry: [], budget: [] });
   throws(() => end({ clusters: { "d-1": diagnosis("pending") } }), /is pending when the thread concludes/);
   throws(() => end({ ...confirmed, repairs: { "d-1": repair("pending", null) } }), /is pending when the thread concludes/);
   throws(() => end({ ...confirmed, repairs: { "d-1": repair("passed", attempt(1, null)) }, widenings: { "d-1": widening("verified") } }), /is verified when the thread concludes/);

@@ -35,7 +35,7 @@ internal sealed class ReportWriter
             {
                 SourcePath = displayPath(report.CanonicalSource),
                 StagedPath = report.Staged is null ? null : displayPath(report.Staged.CanonicalExecutable),
-                PinnedSha256 = CanonicalExecutableGuard.PinnedSha256,
+                PinnedSha256 = report.PinnedSha256,
                 SourceSha256Before = report.CanonicalSourceSha256Before,
                 StagedSha256Before = report.Staged?.CanonicalSha256,
                 SourceSha256After = report.CanonicalSourceSha256After,

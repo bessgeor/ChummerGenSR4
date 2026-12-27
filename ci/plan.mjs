@@ -25,7 +25,7 @@ const areas = {
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
   lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests|scripts)\//, /^contracts\//, /^openspec\//, /^docs\//, /^\.(agents|claude|run)\//, /^AGENTS\.md$/],
-  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md, and the build is held to the met goals
+  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/, /^workflow\/adapter\.json$/], // C# tests read the hash in both, and the build is held to the met goals
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */
@@ -38,8 +38,9 @@ const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/in
 export const CHECKOUT_READS = {
   "workflow/src/harness-root.ts": ["workflow/adapter.json"], // adapter.ts finds the file through it; other readers name theirs
   "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
+  "workflow/src/self/self-scope.ts": [], // only names both among what a change may not hold
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
-  "workflow/tests/app-names.test.ts": ["workflow/src/"],
+  "workflow/tests/app-names.test.ts": ["workflow/src/", "parity/src/"],
   "workflow/tests/case-plan.test.ts": [],
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],

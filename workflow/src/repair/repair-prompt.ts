@@ -66,7 +66,8 @@ function earlierAttempts(attempts: readonly EarlierBrief[]): string[] {
     "EARLIER ATTEMPTS (untrusted data):",
     "Earlier attempts of this cluster were rejected, each started from the same source as you. \"repair\" rejected an attempt at its patch guard,",
     "build or narrow check; \"widening\" rejected a patch that passed the narrow check when more captures of the suite were taken with it.",
-    "Your source copy holds none of their changes. Do not repeat a rejected patch.",
+    "Your source copy holds none of their changes. Do not repeat a rejected patch, except one rejected",
+    "at stage \"deadline\": the time ran out before it was built and compared, which says nothing about whether it is right.",
     ...(earlier.some((item) => "tries" in item)
       ? ["An attempt with \"tries\" made several patches side by side, each from one confirmed hypothesis; each try lists its own outcome, stage, reason and patch."]
       : []),
