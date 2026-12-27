@@ -1,10 +1,10 @@
 import { z } from "zod";
 import type { ReviewOutput } from "../repair/review.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
-import { judgingFolders, maximumLines, repairableFiles, type Reach, type Size } from "./self-scope.js";
+import { judgingFolders, lineRules, maximumLines, repairableFiles, type Reach, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const selfPromptVersion = "self-v3";
+export const selfPromptVersion = "self-v4";
 
 /** What a change does to a check: it lets less pass, the same, or more. */
 export const effects = ["stricter", "neutral", "more_forgiving"] as const;
@@ -82,7 +82,7 @@ const rules = [
   "- Stored data and checkpoints of the stopped loop must still be readable: it is resumed with the repaired code.",
 ];
 
-const rulesFor = (reach: Reach) => [...ownFiles, ...rules, ...(reach === "repair" ? [] : ["", ...proposalFiles])];
+const rulesFor = (reach: Reach) => [...ownFiles, ...rules, ...lineRules(reach !== "repair"), ...(reach === "repair" ? [] : ["", ...proposalFiles])];
 
 const evidence = (paths: SelfPaths, readable: readonly string[]) => [
   "",
