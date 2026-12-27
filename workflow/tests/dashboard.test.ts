@@ -628,9 +628,10 @@ test("the server gives the costs, the counts and the retros without the agents' 
   ok((await learning.records()).every((item) => item.output === null));
   const finding = {
     title: "It guesses", problem: "p", extent: "1 of 1", exit: "tuning" as const, proposal: "Read first.", runs: [{ run: "r1", why: "w" }],
+    success: { number: "share" as const, field: "wentWrong", test: "is" as const, value: "true", better: "lower" as const, target: 10, why: "w", today: 40, over: 5 },
   };
   writeRetro(learning.paths, {
-    schemaVersion: 2, retroId: "retro-1", topic: "hypothesis", trial: false, endedUtc: "2026-10-20T00:00:00.000Z", record: "retro-1/retro/1",
+    schemaVersion: 3, retroId: "retro-1", topic: "hypothesis", trial: false, endedUtc: "2026-10-20T00:00:00.000Z", record: "retro-1/retro/1",
     lastUtc: old.finishedUtc, open: [], runs: { r1: old.recordId }, read: ["r1"], answer: { outcome: "findings", reason: "why", findings: [finding] },
   });
   const server = createDashboardServer({ ...sources, learning, bundle: "", log: () => {} });
@@ -644,7 +645,7 @@ test("the server gives the costs, the counts and the retros without the agents' 
     // Both runs are about one difference in one thread.
     deepStrictEqual(view.tasks, [{ topic: "fix", all: 1, counted: 0, nextAt: 1 }]);
     deepStrictEqual(view.retros.map(({ retroId, runs, findings }) => [retroId, runs, findings]), [
-      ["retro-1", 1, [{ ...finding, runs: [{ record: old.recordId, why: "w" }] }]],
+      ["retro-1", 1, [{ ...finding, success: 'share where wentWrong is "true": 40% when found, target at most 10%', runs: [{ record: old.recordId, why: "w" }] }]],
     ]);
     equal(((await (await fetch(`${address}?days=7`)).json()) as LearningView).costs.total.usd, 3);
     for (const days of ["0", "-1", "x", ""]) equal((await fetch(`${address}?days=${days}`)).status, 400);

@@ -8,6 +8,7 @@ import { SetupError } from "../host/setup-error.js";
 import { workflowPaths } from "../paths.js";
 import { projectRoot } from "../project-root.js";
 import { SqliteStore } from "../store/sqlite-store.js";
+import { allFindings } from "./look-back.js";
 import { runRetroCommand } from "./retro-commands.js";
 import { readRetros } from "./retro-history.js";
 import { runRetro } from "./retro-job.js";
@@ -44,6 +45,7 @@ async function main(): Promise<number> {
     ends: () => recordedEnds(paths),
     goals: () => recordedGoals(paths),
     retros: () => readRetros(paths),
+    findings: (records) => allFindings({ paths, records, now: new Date() }),
     retro: async (request) => {
       const { context, close } = composeEvalContext(root, log, interruptSignal());
       try {

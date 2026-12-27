@@ -6,12 +6,14 @@ import type { EvalRecord } from "../evals/eval-record.js";
 import type { HarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { costLines, costReport } from "./costs.js";
+import type { allFindings } from "./look-back.js";
 import { nextRetroOf } from "./retro-history.js";
 import type { RetroRequest, RetroResult } from "./retro-job.js";
 import type { RetroDocument } from "./retro-schemas.js";
 import { runCounts, type Counts } from "./run-counts.js";
 import type { RunEnds } from "./run-ends.js";
 import type { RunGoals } from "./run-goals.js";
+import { successNowText, successText } from "./success.js";
 import { isTaskKind, taskKinds, type RetroTopic } from "./task-kinds.js";
 import { taskCounts, type Task } from "./tasks.js";
 
@@ -23,6 +25,8 @@ export const retroUsage = `Usage: npm run retro -- <command>
             what the model jobs cost, of the last n days or since the first record: by job kind,
             by block (a discovery, the diagnosis or fix of a difference, a goal step, a change of
             the harness, an eval run) and by goal
+  findings  what the harness's retros found, with the number that shows whether it was solved:
+            when it was found, its target, and where it stands over the runs or tasks since
   run (--job <kind> | --task <kind>) [--model <model>] [--before <utc time>] [--source <folder>]
             looks back on the runs of a job kind, or on whole tasks (fix, goal-step, discovery
             or harness-change), since their last retro, whether one is due or not: a model job
@@ -32,7 +36,7 @@ export const retroUsage = `Usage: npm run retro -- <command>
             only what finished before a time, or other code to read, such as a checkout from the
             time of the runs.
 
-counts and costs run no model and write nothing.
+counts, costs and findings run no model and write nothing.
 
 A run counts once everything that follows from it has ended. Runs that a usage limit or the
 machine cut short do not count, and neither do those of an earlier prompt version or model.
@@ -49,6 +53,7 @@ export type RetroContext = {
   readonly ends: () => RunEnds;
   readonly goals: () => RunGoals;
   readonly retros: () => readonly RetroDocument[];
+  readonly findings: (records: readonly EvalRecord[]) => ReturnType<typeof allFindings>;
   readonly retro: (request: RetroRequest) => Promise<RetroResult>;
   readonly settings: () => HarnessSettings;
   readonly now: () => Date;
@@ -110,9 +115,26 @@ function retroLines({ retroId, answer, runs }: RetroDocument): string[] {
       `   Extent: ${finding.extent}`,
       ...finding.runs.map((shown) => `   ${runs[shown.run]}: ${shown.why}`),
       `   Proposal: ${finding.proposal}`,
+      ...(finding.success === null ? [] : [`   Success: ${successText(finding.success)}`]),
     ]),
   ];
 }
+
+const findings: Command = async (args, context) => {
+  CommandOptions.parse("findings", args, [], [], helpCommand);
+  const retros = context.findings(await context.records());
+  const all = retros.filter((retro) => retro.findings.length > 0);
+  if (all.length === 0) context.log("No retro has found anything yet.");
+  for (const { retro, findings: found } of all) {
+    context.log(`${retro.topic}, ${retro.retroId}:`);
+    for (const { title, exit, success, now } of found) {
+      context.log(`- ${title} (${exit})`);
+      if (success === null || now === null) context.log("  no measure");
+      else context.log(`  ${successText(success)}; ${successNowText(now, success)}`);
+    }
+  }
+  return 0;
+};
 
 /** What the retro asked for is about. */
 function topicOf(job: string | null, task: string | null): RetroTopic {
@@ -150,7 +172,7 @@ const run: Command = async (args, context) => {
   return 0;
 };
 
-const commands: Readonly<Record<string, Command>> = { counts, costs, run };
+const commands: Readonly<Record<string, Command>> = { counts, costs, findings, run };
 
 /** Runs one command of `npm run retro` and returns its exit status. */
 export async function runRetroCommand(

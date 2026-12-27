@@ -18,6 +18,8 @@ export type FindingView = {
   readonly extent: string;
   readonly exit: string;
   readonly proposal: string;
+  /** How its success is measured, in words; null for an older finding. */
+  readonly success: string | null;
   /** The eval records or tasks that show it, with what went wrong in each. */
   readonly runs: readonly { readonly record: string; readonly why: string }[];
 };

@@ -3,7 +3,7 @@ import { followedBy } from "./downstream.js";
 import { exitsOf, maximumFindings, type RetroExit } from "./retro-schemas.js";
 import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
 
-export const retroPromptVersion = "retro-v3";
+export const retroPromptVersion = "retro-v4";
 
 const exitTexts: Readonly<Record<RetroExit, string>> = {
   tuning:
@@ -87,7 +87,8 @@ export function retroPrompt(
     `Read ${contextFolder} (never change, create or delete a file):`,
     ...files,
     `- earlier.json: what earlier retros of these ${pieces} found. Name a finding again only when`,
-    `  newer ${pieces} still show it, and say so.`,
+    `  newer ${pieces} still show it, and say so. Its now says whether its target is reached by`,
+    `  newer ${pieces}: one that is not reached is still open.`,
     `The program's own code, with the prompts of its jobs, is in ${sourceFolders.join(" and ")}.`,
     `The ${pieces} may be older than that code. What it has solved since is no finding, so look`,
     "there before you name one.",
@@ -100,6 +101,21 @@ export function retroPrompt(
     "",
     "Where a finding goes (its exit):",
     ...exitsOf(topic).map((exit) => `- ${exitTexts[exit]}`),
+    "",
+    "How success is measured (its success): the number that will show that the problem is gone,",
+    `worked out by the program from ${pieces}.jsonl, today and again over later ${pieces}. Nothing`,
+    "counts as solved before the target is reached.",
+    `- number share: the percentage of ${pieces} whose field is or contains (test) the value.`,
+    '  In a list any entry may pass. Values are compared as text, as in "true", and are short.',
+    "- number mean: the mean of a numeric field, test and value null. A list's numbers are added",
+    "  up; a field that is a list counts its entries.",
+    "- field: a name from a line, with dots for one inside another, such as status or",
+    isTaskKind(topic) ? "  jobs.answer.verdict." : "  after.answer.verdict.",
+    "- better and target: which way is better, and the value it must reach. Choose one that chance",
+    "  alone does not reach, and that says nothing about how the problem is solved.",
+    `The program refuses a measure whose target is reached today, or by the ${pieces} you name.`,
+    "Take the number closest to the problem. Cost or time is the last choice: other things move",
+    "it, too.",
     "",
     `Answer with outcome "findings" and 1 to ${maximumFindings} findings, the most costly first,`,
     'or with outcome "nothing", no findings and the reason. Nothing is a normal answer: a finding',

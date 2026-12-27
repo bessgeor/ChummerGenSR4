@@ -11,6 +11,7 @@ import { maySee } from "../src/retro/look-back.js";
 import { newPieces, readRetros } from "../src/retro/retro-history.js";
 import { runRetro, type RetroRequest } from "../src/retro/retro-job.js";
 import { validateRetro, type Finding, type RetroOutput } from "../src/retro/retro-schemas.js";
+import { allFindings } from "../src/retro/look-back.js";
 import { runCounts } from "../src/retro/run-counts.js";
 import { runLogs } from "../src/retro/run-files.js";
 import { rowsToRead, rowTotals, runRows } from "../src/retro/run-table.js";
@@ -42,6 +43,15 @@ const finding = (overrides: Partial<Finding> = {}): Finding => ({
   extent: "2 of 2 runs, by the reasons in the table",
   exit: "tooling-debt",
   proposal: "Give a review the earlier objections.",
+  success: {
+    number: "share",
+    field: "answer.verdict",
+    test: "is",
+    value: "approve",
+    better: "lower",
+    target: 10,
+    why: "A review that knows them does not approve.",
+  },
   ...overrides,
 });
 const found = (...findings: Finding[]): RetroOutput => ({
@@ -49,6 +59,7 @@ const found = (...findings: Finding[]): RetroOutput => ({
   reason: "They repeat.",
   findings,
 });
+const share = 'share where answer.verdict is "approve"';
 const nothing: RetroOutput = { outcome: "nothing", reason: "All is well.", findings: [] };
 
 const request = (records: readonly EvalRecord[], overrides: Partial<RetroRequest> = {}) => ({
@@ -187,7 +198,8 @@ test("a run's logs are found where each kind of job writes them", () => {
 });
 
 test("an answer that names unknown runs or an exit the job does not have is refused", () => {
-  const runs = new Set(["r1", "r2"]);
+  const row = { answer: { verdict: "approve" } };
+  const runs = new Map([["r1", row], ["r2", row]]);
   deepStrictEqual(validateRetro(found(finding()), "self-review", runs), []);
   deepStrictEqual(validateRetro(nothing, "self-review", runs), []);
   deepStrictEqual(validateRetro(found(finding({ exit: "tuning" })), "rank", runs), []);
@@ -251,6 +263,31 @@ test("the next retro takes only new runs and those that had not ended", async ()
     "ability-2/self-review/1",
     "ability-1/self-review/2",
   ]);
+});
+
+test("later runs show whether a finding's target is reached, and the next retro reads it", async () => {
+  let answer = found(finding());
+  const { files, agents } = watchedAgents(() => ({ answer }));
+  const host = retroHost(agents);
+  hasAbility(host.paths, 1, {});
+  const records = [job("self-review/1", 0)];
+  ok((await runRetro(host, request(records))).ok);
+  const stands = () =>
+    allFindings({ paths: host.paths, records, now: host.now() })[0]!.findings[0]!.now;
+  const review = (number: number, verdict: string) =>
+    records.push(
+      job(`self-review/${number}`, number, { output: { verdict, reason: "x", objections: [] } }),
+    );
+  for (const number of [2, 3, 4]) review(number, "approve");
+  deepStrictEqual(stands(), { state: "waiting", have: 3, over: 5 });
+  for (const number of [5, 6]) review(number, "reject");
+  deepStrictEqual(stands(), { state: "not reached", value: 60 });
+  for (const number of [7, 8, 9]) review(number, "reject");
+  deepStrictEqual(stands(), { state: "reached", value: 0 });
+  answer = nothing;
+  ok((await runRetro(host, request(records))).ok);
+  const [earlier] = JSON.parse(files.get("earlier.json")!);
+  deepStrictEqual(earlier.findings[0].now, { state: "reached", value: 0 });
 });
 
 test("a trial sees nothing of later and later retros ignore it", async () => {
@@ -318,6 +355,7 @@ test("the command prints the findings with their records and checks its options"
     ends: () => () => true,
     goals: () => () => null,
     retros: () => readRetros(host.paths),
+    findings: (records) => allFindings({ paths: host.paths, records, now: host.now() }),
     retro: (asked) => runRetro(host, asked),
     settings: () => ({ retro: { default: { after: [1], thenEvery: 1 }, jobs: {}, tasks: {} } }),
     now: host.now,
@@ -326,6 +364,10 @@ test("the command prints the findings with their records and checks its options"
   equal(await runRetroCommand(["run", "--job", "self-review"], context), 0);
   ok(lines.includes("1. Reviews repeat an objection (tooling-debt)"));
   ok(lines.includes("   ability-1/self-review/1: It says what r2 says."));
+  ok(lines.includes(`   Success: ${share}: 100% when found, target at most 10%`), lines.join("\n"));
+  lines.length = 0;
+  await runRetroCommand(["findings"], context);
+  match(lines.join("\n"), /when found, target at most 10%; waits for later work, 0 of 5$/);
   lines.length = 0;
   await runRetroCommand(["counts"], context);
   ok(lines.includes("self-review: 1 of 1 runs count; next retro at 2, 1 to go"), lines.join("\n"));
