@@ -5,6 +5,7 @@ import { AgentsProfileSchema } from "../agents/agent-settings.js";
 import { datasetNamePattern } from "../evals/dataset.js";
 import { SetupError } from "../host/setup-error.js";
 import { LanesSchema } from "../lanes/lane-settings.js";
+import { adapter } from "../adapter.js";
 
 /** When `tune auto` tunes a job kind's prompt, and the dataset and cycle options it uses. */
 const autoTuningFields = {
@@ -76,7 +77,7 @@ export function localDataFolder(env: Environment): string {
   if (localAppData === undefined || localAppData.length === 0) {
     throw new SetupError("LOCALAPPDATA is not set, so the machine-wide workflow folder cannot be found.");
   }
-  return join(localAppData, "ChummerGenSR4");
+  return join(localAppData, adapter.localDataFolder);
 }
 
 export function profilePath(env: Environment): string {

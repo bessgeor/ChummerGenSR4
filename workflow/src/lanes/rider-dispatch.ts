@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import type { RiderEntry } from "./lane-settings.js";
+import { adapter } from "../adapter.js";
 
 /** How long one request to Rider's MCP server may take. */
 const requestTimeoutMilliseconds = 60_000;
@@ -94,7 +95,7 @@ async function call(session: Session, method: string, params: Record<string, unk
 export async function startAgentWithRider(entry: RiderEntry, folder: string, signal?: AbortSignal, fetchImpl: typeof fetch = fetch): Promise<void> {
   const session: Session = { endpoint: entry.endpoint, id: null, protocolVersion: null, nextId: 1 };
   const initialized = z.object({ protocolVersion: z.string() }).safeParse(await call(session, "initialize", {
-    protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "chummergensr4-workflow", version: "1" },
+    protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: `${adapter.name}-workflow`, version: "1" },
   }, signal, fetchImpl));
   if (!initialized.success) throw new SetupError(`Rider's MCP endpoint ${entry.endpoint} answered initialize without a protocol version.`);
   session.protocolVersion = initialized.data.protocolVersion;

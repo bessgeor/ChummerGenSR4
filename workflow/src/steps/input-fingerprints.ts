@@ -5,6 +5,7 @@ import type { RunOptions } from "../options/run-options.js";
 import type { WorkflowPaths } from "../paths.js";
 import { recordedCandidateSource } from "../diagnosis/candidate-source.js";
 import { fingerprintFiles, fingerprintFolder, listFiles, sha256File, sha256Lines } from "./fingerprint.js";
+import { adapter } from "../adapter.js";
 
 /** The folders and files the capture runner's stager copies from the canonical app folder. */
 const supportFolders = ["data", "lang", "settings", "sheets", "export"];
@@ -69,11 +70,11 @@ type Computer = (paths: WorkflowPaths, options: Pick<RunOptions, "settingsOverla
 
 /** The inputs a thread must see unchanged, each with the way to fingerprint it. */
 const changeable = {
-  canonicalExecutable: (paths) => sha256File(join(paths.canonicalApp, "ChummerGenSR4.exe")),
+  canonicalExecutable: (paths) => sha256File(join(paths.canonicalApp, adapter.executable)),
   canonicalSupportStat: (paths) => canonicalSupportStat(paths, fixtureSettings(paths)),
   candidate: (paths) => {
-    if (!existsSync(join(paths.candidateApp, "ChummerGenSR4.exe"))) {
-      throw new SetupError(`The candidate is not built: ${join(paths.candidateApp, "ChummerGenSR4.exe")} is missing (run npm run build:candidate).`);
+    if (!existsSync(join(paths.candidateApp, adapter.executable))) {
+      throw new SetupError(`The candidate is not built: ${join(paths.candidateApp, adapter.executable)} is missing (run npm run build:candidate).`);
     }
     return fingerprintFolder(paths.candidateApp, false);
   },

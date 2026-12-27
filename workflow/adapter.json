@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "chummergensr4",
+  "executable": "ChummerGenSR4.exe",
+  "originalFolder": "bin",
+  "compiledFolders": ["Chummer", "Core"],
+  "inputFolders": ["bin/data", "bin/lang"],
+  "languageFile": "bin/lang/en-us.xml",
+  "localDataFolder": "ChummerGenSR4",
+  "outsideWindows": ["frmViewer"]
+}

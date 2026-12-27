@@ -34,6 +34,7 @@ import { ReviewOutputSchema, reviewPrompt, reviewPromptVersion, revisionPrompt, 
 import type { AgentChoice, AgentFailure } from "../agents/agent-job.js";
 import type { EvalRecord } from "../evals/eval-record.js";
 import { changesOutsideSource, removeWorkspace, stageWorkspace, workspaceIn, WorktreeGuard, type AttemptWorkspace } from "./workspace.js";
+import { adapter } from "../adapter.js";
 
 export type RepairDependencies = {
   readonly threadFolder: (threadId: string) => string;
@@ -595,7 +596,7 @@ export class RepairService {
     const manifest = readSealedManifest(input.diagnosis);
     const judged = await checkNarrowly(this.dependencies.narrowCheck, {
       label: `${label} check`, cases: manifest.cluster.cases, captures: manifest.cluster.captures,
-      candidateExecutable: join(workspace.build, "bin", "ChummerGenSR4.exe"), options: input.options, ...(input.signal === undefined ? {} : { signal: input.signal }),
+      candidateExecutable: join(workspace.build, "bin", adapter.executable), options: input.options, ...(input.signal === undefined ? {} : { signal: input.signal }),
     });
     const check = { execution: judged.execution, rows: judged.rows };
     return judged.rejection === null ? { patch, guard: [], build, check, stage: null, reason: null } : rejected("check", judged.rejection, { build, check });
