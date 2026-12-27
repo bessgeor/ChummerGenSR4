@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { z } from "zod";
-import { jobKinds, type JobKind } from "./agents/agent-job.js";
+import { jobKinds } from "./agents/agent-job.js";
 import { SetupError } from "./host/setup-error.js";
+import { isTaskKind, taskKinds, type RetroTopic } from "./retro/task-kinds.js";
 
 const after = z
   .array(z.number().int().positive())
@@ -14,7 +15,7 @@ const after = z
   );
 const thenEvery = z.number().int().positive();
 
-/** When a job kind looks back: after each of these counts of runs, then after every `thenEvery` more. */
+/** When a kind of job or task looks back: after each of these counts of runs, then after every `thenEvery` more. */
 const RetroNumbersSchema = z.strictObject({ after, thenEvery });
 export type RetroNumbers = z.infer<typeof RetroNumbersSchema>;
 
@@ -27,6 +28,8 @@ export const HarnessSettingsSchema = z.strictObject({
     default: RetroNumbersSchema,
     /** The job kinds with numbers of their own; one they leave out is the default's. */
     jobs: z.partialRecord(z.enum(jobKinds), RetroNumbersSchema.partial()).default({}),
+    /** The same for the kinds of task, counted in tasks. */
+    tasks: z.partialRecord(z.enum(taskKinds), RetroNumbersSchema.partial()).default({}),
   }),
 });
 export type HarnessSettings = z.infer<typeof HarnessSettingsSchema>;
@@ -47,9 +50,10 @@ export function readHarnessSettings(path = harnessSettingsPath): HarnessSettings
   return parsed.data;
 }
 
-/** The retro numbers of a job kind: its own, and the default's for those it leaves out. */
-export function retroNumbers(settings: HarnessSettings, jobKind: JobKind): RetroNumbers {
-  const own = settings.retro.jobs[jobKind];
+/** The retro numbers of a kind of job or task: its own, and the default's for those it leaves out. */
+export function retroNumbers(settings: HarnessSettings, topic: RetroTopic): RetroNumbers {
+  const { jobs, tasks } = settings.retro;
+  const own = isTaskKind(topic) ? tasks[topic] : jobs[topic];
   return {
     after: own?.after ?? settings.retro.default.after,
     thenEvery: own?.thenEvery ?? settings.retro.default.thenEvery,

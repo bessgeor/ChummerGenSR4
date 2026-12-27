@@ -1,0 +1,222 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { JobKind } from "../agents/agent-job.js";
+import { partitionOf } from "../evals/dataset.js";
+import type { EvalRecord } from "../evals/eval-record.js";
+import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
+import { SetupError } from "../host/setup-error.js";
+import type { WorkflowPaths } from "../paths.js";
+import { readAbilities } from "../self/ability-history.js";
+import { readRepairs } from "../self/failure.js";
+import {
+  autoDatasetSeed,
+  autoDatasetTestPercent,
+  partitionKeyOf,
+} from "../tuning/auto-dataset.js";
+import { jobsAfter } from "./downstream.js";
+import { newPieces, pieceId, readRetros, retrosOf } from "./retro-history.js";
+import type { RetroDocument } from "./retro-schemas.js";
+import { runCounts, type Counts } from "./run-counts.js";
+import { recordedEnds, type RunEnds } from "./run-ends.js";
+import { copyRun } from "./run-files.js";
+import { rowsToRead, rowTotals, runRows, type WorkOutcome } from "./run-table.js";
+import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
+import { taskRows, taskTotals } from "./task-table.js";
+import { taskCounts, type Task } from "./tasks.js";
+
+/** How many runs the table holds at most, the newest ones. */
+const maximumRows = 100;
+/** How many of them the job gets in full. */
+const maximumRead = 8;
+/** How many of the jobs after such a run it gets in full. */
+const maximumAfter = 4;
+/** How many tasks the table holds at most, the newest ones, and how many jobs they may have. */
+const maximumTasks = 40;
+const maximumTaskJobs = 300;
+/** How many of the tasks the job gets in full, and how many jobs of each. */
+const maximumTasksRead = 4;
+const maximumJobsRead = 12;
+
+/** What a retro looks back on, worked out by the program. */
+export type LookBack = {
+  /** The rows of the table, one for each run or task. */
+  readonly rows: readonly object[];
+  readonly totals: object;
+  /** What the rows are about, by their names in the table: an eval record or a task. */
+  readonly names: ReadonlyMap<string, string>;
+  /** The names of those copied in full. */
+  readonly read: readonly string[];
+  /** Copies those into a folder, each into one with its name. */
+  readonly copy: (folder: string) => void;
+  /** What earlier retros of the same kind found. */
+  readonly earlier: readonly object[];
+  readonly lastUtc: string;
+  readonly open: readonly string[];
+};
+
+export type LookBackRequest = {
+  readonly paths: WorkflowPaths;
+  readonly records: readonly EvalRecord[];
+  /** Only what finished before this time, for a trial. */
+  readonly before: string | null;
+  readonly now: Date;
+};
+
+/**
+ * Whether a retro may see a record. Tuning tests its candidates on the hidden half of the subjects
+ * of the kinds it measures: what a retro learned from those would make that test worthless.
+ */
+export function maySee(record: EvalRecord): boolean {
+  if (!(evaluatedJobKinds as readonly string[]).includes(record.jobKind)) return true;
+  const key = partitionKeyOf(record);
+  return partitionOf(autoDatasetSeed, key, autoDatasetTestPercent) === "development";
+}
+
+type WorkOf = (record: EvalRecord) => WorkOutcome | null;
+
+/** What became by a time of the repairs and abilities of the harness's own code, by thread. */
+function selfWork(paths: WorkflowPaths, before: string | null): WorkOf {
+  const folder = join(paths.repositoryRoot, "out", "self");
+  const outcomes = new Map<string, WorkOutcome & { readonly endedUtc: string | null }>([
+    ...readRepairs(folder).map((repair) => [repair.repairId, repair] as const),
+    ...readAbilities(folder).map((ability) => [ability.abilityId, ability] as const),
+  ]);
+  return (record) => {
+    const work = outcomes.get(record.threadId);
+    const isKnown = before === null || (work?.endedUtc ?? before) < before;
+    return work === undefined || !isKnown ? null : { outcome: work.outcome, reason: work.reason };
+  };
+}
+
+/** What both kinds of retro share: the records and retros of the time asked for. */
+type Past = {
+  readonly paths: WorkflowPaths;
+  readonly records: readonly EvalRecord[];
+  readonly retros: readonly RetroDocument[];
+  readonly ends: RunEnds;
+  readonly workOf: WorkOf;
+  /** Whether it is a trial of the past, which looks at all counted runs or tasks. */
+  readonly isPast: boolean;
+  readonly now: Date;
+};
+
+type Piece = EvalRecord | Task;
+
+/** The runs or tasks to look back on, and what the next retro needs to go on from here. */
+function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, { retros, isPast }: Past) {
+  const isNew = isPast ? [...counts.counted] : newPieces(counts, retros);
+  return {
+    isNew,
+    rest: {
+      earlier: retrosOf(retros, counts.topic).map(({ endedUtc, answer }) => ({
+        endedUtc,
+        ...answer,
+      })),
+      lastUtc: isNew.at(-1)?.finishedUtc ?? "",
+      open: counts.open.map(pieceId),
+    },
+  };
+}
+
+const nothingNew = (what: string) =>
+  new SetupError(`There are no new ${what} a retro can look back on.`);
+
+function lookAtRuns(jobKind: JobKind, past: Past): LookBack {
+  const { paths, records, ends, workOf, now } = past;
+  const counts = runCounts(records, ends, now).find((found) => found.topic === jobKind)!;
+  const { isNew, rest } = piecesOf(counts, past);
+  const runs = isNew.filter(maySee).slice(-maximumRows);
+  if (runs.length === 0) throw nothingNew(`runs of ${jobKind} jobs`);
+  const visible = records.filter(maySee);
+  const rows = runRows(runs, visible, workOf);
+  const runOf = new Map(rows.map((row, index) => [row.run, runs[index]!]));
+  const read = rowsToRead(rows, maximumRead).map((row) => row.run);
+  return {
+    ...rest,
+    rows,
+    totals: rowTotals(rows),
+    names: new Map([...runOf].map(([name, record]) => [name, record.recordId])),
+    read,
+    copy: (folder) => {
+      for (const name of read) {
+        const record = runOf.get(name)!;
+        copyRun(paths, record, join(folder, name));
+        jobsAfter(record, visible)
+          .slice(0, maximumAfter)
+          .forEach((next, index) =>
+            copyRun(paths, next, join(folder, name, `after-${index + 1}-${next.jobKind}`)),
+          );
+      }
+    },
+  };
+}
+
+/** The newest tasks that fit in the table, the oldest first; at least one. */
+function newestTasks(tasks: readonly Task[]): Task[] {
+  let jobs = 0;
+  const fitting = [...tasks].reverse().filter((task, index) => {
+    jobs += task.jobs.length;
+    return index === 0 || (index < maximumTasks && jobs <= maximumTaskJobs);
+  });
+  return fitting.reverse();
+}
+
+function lookAtTasks(kind: TaskKind, past: Past): LookBack {
+  const { paths, records, ends, workOf, now } = past;
+  const counts = taskCounts(records, ends, now).find((found) => found.topic === kind)!;
+  const { isNew, rest } = piecesOf(counts, past);
+  const tasks = newestTasks(isNew.filter((task) => task.jobs.some(maySee)));
+  if (tasks.length === 0) throw nothingNew(`tasks of the kind ${kind}`);
+  const rows = taskRows(tasks, maySee, workOf);
+  const taskOf = new Map(rows.map((row, index) => [row.task, tasks[index]!]));
+  const read = rowsToRead(rows, maximumTasksRead).map((row) => row.task);
+  return {
+    ...rest,
+    rows,
+    totals: taskTotals(rows),
+    names: new Map([...taskOf].map(([name, task]) => [name, task.id])),
+    read,
+    copy: (folder) => {
+      for (const name of read) {
+        const visible = taskOf.get(name)!.jobs.filter(maySee);
+        const { jobs } = rows.find((row) => row.task === name)!;
+        for (const job of rowsToRead(jobs, maximumJobsRead)) {
+          const record = visible[jobs.indexOf(job)]!;
+          copyRun(paths, record, join(folder, name, `${job.name}-${record.jobKind}`));
+        }
+      }
+    },
+  };
+}
+
+/** What a retro of a kind of job or task looks back on; a setup error when nothing is new. */
+export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack {
+  const { paths, before, now } = request;
+  const until = (utc: string) => before === null || utc < before;
+  const past: Past = {
+    paths,
+    records: request.records.filter((record) => until(record.finishedUtc)),
+    retros: readRetros(paths).filter((retro) => until(retro.endedUtc)),
+    // A trial of the past takes what followed until then, though the work may still go on today.
+    ends: before === null ? recordedEnds(paths) : () => true,
+    workOf: selfWork(paths, before),
+    isPast: before !== null,
+    now,
+  };
+  return isTaskKind(topic) ? lookAtTasks(topic, past) : lookAtRuns(topic, past);
+}
+
+/** Writes the folder of the retro's job: the numbers, the table, and what it gets in full. */
+export function writeLookBack(look: LookBack, topic: RetroTopic, folder: string): void {
+  mkdirSync(folder, { recursive: true });
+  const write = (name: string, value: unknown) =>
+    writeFileSync(join(folder, name), `${JSON.stringify(value, null, 2)}\n`);
+  write("totals.json", look.totals);
+  write("earlier.json", look.earlier);
+  const table = isTaskKind(topic) ? "tasks" : "runs";
+  writeFileSync(join(folder, `${table}.jsonl`), jsonLines(look.rows));
+  look.copy(join(folder, table));
+}
+
+export const jsonLines = (rows: readonly object[]): string =>
+  rows.map((row) => `${JSON.stringify(row)}\n`).join("");
