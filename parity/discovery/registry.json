@@ -12849,6 +12849,102 @@
       "admittedUtc": "2026-12-26T04:23:23.197Z"
     },
     {
+      "case": "build-rigger@frmcreate-tsweaponaddaccessory-click-6b988470",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tsweaponaddaccessory-click-6b988470",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-no-weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Unarmed Attack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "unarmed-attack-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Accessory"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-modify-weapon-prompt"
+        }
+      ],
+      "actionsSha256": "7f73c1ee2817f72ba33baf188707f78de937920d50d1ce8f65d0ac25f7935cbe",
+      "target": "frmCreate#tsWeaponAddAccessory_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.tsWeaponAddAccessory.Click",
+          "frmCreate.tsWeaponAddAccessory.Click#Message_CannotModifyWeapon",
+          "frmCreate.tsWeaponAddAccessory.Click#Message_SelectWeaponAccessory"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T051532Z-55dc4354",
+        "runId": "20261227T053751Z-7e1b6d19",
+        "records": [
+          "disc-wf-20261227T051532Z-55dc4354-ahead/rank/1",
+          "disc-wf-20261227T051532Z-55dc4354-ahead/frmCreate#tsWeaponAddAccessory_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:45:36.512Z"
+    },
+    {
       "case": "build-rigger@frmcreatespell-cborange-selectedindexchanged-a0641102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -33486,6 +33582,106 @@
       "admittedUtc": "2026-11-30T02:31:43.183Z"
     },
     {
+      "case": "career-rigger_career@frmcareer-tsvehicleaddmod-click-c1bb2860",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-tsvehicleaddmod-click-c1bb2860",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle",
+          "item": "Add Modification"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo Bins"
+        },
+        {
+          "type": "waitFor",
+          "label": "Slots:"
+        },
+        {
+          "type": "capture",
+          "name": "select-vehicle-mod"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-after"
+        }
+      ],
+      "actionsSha256": "72af243de22658a6b45db962266e7f6308bdce581f596fc363dcd7c850be3bbd",
+      "target": "frmCareer#tsVehicleAddMod_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsVehicleAddMod.Click",
+          "frmCareer.tsVehicleAddMod.Click#Message_SelectVehicle"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T051532Z-55dc4354",
+        "runId": "20261227T053751Z-7e1b6d19",
+        "records": [
+          "disc-wf-20261227T051532Z-55dc4354-ahead/rank/1",
+          "disc-wf-20261227T051532Z-55dc4354-ahead/frmCareer#tsVehicleAddMod_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:45:36.512Z"
+    },
+    {
       "case": "career-rigger_career@frmcareer-txtconcept-textchanged-7b794200",
       "fixtureCase": "career-rigger_career",
       "mode": "career",
@@ -35329,6 +35525,139 @@
         ]
       },
       "admittedUtc": "2026-12-26T01:14:40.991Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-tsweaponaddunderbarrel-click-c5a7ae16",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tsweaponaddunderbarrel-click-c5a7ae16",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-none-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "prompt-select-weapon"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Hand Blade"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Hand Blade"
+        },
+        {
+          "type": "capture",
+          "name": "cyberweapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon",
+          "item": "Add Underbarrel Weapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "prompt-cyberweapon"
+        }
+      ],
+      "actionsSha256": "12b720670c8c91213d7376894eb7389bc26b4fc0b0eb70c19a51c6a0108db2f3",
+      "target": "frmCareer#tsWeaponAddUnderbarrel_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsWeaponAddUnderbarrel.Click",
+          "frmCareer.tsWeaponAddUnderbarrel.Click#Message_CyberwareUnderbarrel",
+          "frmCareer.tsWeaponAddUnderbarrel.Click#Message_SelectWeaponAccessory"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T051532Z-55dc4354",
+        "runId": "20261227T053751Z-7e1b6d19",
+        "records": [
+          "disc-wf-20261227T051532Z-55dc4354-ahead/rank/1",
+          "disc-wf-20261227T051532Z-55dc4354-ahead/frmCareer#tsWeaponAddUnderbarrel_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:45:36.512Z"
     },
     {
       "case": "career-rigger_optional_career@frmselectcontactconnection-cmdchangecolour-click-56e2634d",
@@ -48307,6 +48636,131 @@
         ]
       },
       "admittedUtc": "2026-12-24T07:08:42.591Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmselectmetamagic-cmdok-click-1e4caa63",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmselectmetamagic-cmdok-click-1e4caa63",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "50"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstMetamagic",
+          "item": "Anchoring"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-requirement"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-after-cancel"
+        }
+      ],
+      "actionsSha256": "44d4950afd14fcb317ddf1a5184bdfe54f569578786354360ae27bf25631baa0",
+      "target": "frmSelectMetamagic#cmdOK_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMetamagic.cmdOK.Click#Message_SelectMetamagic_MetamagicRequirement + …"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T051532Z-55dc4354",
+        "runId": "20261227T053751Z-7e1b6d19",
+        "records": [
+          "disc-wf-20261227T051532Z-55dc4354-ahead/rank/1",
+          "disc-wf-20261227T051532Z-55dc4354-ahead/frmSelectMetamagic#cmdOK_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T05:45:36.512Z"
     },
     {
       "case": "career-Шпала - карьера@frmselectside-cmdok-click-9320b849",
