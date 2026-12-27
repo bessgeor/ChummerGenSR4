@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
         machine: ${{ fromJSON(needs.build.outputs.machines) }}
     steps:
@@ -77,10 +77,29 @@ jobs:
       - run: node --import tsx workflow/prototypes/screenshot-ci.ts workflow/prototypes/screenshot-ci-plan.json ${{ matrix.machine }}
       - if: always()
         shell: bash
-        run: mkdir -p out/trial/cache; for f in out/canonical-cache/*/entry.json; do cp "$f" "out/trial/cache/$(basename "$(dirname "$f")").json"; done; du -sh out/trial
+        run: mv out/canonical-cache out/trial/cache; du -sh out/trial out/trial/cache
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: machine-${{ matrix.machine }}
           path: out/trial
           retention-days: 3
+  collect:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: machine-*
+          path: machines
+      - run: python3 workflow/prototypes/screenshot-ci-report.py machines
+      - run: mkdir originals; cp -rn machines/machine-*/cache/. originals/ || true; ls originals | wc -l; du -sh originals
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: originals
+          key: originals-${{ github.run_id }}
