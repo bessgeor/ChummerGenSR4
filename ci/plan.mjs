@@ -17,7 +17,7 @@ const everything = [
 ];
 
 /** Read by people and local tools only, unless a test reaches the file. */
-const harmless = [/^[^/]+\.md$/, /^docs\//, /^\.agents\//, /^\.claude\//, /^\.run\//];
+const harmless = [/^[^/]+\.md$/, /^LICENSES\//, /^docs\//, /^\.agents\//, /^\.claude\//, /^\.run\//];
 
 /** The paths each job other than the workflow tests reads. A path in none of the lists, nor harmless, runs everything. */
 const areas = {

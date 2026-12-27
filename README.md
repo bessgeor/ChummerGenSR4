@@ -33,3 +33,8 @@ npm run openspec:validate
 ### Desktop lanes
 
 The workflow uses one local interactive desktop by default. A local workflow profile can declare additional named lanes served by `npm run lane-agent -- --folder <dir>` in another Windows session or machine. All sessions must see the repository, lane folder and command paths at the same absolute paths. The workflow checks that each lane has a distinct host and user and that all capture environments match, then captures one case per free lane. An optional Rider MCP entry can start an absent lane agent with the included `Lane agent` run configuration. See `AGENTS.md` for the profile shape and operation.
+
+License
+-------
+
+The app (`Chummer/`, `Core/`, `tests/`, `bin/`) is under the GNU GPL v3, as its author published it. The harness (`workflow/`, `parity/` and their tooling) is not under the GPL: all rights are reserved, and no license for it has been granted yet. [LICENSE.md](LICENSE.md) says which file belongs to which, and what neither covers.
