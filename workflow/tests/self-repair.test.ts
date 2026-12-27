@@ -325,12 +325,12 @@ test("a change of the parity tools is compiled with all their tests, and a machi
     const problem = await compileProblem({ worktrees: loop.dependencies.worktrees, repositoryRoot: loop.folder, folder: join(loop.selfFolder, "compile"), base, tip, node }, paths);
     return { runs, problem };
   };
-  const [tools, windows] = ["build Parity.Tests.csproj", "build Parity.Hosted.Tests.csproj"];
+  const tools = "build Parity.slnx";
   deepStrictEqual(await compiled([source], () => true), { runs: ["new tsc"], problem: null });
-  deepStrictEqual(await compiled([source, tool], () => true), { runs: ["new tsc", `new ${tools}`, `new ${windows}`], problem: null });
-  const broken = await compiled([tool], (isOld, what) => isOld || what === tools);
-  deepStrictEqual(broken.runs, ["new tsc", `new ${tools}`, `new ${windows}`, `old ${windows}`]);
-  match(broken.problem!, /^The program does not compile:\ntsc failed\nThe parity tools or their tests do not compile:\nbuild Parity\.Hosted/);
+  deepStrictEqual(await compiled([source, tool], () => true), { runs: ["new tsc", `new ${tools}`], problem: null });
+  const broken = await compiled([tool], (isOld) => isOld);
+  deepStrictEqual(broken.runs, ["new tsc", `new ${tools}`, `old ${tools}`]);
+  match(broken.problem!, /^The program does not compile:\ntsc failed\nThe parity tools or their tests do not compile:\nbuild Parity\.slnx failed/);
   await rejects(compiled([tool], (_, what) => what === "tsc"), /do not build here even without the change/);
 });
 

@@ -73,7 +73,8 @@ export type CheckRequest = {
 const typecheck = ["node_modules/typescript/bin/tsc", "-p", "workflow"];
 const toolTests = "parity/tests/Parity.Tests/Parity.Tests.csproj";
 const buildTools = ["build", toolTests, "-c", "Release", "-p:UseSharedCompilation=false"];
-const buildWindowTests = ["build", "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", ...buildTools.slice(2)];
+/** The parity tools with all their tests, as CI builds them. */
+const buildAllTools = ["build", "parity/Parity.slnx", ...buildTools.slice(2)];
 const isTool = (test: string) => test.endsWith(".cs");
 
 /** Compiles the program, and the parity tools with their tests when a new test is one of theirs; null or what did not compile. */
@@ -136,13 +137,13 @@ export async function compileProblem(request: Compiled, paths: readonly string[]
   return await inTree(request, "compiled", request.tip, async (folder) => {
     const types = await node(folder, typecheck);
     const problems = types.passed ? [] : [`The program does not compile:\n${types.output}`];
-    // Both, since what a round learns costs it no review; the window tests' build stands on the same tools.
-    for (const build of paths.some(isTool) ? [buildTools, buildWindowTests] : []) {
-      const built = await node(folder, build, "dotnet");
-      if (built.passed) continue;
-      await buildsUnchanged(request, build);
-      problems.push(`The parity tools or their tests do not compile:\n${built.output}`);
-      break;
+    // Both, since a round learns only what it is told.
+    if (paths.some(isTool)) {
+      const built = await node(folder, buildAllTools, "dotnet");
+      if (!built.passed) {
+        await buildsUnchanged(request, buildAllTools);
+        problems.push(`The parity tools or their tests do not compile:\n${built.output}`);
+      }
     }
     return problems.length === 0 ? null : problems.join("\n");
   });
