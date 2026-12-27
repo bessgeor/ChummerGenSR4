@@ -409,6 +409,79 @@ test("the app is instrumented by the tool built for it, and a failure stops the 
   await rejects(goalHost.instrument(request), /instrument exited with 3/);
 });
 
+test("the methods that a test project runs are noted in a copy of it", async () => {
+  const root = scratch("workflow-goal-reach-");
+  const built = join(root, "tests", "Unit", "bin", "Release", "net10.0");
+  mkdirSync(built, { recursive: true });
+  writeFileSync(join(built, "Unit.dll"), "tests");
+  const commands: (readonly string[])[] = [];
+  let failures = 0;
+  const host = {
+    lanes: ["local"],
+    run: async ({ args }: { readonly args: readonly string[] }) => {
+      commands.push(args);
+      const copy = `${built}-reach`;
+      if (args.includes("--app")) {
+        equal(args[args.indexOf("--app") + 1], copy);
+        const methods = ["Load", "Save"].map((name, id) => ({
+          ...{ id, type: "Model", name, signature: "()", accessor: false },
+        }));
+        const list = { schemaVersion: 2, library: "Core.dll", methods };
+        writeFileSync(args[args.indexOf("--output") + 1]!, JSON.stringify(list));
+        return 0;
+      }
+      equal(args[1], join(copy, "Unit.dll"));
+      mkdirSync(join(copy, "reach"), { recursive: true });
+      writeFileSync(join(copy, "reach", "1.txt"), "0\n1\n");
+      return failures-- > 0 ? 1 : 0;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const paths = { harnessRoot: "harness" } as WorkflowPaths;
+  const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
+  const reached = (instrumented: string | null) =>
+    goalHost.reached({
+      ...{ label: "reach", source: root, project: "tests/Unit/Unit.csproj" },
+      ...{ library: "Core.dll", instrumented, folder: root },
+    });
+  // Without the library the project says nothing about the goal.
+  deepStrictEqual([await reached(null), commands.length], [[], 0]);
+  writeFileSync(join(built, "Core.dll"), "library");
+  failures = 1;
+  // The first line of the notes is the command, whatever it looks like.
+  deepStrictEqual(await reached("Core.dll"), ["Model.Save()"]);
+  equal(commands.length, 3);
+  deepStrictEqual(readdirSync(dirname(built)), ["net10.0"]);
+  await reached(null);
+  equal(commands[3]![commands[3]!.indexOf("--library") + 1], "Unit.dll");
+  failures = 9;
+  await rejects(reached("Core.dll"), /pass, but not when their methods are noted/);
+});
+
+test("changed methods are asked of the tool for both builds", async () => {
+  const root = scratch("workflow-goal-changes-");
+  const output = join(root, "methods.json");
+  const methods = [{ file: "Core.dll", method: "Model.Load()", isNew: false, isWindow: false }];
+  const host = {
+    lanes: ["local"],
+    run: async ({ args }: { readonly args: readonly string[] }) => {
+      deepStrictEqual(args.slice(1), ["old", "new", output, "Core.dll", "App.exe"]);
+      if (args[0]!.includes("harness"))
+        writeFileSync(output, JSON.stringify({ schemaVersion: 1, methods }));
+      return args[0]!.includes("harness") ? 0 : 3;
+    },
+  };
+  const never = () => Promise.reject(new Error("not used"));
+  const changes = (harnessRoot: string) =>
+    new ProcessGoalHost({ harnessRoot } as WorkflowPaths, host, never, never, () => {})
+      .changedMethods({
+        ...{ label: "changes", before: "old", after: "new", output },
+        files: ["Core.dll", "App.exe"],
+      });
+  deepStrictEqual(await changes("harness"), methods);
+  await rejects(changes("elsewhere"), /changes exited with 3/);
+});
+
 test("the model is measured with what the goal forbids, and hidden uses count", async () => {
   const root = scratch("workflow-goal-measure-");
   const output = join(root, "model.json");

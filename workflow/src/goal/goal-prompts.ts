@@ -11,7 +11,7 @@ import { adapter } from "../adapter.js";
 import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
-export const goalPromptVersion = "goal-v3";
+export const goalPromptVersion = "goal-v4";
 
 /** The most of a diff a prompt carries; the whole diff lies in the context folder. */
 export const maximumDiffCharacters = 60_000;
@@ -108,6 +108,17 @@ function keptTestLines(names: readonly string[] | undefined): string[] {
   ];
 }
 
+/** The rule that `untestedMethods` holds a change to. */
+function testedLines(goal: SourceGoal, change: string): string[] {
+  const projects = goal.acceptance.tests.filter((test) => !test.desktop);
+  return [
+    `- Every method that ${change} adds, moves to another class or changes in the library must be ` +
+      "run by a test without a window, and so must every such method of the app that has nothing " +
+      `to do with windows; otherwise ${change} is refused. Those tests are in ` +
+      `${projects.map((test) => test.project).join(", ")}, which may compile files of the app.`,
+  ];
+}
+
 export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
   const { goal, history } = brief;
   return [
@@ -138,6 +149,9 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
       "written, each with its project and its full name, Namespace.Class.Method. A change is " +
       "refused while one of them is missing or fails, and later steps have to keep them.",
     `  The projects: ${goal.acceptance.tests.map((test) => test.project).join(", ")}`,
+    ...testedLines(goal, "the step"),
+    "  When the code that must change has no tests yet, plan tests of what it does today first" +
+      (brief.mayPrepare ? ", as a preparatory step." : "."),
     ...keptTestLines(brief.keptTests),
     "- files lists every file or folder the task touches, new ones too.",
     "- cases name one to three of these cases whose screens show the changed code first:",
@@ -250,6 +264,7 @@ export function developPrompt(
     "- Every point under Acceptance criteria must be true afterwards. Write the tests under " +
       "Verify, with exactly these names, where they are not there yet: the change is refused " +
       "while one is missing or fails.",
+    ...testedLines(goal, "the change"),
     ...keptTestLines(step.keptTests?.map((test) => test.name)),
     "- Do not get around the measure: no XML behind interfaces, delegates, reflection or " +
       "strings the model uses.",
@@ -302,7 +317,8 @@ export function goalReviewPrompt(brief: ReviewBrief, paths: GoalJobPaths): strin
       "characters may not have?",
     "- Is every point under Acceptance criteria true in the code, and do the tests under " +
       "Verify show it? They passed, but a test that checks nothing passes, too.",
-    "- Are tests dropped or weakened, or is new logic without a test?",
+    "- Are tests dropped or weakened, or is new logic without a test? Tests run every method the " +
+      "change adds or changes, so look whether they also check what it does.",
     ...((step.changedTests ?? []).length === 0
       ? []
       : [
