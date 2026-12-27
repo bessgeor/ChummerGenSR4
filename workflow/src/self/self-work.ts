@@ -4,6 +4,7 @@ import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { z } from "zod";
 import type { AgentSettings } from "../agents/agent-settings.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
+import type { OpenSpecCli } from "../fixes/fix-archiver.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { runGoalJob, type GoalJobDependencies, type GoalJobRequest } from "../goal/goal-jobs.js";
 import type { GoalChange } from "../goal/goal-schemas.js";
@@ -16,6 +17,8 @@ import { allOpen, joined, type FindingRules } from "../repair/open-findings.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import { compileProblem, type checkRepair, type RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
+import { specsProblem } from "./self-record.js";
+import { recordFolder, type SpecsTask } from "./self-specs.js";
 import { guardRepair, isChangedTest, isNewTest, outsideScope, sizeOf, weakenedSince, type Reach, type Size } from "./self-scope.js";
 
 export type SelfWorkDependencies = GoalJobDependencies & {
@@ -27,6 +30,8 @@ export type SelfWorkDependencies = GoalJobDependencies & {
   readonly names: readonly string[];
   readonly node: RunNode;
   readonly check: typeof checkRepair;
+  /** Makes and checks the OpenSpec changes of its work. */
+  readonly openSpec: OpenSpecCli;
   /** Waits after a usage limit, and then the job it stopped runs again. */
   readonly quota: Pick<QuotaWaiter, "processId" | "wait" | "reset">;
   readonly signal?: AbortSignal;
@@ -50,6 +55,8 @@ export type SelfTask<C extends GoalChange> = {
   readonly schema: z.ZodType<C>;
   readonly validate: (output: C) => readonly string[];
   readonly rounds: number;
+  /** The OpenSpec change that gets its text for the specs; none for a repair. */
+  readonly specs?: SpecsTask;
   /** A change that is revised, and what speaks against it. */
   readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: { readonly tip: string; readonly why: string }; readonly feedback: Feedback };
   /** Learns after each round that did not pass what is open, and what the round's job answered last. */
@@ -210,7 +217,7 @@ export class SelfWork {
       prompt: (paths) => task.dev(paths, feedback, { size, last }),
       collect: (source) => {
         // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
-        for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
+        for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs|md)$/.test(name))) {
           const text = textOf(join(source, path));
           if (text?.includes("\r\n") === true) writeFileSync(join(source, path), text.replaceAll("\r\n", "\n"));
         }
@@ -234,11 +241,16 @@ export class SelfWork {
     const since = revised === undefined ? null : commitPatch(worktrees, revised.tip, tip, join(folder, `round-${round}-since`));
     if (since !== null && since.files.length === 0) return { source: "the revision", problem: 'You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.' };
     const broken = [...guardRepair(patch, names, task.reach, join(folder, `round-${round}`)), ...(since === null ? [] : weakenedSince(since, join(folder, `round-${round}-since`)))];
+    const { specs } = task;
+    const strays = specs === undefined ? [] : patch.files.map((file) => file.path).filter((path) => path.startsWith("openspec/") && !path.startsWith(`${recordFolder(specs.name)}/`));
+    broken.push(...strays.map((path) => `${path}: the text for the specs goes to ${recordFolder(specs!.name)}/specs/`));
     if (broken.length > 0) {
       log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
       // A job cannot delete a file, so what it may not touch is put back for it.
-      return { source: "the rules", problem: `${broken.join("\n")}\nThe files out of reach were put back.`, tip: this.withoutFiles(tip, outsideScope(patch, task.reach)) };
+      return { source: "the rules", problem: `${broken.join("\n")}\nThe files out of reach were put back.`, tip: this.withoutFiles(tip, [...new Set([...outsideScope(patch, task.reach), ...strays])]) };
     }
+    const unclear = specs === undefined ? null : await this.onMachine((async () => specsProblem(this.dependencies, specs, base, tip))());
+    if (unclear !== null) return { source: "the rules", problem: unclear };
     const completed = await task.complete?.(tip, patch, round) ?? { tip };
     if ("problem" in completed) return { source: "the generated code", problem: completed.problem };
     const whole = completed.tip === tip ? patch : commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`));

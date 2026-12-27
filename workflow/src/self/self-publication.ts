@@ -7,6 +7,7 @@ import type { PullRequest, PullRequestHost } from "../publication/pull-request-h
 import { withHead } from "../publication/own-branch.js";
 import type { ReviewOutput } from "../repair/review.js";
 import { reachOf, type SelfPlan } from "./self-prompts.js";
+import { recordName } from "./self-specs.js";
 
 /** The branch of a repair, or of a proposal, which the loop's merging refuses. */
 export const selfBranch = ({ repairId, plan }: Pick<SelfChange, "repairId" | "plan">) => `${reachOf(plan) === "proposal" ? "loop-proposal" : "loop-self"}/${repairId}`;
@@ -50,6 +51,7 @@ export function describeSelfChange(change: SelfChange, names: readonly string[])
       "", "## Before merging", "",
       "- The failure really happened, and this is its cause.", "- CI passed, with the known differences.",
       "- The effect is what the loop says. A more forgiving check is the repository owner's decision.",
+      `- After the merge, archive its OpenSpec change in a pull request of its own: \`npx openspec archive ${recordName("proposal", change.repairId, change.plan.title)}\`.`,
     ] : [
       "- CI runs every test that reaches a changed file. None of them uses the Windows desktop or a model, so the loop's next run is the first real use.",
       "- The loop can change neither the checks that judge its work nor existing tests, CI, goals or this publishing.",
