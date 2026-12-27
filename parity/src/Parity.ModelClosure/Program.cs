@@ -15,7 +15,7 @@ internal static class Program
         try
         {
             ClosureOptions options = ClosureOptions.Parse(args);
-            using ClosureWalker walker = new(options.Assembly, options.Forbidden);
+            using ClosureWalker walker = new(options.Assembly, options.Forbidden, options.Allowed);
             ClosureReport report = walker.Walk(options.Root);
             if (options.Output is not null)
             {
