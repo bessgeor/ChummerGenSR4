@@ -40,6 +40,7 @@ import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
 import { aheadWork, guarded } from "./host-ahead.js";
 import { retroBeside, retroWork } from "./host-retro.js";
+import { publishDebt } from "../retro/publish-debt.js";
 import { BesideRound, pausesWithLoop, sleepUnlessStopped } from "./beside-round.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
@@ -100,6 +101,9 @@ function handOver(selfFolder: string, threadFolder: (thread: string) => string, 
 /** Whether the subscription that the CLI of the loop's jobs is signed in to has little room. */
 const roomOf = (now: () => Date, log: (line: string) => void) => littleRoom(() => subscriptionUse(resolveAgentSettings(loadProfile(process.env).agents, process.env).executables.claude, process.env), now, log);
 
+/** What nothing public may hold: the names of the machine and its user. */
+const machineNames = () => [userInfo().username, hostname()];
+
 /** The records of the loop's work on the program, which are output of its runs and lie in the project's folder. */
 const selfFolderOf = (repositoryRoot: string) => join(repositoryRoot, "out", "self");
 const setAside = (selfFolder: string) => join(selfFolder, "set-aside");
@@ -124,7 +128,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
       ...programIn(selfFolder), agents: context.agents, createScratchFolder: context.createScratchFolder, now, log, store: context.store,
       settings: context.agentSettings(), selfFolder,
       quota: new QuotaWaiter(loopId, sleepUnlessStopped(() => stopRequested(paths, loopId)), log),
-      names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair,
+      names: machineNames(), node: processNode(signal), check: checkRepair,
       runFiles: (id: string) => ({ folders, loopJson: textOf(paths.document(id)) }),
       sleep: (milliseconds: number) => delay(milliseconds, undefined, { signal }), stopRequested: () => stopRequested(paths, loopId), signal,
     };
@@ -157,6 +161,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
     due: (loopId, thread) => {
       if (readControl(paths.folder(loopId)).paused) return null;
+      publishDebt({ ...programIn(selfFolder), paths: workflowPaths(repositoryRoot), names: machineNames(), now, log });
       const ability = abilityWork(programIn(selfFolder).host, selfFolder, threadFolder(thread), thread, now(), isLimited, true);
       if (ability === null) return retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
       return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside" }, AbortSignal.any([signal, ending])) };

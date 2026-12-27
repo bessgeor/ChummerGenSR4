@@ -13,6 +13,7 @@ import {
   autoDatasetTestPercent,
   partitionKeyOf,
 } from "../tuning/auto-dataset.js";
+import { decisionOf } from "./debt-history.js";
 import { jobsAfter } from "./downstream.js";
 import { newPieces, pieceId, readRetros, retrosOf } from "./retro-history.js";
 import type { RetroDocument } from "./retro-schemas.js";
@@ -103,14 +104,17 @@ type Past = {
 type Piece = EvalRecord | Task;
 
 /** The runs or tasks to look back on, and what the next retro needs to go on from here. */
-function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, { retros, isPast }: Past) {
+function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, past: Past) {
+  const { paths, retros, isPast } = past;
   const isNew = isPast ? [...counts.counted] : newPieces(counts, retros);
   return {
     isNew,
     rest: {
-      earlier: retrosOf(retros, counts.topic).map(({ endedUtc, answer }) => ({
-        endedUtc,
-        ...answer,
+      earlier: retrosOf(retros, counts.topic).map((retro) => ({
+        endedUtc: retro.endedUtc,
+        ...retro.answer,
+        // A trial of the past must not see what was decided since.
+        toolingDebt: isPast ? null : decisionOf(paths, retro),
       })),
       lastUtc: isNew.at(-1)?.finishedUtc ?? "",
       open: counts.open.map(pieceId),

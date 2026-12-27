@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { listRecords, noLabels, type EvalRecord } from "../src/evals/eval-record.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { workflowPaths, type WorkflowPaths } from "../src/paths.js";
+import { writeDebt } from "../src/retro/debt-history.js";
 import { jobsAfter } from "../src/retro/downstream.js";
 import { runRetroCommand, type RetroContext } from "../src/retro/retro-commands.js";
 import { maySee } from "../src/retro/look-back.js";
@@ -251,6 +252,30 @@ test("the next retro takes only new runs and those that had not ended", async ()
     "ability-2/self-review/1",
     "ability-1/self-review/2",
   ]);
+});
+
+test("the next retro reads what a person decided about the debt before", async () => {
+  const { files, agents } = watchedAgents(() => ({ answer: found(finding()) }));
+  const host = retroHost(agents);
+  const first = await runRetro(host, request([job("self-review/1", 0)]));
+  ok(first.ok);
+  writeDebt(host.paths, {
+    schemaVersion: 1,
+    retroId: first.retro.retroId,
+    outcome: "not_merged",
+    reason: "Asking twice is fine.",
+    pullRequest: "https://example.test/1",
+    endedUtc: at(20),
+    items: [{ title: finding().title, change: "debt-1", approved: false }],
+    withheld: [],
+  });
+  ok((await runRetro(host, request([job("self-review/1", 0), job("self-review/2", 5)]))).ok);
+  const [earlier] = JSON.parse(files.get("earlier.json")!);
+  deepStrictEqual(earlier.toolingDebt, {
+    approved: [],
+    refused: [finding().title],
+    reason: "Asking twice is fine.",
+  });
 });
 
 test("a trial sees nothing of later and later retros ignore it", async () => {

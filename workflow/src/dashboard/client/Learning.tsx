@@ -103,8 +103,15 @@ function NextRetros({ jobs, tasks }: Pick<LearningView, "jobs" | "tasks">) {
   );
 }
 
+const debtTexts: Readonly<Record<string, string>> = {
+  proposed: "waits for your answer",
+  merged: "approved",
+  not_merged: "refused",
+  withheld: "not published, because it holds something private",
+};
+
 function Retro({ retro }: { retro: RetroView }) {
-  const { retroId, topic, trial, endedUtc, runs, reason, findings } = retro;
+  const { retroId, topic, trial, endedUtc, runs, reason, findings, debt } = retro;
   return (
     <section className="panel" id={retroId}>
       <h3>
@@ -117,6 +124,17 @@ function Retro({ retro }: { retro: RetroView }) {
         <span className="mono">{retroId}</span>
       </p>
       <p>{reason}</p>
+      {debt === null ? null : (
+        <p>
+          Tooling debt: {debtTexts[debt.outcome] ?? debt.outcome}
+          {debt.pullRequest === null ? null : (
+            <>
+              {" "}
+              (<a href={debt.pullRequest}>pull request</a>)
+            </>
+          )}
+        </p>
+      )}
       {findings.map((finding) => (
         <div className="finding" key={finding.title}>
           <b>{finding.title}</b>

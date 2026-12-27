@@ -3,7 +3,7 @@ import { followedBy } from "./downstream.js";
 import { exitsOf, maximumFindings, type RetroExit } from "./retro-schemas.js";
 import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
 
-export const retroPromptVersion = "retro-v3";
+export const retroPromptVersion = "retro-v4";
 
 const exitTexts: Readonly<Record<RetroExit, string>> = {
   tuning:
@@ -87,7 +87,8 @@ export function retroPrompt(
     `Read ${contextFolder} (never change, create or delete a file):`,
     ...files,
     `- earlier.json: what earlier retros of these ${pieces} found. Name a finding again only when`,
-    `  newer ${pieces} still show it, and say so.`,
+    `  newer ${pieces} still show it, and say so. Its toolingDebt is what a person decided: do not`,
+    "  name what is approved or refused again, unless what they said about it has changed.",
     `The program's own code, with the prompts of its jobs, is in ${sourceFolders.join(" and ")}.`,
     `The ${pieces} may be older than that code. What it has solved since is no finding, so look`,
     "there before you name one.",

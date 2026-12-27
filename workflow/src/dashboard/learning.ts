@@ -2,6 +2,7 @@ import type { EvalRecord } from "../evals/eval-record.js";
 import type { HarnessSettings } from "../harness-settings.js";
 import type { WorkflowPaths } from "../paths.js";
 import { costReport } from "../retro/costs.js";
+import { readDebt } from "../retro/debt-history.js";
 import { nextRetroOf, readRetros } from "../retro/retro-history.js";
 import type { RetroDocument } from "../retro/retro-schemas.js";
 import { runCounts, type Counts } from "../retro/run-counts.js";
@@ -22,7 +23,8 @@ export type LearningSources = {
 /** How many retros the page lists at most. */
 const shownRetros = 20;
 
-function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
+function retroView(paths: WorkflowPaths, { answer, runs, ...retro }: RetroDocument): RetroView {
+  const debt = readDebt(paths, retro.retroId);
   return {
     retroId: retro.retroId,
     topic: retro.topic,
@@ -34,6 +36,7 @@ function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
       ...finding,
       runs: finding.runs.map(({ run, why }) => ({ record: runs[run] ?? run, why })),
     })),
+    debt: debt === null ? null : { outcome: debt.outcome, pullRequest: debt.pullRequest },
   };
 }
 
@@ -58,6 +61,6 @@ export async function takeLearning(
     costs: costReport(recent, recordedGoals(paths)),
     jobs: runCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
     tasks: taskCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
-    retros: retros.slice(-shownRetros).reverse().map(retroView),
+    retros: retros.slice(-shownRetros).reverse().map((retro) => retroView(paths, retro)),
   };
 }

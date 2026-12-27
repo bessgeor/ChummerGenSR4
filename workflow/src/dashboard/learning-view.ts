@@ -33,6 +33,8 @@ export type RetroView = {
   readonly runs: number;
   readonly reason: string;
   readonly findings: readonly FindingView[];
+  /** What became of its tooling debt; null while nothing was published of it. */
+  readonly debt: { readonly outcome: string; readonly pullRequest: string | null } | null;
 };
 
 export type LearningView = {

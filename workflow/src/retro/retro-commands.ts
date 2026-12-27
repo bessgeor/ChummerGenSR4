@@ -27,10 +27,11 @@ export const retroUsage = `Usage: npm run retro -- <command>
             looks back on the runs of a job kind, or on whole tasks (fix, goal-step, discovery
             or harness-change), since their last retro, whether one is due or not: a model job
             reads them and what followed, and names what keeps going wrong. The
-            findings are stored in out/retro/<id>/retro.json; nothing acts on them yet. With one
-            of the last three options it is a trial, which later retros ignore: another model,
-            only what finished before a time, or other code to read, such as a checkout from the
-            time of the runs.
+            findings are stored in out/retro/<id>/retro.json. A loop with --self-repair opens a
+            pull request of the tooling debt among them, which a person merges or closes. With
+            one of the last three options it is a trial, which later retros and the loop ignore:
+            another model, only what finished before a time, or other code to read, such as a
+            checkout from the time of the runs.
 
 counts and costs run no model and write nothing.
 
