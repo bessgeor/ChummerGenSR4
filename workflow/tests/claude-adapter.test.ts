@@ -47,7 +47,7 @@ test("the CLI runs headless with the schema, read-only tools, no MCP, settings o
     { PATH: "p", ANTHROPIC_API_KEY: "secret", anthropic_auth_token: "t", CLAUDE_CODE_USE_BEDROCK: "1" });
   deepStrictEqual(outcome, {
     ok: true, output: { answer: 42 }, sessionId: "s-1", durationMs: 1000,
-    usage: { inputTokens: 1110, cachedInputTokens: 1000, outputTokens: 50, costUsd: 0.02 },
+    usage: { inputTokens: 1110, cachedInputTokens: 1000, cacheWriteTokens: 100, outputTokens: 50, costUsd: 0.02 },
   });
   const call = calls[0]!;
   equal(call.command, "C:/tools/claude.exe");
@@ -107,7 +107,7 @@ test("a refused answer is asked for again with what was wrong, and the runs coun
   const { result: outcome, calls, job: given } = await runWith(answers(-1, "42", 42), {}, patient());
   deepStrictEqual(outcome, {
     ok: true, output: { answer: 42 }, sessionId: "s-1", durationMs: 3000,
-    usage: { inputTokens: 3330, cachedInputTokens: 3000, outputTokens: 150, costUsd: 0.06 },
+    usage: { inputTokens: 3330, cachedInputTokens: 3000, cacheWriteTokens: 300, outputTokens: 150, costUsd: 0.06 },
   });
   equal(calls.length, 3);
   equal(calls[0]!.input, "What is the answer?");

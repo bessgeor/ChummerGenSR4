@@ -1,5 +1,6 @@
 import type { AgentJob, AgentResult, AgentRunner, NotStarted } from "./agent-job.js";
 import { wasNotStarted } from "./agent-job.js";
+import { addedUsage } from "./usage.js";
 
 /** The failures of the API after which a job runs again on the subscription: a usage or rate limit, or an API that cannot be used. */
 const fallbackKinds = new Set(["quota_exhausted", "infra"]);
@@ -36,13 +37,8 @@ export class FallbackAgentRunner implements AgentRunner {
     this.log(`${job.label}: the Claude API failed (${first.failure.kind}: ${first.failure.message.slice(0, 300)}); running the job on the Claude Code CLI under the subscription instead.`);
     const second = await this.fallback.run({ ...job, choice: { ...job.choice, provider: "claude", timeoutMinutes }, logFile: fallbackLogFile(job.logFile) });
     if (wasNotStarted(second)) return first;
-    const usage = second.usage === null ? first.usage : first.usage === null ? second.usage : {
-      inputTokens: first.usage.inputTokens + second.usage.inputTokens,
-      cachedInputTokens: first.usage.cachedInputTokens + second.usage.cachedInputTokens,
-      outputTokens: first.usage.outputTokens + second.usage.outputTokens,
-      // The API reports no cost, so the cost of both runs together is not known.
-      costUsd: null,
-    };
+    // The API reports no cost, so the cost of both runs together is not known.
+    const usage = second.usage === null ? first.usage : first.usage === null ? second.usage : addedUsage(first.usage, second.usage);
     return { ...second, usage, durationMs: first.durationMs + second.durationMs };
   }
 }

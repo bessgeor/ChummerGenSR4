@@ -7,6 +7,7 @@ import { JobLog } from "./job-log.js";
 import { childEnvironment } from "./child-environment.js";
 import { claudeNativeBesideShim, resolveExecutable, type ResolvedExecutable } from "./executable.js";
 import { classifyFailure, failure, finishOutput, jsonSchemaOf, maxInvalidAnswers } from "./job-output.js";
+import { addedUsage } from "./usage.js";
 
 /** The only tools a read-only Claude job gets: reading and searching files. */
 export const claudeTools = ["Read", "Grep", "Glob"] as const;
@@ -48,7 +49,7 @@ function usageOf(result: ResultEvent): AgentUsage | null {
   if (usage === undefined) return null;
   const { input_tokens: input, cache_creation_input_tokens: created, cache_read_input_tokens: cached, output_tokens: output } = usage;
   if (input === undefined || created === undefined || cached === undefined || output === undefined) return null;
-  return { inputTokens: input + created + cached, cachedInputTokens: cached, outputTokens: output, costUsd: result.total_cost_usd ?? null };
+  return { inputTokens: input + created + cached, cachedInputTokens: cached, cacheWriteTokens: created, outputTokens: output, costUsd: result.total_cost_usd ?? null };
 }
 
 function parseEvent(line: string): Record<string, unknown> | null {
@@ -104,13 +105,7 @@ function promptAfter(prompt: string, answer: unknown, problem: string): string {
 
 /** What two runs of one job used; a count either lacks is unknown. */
 function sumOf(first: AgentUsage | null, second: AgentUsage | null): AgentUsage | null {
-  if (first === null || second === null) return null;
-  return {
-    inputTokens: first.inputTokens + second.inputTokens,
-    cachedInputTokens: first.cachedInputTokens + second.cachedInputTokens,
-    outputTokens: first.outputTokens + second.outputTokens,
-    costUsd: first.costUsd === null || second.costUsd === null ? null : first.costUsd + second.costUsd,
-  };
+  return first === null || second === null ? null : addedUsage(first, second);
 }
 
 /** A run's result, with the answer when that is what was refused. */
