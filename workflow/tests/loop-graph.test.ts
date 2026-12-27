@@ -50,17 +50,22 @@ function committedRepository(edit: (root: string) => void = () => {}): string {
  * The repository is a committed one on `master` unless the options name another.
  */
 function harness(options: Options = {}) {
-  let repairHost: FakeRepairHost | null = null;
+  // By cluster: another cluster's job may run before this one's check, and must not change what it observes.
+  const checks = new Map<string, CheckBehaviour>();
   const repair = options.repair ?? ((call: JobCall) => patchedReply(call.cluster === first ? { "Chummer/frmCreate.cs": repairedSource } : { "Chummer/untracked.cs": "fixed" })(call));
   const agents = new FakeAgents((call, attempt) => {
     if (call.kind !== "repair") return { answer: call.kind === "challenge" ? challengeAnswer() : hypothesisAnswer() };
     // The narrow check runs after the model job, so the job sets what it will observe.
-    repairHost!.checkBehaviour = options.check?.(call.cluster, attempt) ?? {};
+    checks.set(call.cluster, options.check?.(call.cluster, attempt) ?? {});
     return repair(call, attempt);
   }, options.poolSize);
   return diagnosisHarness({
     spots: options.spots ?? [twoClusters[0]!], agents,
-    repair: { deadlineMinutes: 60, maxAttempts: options.maxAttempts ?? 2, host: (root) => (repairHost = new FakeRepairHost(root)) },
+    repair: { deadlineMinutes: 60, maxAttempts: options.maxAttempts ?? 2, host: (root) => {
+      const host = new FakeRepairHost(root);
+      host.behaviourOf = (request) => checks.get(/^repair (\S+) /.exec(request.label)![1]!)!;
+      return host;
+    } },
     ...(options.widening === false ? {} : { widening: { host: (root, names) => new FakeWideningHost(root, names, options.script ?? {}), ...(options.git === undefined ? {} : { git: options.git }) } }),
     ...options.extra,
     repository: options.extra?.repository ?? committedRepository(),

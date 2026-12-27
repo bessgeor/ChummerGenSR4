@@ -26,6 +26,8 @@ export class FakeRepairHost {
   readonly checks: NarrowCheckRequest[] = [];
   /** What the source copy held when its build started, for each build. */
   readonly builtSources: string[] = [];
+  /** What a certain check does, when checks that may overlap differ; `checkBehaviour` for every check by default. */
+  behaviourOf: (request: NarrowCheckRequest) => CheckBehaviour = () => this.checkBehaviour;
 
   constructor(private readonly root: string, public buildBehaviour: BuildBehaviour = 0, public checkBehaviour: CheckBehaviour = {}) {}
 
@@ -42,7 +44,8 @@ export class FakeRepairHost {
 
   readonly narrowCheck: NarrowCheck = async (request) => {
     this.checks.push(request);
-    const hang = this.checkBehaviour.hang;
+    const scripted = this.behaviourOf(request);
+    const hang = scripted.hang;
     if (hang !== undefined) {
       hang();
       return new Promise((_resolve, reject) => request.signal?.addEventListener("abort", () => reject(new Error(`${request.label}: stopped`)), { once: true }));
@@ -50,7 +53,7 @@ export class FakeRepairHost {
     const runFolder = join(this.root, "narrow-runs", String(this.checks.length));
     mkdirSync(runFolder, { recursive: true });
     const retake = / retake (\d)$/.exec(request.label);
-    const behaviour = { ...this.checkBehaviour, ...(retake === null ? {} : this.checkBehaviour.retake?.(Number(retake[1]))) };
+    const behaviour = { ...scripted, ...(retake === null ? {} : scripted.retake?.(Number(retake[1]))) };
     const observed = behaviour.observed ?? {};
     const results = request.cases.flatMap((name) => request.captures.map((capture) => {
       const failed = observed[`${name}/${capture}`] === "failed";
