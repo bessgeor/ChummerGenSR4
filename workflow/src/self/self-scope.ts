@@ -66,6 +66,14 @@ export function isChangedTest(file: Patch["files"][number]): boolean {
 /** The most lines a change may add and remove, without generated ones. */
 export const maximumLines = { repair: 400, proposal: 900, ability: 2500 } as const;
 
+/** How many lines a change adds and removes, as its limit counts them, how many it may, and its largest files. */
+export type Size = { readonly lines: number; readonly limit: number; readonly largest: readonly { readonly path: string; readonly lines: number }[] };
+
+export function sizeOf(patch: Patch, reach: Reach): Size {
+  const counted = patch.files.filter((file) => reach !== "ability" || !generated.test(file.path)).map((file) => ({ path: file.path, lines: file.added + file.removed }));
+  return { lines: counted.reduce((sum, file) => sum + file.lines, 0), limit: maximumLines[reach], largest: counted.sort((left, right) => right.lines - left.lines).slice(0, 8) };
+}
+
 /** What a repair may import: the program's own files, Node's modules that reach no network, process or secret, and the packages for data and graphs. */
 const allowedImport = /^(?:\.\.?\/[\w./-]+|node:(?:assert(?:\/strict)?|buffer|crypto|events|fs|fs\/promises|os|path|stream|string_decoder|test|timers|timers\/promises|url|util)|zod|@langchain\/[\w./-]+|better-sqlite3|@anthropic-ai\/sdk)$/;
 
@@ -134,9 +142,8 @@ export function guardRepair(patch: Patch, names: readonly string[], reach: Reach
   if (tests.length === 0) broken.push("no new test file workflow/tests/<name>.test.ts shows the failure");
   if (patch.files.some((file) => file.path.startsWith("parity/src/")) && !tests.some((file) => isTool(file.path))) broken.push("a change of the parity tools has no new test file parity/tests/Parity.Tests/<Name>Tests.cs");
   if (tests.length === patch.files.length) broken.push("the change repairs nothing");
-  const written = patch.files.filter((file) => !generated.test(file.path));
-  const lines = reach === "ability" ? written.reduce((sum, file) => sum + file.added + file.removed, 0) : patch.added + patch.removed;
-  if (lines > maximumLines[reach]) broken.push(`${lines} lines changed, more than ${maximumLines[reach]}`);
+  const { lines, limit } = sizeOf(patch, reach);
+  if (lines > limit) broken.push(`${lines} lines changed, more than ${limit}`);
   const texts = parsePatch(patch.text).filter((file) => !generated.test(file.path));
   if (reach === "ability") {
     for (const { path } of patch.files.filter((file) => file.change === "modified" && adjustableTest.test(file.path))) {

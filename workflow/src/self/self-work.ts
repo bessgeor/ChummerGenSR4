@@ -11,7 +11,7 @@ import { commitPatch, type Patch } from "../repair/patch.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import type { checkRepair, RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
-import { guardRepair, isChangedTest, isNewTest, outsideScope, weakenedSince, type Reach } from "./self-scope.js";
+import { guardRepair, isChangedTest, isNewTest, outsideScope, sizeOf, weakenedSince, type Reach, type Size } from "./self-scope.js";
 
 export type SelfWorkDependencies = GoalJobDependencies & {
   readonly git: BranchGit;
@@ -44,10 +44,11 @@ export type SelfTask<C extends GoalChange> = {
   readonly validate: (output: C) => readonly string[];
   readonly rounds: number;
   /** A change that is revised, and what speaks against it. */
-  readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: string; readonly feedback: Feedback };
-  /** Learns what the last round left open before the next one starts. */
-  readonly leftOpen?: (feedback: Feedback) => void;
-  readonly dev: (paths: SelfPaths, feedback: Feedback | null) => string;
+  readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: { readonly tip: string; readonly why: string }; readonly feedback: Feedback };
+  /** Learns after each round that did not pass what is open, and what the round's job answered last. */
+  readonly leftOpen?: (feedback: Feedback, last: C | null) => void;
+  /** `now` is the size of the change so far, null before there is one, and what the last round answered. */
+  readonly dev: (paths: SelfPaths, feedback: Feedback | null, now: { readonly size: Size | null; readonly last: C | null }) => string;
   readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
   readonly complete?: (tip: string, patch: Patch, round: number) => Promise<{ readonly tip: string } | { readonly problem: string }>;
@@ -68,6 +69,55 @@ export type SelfWorkInput = {
   readonly readable: readonly string[];
   readonly context: Readonly<Record<string, string>>;
 };
+
+/** The steps a round passes, in this order. */
+const steps = ["the rules", "the generated code", "review", "checks", "its use in the real app"] as const;
+type Step = (typeof steps)[number];
+const severalParts: readonly Step[] = ["checks", "its use in the real app"];
+
+/** What did not pass and was not shown to pass since: a round that ends early says nothing about the steps after. */
+class OpenPoints {
+  /** The last two of a step: one that checks several things may stop before what it refused last time. */
+  private readonly open = new Map<Step, readonly string[]>();
+  private latest: Feedback | null = null;
+
+  /** `asked` is what a revision has to answer, and `before` what an earlier one left open; the program can tell of neither whether it was answered. */
+  constructor(private readonly asked: Feedback | null, private readonly before: string | null) {}
+
+  /** The step that a round did not pass; it passed those before. */
+  failed(source: Step, text: string): void {
+    for (const passed of steps.slice(0, steps.indexOf(source))) this.open.delete(passed);
+    const earlier = severalParts.includes(source) ? (this.open.get(source) ?? []).filter((other) => other !== text).slice(-1) : [];
+    this.open.set(source, [...earlier, text]);
+    this.latest = { source, text };
+  }
+
+  /** What ended a round before its first step. */
+  ended(source: string, text: string): void {
+    this.latest = { source, text };
+  }
+
+  /** All of it for the next round, which remembers nothing. */
+  forRound(): Feedback | null {
+    const before = this.before === null ? [] : [`what an earlier revision left open, whose work your folder holds: ${this.before}`];
+    const asked = this.latest === null || this.asked === null ? [] : [`${this.asked.source}, which the whole change has to answer:\n${this.asked.text}`];
+    return this.joined(this.latest ?? this.asked, [...asked, ...before]);
+  }
+
+  /** What the rounds themselves left open, each point cut to `length`; null before the first ended. */
+  left(length: number): Feedback | null {
+    return this.latest === null ? null : this.joined(this.latest, [], length);
+  }
+
+  private joined(first: Feedback | null, others: readonly string[], length = Infinity): Feedback | null {
+    if (first === null) return null;
+    const open = steps.flatMap((step) => (this.open.get(step) ?? []).filter((text) => text !== first.text || step !== first.source).map((text) => `${step}, in an earlier round:\n${text.slice(0, length)}`));
+    return { source: first.source, text: [first.text.slice(0, length), ...[...others, ...open].map((other) => `ALSO, unless you answered it since: ${other}`)].join("\n\n") };
+  }
+}
+
+/** How much of each open point is kept in the records. */
+const keptOfPoint = 1_500;
 
 /** The branch the developer of a change works on; it stays with what was written last. */
 export const workBranch = (id: string) => `workflow/${id}/self`;
@@ -120,15 +170,22 @@ export class SelfWork {
     const { id, base, folder } = this.input;
     const reviews: ReviewOutput[] = [];
     const revised = task.from;
-    let tip = revised?.left ?? revised?.tip ?? base;
+    let tip = revised?.left?.tip ?? revised?.tip ?? base;
     if (revised?.left !== undefined) tip = this.withoutFiles(tip, outsideScope(commitPatch(worktrees, base, tip, join(folder, "left")), task.reach));
-    let feedback: Feedback | null = revised?.feedback ?? null;
+    const points = new OpenPoints(revised?.feedback ?? null, revised?.left?.why ?? null);
+    let last: C | null = null;
+    const keep = () => {
+      const left = points.left(keptOfPoint);
+      if (left !== null) task.leftOpen?.(left, last);
+    };
     for (let round = 1; round <= task.rounds; round++) {
       const from = tip;
-      if (round > 1 && feedback !== null) task.leftOpen?.(feedback);
+      const feedback = points.forRound();
+      keep();
+      const size = tip === base ? null : sizeOf(commitPatch(worktrees, base, tip, join(folder, `round-${round}-start`)), task.reach);
       const written = await this.ask<C>({
         kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
-        prompt: (paths) => task.dev(paths, feedback),
+        prompt: (paths) => task.dev(paths, feedback, { size, last }),
         collect: (source) => {
           // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
           for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs)$/.test(name))) {
@@ -139,15 +196,16 @@ export class SelfWork {
         },
       });
       if (written.status === "failed") {
-        feedback = { source: "job", text: `The job did not finish: ${written.reason}${feedback === null ? "" : `\nStill open: ${(feedback as Feedback).text}`}` };
+        points.ended("job", `The job did not finish: ${written.reason}`);
         continue;
       }
       const { outcome, reason, summary } = written.output;
+      last = written.output;
       if (outcome === "stuck") throw new Ended("gave_up", `the developer could not make the change: ${reason}`);
       let patch = commitPatch(worktrees, base, tip, join(folder, `round-${round}`));
       const since = revised === undefined ? null : commitPatch(worktrees, revised.tip, tip, join(folder, `round-${round}-since`));
       if (since !== null && since.files.length === 0) {
-        feedback = { source: "the revision", text: `You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.\n${revised!.feedback.text}` };
+        points.ended("the revision", 'You changed nothing. Change what is needed, or answer "stuck" with the reason when nothing is.');
         continue;
       }
       const broken = [...guardRepair(patch, names, task.reach, join(folder, `round-${round}`)), ...(since === null ? [] : weakenedSince(since, join(folder, `round-${round}-since`)))];
@@ -155,13 +213,13 @@ export class SelfWork {
         log(`Change ${id}: round ${round} breaks ${broken.length} rules.`);
         // A job cannot delete a file, so what it may not touch is put back for it.
         tip = this.withoutFiles(tip, outsideScope(patch, task.reach));
-        feedback = { source: "the rules", text: `${broken.join("\n")}\nThe files out of reach were put back.` };
+        points.failed("the rules", `${broken.join("\n")}\nThe files out of reach were put back.`);
         continue;
       }
       if (task.complete !== undefined) {
         const completed = await task.complete(tip, patch, round);
         if ("problem" in completed) {
-          feedback = { source: "the generated code", text: completed.problem };
+          points.failed("the generated code", completed.problem);
           continue;
         }
         if (completed.tip !== tip) patch = commitPatch(worktrees, base, completed.tip, join(folder, `round-${round}-complete`));
@@ -174,7 +232,7 @@ export class SelfWork {
       });
       reviews.push(review);
       if (review.verdict === "revise") {
-        feedback = { source: "review", text: review.findings.map((finding) => `- ${finding}`).join("\n") };
+        points.failed("review", review.findings.map((finding) => `- ${finding}`).join("\n"));
         continue;
       }
       const tests = patch.files.filter(isNewTest).map((file) => file.path);
@@ -185,14 +243,16 @@ export class SelfWork {
         throw new Ended("gave_up", `the change could not be checked on this machine: ${error.message}`, true);
       });
       if (problem !== null) {
-        feedback = { source: "checks", text: problem };
+        points.failed("checks", problem);
         continue;
       }
       const unproven = await task.prove?.(tip, written.output, round) ?? null;
       if (unproven === null) return { tip, output: written.output, summary, reviews, files: patch.files.map((file) => file.path), tests };
-      feedback = { source: "its use in the real app", text: unproven };
+      points.failed("its use in the real app", unproven);
     }
-    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${feedback?.source}: ${feedback?.text.slice(0, 1000)}`, feedback?.source === "job");
+    keep();
+    const end = points.left(keptOfPoint);
+    throw new Ended("gave_up", `no change passed within ${task.rounds} rounds; the last did not pass ${end?.source}: ${end?.text.slice(0, 1000)}`, end?.source === "job");
   }
 }
 
