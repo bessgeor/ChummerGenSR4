@@ -1,6 +1,8 @@
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { z } from "zod";
 import { ScenarioActionSchema } from "./discovery/registry-document.js";
+import { readAtStart } from "./host/setup-exit.js";
+import { projectRoot } from "./project-root.js";
 import { readDocument } from "./steps/read-document.js";
 
 /** One line of a prompt. */
@@ -70,12 +72,12 @@ export const AdapterSchema = z.strictObject({
 });
 export type Adapter = z.infer<typeof AdapterSchema>;
 
-export const adapterPath = fileURLToPath(new URL("../adapter.json", import.meta.url));
+export const adapterPath = join(projectRoot, "workflow", "adapter.json");
 
 /** Reads an adapter; one that cannot be read or does not match its schema is a setup error. */
 export function readAdapter(path: string): Adapter {
   return readDocument(path, AdapterSchema);
 }
 
-/** The adapter of the repository this program lies in. */
-export const adapter: Adapter = readAdapter(adapterPath);
+/** The adapter of the project the program works on. */
+export const adapter: Adapter = readAtStart(() => readAdapter(adapterPath));

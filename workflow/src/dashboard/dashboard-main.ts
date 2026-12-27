@@ -3,8 +3,7 @@
 import { once } from "node:events";
 import { mkdirSync } from "node:fs";
 import { constants, setPriority } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { stop as stopEsbuild } from "esbuild";
 import { CommandOptions } from "../evals/command-options.js";
 import { readHarnessSettings } from "../harness-settings.js";
@@ -13,6 +12,7 @@ import { laneDefinitions } from "../lanes/lane-settings.js";
 import { loopPaths } from "../loop-driver/loop-document.js";
 import { loadProfile } from "../options/profile.js";
 import { workflowPaths } from "../paths.js";
+import { projectRoot } from "../project-root.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { bundleClient } from "./bundle.js";
 import { createDashboardServer } from "./dashboard-server.js";
@@ -41,7 +41,7 @@ async function main(): Promise<number> {
   const stop = stopSignal(isOfLoop);
   const options = CommandOptions.parse("dashboard", process.argv.slice(2), ["port"], [], "npm run dashboard -- [--port <n>]");
   const port = options.number("port", 4318, 0, 65_535, true);
-  const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const repositoryRoot = projectRoot;
   const paths = workflowPaths(repositoryRoot);
   mkdirSync(paths.workflowFolder, { recursive: true });
   // The loop's own work comes first.

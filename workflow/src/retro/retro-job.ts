@@ -154,7 +154,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
   };
   const retroId = newThreadId(host.now(), "retro");
   const label = `retro ${jobKind}`;
-  const sourceFolder = request.sourceFolder ?? join(host.paths.repositoryRoot, "workflow", "src");
+  const sourceFolder = request.sourceFolder ?? join(host.paths.harnessRoot, "workflow", "src");
   const names = new Set(look.runOf.keys());
   const seen = createHash("sha256").update(jsonLines(look.rows)).digest("hex");
   for (;;) {

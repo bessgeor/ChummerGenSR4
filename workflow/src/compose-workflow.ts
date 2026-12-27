@@ -112,7 +112,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
   const widening = new WideningService({
     threadFolder: paths.threadFolder, build: hostAttemptBuild(paths, host), capture: hostLevelCapture(paths, host, createScratchFolder),
     allCases: (caseFile) => planCases(caseFile, [], []).cases, git: branchGit, worktrees, now, log,
-    fixes: { root: fixesRootOf(repositoryRoot), archive: openSpecArchiver(processOpenSpecCli(repositoryRoot)) },
+    fixes: { root: fixesRootOf(repositoryRoot), archive: openSpecArchiver(processOpenSpecCli(paths.harnessRoot)) },
     inputs: {
       environment: (environmentSignal) => readEnvironmentFingerprint(paths, host, createScratchFolder, "environment widening", environmentSignal),
       // The levels run widened builds, so the thread's candidate folder is not an input of theirs.

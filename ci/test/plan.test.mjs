@@ -52,8 +52,8 @@ test("app code runs the .NET job and the tests that read the app", () => {
 });
 
 test("the app's lines are looked for when its code or the harness's changes, and in a full run", () => {
-  for (const file of ["Core/Character.cs", "workflow/tests/triage.test.ts", "parity/src/Parity.Cases/ContractJson.cs", "contracts/schemas/parity-cases.schema.json", "ci/app-lines.mjs"]) equal(planOf(file).lines, true, file);
-  for (const file of ["README.md", "openspec/config.yaml", "parity/cases/characters.json"]) equal(planOf(file).lines, false, file);
+  for (const file of ["Core/Character.cs", "workflow/tests/triage.test.ts", "parity/src/Parity.Cases/ContractJson.cs", "contracts/schemas/parity-cases.schema.json", "ci/app-lines.mjs", "openspec/config.yaml", "AGENTS.md"]) equal(planOf(file).lines, true, file);
+  for (const file of ["README.md", "parity/cases/characters.json"]) equal(planOf(file).lines, false, file);
 });
 
 test("a schema runs the contract, type and .NET checks that depend on it", () => {
