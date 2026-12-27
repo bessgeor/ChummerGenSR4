@@ -147,10 +147,28 @@ class ToolWork {
       validate: validateChange,
       rounds: maximumRounds,
       specs,
-      dev: (paths, feedback, { size }) =>
-        selfDevPrompt(paths, readable, proposal, feedback, size, specs, "finding"),
-      review: (paths, diff, reviewed) =>
-        selfReviewPrompt(paths, readable, proposal, diff, reviewed, specs, "finding"),
+      dev: (paths, feedback, { size, goalRules }) =>
+        selfDevPrompt(
+          paths,
+          readable,
+          proposal,
+          feedback,
+          size,
+          specs,
+          "finding",
+          goalRules,
+        ),
+      review: (paths, diff, reviewed, _change, _since, goalRules) =>
+        selfReviewPrompt(
+          paths,
+          readable,
+          proposal,
+          diff,
+          reviewed,
+          specs,
+          "finding",
+          goalRules,
+        ),
     });
     const evidence: ToolEvidence = {
       toolId: tool.toolId,

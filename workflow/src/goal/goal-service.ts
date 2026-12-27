@@ -51,6 +51,7 @@ import {
   type ModelAssessment,
 } from "./model-assessment.js";
 import { ReviewOutputSchema, validateReview } from "../repair/review.js";
+import type { ReviewRule } from "../repair/review-rules.js";
 
 export type GoalDependencies = GoalJobDependencies & {
   readonly repositoryRoot: string;
@@ -74,6 +75,8 @@ export type GoalDependencies = GoalJobDependencies & {
     source: string,
     suite: readonly PlannedCase[],
   ) => readonly { readonly goal: string; readonly text: string }[];
+  /** The rules that the goals in force have for a reviewer. */
+  readonly reviewRules: () => readonly ReviewRule[];
   readonly allCases: (caseFile: string) => readonly PlannedCase[];
 };
 

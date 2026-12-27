@@ -26,6 +26,7 @@ import { guardRepair, refusedExamples, repairableFiles } from "../src/self/self-
 import type { Patch } from "../src/repair/patch.js";
 import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { publishingRepository } from "./publication-fixtures.js";
+import { fixtureRules, showsRules } from "./review-rules-fixtures.js";
 
 const failure: LoopFailure = {
   loopId: "loop-1", exitStatus: 3,
@@ -69,7 +70,7 @@ function harness(script: Script = {}) {
   const dependencies: Parameters<typeof repairAfter>[0] = {
     agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), repositoryRoot: repository.folder, selfFolder, newRepairId: () => `self-${++ids}`, openSpec: processOpenSpecCli(harnessRoot),
-    names: ["DESKTOP-1"], node: async () => ({ passed: true, output: "" }), check: async () => (script.checks ?? [null])[checked++] ?? null, host: gitHubHost(repository.git, repository.gh),
+    names: ["DESKTOP-1"], reviewRules: () => fixtureRules, node: async () => ({ passed: true, output: "" }), check: async () => (script.checks ?? [null])[checked++] ?? null, host: gitHubHost(repository.git, repository.gh),
     update: (commit, branch) => updateCheckout(repository.git, repository.folder, commit, branch, join(selfFolder, "aside")), blocker: (commit, branch) => updateBlocker(repository.git, repository.folder, commit, branch),
     programDiffers: (commit) => programDiffers(repository.git, repository.folder, commit), bringsProgram: (commit) => bringsProgram(repository.git, commit),
     runFiles: () => ({ folders: [], loopJson: "{}" }), sleep: async (milliseconds) => void (clock += milliseconds), stopRequested: () => false,
@@ -83,6 +84,8 @@ test("a failure of the loop's own code becomes one merged pull request, and the 
   writeFileSync(join(loop.folder, "note.txt"), "a person's\n");
   const result = await loop.repair();
   deepStrictEqual([result.goOn, loop.history(), loop.fake.calls.map((call) => call.kind)], [true, [["self-1", "merged"]], ["self-plan", "self-dev", "self-review"]], result.reason);
+  showsRules(loop.fake.calls, "self-dev", ["The program rule.", "The program's other rule."]);
+  showsRules(loop.fake.calls, "self-review", ["The program rule."]);
   const [pull] = loop.pulls;
   deepStrictEqual([loop.pulls.length, pull!.branch, pull!.title, pull!.state], [1, "loop-self/self-1", "Loop self-repair: Read the field", "MERGED"]);
   ok(pull!.body.startsWith("<!-- parity-loop-self: self-1 -->\n") && pull!.body.includes("| Found the cause | claude-fable-5-2 |") && pull!.body.includes(added), pull!.body);

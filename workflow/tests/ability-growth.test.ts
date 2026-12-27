@@ -31,6 +31,7 @@ import { standInOpenSpec } from "./openspec-stand-in.js";
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
 import { solidPng } from "./widening-fixtures.js";
+import { fixtureRules, showsRules } from "./review-rules-fixtures.js";
 
 const tool = "parity/src/Parity.Capture/Actions/Twist.cs";
 const schema = "contracts/schemas/parity-cases.schema.json";
@@ -117,7 +118,7 @@ function harness(script: Script = {}) {
   const dependencies: AbilityDependencies = {
     agents: () => fake, worktrees: new Worktrees(repository.git, repository.folder), createScratchFolder, quota: new QuotaWaiter("process-1", async () => {}), now: () => new Date(clock), log: (line) => repository.lines.push(line),
     git: repository.git, store: new InMemoryStore(), settings: resolveAgentSettings(undefined, {}), isLimited: () => script.isLimited ?? true, repositoryRoot: repository.folder, selfFolder, newAbilityId: () => `ability-${++ids}`,
-    names: ["DESKTOP-1"], host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
+    names: ["DESKTOP-1"], reviewRules: () => fixtureRules, host: gitHubHost(repository.git, repository.gh), threadFolder, caseFile,
     node: async (folder, args) => {
       if (args[0]!.startsWith("contracts/")) writeFileSync(join(folder, generated), `from ${readFileSync(join(folder, schema), "utf8")}`.replace(/\n/g, "\r\n"));
       return { passed: true, output: "" };
@@ -163,6 +164,8 @@ test("an ability the coverage lacks is found, written, tried on both apps and pr
   equal(loop.plain("show", `${loop.plain("ls-remote", "origin", "refs/heads/loop-proposal/ability-1").split("\t")[0]}:${generated}`), 'from { "twist": 1 }');
   deepStrictEqual(JSON.parse(loop.cases[0]!).characters.map((item: { actions: { type: string }[] }) => item.actions.map((action) => action.type)), [["capture", "twist", "capture"]]);
   deepStrictEqual(loop.checks.map((item) => [item.isAbility, item.tests.length]), [[true, 2]]);
+  showsRules(loop.fake.calls, "self-dev", ["The program rule.", "The program's other rule."]);
+  showsRules(loop.fake.calls, "self-review", ["The program rule."]);
   let refused = "";
   try {
     loop.dependencies.host.merge(pull!.number, "x");

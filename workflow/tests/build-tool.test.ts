@@ -24,6 +24,7 @@ import { FakeAgents, type Reply } from "./discovery-harness.js";
 import { evalContext, record } from "./eval-fixtures.js";
 import { standInOpenSpec } from "./openspec-stand-in.js";
 import { publishingRepository } from "./publication-fixtures.js";
+import { fixtureRules, showsRules } from "./review-rules-fixtures.js";
 
 const judge = "workflow/src/repair/rounds.ts";
 const added = "workflow/tests/rounds-told.test.ts";
@@ -222,6 +223,7 @@ function harness(script: Script = {}) {
     openSpec: standInOpenSpec,
     node: async () => ({ passed: true, output: "" }),
     check: async () => null,
+    reviewRules: () => fixtureRules,
     host: gitHubHost(git, repository.gh),
     programDiffers: (commit) => programDiffers(git, folder, commit),
     bringsProgram: (commit) => bringsProgram(git, commit),
@@ -265,6 +267,8 @@ test("a finding becomes a reviewed proposal of its goal, which the loop leaves o
     match(call.prompt, /found that it lacks something/);
     ok(!/just stopped with a failure|stopped run/.test(call.prompt), call.kind);
   }
+  showsRules(loop.fake.calls, "self-dev", ["The program rule.", "The program's other rule."]);
+  showsRules(loop.fake.calls, "self-review", ["The program rule."]);
   equal(loop.evidence.length, 1);
   // The review of it holds up neither the abilities nor the search for one.
   const look = () =>

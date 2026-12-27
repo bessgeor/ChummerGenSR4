@@ -21,6 +21,7 @@ import { metGoalsFolder, recordMet } from "./goal/met-goal.js";
 import { coverageFolder, readCoverageGoal } from "./coverage/coverage-goal.js";
 import { CoverageService } from "./coverage/coverage-service.js";
 import { ProcessGoalHost } from "./goal/goal-host.js";
+import { rulesInForce } from "./goal/rules-in-force.js";
 import { GoalService } from "./goal/goal-service.js";
 import { buildWorkflowGraph } from "./graph/workflow-graph.js";
 import { runWorkflow, threadProgress, type RunDependencies, type RunRequest, type ThreadProgress } from "./graph/run-workflow.js";
@@ -103,9 +104,10 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
   });
   const branchGit = processBranchGit(repositoryRoot);
   const worktrees = new Worktrees(branchGit, repositoryRoot);
+  const reviewRules = () => rulesInForce(repositoryRoot);
   const repair = new RepairService({
     threadFolder: paths.threadFolder, agents, quota, build: hostAttemptBuild(paths, host), narrowCheck: hostNarrowCheck(paths, host, createScratchFolder),
-    createScratchFolder, git: branchGit, worktrees, now, log,
+    createScratchFolder, git: branchGit, worktrees, reviewRules, now, log,
   });
 
   const widening = new WideningService({
@@ -146,7 +148,7 @@ export function composeWorkflow(repositoryRoot: string, profile: Profile, log: (
     const goal = new GoalService({
       repositoryRoot, threadFolder: paths.threadFolder, agents, quota, widening, worktrees,
       host: goalHost, capturedApp: paths.candidateApp, coverage: new CoverageService({ host: goalHost, folder: coverageFolder(paths.workflowFolder), readGoal: (name) => readCoverageGoal(repositoryRoot, name), allCases, now, log }),
-      git: branchGit, sourceGit: processGit(repositoryRoot), allCases, createScratchFolder, now, log, guarded: () => guardedHere(paths), brokenWays: (source, suite) => brokenWaysHere(paths, source, suite),
+      git: branchGit, reviewRules, sourceGit: processGit(repositoryRoot), allCases, createScratchFolder, now, log, guarded: () => guardedHere(paths), brokenWays: (source, suite) => brokenWaysHere(paths, source, suite),
     });
     const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, discovery, goal).compile({ checkpointer, store });
     const dependencies: RunDependencies = {

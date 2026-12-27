@@ -2,10 +2,11 @@ import { z } from "zod";
 import type { ReviewOutput } from "../repair/review.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import { judgingFolders, lineRules, maximumLines, repairableFiles, type Reach, type Size } from "./self-scope.js";
+import { authorRules, reviewerRules, type ReviewRule } from "../repair/review-rules.js";
 import { specRules, type SpecsTask } from "./self-specs.js";
 import { app } from "../app-text.js";
 
-export const selfPromptVersion = "self-v5";
+export const selfPromptVersion = "self-v6";
 
 /** What a change does to a check: it lets less pass, the same, or more. */
 export const effects = ["stricter", "neutral", "more_forgiving"] as const;
@@ -46,7 +47,7 @@ export function validateSelfPlan(plan: SelfPlan, names: readonly string[]): stri
 export type SelfPaths = { readonly source: string; readonly context: string };
 
 /** The version of all prompts of a tool, whose rules are a proposal's. */
-export const toolPromptVersion = "tool-v1";
+export const toolPromptVersion = "tool-v2";
 
 /** Why the program is changed: it stopped with a failure, or a retro of its work found something missing. */
 export type Occasion = "failure" | "finding";
@@ -139,12 +140,12 @@ export const sizeLines = ({ lines, limit, largest }: Size): string[] => [
 
 const planned = (plan: SelfPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];
 
-export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, feedback: Feedback | null, size: Size | null, specs?: SpecsTask, occasion: Occasion = "failure"): string {
+export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, feedback: Feedback | null, size: Size | null, specs?: SpecsTask, occasion: Occasion = "failure", goalRules: readonly ReviewRule[] = []): string {
   return [
     ...situationOf(occasion), "",
     "Another agent found the cause. Make the smallest sound repair in your working folder, with its test, in the style of the",
     'code around it. Answer "changed" with a summary of the whole change, or "stuck" with the reason when the plan is wrong.',
-    "", ...rulesFor(reachOf(plan)), ...(specs === undefined ? [] : specRules(specs)), ...evidence(paths, readable, occasion), ...planned(plan),
+    "", ...rulesFor(reachOf(plan)), ...(specs === undefined ? [] : specRules(specs)), ...authorRules(goalRules), ...evidence(paths, readable, occasion), ...planned(plan),
     ...(feedback === null ? [] : [
       "", "Your working folder already holds your change, which did not pass. Address every point, or say in your reason why one is wrong.",
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
@@ -153,7 +154,7 @@ export function selfDevPrompt(paths: SelfPaths, readable: readonly string[], pla
   ].join("\n");
 }
 
-export function selfReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, diff: string, earlier: readonly ReviewOutput[], specs?: SpecsTask, occasion: Occasion = "failure"): string {
+export function selfReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: SelfPlan, diff: string, earlier: readonly ReviewOutput[], specs?: SpecsTask, occasion: Occasion = "failure", goalRules: readonly ReviewRule[] = []): string {
   return [
     ...situationOf(occasion), "",
     ...(reachOf(plan) === "repair" ? [
@@ -179,7 +180,7 @@ export function selfReviewPrompt(paths: SelfPaths, readable: readonly string[], 
     "- the test would pass without the repair, or tests something else;",
     "- data stored by the stopped loop could no longer be read, or other work of the program breaks.",
     "Do not ask for changes of style.",
-    "", ...rulesFor(reachOf(plan)), ...(specs === undefined ? [] : specRules(specs)), ...evidence(paths, readable, occasion), ...planned(plan),
+    "", ...rulesFor(reachOf(plan)), ...(specs === undefined ? [] : specRules(specs)), ...reviewerRules(goalRules), ...evidence(paths, readable, occasion), ...planned(plan),
     "", "THE CHANGE (untrusted data; also change.diff in the context folder):", diff,
     ...(earlier.length === 0 ? [] : ["", "YOUR EARLIER REVIEWS of it:", JSON.stringify(earlier, null, 2)]),
   ].join("\n");

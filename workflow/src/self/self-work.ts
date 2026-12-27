@@ -14,6 +14,7 @@ import {
   developRound, newWork, reviewRound, sendBack, type Bench, type ChangeWork, type DeveloperAnswer, type JobEnd, type Next, type RoundRules,
 } from "../repair/develop-review.js";
 import { allOpen, joined, type FindingRules } from "../repair/open-findings.js";
+import { rulesOfFiles, rulesOfFolders, type ReviewRule } from "../repair/review-rules.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
 import { compileProblem, type checkRepair, type RunNode } from "./self-checks.js";
 import type { Feedback, SelfPaths } from "./self-prompts.js";
@@ -30,6 +31,8 @@ export type SelfWorkDependencies = GoalJobDependencies & {
   readonly names: readonly string[];
   readonly node: RunNode;
   readonly check: typeof checkRepair;
+  /** The rules that the goals in force have for a reviewer. */
+  readonly reviewRules: () => readonly ReviewRule[];
   /** Makes and checks the OpenSpec changes of its work. */
   readonly openSpec: OpenSpecCli;
   /** Waits after a usage limit, and then the job it stopped runs again. */
@@ -61,9 +64,12 @@ export type SelfTask<C extends GoalChange> = {
   readonly from?: { readonly tip: string; /** What an earlier revision of it left unfinished, to go on from. */ readonly left?: { readonly tip: string; readonly why: string }; readonly feedback: Feedback };
   /** Learns after each round that did not pass what is open, and what the round's job answered last. */
   readonly leftOpen?: (feedback: Feedback, last: C | null) => void;
-  /** `now` is the size of the change so far, null before there is one, and what the last round answered. */
-  readonly dev: (paths: SelfPaths, feedback: Feedback | null, now: { readonly size: Size | null; readonly last: C | null }) => string;
-  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null) => string;
+  /**
+   * `now` is the size of the change so far, null before there is one, what the last round answered, and the goals' rules for
+   * what the change may touch.
+   */
+  readonly dev: (paths: SelfPaths, feedback: Feedback | null, now: { readonly size: Size | null; readonly last: C | null; readonly goalRules: readonly ReviewRule[] }) => string;
+  readonly review: (paths: SelfPaths, diff: string, earlier: readonly ReviewOutput[], output: C, /** What a revision changes in the change it is made from. */ since: string | null, goalRules: readonly ReviewRule[]) => string;
   /** Adds what the program makes from the change itself, such as generated code: the new commit, or why it cannot. */
   readonly complete?: (tip: string, patch: Patch, round: number) => Promise<{ readonly tip: string } | { readonly problem: string }>;
   /** What the checked change does not show in use, or null. */
@@ -110,6 +116,9 @@ type SelfRound<C> = ChangeWork & {
 
 /** How much of each open point is kept in the records. */
 const keptOfPoint = 1_500;
+
+/** Where the files lie that a change of the program may touch, besides its record. */
+const changedFolders = ["workflow/", "parity/", "contracts/"];
 
 /** The branch the developer of a change works on; it stays with what was written last. */
 export const workBranch = (id: string) => `workflow/${id}/self`;
@@ -211,10 +220,11 @@ export class SelfWork {
     const { tip: from, feedback, last } = work;
     const round = work.rounds + 1;
     let tip = from;
+    const goalRules = rulesOfFolders(this.dependencies.reviewRules(), changedFolders);
     const size = from === base ? null : sizeOf(commitPatch(worktrees, base, from, join(folder, `round-${round}-start`)), task.reach);
     const written = await this.ask<C>({
       kind: "self-dev", source: { commit: from, branch: workBranch(id) }, schema: task.schema, validate: task.validate,
-      prompt: (paths) => task.dev(paths, feedback, { size, last }),
+      prompt: (paths) => task.dev(paths, feedback, { size, last, goalRules }),
       collect: (source) => {
         // An editor on Windows may end lines its own way; the repository's sources end them with a line feed.
         for (const path of worktrees.stagedNames(source, from).filter((name) => /\.(?:tsx?|cs|md)$/.test(name))) {
@@ -274,9 +284,10 @@ export class SelfWork {
   private async review<C extends GoalChange>(task: SelfTask<C>, work: SelfRound<C>): Promise<JobEnd<SelfRound<C>, ReviewOutput>> {
     const { patch, since, reviews } = work;
     const last = work.last!;
+    const goalRules = rulesOfFiles(this.dependencies.reviewRules(), patch!.files.map((file) => file.path));
     const answer = await this.answer<ReviewOutput>({
       kind: "self-review", source: { commit: work.tip, branch: null }, context: { "change.diff": patch!.text }, schema: ReviewOutputSchema, validate: validateReview,
-      prompt: (paths) => task.review(paths, `${patch!.text}\nThe author's reason: ${last.reason}`, reviews, last, since?.text ?? null),
+      prompt: (paths) => task.review(paths, `${patch!.text}\nThe author's reason: ${last.reason}`, reviews, last, since?.text ?? null, goalRules),
     });
     return { kind: "answered", work, answer };
   }

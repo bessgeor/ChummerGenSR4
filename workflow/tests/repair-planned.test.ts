@@ -83,7 +83,7 @@ async function planned(replies: Replies, setup: { deadlineMinutes?: number; budg
   const lines: string[] = [];
   const service = new RepairService({
     threadFolder: (id) => join(harness.root, "threads", id), agents: () => agents, quota: new QuotaWaiter("process-1", async () => {}, () => {}),
-    build: host.build, narrowCheck: host.narrowCheck, createScratchFolder, ...gitOf(harness.sourceRepository, setup.refuseWorktreeRemoval === true), now: () => new Date(), log: (line) => lines.push(line),
+    build: host.build, narrowCheck: host.narrowCheck, reviewRules: () => [], createScratchFolder, ...gitOf(harness.sourceRepository, setup.refuseWorktreeRemoval === true), now: () => new Date(), log: (line) => lines.push(line),
   });
   const repairs = service.prepare(threadId, state.clusters, state.diagnosisCheck);
   const input = (repair: ClusterRepair, spentMs = state.agentMilliseconds): RepairInput => ({
