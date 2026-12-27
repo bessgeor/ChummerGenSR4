@@ -9,7 +9,6 @@ import { threadBranches, threadSource } from "../src/git/thread-source.js";
 import { Worktrees } from "../src/git/worktrees.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { AcceptedBranch, promote, type Promotion, goalMessage } from "../src/widening/accepted-branch.js";
-import { staleFiles } from "../src/widening/widening-service.js";
 import { repository, scratch, write } from "./diagnosis-fixtures.js";
 
 const git = (root: string, ...args: string[]) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
@@ -252,47 +251,65 @@ test("a fix change beside an unchanged Chummer/ makes no commit, and goes into t
   deepStrictEqual(git(run.repo, "diff", "--name-only", run.source, fix).split("\n").sort(), ["Chummer/frmCreate.cs", "fixes/openspec/changes/archive/2026-10-02-fix-d-1/fix.json"]);
 });
 
-test("an attempt commit applies only where the accepted commit still has what it changed", async () => {
+/** Makes an attempt commit on the thread's source from `edits`, null deleting the file. */
+function attempts(run: Awaited<ReturnType<typeof thread>>, threadId: string) {
+  return (name: string, edits: Readonly<Record<string, string | null>>, start = run.source) => {
+    const folder = join(scratch(), "source");
+    run.worktrees.add(folder, threadBranches.attempt(threadId, name, 1), start);
+    for (const [path, text] of Object.entries(edits)) {
+      if (text === null) rmSync(join(folder, path));
+      else write(folder, path, text);
+    }
+    const commit = run.worktrees.commitAll(folder, `Repair attempt 1 of discrepancy ${name}\n`)!;
+    run.worktrees.remove(folder);
+    return commit;
+  };
+}
+
+test("an attempt commit is merged onto the accepted commit unless both changed the same place", async () => {
   const run = await thread("wf-9");
-  // The attempt: an edit, an added file and a deletion on the source commit.
-  const attempt = join(scratch(), "source");
-  run.worktrees.add(attempt, threadBranches.attempt("wf-9", "d-2", 1), run.source);
-  write(attempt, "Chummer/frmCreate.cs", "class frmCreate { int restored; }");
-  write(attempt, "Chummer/added.cs", "added");
-  rmSync(join(attempt, "Chummer", "untracked.cs"));
-  const commit = run.worktrees.commitAll(attempt, "Repair attempt 1 of discrepancy d-2\n")!;
-  run.worktrees.remove(attempt);
-  deepStrictEqual(staleFiles(run.worktrees, commit, run.source), []);
-  // An earlier promotion changed frmCreate.cs, added added.cs and left untracked.cs alone.
-  const earlier = run.widened("d-1", run.source, { "Chummer/frmCreate.cs": "class frmCreate { int other; }", "Chummer/added.cs": "other" });
-  const accepted = committed(run.promotion("d-1", earlier, null));
-  deepStrictEqual(staleFiles(run.worktrees, commit, accepted), ["Chummer/added.cs", "Chummer/frmCreate.cs"]);
-  // A promotion that only touched another file leaves the attempt applicable.
-  const unrelated = run.widened("d-3", run.source, { "Core/XmlManager.cs": "class XmlManager { int other; }" });
-  const elsewhere = committed({ ...run.promotion("d-3", unrelated, null), branch: new AcceptedBranch(run.branchGit, "wf-9b") });
-  notEqual(elsewhere, accepted);
-  deepStrictEqual(staleFiles(run.worktrees, commit, elsewhere), []);
+  const made = attempts(run, "wf-9");
+  const lines = (changes: Readonly<Record<number, string>> = {}) => Array.from({ length: 20 }, (_, index) => `${changes[index] ?? `line ${index}`}\r\n`).join("");
+  // Both sides start from a commit with a file of twenty lines, with the line ends of the original source.
+  const base = made("d-0", { "Chummer/Long.cs": lines() });
+  const patch = made("d-2", { "Chummer/Long.cs": lines({ 2: "patched" }), "Chummer/added.cs": "added", "Chummer/untracked.cs": null }, base);
+  const onto = (name: string, edits: Readonly<Record<string, string | null>>) => run.worktrees.mergedOnto(made(name, edits, base), patch);
+  const far = onto("d-3", { "Chummer/Long.cs": lines({ 15: "promoted" }) });
+  ok("tree" in far);
+  const text = (path: string) => run.worktrees.read(run.worktrees.blob(far.tree, path)!).toString("utf8");
+  equal(text("Chummer/Long.cs"), lines({ 2: "patched", 15: "promoted" }));
+  equal(text("Chummer/added.cs"), "added");
+  equal(run.worktrees.blob(far.tree, "Chummer/untracked.cs"), null);
+  // The same line changed otherwise, a file added on both sides, and a file one side deleted and the other changed.
+  deepStrictEqual(onto("d-4", { "Chummer/Long.cs": lines({ 2: "promoted" }), "Chummer/added.cs": "other", "Chummer/untracked.cs": "kept" }),
+    { conflicts: ["Chummer/Long.cs", "Chummer/added.cs", "Chummer/untracked.cs"] });
+  // The same change on both sides leaves the accepted tree.
+  const same = made("d-5", { "Chummer/Long.cs": lines({ 2: "patched" }), "Chummer/added.cs": "added", "Chummer/untracked.cs": null }, base);
+  deepStrictEqual(run.worktrees.mergedOnto(same, patch), { tree: run.worktrees.tree(same) });
+  // The merged tree goes into a worktree byte for byte, with nothing committed.
+  const worktree = run.widened("d-2", base);
+  run.worktrees.take(worktree, far.tree);
+  equal(readFileSync(join(worktree, "Chummer", "Long.cs"), "utf8"), lines({ 2: "patched", 15: "promoted" }));
+  equal(existsSync(join(worktree, "Chummer", "untracked.cs")), false);
+  equal(run.worktrees.head(worktree), base);
 });
 
 test("an attempt that adds a file where the accepted commit has a folder, or a file inside where it has a file, does not apply", async () => {
   const run = await thread("wf-10");
-  const made = (name: string, edits: Readonly<Record<string, string>>) => {
-    const attempt = join(scratch(), "source");
-    run.worktrees.add(attempt, threadBranches.attempt("wf-10", name, 1), run.source);
-    for (const [path, text] of Object.entries(edits)) write(attempt, path, text);
-    const commit = run.worktrees.commitAll(attempt, `Repair attempt 1 of discrepancy ${name}\n`)!;
-    run.worktrees.remove(attempt);
-    return commit;
-  };
+  const made = attempts(run, "wf-10");
   const asFile = made("d-2", { "Chummer/New.cs": "file" });
   const asFolder = made("d-3", { "Chummer/New.cs/Nested.cs": "nested" });
-  deepStrictEqual(staleFiles(run.worktrees, asFile, run.source), []);
-  deepStrictEqual(staleFiles(run.worktrees, asFolder, run.source), []);
-  const fileFirst = committed(run.promotion("d-2", run.widened("d-2", run.source, { "Chummer/New.cs": "file" }), null));
-  deepStrictEqual(staleFiles(run.worktrees, asFolder, fileFirst), ["Chummer/New.cs/Nested.cs"]);
-  const folderFirst = committed({ ...run.promotion("d-3", run.widened("d-3", run.source, { "Chummer/New.cs/Nested.cs": "nested" }), null), branch: new AcceptedBranch(run.branchGit, "wf-10b") });
-  deepStrictEqual(staleFiles(run.worktrees, asFile, folderFirst), ["Chummer/New.cs"]);
+  ok("tree" in run.worktrees.mergedOnto(run.source, asFile));
+  deepStrictEqual(run.worktrees.mergedOnto(asFile, asFolder), { conflicts: ["Chummer/New.cs"] });
+  deepStrictEqual(run.worktrees.mergedOnto(asFolder, asFile), { conflicts: ["Chummer/New.cs"] });
+  // A folder split in two leaves git without a place for a new file in it, and without a file to name.
+  const text = (name: string) => `${name}\n`.repeat(20);
+  const names = ["a", "b", "c", "d"];
+  const base = made("d-4", Object.fromEntries(names.map((name) => [`Chummer/D/${name}.cs`, text(name)])));
+  const split = made("d-5", Object.fromEntries(names.flatMap((name, index) => [[`Chummer/D/${name}.cs`, null], [`Chummer/${index < 2 ? "E" : "F"}/${name}.cs`, text(name)]])), base);
+  deepStrictEqual(run.worktrees.mergedOnto(split, made("d-6", { "Chummer/D/new.cs": "new" }, base)), { conflicts: [] });
 });
+
 test("the commit of a step toward a goal says that the harness decided it", () => {
   const message = goalMessage({ thread: "wf-1", cluster: "s-1", record: "wf-1/s-1/repair/1" }, "Moved it.", { name: "g", title: "Move it" });
   ok(message.endsWith("\n\nWorkflow-Thread: wf-1\nGoal: g\nGoal-Step: s-1\nRepair-Record: wf-1/s-1/repair/1\nChange-Origin: evolution\n"), message);

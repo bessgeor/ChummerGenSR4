@@ -209,6 +209,33 @@ export class Worktrees {
     return changes.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
   }
 
+  /**
+   * What `commit` changed against its parent, merged onto `onto` by git without touching a worktree: the tree, or the
+   * files where the two conflict, which may be none when git cannot tell where a moved folder went.
+   */
+  mergedOnto(onto: string, commit: string): { readonly tree: string } | { readonly conflicts: readonly string[] } {
+    const merge = ["merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", `--merge-base=${this.parent(commit)}`, onto, commit];
+    try {
+      return { tree: this.git(merge).split("\0")[0]! };
+    } catch (error) {
+      // Status 1 with a tree is a conflict: the tree with the markers in it, then the files, none when folders conflict.
+      if (!(error instanceof GitCommandError) || error.status !== 1 || !/^[0-9a-f]{40,64}\0/.test(error.stdout)) throw error;
+      // A file where the other side has a folder is listed under its name with the commit's after it.
+      const files = error.stdout.split("\0").slice(1).filter((path) => path.length > 0).map((path) => path.replace(/~[0-9a-f]{40,64}$/, ""));
+      return { conflicts: [...new Set(files)].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0)) };
+    }
+  }
+
+  /** The tree of a commit. */
+  tree(commit: string): string {
+    return this.git(["rev-parse", `${commit}^{tree}`]).trim();
+  }
+
+  /** Makes a worktree's files and index those of `tree`, without a commit. */
+  take(folder: string, tree: string): void {
+    this.git(["read-tree", "--reset", "-u", tree], { worktree: folder });
+  }
+
   /** Every file of a commit's tree with its blob. */
   blobs(commit: string): Map<string, string> {
     const blobs = new Map<string, string>();

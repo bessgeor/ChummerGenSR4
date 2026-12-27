@@ -204,6 +204,14 @@ test("a reverted fix is not published, and one merged with another branch is", a
   own.plain("revert", "--no-edit", "HEAD^2");
   own.fix("wf-1/d-2", { "Chummer/a.cs": lines("1", "seven") });
   deepStrictEqual([brief(await own.publish()), own.onDefault("Chummer/a.cs")], [["wf-1/d-2 merged: null"], lines("1", "seven").trim()]);
+  // One of two fixes of one file undone by hand: only the other is published.
+  const half = publishing();
+  half.commit({ "Chummer/a.cs": lines("1", "7") }, "Longer");
+  half.plain("push", "-q", "origin", "HEAD:refs/heads/main");
+  half.fix("wf-1/d-1", { "Chummer/a.cs": lines("one", "7") });
+  half.fix("wf-1/d-2", { "Chummer/a.cs": lines("one", "seven") });
+  half.commit({ "Chummer/a.cs": lines("1", "seven") }, "Undo the first by hand");
+  deepStrictEqual([brief(await half.publish()), half.onDefault("Chummer/a.cs")], [["wf-1/d-2 merged: null"], lines("1", "seven").trim()]);
   // Reverted, and that undone again: the branch has it.
   const again = publishing();
   again.fix("wf-1/d-1", { "Chummer/a.cs": "two\n" });

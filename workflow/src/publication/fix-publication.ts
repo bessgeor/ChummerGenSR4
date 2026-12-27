@@ -77,10 +77,24 @@ function changedPaths(git: BranchGit, merge: string): string[] {
   return git(["diff-tree", "-r", "-z", "--no-renames", "--name-only", `${merge}^1`, merge]).split("\0").filter((path) => path.length > 0);
 }
 
-/** Whether every file a fix changed is on the branch as it was before the fix. */
+/** Whether the branch no longer has what a fix changed: its files are as they were before it, or taking the change back alone would change nothing, as when another fix of the same file stayed. */
 function isUndone(git: BranchGit, merge: string, branch: string): boolean {
   const files = changedPaths(git, merge);
-  return files.length > 0 && git(["diff-tree", "-r", "--no-renames", "--name-only", `${merge}^1`, `refs/heads/${branch}`, "--", ...files.map((path) => `:(literal)${path}`)]).trim().length === 0;
+  if (files.length === 0) return false;
+  if (hasFilesBefore(git, merge, branch, files)) return true;
+  const tip = `refs/heads/${branch}`;
+  try {
+    return git(["merge-tree", "--write-tree", "--no-messages", `--merge-base=${merge}`, tip, `${merge}^1`]).split(/\r?\n/)[0]!.trim() === git(["rev-parse", `${tip}^{tree}`]).trim();
+  } catch (error) {
+    // Somebody changed the same lines since: the change is not simply gone.
+    if (refused(error)) return false;
+    throw error;
+  }
+}
+
+/** Whether every file a fix changed is on the branch as it was before the fix. */
+function hasFilesBefore(git: BranchGit, merge: string, branch: string, files: readonly string[]): boolean {
+  return git(["diff-tree", "-r", "--no-renames", "--name-only", `${merge}^1`, `refs/heads/${branch}`, "--", ...files.map((path) => `:(literal)${path}`)]).trim().length === 0;
 }
 
 /** The tree of the branch before the fix merged into `base`; a file whose changes conflict holds both. */
