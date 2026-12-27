@@ -43,6 +43,7 @@ const blocks: Readonly<Record<JobKind, string>> = {
   "self-plan": "change of the harness",
   "self-dev": "change of the harness",
   "self-review": "change of the harness",
+  retro: "retro",
 };
 
 /** The jobs of these blocks share a subject; a discovery's or a change's jobs share the thread. */

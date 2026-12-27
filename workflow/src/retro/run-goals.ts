@@ -43,7 +43,7 @@ export function recordedGoals(paths: WorkflowPaths): RunGoals {
   };
   return (record) => {
     const ability = threads.get(record.threadId);
-    if (record.origin !== "workflow" || record.jobKind === "tune") return null;
+    if (record.origin !== "workflow" || ["tune", "retro"].includes(record.jobKind)) return null;
     if (record.subject.kind === "self-repair" && ability === undefined) return null;
     const discovery = /^disc-(.+?)(?:-ahead)?$/.exec(record.threadId)?.[1];
     const outcome = outcomeOf(ability ?? discovery ?? record.threadId);

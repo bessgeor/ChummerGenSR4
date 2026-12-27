@@ -133,6 +133,8 @@ test("the command prints the costs, of the last days when asked", async () => {
     ],
     ends: () => () => true,
     goals: () => () => "model",
+    retros: () => [],
+    retro: () => Promise.reject(new Error("no retro was asked for")),
     settings: () => ({ retro: { default: { after: [5], thenEvery: 5 }, jobs: {} } }),
     now: () => new Date("2026-10-09T00:00:00.000Z"),
     log: (line: string) => void lines.push(line),
