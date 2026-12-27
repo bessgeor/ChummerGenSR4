@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import type { PlannedCase } from "../cases/case-plan.js";
-import { heldReason, type CoverageService } from "../coverage/coverage-service.js";
+import { heldReason, type CoverageInput, type CoverageService } from "../coverage/coverage-service.js";
 import { libraryFolder } from "../compiled-source.js";
 import { requireRecordedSource, requireSameSource } from "../diagnosis/candidate-source.js";
 import type { QuotaWaiter } from "../diagnosis/quota-waiter.js";
@@ -21,6 +21,8 @@ import type {
 } from "../widening/cluster-widening.js";
 import type { CandidateRun, WideningService } from "../widening/widening-service.js";
 import { acceptedCommit } from "../widening/widening-service.js";
+import type { CoverageGoal } from "../coverage/coverage-goal.js";
+import type { GoalFile } from "./goal-file.js";
 import { goalHistory, mayPrepare, tunedSize } from "./goal-history.js";
 import type { GoalHost } from "./goal-host.js";
 import { runGoalJob, type GoalJobDependencies } from "./goal-jobs.js";
@@ -48,11 +50,13 @@ export type GoalDependencies = GoalJobDependencies & {
   readonly repositoryRoot: string;
   readonly threadFolder: (threadId: string) => string;
   readonly host: GoalHost;
+  /** The folder of the app that a thread's own captures compare with the original. */
+  readonly capturedApp: string;
   readonly git: BranchGit;
   /** The repository's git for the snapshot of its working tree. */
   readonly sourceGit: Git;
   readonly quota: QuotaWaiter;
-  readonly coverage: Pick<CoverageService, "measure">;
+  readonly coverage: Pick<CoverageService, "measure" | "compare">;
   readonly widening: Pick<
     WideningService,
     "firstAccepted" | "acceptedBuild" | "widen" | "promote" | "rollBack" | "finish"
@@ -74,7 +78,7 @@ export type GoalInput = {
 export type GoalPrepareInput = {
   readonly threadId: string;
   readonly options: RunOptions;
-  readonly candidateSource: string;
+  readonly fingerprints: InputFingerprints;
   readonly candidateRuns: readonly CandidateRun[];
   readonly accepted: AcceptedState | null;
   /** The branch the thread started on, which its accepted steps are merged into. */
@@ -99,6 +103,26 @@ export type GoalUpdate = {
   readonly widenings?: Readonly<Record<string, WideningUpdate>>;
 };
 
+function startOf(goal: GoalFile, next: GoalPhase): GoalState {
+  return {
+    goal,
+    status: "working",
+    reason: null,
+    next,
+    coverage: null,
+    waiting: null,
+    spentMs: 0,
+    assessment: null,
+    first: null,
+    audit: null,
+    auditRecords: [],
+    step: null,
+    steps: [],
+    testBaseline: null,
+    savesBaseline: null,
+  };
+}
+
 /** A goal's work in one thread: its assessment, its audit, and its steps one after another. */
 export class GoalService {
   private readonly jobs: GoalStepJobs;
@@ -117,31 +141,18 @@ export class GoalService {
 
   /**
    * The goal's state at its start, and the accepted source its first step starts from: the
-   * thread's snapshot.
+   * thread's snapshot. A thread that only covers measures the coverage, and that is all.
    */
   async prepare(input: GoalPrepareInput): Promise<GoalUpdate> {
     const { threadId, options, signal } = input;
     const settings = options.goal;
     if (settings == null) throw new Error("The goal stage ran in a thread without a goal.");
+    if (settings.coverage != null) {
+      return { goal: await this.cover(input, settings.file, settings.coverage) };
+    }
     await this.dependencies.host.prepare(signal);
     const first = input.accepted ?? (await this.firstAccepted(input));
-    const start = {
-      goal: settings.file,
-      status: "working",
-      reason: null,
-      next: settings.coverage == null ? "assess" : "cover",
-      coverage: null,
-      waiting: null,
-      spentMs: 0,
-      assessment: null,
-      first: null,
-      audit: null,
-      auditRecords: [],
-      step: null,
-      steps: [],
-      testBaseline: null,
-      savesBaseline: null,
-    } satisfies GoalState;
+    const start = startOf(settings.file, settings.comparison == null ? "assess" : "cover");
     const edits =
       input.branch === null || first.sourceCommit === undefined
         ? []
@@ -165,7 +176,8 @@ export class GoalService {
 
   private async firstAccepted(input: GoalPrepareInput): Promise<AcceptedState> {
     const { repositoryRoot, sourceGit, git, widening, worktrees } = this.dependencies;
-    const { threadId, candidateSource } = input;
+    const { threadId } = input;
+    const { candidateSource } = input.fingerprints;
     const own = join(this.folder(threadId), "source");
     const known = worktrees.resolve(`refs/heads/${threadBranches.source(threadId)}`);
     if (known !== null) {
@@ -207,7 +219,7 @@ export class GoalService {
     mkdirSync(this.folder(input.threadId), { recursive: true });
     switch (phase) {
       case "cover":
-        return { goal: await this.cover(input) };
+        return { goal: await this.compare(input) };
       case "assess":
         return { goal: await this.assess(input, store) };
       case "audit":
@@ -242,18 +254,51 @@ export class GoalService {
   }
 
   /**
-   * Measures what the cases compare with the original app. The goal takes no step before that is
-   * enough: a step that breaks something no case compares would be accepted.
+   * Measures what the cases cover on the original app. The goal starts in the thread after the one
+   * that meets the coverage goal, since this one captured no build.
    */
-  private async cover(input: GoalInput): Promise<GoalState> {
-    const { goal, options, threadId, fingerprints, signal } = input;
+  private async cover(
+    input: GoalPrepareInput,
+    file: GoalFile,
+    due: CoverageGoal,
+  ): Promise<GoalState> {
     const coverage = await this.dependencies.coverage.measure({
+      ...this.captured(input),
+      goal: due,
+      app: this.dependencies.capturedApp,
+    });
+    const reason = coverage.met
+      ? `the goal ${coverage.goal} is met: the next thread compares the build with the original`
+      : heldReason(coverage);
+    this.dependencies.log(`Goal ${file.name}: ${reason}.`);
+    return { ...startOf(file, "cover"), coverage, status: "unmet", reason };
+  }
+
+  /**
+   * Compares the build with the original in every case before the first step: a step that starts
+   * from a difference would hide it, and what only the build has was never run.
+   */
+  private async compare(input: GoalInput): Promise<GoalState> {
+    const { goal, options, accepted, fingerprints } = input;
+    const reason = await this.dependencies.coverage.compare({
+      ...this.captured(input),
+      goal: options.goal!.comparison!,
+      app: join(accepted.build!, "bin"),
+      source: fingerprints.candidateSource,
+    });
+    if (reason === null) return { ...goal, next: "assess" };
+    return { ...goal, status: "unmet", reason };
+  }
+
+  /** What a thread's captures were taken under. */
+  private captured(
+    input: Pick<GoalInput, "threadId" | "options" | "fingerprints" | "signal">,
+  ): Omit<CoverageInput, "goal" | "app"> {
+    const { threadId, options, fingerprints, signal } = input;
+    return {
       threadId,
-      goal: options.goal!.coverage!,
       options,
       threadFolder: this.dependencies.threadFolder(threadId),
-      app: join(input.accepted.build!, "bin"),
-      source: fingerprints.candidateSource,
       conditions: [
         fingerprints.canonicalExecutable,
         fingerprints.canonicalSupport,
@@ -262,11 +307,7 @@ export class GoalService {
         fingerprints.environment,
       ],
       ...(signal === undefined ? {} : { signal }),
-    });
-    if (coverage.met) return { ...goal, coverage, next: "assess" };
-    const reason = heldReason(coverage);
-    this.dependencies.log(`Goal ${goal.goal.name}: ${reason}.`);
-    return { ...goal, coverage, status: "unmet", reason };
+    };
   }
 
   /**

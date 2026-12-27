@@ -21,7 +21,7 @@ import type { GoalService } from "../goal/goal-service.js";
 import { buildDiagnoseStage } from "./stages/diagnose-stage.js";
 import { buildGoalStage } from "./stages/goal-stage.js";
 import { buildRepairStage } from "./stages/repair-stage.js";
-import { discovers, discoversWhileHeld, nodeMode, pursuesGoal, repairs, widens } from "./stages/stage-support.js";
+import { covers, discovers, discoversWhileHeld, nodeMode, pursuesGoal, repairs, widens } from "./stages/stage-support.js";
 import { buildDiscoveryStage } from "./stages/discovery-stage.js";
 import { buildStartStage } from "./stages/start-stage.js";
 import { buildWidenStage } from "./stages/widen-stage.js";
@@ -146,8 +146,9 @@ function nextAttemptRoute(state: WorkflowStateValue): "repair" | "goal" | "concl
  * to `repair`; its passed next attempt is widened on the source accepted so far.
  *
  * A thread with a goal (`--goal`) enters `goal` when no cluster is left to work on and no fix was promoted (see
- * `pursuesGoal`). It discovers after it only when its scope showed no difference and no step of the goal was promoted,
- * or when the goal waits for coverage, whatever differences are left (see `discoversWhileHeld`).
+ * `pursuesGoal`). It discovers after it only when its scope showed no difference and no step of the goal was promoted.
+ * While the goal waits for coverage the thread only covers (see `covers`): capture → goal, which measures the coverage,
+ * → discovery until it is met → conclude, without diagnosis or repair.
  */
 export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSteps, repair: RepairSteps, widening: WideningSteps, loop: LoopSteps, discovery: ThreadDiscoverySteps, goal: GoalSteps) {
   return new StateGraph(ThreadState)
@@ -166,6 +167,7 @@ export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSte
     }, ["capture"])
     .addConditionalEdges("capture", (state: WorkflowStateValue) => {
       if (state.triageSummary === null) return END;
+      if (covers(state.options)) return pursuesGoal(state) ? "goal" : "conclude";
       if (pursuesGoal(state) && (state.triageSummary.clusters === 0 || discovers(state))) return "goal";
       if (discovers(state)) return "discovery";
       return state.options.diagnosis && nodeMode("diagnose", state.options.only) !== "skip" ? "diagnose" : "conclude";
@@ -175,6 +177,6 @@ export function buildWorkflowGraph(steps: WorkflowSteps, diagnosis: DiagnosisSte
     .addConditionalEdges("repair", (state: WorkflowStateValue) => (widens(state.options) ? "widen" : nextAttemptRoute(state)), ["widen", "repair", "goal", "conclude"])
     .addConditionalEdges("widen", nextAttemptRoute, ["repair", "goal", "conclude"])
     .addConditionalEdges("goal", (state: WorkflowStateValue) =>
-      ((state.accepted?.promoted.length ?? 0) === 0 && (discovers(state) || discoversWhileHeld(state)) ? "discovery" : "conclude"), ["discovery", "conclude"])
+      ((covers(state.options) ? discoversWhileHeld(state) : (state.accepted?.promoted.length ?? 0) === 0 && discovers(state)) ? "discovery" : "conclude"), ["discovery", "conclude"])
     .addEdge("conclude", END);
 }

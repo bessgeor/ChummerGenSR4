@@ -33,14 +33,14 @@ export type CoverageOutcome = z.infer<typeof CoverageOutcomeSchema>;
 
 const OutOfReachSchema = z.strictObject({ reason: z.string(), count, items: z.array(z.string()) });
 
-/** The thread's `coverage.json`: what is compared with the original app, and all that is not. */
+/** The thread's `coverage.json`: what the cases reach in the original app, and all they do not. */
 export const CoverageReportSchema = z.strictObject({
   schemaVersion: z.literal(2),
   threadId: z.string().min(1),
   goal: z.string().min(1),
   met: z.boolean(),
   measures: MeasuresSchema,
-  /** What the goal counts and no comparison covers. */
+  /** What the goal counts and no case covers. */
   uncovered: z.strictObject({
     controls: z.array(z.string()),
     actions: z.array(z.string()),
@@ -48,7 +48,7 @@ export const CoverageReportSchema = z.strictObject({
     tooltips: z.array(z.string()),
     methods: z.array(z.string()),
     properties: z.array(z.string()),
-    /** Test characters that the build saves otherwise than the original, or that were not saved. */
+    /** Test characters that the original did not save, or not twice alike. */
     characters: z.array(z.strictObject({ name: z.string(), reason: z.string() })),
   }),
   /** Of the uncovered, what no case can cover before the harness learns how, with what it lacks. */
@@ -68,11 +68,31 @@ export const CoverageReportSchema = z.strictObject({
       items: z.array(z.string()),
     }),
   ),
+  /** What only the built library has: the next goal counts it on the build before its first step. */
+  onlyInBuild: z
+    .strictObject({ methods: z.array(z.string()), properties: z.array(z.string()) })
+    .optional(),
   blindSpots: z.array(z.string()),
-  /** Cases whose methods do not count, since they did not run or differ from the original. */
+  /** Cases whose methods do not count: they did not run, or two runs of the original differ. */
   casesWithoutMethods: z.array(z.string()),
 });
 export type CoverageReport = z.infer<typeof CoverageReportSchema>;
+
+/** The thread's `compared.json`: whether the build does what the original did in every case. */
+export const ComparisonReportSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  threadId: z.string().min(1),
+  goal: z.string().min(1),
+  same: z.boolean(),
+  cases: count,
+  /** Cases that ran otherwise in the build, or did not run to their end. */
+  differing: z.array(z.string()),
+  /** Test characters the build saves otherwise than the original, or that were not saved. */
+  characters: z.array(z.strictObject({ name: z.string(), reason: z.string() })),
+  /** Methods and properties the original lacks, which no matching case ran in the build. */
+  notRun: z.array(z.string()),
+});
+export type ComparisonReport = z.infer<typeof ComparisonReportSchema>;
 
 export function percentOf({ covered, total }: Pick<Measure, "covered" | "total">): number {
   return total === 0 ? 100 : (covered / total) * 100;

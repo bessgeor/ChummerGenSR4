@@ -1,9 +1,20 @@
 {
   "schemaVersion": 1,
   "name": "coverage",
-  "title": "Compare everything Chummer does with the original",
-  "objective": "Before the source is restructured, cases compare what the app shows and what the character model does with the original app.",
+  "title": "Cover everything Chummer does, on the original",
+  "objective": "Before the source is restructured, stored cases reach everything the original app shows and everything its character model does. Only the original runs. What a rebuilt app does otherwise is for the goal that waits for this one.",
   "library": "ChummerGenSR4.Core.dll",
+  "measuredOn": "original",
+  "counts": {
+    "controls": "A stored picture of the original shows the control.",
+    "actions": "A case did the action in the original, and the next picture of that case is stored. Showing a tab page or a window counts with the picture that shows it.",
+    "messages": "A stored picture of the original shows the message. Each text counts once.",
+    "tooltips": "A stored picture of the original shows the tooltip.",
+    "methods": "A case ran the method in the original. The methods are those of the model library that the original has too.",
+    "properties": "A case read or wrote the property in the original. The properties are those of the model library that the original has too.",
+    "characters": "The original opened, renamed and saved the test character, and the saved file is the same the second time, apart from generated IDs."
+  },
+  "handsOver": "The next goal takes no step before the rebuilt app ran every stored case once and showed the same pictures, saved every test character alike, and ran every method and property that only the rebuilt library has. What differs is fixed there first.",
   "atLeast": {
     "controls": 100,
     "actions": 100,
@@ -299,8 +310,9 @@
     }
   ],
   "blindSpots": [
-    "A method or property counts when a matching case ran it, whichever of its branches it took, when it ran, and whether or not a screen shows its result.",
+    "A picture counts only when a second run of the case in the original shows the same. The second run is of a copy that notes which methods it runs; the original file is never changed.",
+    "A method or property counts when such a case ran it, whichever of its branches it took, when it ran, and whether or not a screen shows its result.",
     "A control or tree with several tooltip texts counts as one tooltip.",
-    "Saved files are compared for the test characters as opened and renamed, not after every action."
+    "Saved files are kept for the test characters as opened and renamed, not after every action."
   ]
 }

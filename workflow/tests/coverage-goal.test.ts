@@ -11,16 +11,19 @@ import {
   CoverageGoalSchema,
   Exceptions,
   readCoverageGoal,
+  wasCompared,
   wasMet,
   type CoverageGoal,
 } from "../src/coverage/coverage-goal.js";
-import type { CoverageReport } from "../src/coverage/coverage-report.js";
+import type { ComparisonReport, CoverageReport } from "../src/coverage/coverage-report.js";
 import {
   CoverageService,
+  type ComparisonInput,
   type CoverageHost,
   type CoverageInput,
 } from "../src/coverage/coverage-service.js";
 import { readMethodRuns } from "../src/coverage/method-runs.js";
+import { sharedMethods } from "../src/coverage/original-methods.js";
 import { screenCoverage } from "../src/coverage/screen-coverage.js";
 import { compiledSourcePaths, processGit } from "../src/diagnosis/source-snapshot.js";
 import { goalsFolder } from "../src/goal/goal-file.js";
@@ -49,6 +52,17 @@ const goal: CoverageGoal = CoverageGoalSchema.parse({
   title: "Compare everything",
   objective: "Cases compare the app.",
   library: "Core.dll",
+  measuredOn: "original",
+  counts: {
+    controls: "shown",
+    actions: "done",
+    messages: "shown",
+    tooltips: "shown",
+    methods: "ran",
+    properties: "used",
+    characters: "saved",
+  },
+  handsOver: "The build is compared first.",
   atLeast: {
     controls: 0,
     actions: 50,
@@ -75,6 +89,23 @@ const methodList = {
     signature: "()",
     accessor: name.endsWith("_Name"),
   })),
+};
+
+/**
+ * The original's methods: the library's under other numbers, one of them with another parameter
+ * type, one that the library lacks, and without the last of the library's.
+ */
+const originalList = {
+  schemaVersion: 2 as const,
+  library: "ChummerGenSR4.exe",
+  methods: [
+    { id: 10, type: "Chummer.frmMain", name: "Show", signature: "()", accessor: false },
+    ...methodList.methods.slice(0, -1).map((item) => ({
+      ...item,
+      id: item.id + 20,
+      signature: item.name === "Load" ? "(TreeNode)" : item.signature,
+    })),
+  ],
 };
 
 /**
@@ -178,6 +209,8 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   const cases = names.map(pages);
   const run = writeRun(root, "run-1", cases);
   writeResults(run, cases, differing);
+  // The thread's captures ran the original's counting copy, which noted its methods.
+  names.forEach((name, index) => writeNotes(run, `${index}.txt`, command(name), [10, 20, 22, 23, 24]));
   const manifest = buildCoverageManifest({
     inventory: app,
     scope,
@@ -197,12 +230,14 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
   mkdirSync(appFolder);
   writeFileSync(join(appFolder, "ChummerGenSR4.exe"), "app");
   writeFileSync(join(appFolder, "Core.dll"), "library");
+  writeFileSync(join(root, "original-methods.json"), JSON.stringify(originalList));
+  writeFileSync(join(root, "library-methods.json"), JSON.stringify(methodList));
 
   const script = {
     /** The captures of an instrumented run that differ, and the characters saved otherwise. */
     differing: [] as string[],
     saved: "<character/>",
-    methods: [0, 2, 3, 4] as number[],
+    methods: [20, 22, 23, 24] as number[],
     tool: "tool-1",
     /** What the `n`-th run does before it starts. */
     before: undefined as ((n: number) => void) | undefined,
@@ -250,7 +285,6 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     options: { caseFile: "cases.json", settingsOverlay: null, threshold: null } as RunOptions,
     threadFolder: thread,
     app: appFolder,
-    source: "source-1",
     conditions: ["overlay-1"],
   };
   return {
@@ -262,13 +296,17 @@ function fixture(names: readonly string[], differing: readonly string[] = []) {
     app: appFolder,
     input,
     measure: (change: Partial<CoverageInput> = {}) => service.measure({ ...input, ...change }),
+    compare: (change: Partial<ComparisonInput> = {}) =>
+      service.compare({ ...input, source: "source-1", ...change }),
+    compared: () =>
+      JSON.parse(readFileSync(join(thread, "compared.json"), "utf8")) as ComparisonReport,
     report: () => JSON.parse(readFileSync(join(thread, "coverage.json"), "utf8")) as CoverageReport,
   };
 }
 
 const labels = (run: ReturnType<typeof fixture>) => run.captures.map((item) => item.label);
 
-test("the cases that match count for the screens they show, the actions a later capture follows and the methods they run", async () => {
+test("on the original alone the cases count for the screens they show, the actions a later capture follows and the methods they run", async () => {
   const run = fixture(["build-a"]);
   const outcome = await run.measure();
   const report = run.report();
@@ -282,7 +320,8 @@ test("the cases that match count for the screens they show, the actions a later 
       [0, 4],
       [0, 1],
       [2, 3],
-      [1, 2],
+      // The original has no setter of the name, so the next goal counts that one.
+      [1, 1],
       [1, 1],
     ],
   );
@@ -296,7 +335,8 @@ test("the cases that match count for the screens they show, the actions a later 
   deepStrictEqual([...report.uncovered.messages].sort(), [...all].sort());
   deepStrictEqual(report.uncovered.tooltips, ["frmCreate.cmdAdd"]);
   deepStrictEqual(report.uncovered.methods, ["Chummer.Gear.Save()"]);
-  deepStrictEqual(report.uncovered.properties, ["Chummer.Gear.set_Name()"]);
+  deepStrictEqual(report.uncovered.properties, []);
+  deepStrictEqual(report.onlyInBuild, { methods: [], properties: ["Chummer.Gear.set_Name()"] });
   ok(report.uncovered.controls.includes("frmSelectGear.cmdOK"));
   // What no case can reach yet stays counted; it is only named apart.
   deepStrictEqual(report.outOfReach.controls, [
@@ -318,11 +358,9 @@ test("the cases that match count for the screens they show, the actions a later 
   ]);
   deepStrictEqual(report.blindSpots, goal.blindSpots);
 
-  // The thread's own app stays as it was; the copy is the one that ran, the saves use the app.
-  equal(readFileSync(join(run.app, "Core.dll"), "utf8"), "library");
-  deepStrictEqual(labels(run), ["coverage methods 1", "coverage saves"]);
-  equal(run.captures[0]!.candidateExecutable, join(run.instrumented[0]!, "ChummerGenSR4.exe"));
-  equal(run.captures[1]!.candidateExecutable, join(run.app, "ChummerGenSR4.exe"));
+  // The thread's captures say it all: only the test characters are saved, and no build runs.
+  deepStrictEqual([labels(run), run.instrumented], [["coverage saves"], []]);
+  equal(run.captures[0]!.candidateExecutable, join(run.app, "ChummerGenSR4.exe"));
 });
 
 test("what a case does after its last matching capture is not compared", async () => {
@@ -347,49 +385,123 @@ test("a capture that differed only because something disturbed it counts once th
   equal((await run.measure()).measures.actions.covered, 4);
 });
 
-test("a later thread runs only the cases that are new or did not match, unless the source changed", async () => {
+test("a case that did not show the same twice runs once more, both sides live, and then counts", async () => {
   const names = Array.from({ length: 12 }, (_, index) => `build-a@case-${index + 1}`);
-  const run = fixture(["build-a", ...names]);
+  const odd = names.map((name) => `${name}/armor`);
+  const run = fixture(["build-a", ...names], odd);
   run.script.differing = ["build-a@case-3/armor"];
   await run.measure();
+  deepStrictEqual(
+    run.captures.map((item) => [item.cases.length, item.options.canonicalCache]),
+    [
+      [10, null],
+      [2, null],
+      [1, null],
+    ],
+  );
+  deepStrictEqual(run.report().casesWithoutMethods, ["build-a@case-3"]);
+  run.script.differing = [];
+  await run.measure();
+  deepStrictEqual(run.captures[3]!.cases, ["build-a@case-3"]);
+  await run.measure();
+  equal(run.captures.length, 4);
+  // Another overlay changes the screens. The thread's captures were taken under it.
+  await run.measure({ conditions: ["overlay-2"] });
+  deepStrictEqual(labels(run).slice(4), [
+    "coverage methods 1 again",
+    "coverage methods 2 again",
+    "coverage saves",
+  ]);
+});
+
+test("the build is compared in every case, and a later thread runs only what was not alike", async () => {
+  const names = Array.from({ length: 12 }, (_, index) => `build-a@case-${index + 1}`);
+  const run = fixture(["build-a", ...names]);
+  await rejects(run.compare(), /original-methods\.json is missing/);
+  await run.measure();
+  run.captures.length = 0;
+  // In the build the numbers are the library's own, and the last one is new there.
+  run.script.methods = [0, 5];
+  run.script.differing = ["build-a@case-3/armor"];
+  match((await run.compare())!, /^held until .*: 1 of 13 cases differ, 0 of 1 characters/);
   deepStrictEqual(
     run.captures.map((item) => item.cases.length),
     // The case that differed ran again at once, live.
     [10, 1, 3, 1],
   );
-  deepStrictEqual(run.report().casesWithoutMethods, ["build-a@case-3"]);
-  run.script.differing = [];
-  await run.measure();
-  deepStrictEqual(
-    run.captures.slice(4).map((item) => [item.label, item.cases]),
-    [["coverage methods 1", ["build-a@case-3"]]],
-  );
   equal(run.captures[1]!.options.canonicalCache, null);
-  await run.measure();
+  deepStrictEqual(run.compared().differing, ["build-a@case-3"]);
+  equal(wasCompared(run.folder, goal), false);
+  // The thread's own app stays as it was; the copy is the one that ran, the saves use the app.
+  equal(readFileSync(join(run.app, "Core.dll"), "utf8"), "library");
+  equal(run.captures[0]!.candidateExecutable, join(run.instrumented[0]!, "ChummerGenSR4.exe"));
+  equal(run.captures[3]!.candidateExecutable, join(run.app, "ChummerGenSR4.exe"));
+
+  run.script.differing = [];
+  equal(await run.compare(), null);
+  deepStrictEqual(run.captures[4]!.cases, ["build-a@case-3"]);
   equal(run.captures.length, 5);
-  await run.measure({ source: "source-2" });
+  equal(wasCompared(run.folder, goal), true);
+  equal(wasCompared(run.folder, { ...goal, title: "Another" }), false);
+  // A changed source runs every case again.
+  await run.compare({ source: "source-2" });
   equal(run.captures.length, 8);
-  // A changed overlay changes the screens, and another tool may number the methods otherwise.
-  await run.measure({ conditions: ["overlay-2"] });
-  equal(run.captures.length, 11);
-  run.script.tool = "tool-2";
-  await run.measure();
-  equal(run.captures.length, 14);
 });
 
-test("a measurement that was stopped goes on after the cases it finished", async () => {
+test("a comparison that was stopped goes on after the cases it finished", async () => {
   const names = Array.from({ length: 12 }, (_, index) => `build-a@case-${index + 1}`);
   const run = fixture(["build-a", ...names]);
+  await run.measure();
+  run.captures.length = 0;
+  run.script.methods = [5];
   run.script.before = (n) => {
     if (n === 2) throw new Error("stopped");
   };
-  await rejects(run.measure(), /stopped/);
-  await run.measure();
+  await rejects(run.compare(), /stopped/);
+  equal(await run.compare(), null);
   deepStrictEqual(
     run.captures.slice(2).map((item) => item.cases.length),
     [3, 1],
   );
-  equal(run.report().measures.methods.covered, 2);
+});
+
+test("what only the build has must run there, and its characters be saved like the original's", async () => {
+  const run = fixture(["build-a"]);
+  await run.measure();
+  run.script.methods = [0];
+  run.script.saved = "<character><karma/></character>";
+  match((await run.compare())!, /0 of 1 cases differ, 1 of 1 characters .* 1 methods that only/);
+  const { notRun, characters } = run.compared();
+  deepStrictEqual(notRun, ["Chummer.Gear.set_Name()"]);
+  match(characters[0]!.reason, /expected:\n<character\/>\nbut saved:/);
+});
+
+test("a method is found in the original by its name when only its parameters changed, never by a guess", () => {
+  const method = (id: number, name: string, signature: string) => ({
+    id,
+    type: "T",
+    name,
+    signature,
+    accessor: false,
+  });
+  const list = (...methods: ReturnType<typeof method>[]) => ({
+    schemaVersion: 2 as const,
+    library: "l",
+    methods,
+  });
+  const { shared, added } = sharedMethods(
+    list(method(0, "A", "(X)"), method(1, "B", "(X)"), method(2, "B", "()"), method(3, "C", "(X)"), method(4, "C", "(Y)")),
+    list(method(5, "A", "(Y)"), method(6, "B", "()"), method(7, "C", "(Z)")),
+  );
+  deepStrictEqual(
+    shared.methods.map((item) => [item.id, item.name, item.signature]),
+    [
+      [5, "A", "(X)"],
+      [6, "B", "()"],
+    ],
+  );
+  // One of two changed overloads, and one beside the overload that stayed, could be either.
+  deepStrictEqual(added.methods.map((item) => item.id), [1, 3, 4]);
 });
 
 test("an action whose own capture differs is not covered by a later screen that matches", async () => {
@@ -462,7 +574,7 @@ test("a message the discovery does not aim at is out of reach, one of a left out
   deepStrictEqual([name, measures.messages.total], [goal.name, 4]);
 });
 
-test("a character the app saves otherwise than the original keeps the goal from being met", async () => {
+test("a character the original does not save twice alike keeps the goal from being met", async () => {
   const run = fixture(["build-a"]);
   run.script.saved = "<character><karma/></character>";
   const outcome = await run.measure();
@@ -578,4 +690,16 @@ test("--goal character-model waits for the coverage goal and discovers more, unt
   record(coverageGoalSha256(due.goal!.coverage!));
   equal(resolved().goal!.coverage, null);
   equal(resolved().discovery!.targets, 3);
+  // The build is compared in every case before a step, until a thread found it like the original.
+  equal(resolved().goal!.comparison!.name, "coverage");
+  const part = parseArguments(["--goal", "character-model", "--case", "a"]);
+  if (part.kind !== "start") throw new Error("expected a start");
+  const parted = () => resolveRunOptions(part.arguments, {}, { LOCALAPPDATA: root }, root);
+  throws(parted, /leave out --case/);
+  writeFileSync(
+    join(folder, "coverage-compared.json"),
+    readFileSync(join(folder, "coverage-met.json"), "utf8"),
+  );
+  equal(resolved().goal!.comparison, null);
+  deepStrictEqual(parted().cases, ["a"]);
 });
