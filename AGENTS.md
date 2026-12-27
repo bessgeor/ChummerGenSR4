@@ -42,6 +42,7 @@
 - `workflow/harness.yaml` holds the settings of the harness that are the same on every machine; what belongs to one machine stays in its local profile. `workflow/src/harness-settings.ts` reads it, and a file that does not match its schema is a setup error.
 - `retro` says when a kind of model job looks back on its runs: after each count in `after`, then after every `thenEvery` runs more. `jobs` gives a job kind numbers of its own; one it leaves out is the default's.
 - Only a person changes the file. It is outside the reach of the loop's repairs, proposals and abilities, like the adapter.
+- `npm run retro -- counts` lists for each kind of model job its runs, how many count toward its next retro and when that is due. It runs no model and writes nothing (`workflow/src/retro/`). A run counts once everything that follows from it has ended, or two days after it when nothing recorded an end. Runs of evals, runs that a usage limit or the machine cut short and runs of an earlier prompt version or model don't count; a tuning starts no new count.
 
 ## Contracts
 
