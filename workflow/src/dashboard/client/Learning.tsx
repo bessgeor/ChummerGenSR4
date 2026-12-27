@@ -125,6 +125,11 @@ function Retro({ retro }: { retro: RetroView }) {
           <p>
             <b>{finding.exit}:</b> {finding.proposal}
           </p>
+          {finding.success === null ? null : (
+            <p>
+              <b>success:</b> {finding.success}
+            </p>
+          )}
           <ul className="small">
             {finding.runs.map((shown) => (
               <li key={shown.record}>

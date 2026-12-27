@@ -134,6 +134,7 @@ test("the command says for every job kind how many runs count and when its retro
     ends: () => () => true,
     goals: () => () => null,
     retros: () => [],
+    findings: () => [],
     retro: () => Promise.reject(new Error("no retro was asked for")),
     settings: () => ({ retro: { default: numbers, jobs: {}, tasks: {} } }),
     now: () => now,

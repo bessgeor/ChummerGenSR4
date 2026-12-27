@@ -7,6 +7,7 @@ import type { RetroDocument } from "../retro/retro-schemas.js";
 import { runCounts, type Counts } from "../retro/run-counts.js";
 import { recordedEnds } from "../retro/run-ends.js";
 import { recordedGoals } from "../retro/run-goals.js";
+import { successText } from "../retro/success.js";
 import type { RetroTopic } from "../retro/task-kinds.js";
 import { taskCounts, type Task } from "../retro/tasks.js";
 import type { LearningView, NextRetroView, RetroView } from "./learning-view.js";
@@ -32,6 +33,7 @@ function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
     reason: answer.reason,
     findings: answer.findings.map((finding) => ({
       ...finding,
+      success: finding.success === null ? null : successText(finding.success),
       runs: finding.runs.map(({ run, why }) => ({ record: runs[run] ?? run, why })),
     })),
   };

@@ -15,11 +15,12 @@ import {
 } from "../tuning/auto-dataset.js";
 import { jobsAfter } from "./downstream.js";
 import { newPieces, pieceId, readRetros, retrosOf } from "./retro-history.js";
-import type { RetroDocument } from "./retro-schemas.js";
+import type { RetroDocument, StoredFinding } from "./retro-schemas.js";
 import { runCounts, type Counts } from "./run-counts.js";
 import { recordedEnds, type RunEnds } from "./run-ends.js";
 import { copyRun } from "./run-files.js";
 import { rowsToRead, rowTotals, runRows, type WorkOutcome } from "./run-table.js";
+import { successNow, type Row, type SuccessNow } from "./success.js";
 import { isTaskKind, type RetroTopic, type TaskKind } from "./task-kinds.js";
 import { taskRows, taskTotals } from "./task-table.js";
 import { taskCounts, type Task } from "./tasks.js";
@@ -102,15 +103,45 @@ type Past = {
 
 type Piece = EvalRecord | Task;
 
+const runsIn = ({ records, ends, now }: Past, jobKind: JobKind) =>
+  runCounts(records, ends, now).find((found) => found.topic === jobKind)!;
+const tasksIn = ({ records, ends, now }: Past, kind: TaskKind) =>
+  taskCounts(records, ends, now).find((found) => found.topic === kind)!;
+
+/** The rows of what counts since a retro, the oldest first. */
+function rowsSince(retro: RetroDocument, past: Past): readonly Row[] {
+  const { topic } = retro;
+  if (isTaskKind(topic)) {
+    const tasks = newPieces(tasksIn(past, topic), [retro]);
+    return taskRows(tasks.filter((task) => task.jobs.some(maySee)), maySee, past.workOf);
+  }
+  const runs = newPieces(runsIn(past, topic), [retro]).filter(maySee);
+  return runRows(runs, past.records.filter(maySee), past.workOf);
+}
+
+/** A finding with whether its target is reached by now; null where it has none. */
+export type FindingNow = StoredFinding & { readonly now: SuccessNow | null };
+
+function findingsNow(retro: RetroDocument, past: Past): FindingNow[] {
+  const { findings } = retro.answer;
+  const rows = findings.some(({ success }) => success !== null) ? rowsSince(retro, past) : [];
+  return findings.map((finding) => ({
+    ...finding,
+    now: finding.success === null ? null : successNow(finding.success, rows),
+  }));
+}
+
 /** The runs or tasks to look back on, and what the next retro needs to go on from here. */
-function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, { retros, isPast }: Past) {
+function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, past: Past) {
+  const { retros, isPast } = past;
   const isNew = isPast ? [...counts.counted] : newPieces(counts, retros);
   return {
     isNew,
     rest: {
-      earlier: retrosOf(retros, counts.topic).map(({ endedUtc, answer }) => ({
-        endedUtc,
-        ...answer,
+      earlier: retrosOf(retros, counts.topic).map((retro) => ({
+        endedUtc: retro.endedUtc,
+        ...retro.answer,
+        findings: findingsNow(retro, past),
       })),
       lastUtc: isNew.at(-1)?.finishedUtc ?? "",
       open: counts.open.map(pieceId),
@@ -122,8 +153,8 @@ const nothingNew = (what: string) =>
   new SetupError(`There are no new ${what} a retro can look back on.`);
 
 function lookAtRuns(jobKind: JobKind, past: Past): LookBack {
-  const { paths, records, ends, workOf, now } = past;
-  const counts = runCounts(records, ends, now).find((found) => found.topic === jobKind)!;
+  const { paths, records, workOf } = past;
+  const counts = runsIn(past, jobKind);
   const { isNew, rest } = piecesOf(counts, past);
   const runs = isNew.filter(maySee).slice(-maximumRows);
   if (runs.length === 0) throw nothingNew(`runs of ${jobKind} jobs`);
@@ -162,8 +193,8 @@ function newestTasks(tasks: readonly Task[]): Task[] {
 }
 
 function lookAtTasks(kind: TaskKind, past: Past): LookBack {
-  const { paths, records, ends, workOf, now } = past;
-  const counts = taskCounts(records, ends, now).find((found) => found.topic === kind)!;
+  const { paths, workOf } = past;
+  const counts = tasksIn(past, kind);
   const { isNew, rest } = piecesOf(counts, past);
   const tasks = newestTasks(isNew.filter((task) => task.jobs.some(maySee)));
   if (tasks.length === 0) throw nothingNew(`tasks of the kind ${kind}`);
@@ -189,11 +220,10 @@ function lookAtTasks(kind: TaskKind, past: Past): LookBack {
   };
 }
 
-/** What a retro of a kind of job or task looks back on; a setup error when nothing is new. */
-export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack {
+function pastOf(request: LookBackRequest): Past {
   const { paths, before, now } = request;
   const until = (utc: string) => before === null || utc < before;
-  const past: Past = {
+  return {
     paths,
     records: request.records.filter((record) => until(record.finishedUtc)),
     retros: readRetros(paths).filter((retro) => until(retro.endedUtc)),
@@ -203,6 +233,21 @@ export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack 
     isPast: before !== null,
     now,
   };
+}
+
+/** Every finding of the harness's own retros, the oldest first, with where its target stands. */
+export function allFindings(
+  request: Omit<LookBackRequest, "before">,
+): { readonly retro: RetroDocument; readonly findings: readonly FindingNow[] }[] {
+  const past = pastOf({ ...request, before: null });
+  return past.retros
+    .filter((retro) => !retro.trial)
+    .map((retro) => ({ retro, findings: findingsNow(retro, past) }));
+}
+
+/** What a retro of a kind of job or task looks back on; a setup error when nothing is new. */
+export function lookBack(topic: RetroTopic, request: LookBackRequest): LookBack {
+  const past = pastOf(request);
   return isTaskKind(topic) ? lookAtTasks(topic, past) : lookAtRuns(topic, past);
 }
 
