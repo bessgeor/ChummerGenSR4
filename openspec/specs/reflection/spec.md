@@ -138,6 +138,25 @@ A retro of a kind of task SHALL be given the new ended tasks since its last retr
 - **WHEN** a fix began with a hypothesis about a subject of the hidden half
 - **THEN** the retro sees the repair and its review, and that one job is not shown
 
+### Requirement: A goal looks back once it ended
+
+Once threads of the machine met a goal, or gave it up because its steps would break met goals, the supervisor SHALL start a retro of that goal before the retros of the kinds of job and task, under the same limits, once for each such end. The retro SHALL be given the goal, one line for every task that worked for it up to the newest 400, numbers over all of them with what the goal's measure still found after each merged step, and some tasks in full. Jobs about hidden subjects of tuning SHALL be left out, and a task SHALL say how many were. A finding SHALL name the tasks that show it and go to an eval case or to tooling debt. A retro of a goal that has not ended SHALL be a trial.
+
+#### Scenario: A goal is met
+
+- **WHEN** a thread met a goal and jobs that worked for it are recorded
+- **THEN** the loop starts one retro of the goal, and no second one
+
+#### Scenario: A blocked goal is met later
+
+- **WHEN** a goal had a retro after it was blocked, and is met after a person had it tried again
+- **THEN** the loop looks back on the whole way once more
+
+#### Scenario: A look in between
+
+- **WHEN** a person asks for a retro of a goal that is still worked on
+- **THEN** its findings are stored as a trial, and the retro after the goal's end still runs
+
 ### Requirement: A finding's measure shows its problem
 The measure of a finding SHALL be a share or a mean over a field of the retro's table, with a target. The harness SHALL work out the value itself and refuse the answer when the table lacks the field, when the field or value belongs to one row only by its name, time or whole text, or when the target is reached by the table or by the runs the finding names. The value found SHALL be stored with the finding.
 
@@ -150,7 +169,7 @@ The measure of a finding SHALL be a share or a mean over a field of the retro's 
 - **THEN** the answer is invalid
 
 ### Requirement: Later work decides whether a finding is solved
-A finding SHALL count as solved only while the newest runs or tasks since its retro reach the target, over as many as the retro's table had, at least 5 and at most 40. Until there are that many it SHALL count as waiting. The next retro of the same kind and `npm run retro -- findings` SHALL say where each finding stands.
+A finding SHALL count as solved only while the newest runs or tasks since its retro reach the target, over as many as the retro's table had, at least 5 and at most 40. Until there are that many it SHALL count as waiting. A goal that ended has no later tasks, so for a retro of a goal the later ones SHALL be the ended tasks that worked for any goal since. The next retro of the same kind and `npm run retro -- findings` SHALL say where each finding stands.
 
 #### Scenario: Merged, but no better
 - **WHEN** a finding's proposal is merged and the later runs still miss its target

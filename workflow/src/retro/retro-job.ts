@@ -20,7 +20,7 @@ import {
   type RetroOutput,
 } from "./retro-schemas.js";
 import { measured } from "./success.js";
-import { isTaskKind, type RetroTopic } from "./task-kinds.js";
+import { goalOf, looksAtTasks, isTaskKind, type RetroSubject } from "./task-kinds.js";
 
 /** What a retro uses of the machine. */
 export type RetroHost = Pick<
@@ -29,8 +29,8 @@ export type RetroHost = Pick<
 > & { readonly signal?: AbortSignal };
 
 export type RetroRequest = {
-  /** The kind of job or task that looks back. */
-  readonly topic: RetroTopic;
+  /** The kind of job or task, or the goal, to look back on. */
+  readonly topic: RetroSubject;
   readonly records: readonly EvalRecord[];
   /** Another model than the settings', for a trial. */
   readonly model: string | null;
@@ -44,8 +44,13 @@ export type RetroResult =
   | { readonly ok: true; readonly retro: RetroDocument }
   | { readonly ok: false; readonly message: string };
 
+function subjectKind(topic: RetroSubject): EvalRecord["subject"]["kind"] {
+  if (goalOf(topic) !== null) return "goal";
+  return isTaskKind(topic) ? "task-kind" : "job-kind";
+}
+
 /**
- * Runs one retro of a kind of job or task and stores what it found; a usage limit waits and runs
+ * Runs one retro of a kind of job or task, or of a goal, and stores what it found; a usage limit waits and runs
  * it again.
  */
 export async function runRetro(host: RetroHost, request: RetroRequest): Promise<RetroResult> {
@@ -57,7 +62,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
     ...(request.model === null ? {} : { model: request.model }),
   };
   const retroId = newThreadId(host.now(), "retro");
-  const pieces = isTaskKind(topic) ? "tasks" : "runs";
+  const pieces = looksAtTasks(topic) ? "tasks" : "runs";
   const extent = `${look.names.size} ${pieces}, ${look.read.length} of them in full`;
   const label = `retro ${topic}`;
   const sourceFolders =
@@ -105,7 +110,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
       jobKind: "retro",
       origin: "workflow",
       threadId: retroId,
-      subject: { kind: isTaskKind(topic) ? "task-kind" : "job-kind", id: topic },
+      subject: { kind: subjectKind(topic), id: topic },
       challenged: null,
       contextHash: seen,
       promptVersion: retroPromptVersion,
@@ -127,7 +132,9 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
         schemaVersion: 3,
         retroId,
         topic,
-        trial: [request.model, request.before, request.sourceFolder].some((own) => own !== null),
+        trial:
+          look.isUnended === true ||
+          [request.model, request.before, request.sourceFolder].some((own) => own !== null),
         endedUtc: host.now().toISOString(),
         record: recordId,
         lastUtc: look.lastUtc,

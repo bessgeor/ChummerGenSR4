@@ -2,7 +2,7 @@ import { z } from "zod";
 import { jobKinds } from "../agents/agent-job.js";
 import { evaluatedJobKinds } from "../evals/evaluated-job-kinds.js";
 import { MeasuredSuccessSchema, successErrors, SuccessSchema, type Row } from "./success.js";
-import { retroTopics, type RetroTopic } from "./task-kinds.js";
+import { retroTopics, type RetroSubject } from "./task-kinds.js";
 
 /** Where a finding goes. */
 export const retroExits = ["tuning", "eval-case", "tooling-debt"] as const;
@@ -36,7 +36,7 @@ export const RetroOutputSchema = z.strictObject({
 export type RetroOutput = z.infer<typeof RetroOutputSchema>;
 
 /** The exits a kind of job or task has: only a job that evals measure can be tuned. */
-export function exitsOf(topic: RetroTopic): readonly RetroExit[] {
+export function exitsOf(topic: RetroSubject): readonly RetroExit[] {
   const isMeasured = (evaluatedJobKinds as readonly string[]).includes(topic);
   return retroExits.filter((exit) => exit !== "tuning" || isMeasured);
 }
@@ -44,7 +44,7 @@ export function exitsOf(topic: RetroTopic): readonly RetroExit[] {
 /** Why an answer cannot be taken; empty when it can. `rows` are the table's, by their names. */
 export function validateRetro(
   output: RetroOutput,
-  topic: RetroTopic,
+  topic: RetroSubject,
   rows: ReadonlyMap<string, Row>,
 ): string[] {
   const { outcome, findings } = output;
@@ -127,11 +127,16 @@ const SecondDocumentSchema = z
   })
   .transform((retro) => ({ ...retro, schemaVersion: 3 as const }));
 
+const TopicSchema = z.union([
+  z.enum(retroTopics),
+  z.templateLiteral(["goal:", z.string().min(1)]),
+]);
+
 /** `retro.json` of a retro: what it looked at and what it found. */
 export const RetroDocumentSchema = z.union([
   z.strictObject({
     schemaVersion: z.literal(3),
-    topic: z.enum(retroTopics),
+    topic: TopicSchema,
     ...common,
     answer: StoredAnswerSchema,
   }),

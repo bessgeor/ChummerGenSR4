@@ -1,13 +1,15 @@
 // The retros of the harness's jobs and tasks, made on this machine while a thread of the loop runs.
 import { existsSync } from "node:fs";
 import { readRecord, type EvalRecord } from "../evals/eval-record.js";
+import { goalsEndedHere } from "../goal/goals-here.js";
 import { readHarnessSettings } from "../harness-settings.js";
 import type { WorkflowPaths } from "../paths.js";
 import { dueRetro } from "../retro/due-retro.js";
 import { readRetros } from "../retro/retro-history.js";
 import { runRetro, type RetroHost } from "../retro/retro-job.js";
 import { recordedEnds } from "../retro/run-ends.js";
-import type { RetroTopic } from "../retro/task-kinds.js";
+import { recordedGoals } from "../retro/run-goals.js";
+import type { RetroSubject } from "../retro/task-kinds.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import type { BesideJob, BesideResult } from "./beside-round.js";
 
@@ -22,8 +24,8 @@ export function storedRecords(path: string): EvalRecord[] {
   }
 }
 
-/** Runs the retro of a kind of job or task over what is recorded by now. */
-export async function retroBeside(host: RetroHost, topic: RetroTopic): Promise<BesideResult> {
+/** Runs the retro of a kind of job or task, or of a goal, over what is recorded by now. */
+export async function retroBeside(host: RetroHost, topic: RetroSubject): Promise<BesideResult> {
   const result = await runRetro(host, {
     topic,
     records: storedRecords(host.paths.store),
@@ -40,7 +42,7 @@ export async function retroBeside(host: RetroHost, topic: RetroTopic): Promise<B
 export function retroWork(
   paths: WorkflowPaths,
   now: () => Date,
-  run: (topic: RetroTopic, ending: AbortSignal) => Promise<BesideResult>,
+  run: (topic: RetroSubject, ending: AbortSignal) => Promise<BesideResult>,
 ): BesideJob | null {
   const topic = dueRetro(
     storedRecords(paths.store),
@@ -48,6 +50,7 @@ export function retroWork(
     readHarnessSettings(),
     readRetros(paths),
     now(),
+    { ended: goalsEndedHere(paths), of: recordedGoals(paths) },
   );
   if (topic === null) return null;
   return {
