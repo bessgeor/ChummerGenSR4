@@ -442,7 +442,7 @@ function fixtureRoot(status: LoopDocument["status"] = "running") {
   };
   const learning: LearningSources = {
     paths: workflowPaths(root), records: answerlessReader(store), now: sources.now,
-    settings: () => ({ retro: { default: { after: [1, 5], thenEvery: 5 }, jobs: {} } }),
+    settings: () => ({ retro: { default: { after: [1, 5], thenEvery: 5 }, jobs: {}, tasks: {} } }),
   };
   return { root, folder, agentFolder, sources, store, learning };
 }
@@ -630,7 +630,7 @@ test("the server gives the costs, the counts and the retros without the agents' 
     title: "It guesses", problem: "p", extent: "1 of 1", exit: "tuning" as const, proposal: "Read first.", runs: [{ run: "r1", why: "w" }],
   };
   writeRetro(learning.paths, {
-    schemaVersion: 1, retroId: "retro-1", jobKind: "hypothesis", trial: false, endedUtc: "2026-10-20T00:00:00.000Z", record: "retro-1/retro/1",
+    schemaVersion: 2, retroId: "retro-1", topic: "hypothesis", trial: false, endedUtc: "2026-10-20T00:00:00.000Z", record: "retro-1/retro/1",
     lastUtc: old.finishedUtc, open: [], runs: { r1: old.recordId }, read: ["r1"], answer: { outcome: "findings", reason: "why", findings: [finding] },
   });
   const server = createDashboardServer({ ...sources, learning, bundle: "", log: () => {} });
@@ -640,7 +640,9 @@ test("the server gives the costs, the counts and the retros without the agents' 
     const view = (await (await fetch(address)).json()) as LearningView;
     deepStrictEqual([view.costs.total.usd, view.costs.byJob.map((group) => group.name)], [5, ["hypothesis"]]);
     // The recent run belongs to a thread without an end, so only the old one counts, and the retro looked at that one.
-    deepStrictEqual(view.jobs, [{ jobKind: "hypothesis", runs: 2, counted: 1, nextAt: 5 }]);
+    deepStrictEqual(view.jobs, [{ topic: "hypothesis", all: 2, counted: 1, nextAt: 5 }]);
+    // Both runs are about one difference in one thread.
+    deepStrictEqual(view.tasks, [{ topic: "fix", all: 1, counted: 0, nextAt: 1 }]);
     deepStrictEqual(view.retros.map(({ retroId, runs, findings }) => [retroId, runs, findings]), [
       ["retro-1", 1, [{ ...finding, runs: [{ record: old.recordId, why: "w" }] }]],
     ]);

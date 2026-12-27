@@ -7,8 +7,9 @@ import { SetupError } from "../src/host/setup-error.js";
 import { workflowPaths, type WorkflowPaths } from "../src/paths.js";
 import { jobsAfter } from "../src/retro/downstream.js";
 import { runRetroCommand, type RetroContext } from "../src/retro/retro-commands.js";
-import { newRuns, readRetros } from "../src/retro/retro-history.js";
-import { maySee, runRetro, type RetroRequest } from "../src/retro/retro-job.js";
+import { maySee } from "../src/retro/look-back.js";
+import { newPieces, readRetros } from "../src/retro/retro-history.js";
+import { runRetro, type RetroRequest } from "../src/retro/retro-job.js";
 import { validateRetro, type Finding, type RetroOutput } from "../src/retro/retro-schemas.js";
 import { runCounts } from "../src/retro/run-counts.js";
 import { runLogs } from "../src/retro/run-files.js";
@@ -51,7 +52,7 @@ const found = (...findings: Finding[]): RetroOutput => ({
 const nothing: RetroOutput = { outcome: "nothing", reason: "All is well.", findings: [] };
 
 const request = (records: readonly EvalRecord[], overrides: Partial<RetroRequest> = {}) => ({
-  jobKind: "self-review" as const,
+  topic: "self-review" as const,
   records,
   model: null,
   before: null,
@@ -191,10 +192,10 @@ test("an answer that names unknown runs or an exit the job does not have is refu
   deepStrictEqual(validateRetro(nothing, "self-review", runs), []);
   deepStrictEqual(validateRetro(found(finding({ exit: "tuning" })), "rank", runs), []);
   const errors = (output: RetroOutput) => validateRetro(output, "self-review", runs).join("; ");
-  match(errors(found(finding({ exit: "tuning" }))), /only have eval-case, tooling-debt/);
-  match(errors(found(finding({ runs: [{ run: "r3", why: "w" }] }))), /names the run r3/);
+  match(errors(found(finding({ exit: "tuning" }))), /only has eval-case, tooling-debt/);
+  match(errors(found(finding({ runs: [{ run: "r3", why: "w" }] }))), /names r3, which the table/);
   const twice = [{ run: "r1", why: "w" }, { run: "r1", why: "v" }];
-  match(errors(found(finding({ runs: twice }))), /names a run twice/);
+  match(errors(found(finding({ runs: twice }))), /names one twice/);
   match(errors(found()), /there are none/);
   match(errors({ ...nothing, findings: [finding()] }), /but there are findings/);
 });
@@ -269,9 +270,9 @@ test("a trial sees nothing of later and later retros ignore it", async () => {
   deepStrictEqual(agents.calls[0]!.workspace.readOnly, [sourceFolder]);
   equal((await listRecords(host.store))[0]!.agent.model, model);
   const counts = runCounts(records, () => true, host.now()).find(
-    ({ jobKind }) => jobKind === "self-review",
+    ({ topic }) => topic === "self-review",
   )!;
-  equal(newRuns(counts, readRetros(host.paths)).length, 2);
+  equal(newPieces(counts, readRetros(host.paths)).length, 2);
 });
 
 test("a retro of a measured job sees nothing of the subjects its tuning is tested on", async () => {
@@ -286,7 +287,7 @@ test("a retro of a measured job sees nothing of the subjects its tuning is teste
   );
   const hidden = runs.filter((run) => !maySee(run));
   ok(hidden.length > 0 && hidden.length < 20);
-  const result = await runRetro(host, request(runs, { jobKind: "hypothesis" }));
+  const result = await runRetro(host, request(runs, { topic: "hypothesis" }));
   ok(result.ok);
   equal(Object.keys(result.retro.runs).length, 20 - hidden.length);
   const given = [...files.values()].join("\n");
@@ -318,7 +319,7 @@ test("the command prints the findings with their records and checks its options"
     goals: () => () => null,
     retros: () => readRetros(host.paths),
     retro: (asked) => runRetro(host, asked),
-    settings: () => ({ retro: { default: { after: [1], thenEvery: 1 }, jobs: {} } }),
+    settings: () => ({ retro: { default: { after: [1], thenEvery: 1 }, jobs: {}, tasks: {} } }),
     now: host.now,
     log: (line) => lines.push(line),
   };
