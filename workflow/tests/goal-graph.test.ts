@@ -115,6 +115,8 @@ test("a step is planned, challenged, written, checked, reviewed, proven and merg
   equal(goal.status, "met");
   deepStrictEqual([goal.before!.uses, goal.before!.onTarget], [1, false]);
   deepStrictEqual([goal.after!.uses, goal.after!.onTarget], [0, true]);
+  const met = readFileSync(join(run.root, "goals", "plain-model-met.json"), "utf8");
+  equal((JSON.parse(met) as { thread: string }).thread, run.threadId());
   const [step] = goal.steps;
   deepStrictEqual(
     [step!.id, step!.outcome, step!.before, step!.after, step!.rounds, step!.savesCompared],
@@ -477,6 +479,7 @@ test("a step that was accepted and could not be merged leaves the goal unmet, al
     [goal.status, goal.promoted, Object.keys(goal.unmerged), goal.leftAfter],
     ["unmet", [], ["goal-1"], goal.leftBefore],
   );
+  equal(existsSync(join(run.root, "goals")), false);
   match(goal.reason!, /goal-1 was not merged: the rebase .* conflicts in Core\/XmlManager\.cs/);
   const [entry] = await goalHistory(run.store, "plain-model");
   deepStrictEqual([entry!.outcome, entry!.stage], ["rejected", "promote"]);

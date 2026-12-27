@@ -6,6 +6,7 @@ import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import type { ComposedWorkflow } from "../compose-workflow.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { graphEnded } from "../graph/graph-ended.js";
+import { goalsMetHere } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
@@ -79,6 +80,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     publish: () => publishChanges({
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
+      metGoals: () => goalsMetHere(evalContext.paths),
       registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),

@@ -1,9 +1,6 @@
-import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
 import { CoverageGoalSchema, readGoalFile, type CoverageGoal } from "../goal/goal-file.js";
-import { sha256Text } from "../steps/fingerprint.js";
-import { readDocument } from "../steps/read-document.js";
+import { heldRecord, metPath } from "../goal/met-goal.js";
 import type { CoverageMeasure, Items } from "./coverage-measure.js";
 
 function matcher(named: Items): (name: string) => boolean {
@@ -51,20 +48,6 @@ export function coverageFolder(workflowFolder: string): string {
   return join(workflowFolder, "coverage");
 }
 
-export const MetSchema = z.strictObject({
-  goalSha256: z.string(),
-  thread: z.string(),
-  metUtc: z.string(),
-});
-
-export function coverageGoalSha256(goal: CoverageGoal): string {
-  return sha256Text(JSON.stringify(goal));
-}
-
-export function metPath(folder: string, goal: CoverageGoal): string {
-  return join(folder, `${goal.name}-met.json`);
-}
-
 /** Where it is kept that a build matched the original in everything the goal covers. */
 export function comparedPath(folder: string, goal: CoverageGoal): string {
   return join(folder, `${goal.name}-compared.json`);
@@ -75,14 +58,9 @@ export function originalMethodsPath(folder: string): string {
   return join(folder, "original-methods.json");
 }
 
-function holds(path: string, goal: CoverageGoal): boolean {
-  if (!existsSync(path)) return false;
-  return readDocument(path, MetSchema).goalSha256 === coverageGoalSha256(goal);
-}
-
 /** Whether an earlier thread found the build like the original in every case of the met goal. */
 export function wasCompared(folder: string, goal: CoverageGoal): boolean {
-  return holds(comparedPath(folder, goal), goal);
+  return heldRecord(comparedPath(folder, goal), goal) !== null;
 }
 
 /**
@@ -90,5 +68,5 @@ export function wasCompared(folder: string, goal: CoverageGoal): boolean {
  * the steps it was a condition for change the source.
  */
 export function wasMet(folder: string, goal: CoverageGoal): boolean {
-  return holds(metPath(folder, goal), goal);
+  return heldRecord(metPath(folder, goal), goal) !== null;
 }

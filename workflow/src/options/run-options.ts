@@ -11,7 +11,7 @@ import {
   wasCompared,
   wasMet,
 } from "../coverage/coverage-goal.js";
-import { readGoal, type CoverageGoal, type SourceGoal } from "../goal/goal-file.js";
+import { readGoal, type CoverageGoal, type GoalFile, type SourceGoal } from "../goal/goal-file.js";
 import { readDispatchedTuning } from "../tuning/active-configuration.js";
 import { dispatchedJobKinds, type DispatchedTuning } from "../tuning/tuning.js";
 import { localDataFolder, type Environment, type Profile } from "./profile.js";
@@ -144,10 +144,16 @@ function cacheFolder(args: Arguments, profile: Profile, env: Environment): Pick<
   return { canonicalCache: join(localDataFolder(env), "canonical-cache"), canonicalCacheSource: "default" };
 }
 
+/** A goal whose measure nobody approved is only a proposal: no thread works toward it. */
+function approved<Goal extends GoalFile>(goal: Goal): Goal {
+  if (goal.approved === undefined) throw new SetupError(`The goal ${goal.name} is only proposed: a person has to approve its measure in its file.`);
+  return goal;
+}
+
 /** What a goal waits for: the coverage goal it names, then a build like the original in the cases of that goal. */
 function due(goal: SourceGoal, repositoryRoot: string): Pick<GoalOptions, "coverage" | "comparison"> {
   if (goal.after === undefined) return { coverage: null, comparison: null };
-  const named = readCoverageGoal(repositoryRoot, goal.after);
+  const named = approved(readCoverageGoal(repositoryRoot, goal.after));
   const folder = coverageFolder(workflowPaths(repositoryRoot).workflowFolder);
   if (!wasMet(folder, named)) return { coverage: named, comparison: null };
   return { coverage: null, comparison: wasCompared(folder, named) ? null : named };
@@ -170,7 +176,7 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
   const absolute = (path: string | null): string | null => (path === null ? null : resolve(repositoryRoot, path));
   const cache = cacheFolder(args, profile, env);
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
-  const goal = args.goal === null ? null : readGoal(repositoryRoot, args.goal);
+  const goal = args.goal === null ? null : approved(readGoal(repositoryRoot, args.goal));
   const { coverage = null, comparison = null } = goal === null ? {} : due(goal, repositoryRoot);
   if (coverage !== null || comparison !== null) requireWholeSuite(args);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null

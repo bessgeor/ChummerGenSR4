@@ -34,8 +34,10 @@ const shared = {
   /** The goal, another file of the folder, that must be met before this one starts. */
   after: z.string().min(1).optional(),
   notes: z.array(z.string().min(1)),
-  /** When a person approved the measure, and the pull request that shows it. */
-  approved: z.strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() }),
+  /** When a person approved the measure, and the pull request that shows it; absent until then. */
+  approved: z
+    .strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() })
+    .optional(),
 };
 
 /** A goal whose steps are cases that a thread discovers in the original app. */

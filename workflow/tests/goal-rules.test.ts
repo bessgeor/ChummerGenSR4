@@ -71,7 +71,7 @@ test("the character model's goal asks for .NET Standard, a model without XML, sh
 });
 
 test("every goal file has the one shape, a proof for each sentence and a person's approval", () => {
-  const files = readdirSync(goalsFolder(checkout));
+  const files = readdirSync(goalsFolder(checkout)).filter((file) => file.endsWith(".json"));
   const goals = files.map((file) =>
     GoalFileSchema.parse(JSON.parse(readFileSync(join(goalsFolder(checkout), file), "utf8"))),
   );
