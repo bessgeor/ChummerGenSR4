@@ -143,11 +143,10 @@ test("an adapter with an unknown value, a missing one or a folder outside is a s
   }
 });
 
-test("nothing the loop writes reaches the adapter, and a repair reaches the facts reader", () => {
+test("neither a repair, a proposal nor an ability of the loop reaches the adapter", () => {
   const files = ["workflow/adapter.json", "workflow/src/adapter.ts"];
-  const factsReader = "workflow/src/app/character-facts.ts";
   const patch: Patch = {
-    files: [...files, factsReader].map((path) => ({
+    files: files.map((path) => ({
       path,
       change: "modified",
       before: null,
@@ -158,12 +157,10 @@ test("nothing the loop writes reaches the adapter, and a repair reaches the fact
     })),
     others: [],
     text: "",
-    added: 3,
+    added: 2,
     removed: 0,
   };
   for (const reach of ["repair", "proposal", "ability"] as const) {
-    const outside = outsideScope(patch, reach);
-    deepStrictEqual(outside.filter((path) => path !== factsReader), files);
-    if (reach === "repair") deepStrictEqual(outside, files);
+    deepStrictEqual(outsideScope(patch, reach), files);
   }
 });

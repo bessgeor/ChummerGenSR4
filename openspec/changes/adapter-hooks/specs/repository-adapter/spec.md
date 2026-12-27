@@ -11,12 +11,12 @@ The adapter SHALL hold the form a character file opens in for each mode, the rec
 - **WHEN** the adapter's save proof has no action that saves the file and opens it again
 - **THEN** reading the adapter is a setup error
 
-### Requirement: Code that only this app needs has its own folder
-Code of the workflow that only this app needs and that no value of the adapter can state SHALL lie in `workflow/src/app/`. The reader of a character file's facts SHALL lie there, and the loop SHALL be able to repair it as before.
+### Requirement: Only the reader of a character file's facts is the app's own code
+What is true only of the app and no value of the adapter can state SHALL be code in one named file, `workflow/src/discovery/character-facts.ts`, which reads what a character file says for discovery's jobs. Other code of the workflow SHALL use the facts only as that file's schema gives them.
 
-#### Scenario: A repair of the facts reader
-- **WHEN** a repair of the loop changes `workflow/src/app/character-facts.ts`
-- **THEN** the change is within its scope
+#### Scenario: The facts of a fixture case
+- **WHEN** discovery seals a context with a fixture case
+- **THEN** the case's facts come from the reader in that file, and the prompt's words on them from the adapter
 
 ## MODIFIED Requirements
 

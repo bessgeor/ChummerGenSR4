@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { AgentJob } from "../src/agents/agent-job.js";
 import { readAttempts, writeAttempts } from "../src/discovery/attempts.js";
-import { readCharacterFacts } from "../src/app/character-facts.js";
+import { readCharacterFacts } from "../src/discovery/character-facts.js";
 import { parseDiscoverArguments } from "../src/discovery/discover-arguments.js";
 import type { RankContext, ScenarioContext } from "../src/discovery/discovery-context.js";
 import type { DiscoveryDocument } from "../src/discovery/discovery-document.js";

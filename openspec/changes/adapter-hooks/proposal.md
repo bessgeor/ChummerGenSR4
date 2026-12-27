@@ -7,7 +7,7 @@ After its names and its description, four things of Chummer are left in the work
 ## What Changes
 
 - The adapter holds the form of each mode, the call that reads a language string, and the save proof's scenario. The code that knew them takes them from it.
-- The reader of a character file's facts moves from `discovery/` to `workflow/src/app/`, the folder for code that only this app needs. The loop may still repair it, as before.
+- The reader of a character file's facts is named as the one piece of code that belongs to this app alone. It stays where it is.
 - The discovery prompts take the words about the forms and the facts from the adapter, with the same text as before, letter for letter. No prompt version changes.
 
 This touches only the workflow's tooling and changes no behaviour. Tests compare the values and the sentences with what they were; no live run is needed, since the program does the same with the same values.
@@ -18,8 +18,8 @@ This touches only the workflow's tooling and changes no behaviour. Tests compare
 
 ### Modified Capabilities
 
-- `repository-adapter`: it holds the app's forms, its language call and the save proof's scenario, and names the place of the app's own code.
+- `repository-adapter`: it holds the app's forms, its language call and the save proof's scenario, and the one file of the app's own code is named.
 
 ## Impact
 
-- `workflow/adapter.json`, `workflow/src/adapter.ts`, `workflow/src/app-text.ts`, `workflow/src/app/character-facts.ts`, `discovery/targets.ts`, `discovery/prompts.ts`, `goal/save-proof.ts`, `inventory/call-graph.ts`, `repair/plan-prompt.ts` and `self/self-scope.ts`.
+- `workflow/adapter.json`, `workflow/src/adapter.ts`, `workflow/src/app-text.ts`, `discovery/targets.ts`, `discovery/prompts.ts`, `goal/save-proof.ts`, `inventory/call-graph.ts` and `repair/plan-prompt.ts`.
