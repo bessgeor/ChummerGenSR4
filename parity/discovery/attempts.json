@@ -26,6 +26,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T002834Z-708bcdd1",
           "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "ContactControl#nudLoyalty_ValueChanged": [
@@ -33,6 +38,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-20261130T002834Z-708bcdd1",
           "attemptedUtc": "2026-11-30T00:43:04.668Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "ContactControl#txtContactName_TextChanged": [
@@ -490,6 +500,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T010423Z-b81456f4",
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#chkStunCM_CheckedChanged": [
@@ -517,6 +532,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T010423Z-b81456f4",
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#chkVehicleCM_CheckedChanged": [
@@ -539,6 +559,11 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261227T010423Z-b81456f4",
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
+        },
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#chkVehicleHomeNode_CheckedChanged": [
@@ -581,6 +606,11 @@
           "outcome": "failed-plan",
           "thread": "disc-20261130T004320Z-0d5c9210",
           "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#cmdAddComplexForm_Click": [
@@ -614,6 +644,11 @@
           "outcome": "failed-plan",
           "thread": "disc-20261130T004320Z-0d5c9210",
           "attemptedUtc": "2026-11-30T00:59:52.794Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#cmdAddEnemy_Click": [
@@ -635,6 +670,11 @@
           "outcome": "admitted",
           "thread": "disc-20261130T001003Z-b7bb38c7",
           "attemptedUtc": "2026-11-30T00:28:17.800Z"
+        },
+        {
+          "outcome": "abstained",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#cmdAddImprovementGroup_Click": [
@@ -1075,6 +1115,11 @@
           "outcome": "invalid-plan",
           "thread": "disc-wf-20261223T124441Z-eed28ea4",
           "attemptedUtc": "2026-12-23T13:10:00.784Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCareer#cmdEdgeSpent_Click": [
@@ -3540,6 +3585,11 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T010423Z-b81456f4",
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
+        },
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261227T015341Z-03989136",
+          "attemptedUtc": "2026-12-27T02:34:50.204Z"
         }
       ],
       "frmCreateSpell#chkRestricted_CheckedChanged": [

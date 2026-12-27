@@ -16468,6 +16468,143 @@
       "admittedUtc": "2026-12-25T14:44:23.248Z"
     },
     {
+      "case": "build-spirit@contactcontrol-nudloyalty-valuechanged-886fa56a",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "contactcontrol-nudloyalty-valuechanged-886fa56a",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "click",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "waitFor",
+          "label": "Membership:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMembership",
+          "item": "+6: 1000+ Members"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAreaOfInfluence",
+          "item": "+6: Global"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboMagicalResources",
+          "item": "+6: Vast magical resources"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "capture",
+          "name": "enemy-at-limit"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "enemy-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Gremlins (Rating 3)"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Incidence:"
+        },
+        {
+          "type": "capture",
+          "name": "qualities-at-limit"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-limit-message"
+        }
+      ],
+      "actionsSha256": "d8e9a28175677813f12c59aa6ce8739ab5edfa0c32c9cb0e98312ca397fa3ff5",
+      "target": "ContactControl#nudLoyalty_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "ContactControl.nudLoyalty.ValueChanged",
+          "ContactControl.nudLoyalty.ValueChanged#Message_EnemyLimit",
+          "ContactControl.nudLoyalty.ValueChanged#Message_NegativeQualityLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/ContactControl#nudLoyalty_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
+    },
+    {
       "case": "build-spirit@frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
       "fixtureCase": "build-spirit",
       "mode": "build",
@@ -17867,6 +18004,140 @@
         ]
       },
       "admittedUtc": "2026-12-26T07:27:35.430Z"
+    },
+    {
+      "case": "build-technotest@contactcontrol-nudconnection-valuechanged-cf7daed5",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "contactcontrol-nudconnection-valuechanged-cf7daed5",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "6"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "enemies-added"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "enemy-limit"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "nudLoyalty",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Simsense Vertigo (Tech)"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-added"
+        },
+        {
+          "type": "setValue",
+          "control": "nudConnection",
+          "value": "6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-limit"
+        }
+      ],
+      "actionsSha256": "e9882bea465a43b8011415e34165a6651aaa596e488e09eb1b78aba2dd440d3f",
+      "target": "ContactControl#nudConnection_ValueChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "ContactControl.nudConnection.ValueChanged",
+          "ContactControl.nudConnection.ValueChanged#Message_EnemyLimit",
+          "ContactControl.nudConnection.ValueChanged#Message_NegativeQualityLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/ContactControl#nudConnection_ValueChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
     },
     {
       "case": "build-technotest@frmcreate-cbostream-selectedindexchanged-0b73d645",
@@ -27201,6 +27472,86 @@
       "admittedUtc": "2026-11-30T02:09:15.660Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-chkphysicalcm-checkedchanged-59df5d00",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-59df5d00",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-1-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-2-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-boxes-cleared"
+        }
+      ],
+      "actionsSha256": "d05410340e1752f5e31872f0a7c1e75df882f36e5a89d0f9ea20825ff52abbd0",
+      "target": "frmCareer#chkPhysicalCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkPhysicalCM2.CheckedChanged",
+          "frmCareer.chkPhysicalCM1.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCareer#chkPhysicalCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-chkstuncm-checkedchanged-1f274df6",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -29899,6 +30250,104 @@
         ]
       },
       "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmcreatespell-chkmodifier-checkedchanged-a9d41c4b",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-a9d41c4b",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Health"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-health"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-1"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier2"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "create-spell-modifier-2"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-after-cancel"
+        }
+      ],
+      "actionsSha256": "64cd0fe08e75ce1a7d60ca27af46b383d4ee4966b395d855785ac499b28f9dbf",
+      "target": "frmCreateSpell#chkModifier_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreateSpell.chkModifier2.CheckedChanged",
+          "frmCreateSpell.chkModifier1.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCreateSpell#chkModifier_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
     },
     {
       "case": "career-mage_optional_career@frmselectcyberware-nudessdiscount-valuechanged-81bf3de8",
@@ -37126,6 +37575,130 @@
       "admittedUtc": "2026-12-27T00:56:27.776Z"
     },
     {
+      "case": "career-test_adept@frmcareer-chkstuncm-checkedchanged-cda33549",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-cda33549",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Condition Monitor, Stun"
+        },
+        {
+          "type": "waitFor",
+          "label": "Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Stun boxes"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-track-twelve"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM4"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-four"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM11"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-eleven"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM12"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "stun-twelve"
+        }
+      ],
+      "actionsSha256": "e8a0d18d61b9b3c1c7be5345a99836c7c32a6b6907521e92361e60996b457ca9",
+      "target": "frmCareer#chkStunCM_CheckedChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.chkStunCM12.CheckedChanged",
+          "frmCareer.chkStunCM11.CheckedChanged",
+          "frmCareer.chkStunCM4.CheckedChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCareer#chkStunCM_CheckedChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
+    },
+    {
       "case": "career-test_adept@frmcareer-cmdaddpower-click-aee41597",
       "fixtureCase": "career-test_adept",
       "mode": "career",
@@ -38278,6 +38851,153 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:59:52.794Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddbioware-click-bc3b39ef",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddbioware-click-bc3b39ef",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "bioware-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "bioware-dialog"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Platelet Factories"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "bioware-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-nuyen"
+        }
+      ],
+      "actionsSha256": "cb4a56324e0fcce6b9ae535ea3aa544f9a3e695567eefb8736740eef1c7b3129",
+      "target": "frmCareer#cmdAddBioware_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddBioware.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCareer#cmdAddBioware_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddcyberware-click-c23bc06f",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddcyberware-click-c23bc06f",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "71defcf13d3f1d5ab0b6e36f2953a49b8311249323c138ef9ed0fc4792121eae",
+      "target": "frmCareer#cmdAddCyberware_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddCyberware.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCareer#cmdAddCyberware_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdaddexoticskill-click-8257dd12",
@@ -39821,6 +40541,73 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:19:21.487Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmdedgegained-click-b8f0f43a",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdedgegained-click-b8f0f43a",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "click",
+          "control": "cmdEdgeGained"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-regain-edge"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "after-message"
+        }
+      ],
+      "actionsSha256": "658aa7e3adf95a525824b74895cc894053875da6055cb7e633abd9602f11b135",
+      "target": "frmCareer#cmdEdgeGained_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdEdgeGained.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T015341Z-03989136",
+        "runId": "20261227T022416Z-ae62bc1e",
+        "records": [
+          "disc-wf-20261227T015341Z-03989136/rank/1",
+          "disc-wf-20261227T015341Z-03989136/frmCareer#cmdEdgeGained_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T02:34:50.204Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdedgespent-click-d24f23cd",
