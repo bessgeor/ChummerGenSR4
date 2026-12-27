@@ -1,6 +1,5 @@
-// The retros of the harness's model jobs, made on this machine while a thread of the loop runs.
+// The retros of the harness's jobs and tasks, made on this machine while a thread of the loop runs.
 import { existsSync } from "node:fs";
-import type { JobKind } from "../agents/agent-job.js";
 import { readRecord, type EvalRecord } from "../evals/eval-record.js";
 import { readHarnessSettings } from "../harness-settings.js";
 import type { WorkflowPaths } from "../paths.js";
@@ -8,6 +7,7 @@ import { dueRetro } from "../retro/due-retro.js";
 import { readRetros } from "../retro/retro-history.js";
 import { runRetro, type RetroHost } from "../retro/retro-job.js";
 import { recordedEnds } from "../retro/run-ends.js";
+import type { RetroTopic } from "../retro/task-kinds.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import type { BesideJob, BesideResult } from "./beside-round.js";
 
@@ -22,36 +22,36 @@ function storedRecords(path: string): EvalRecord[] {
   }
 }
 
-/** Runs the retro of a job kind over the runs recorded by now. */
-export async function retroBeside(host: RetroHost, jobKind: JobKind): Promise<BesideResult> {
+/** Runs the retro of a kind of job or task over what is recorded by now. */
+export async function retroBeside(host: RetroHost, topic: RetroTopic): Promise<BesideResult> {
   const result = await runRetro(host, {
-    jobKind,
+    topic,
     records: storedRecords(host.paths.store),
     model: null,
     before: null,
     sourceFolder: null,
   });
-  if (!result.ok) return { reason: `the retro of ${jobKind} gave no valid answer` };
+  if (!result.ok) return { reason: `the retro of ${topic} gave no valid answer` };
   const { answer, retroId } = result.retro;
-  return { reason: `${retroId} of ${jobKind} has ${answer.findings.length} findings` };
+  return { reason: `${retroId} of ${topic} has ${answer.findings.length} findings` };
 }
 
 /** The retro that is due, or null. `run` gives it what it uses of the machine. */
 export function retroWork(
   paths: WorkflowPaths,
   now: () => Date,
-  run: (jobKind: JobKind, ending: AbortSignal) => Promise<BesideResult>,
+  run: (topic: RetroTopic, ending: AbortSignal) => Promise<BesideResult>,
 ): BesideJob | null {
-  const jobKind = dueRetro(
+  const topic = dueRetro(
     storedRecords(paths.store),
     recordedEnds(paths),
     readHarnessSettings(),
     readRetros(paths),
     now(),
   );
-  if (jobKind === null) return null;
+  if (topic === null) return null;
   return {
-    reason: `a retro of ${jobKind} is due`,
-    run: (ending) => run(jobKind, ending),
+    reason: `a retro of ${topic} is due`,
+    run: (ending) => run(topic, ending),
   };
 }

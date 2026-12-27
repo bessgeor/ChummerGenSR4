@@ -8,15 +8,16 @@ import type { HarnessSettings } from "../src/harness-settings.js";
 import { retroBeside, retroWork } from "../src/loop-driver/host-retro.js";
 import { dueRetro } from "../src/retro/due-retro.js";
 import { readRetros } from "../src/retro/retro-history.js";
-import { maySee } from "../src/retro/retro-job.js";
+import { maySee } from "../src/retro/look-back.js";
 import type { RetroDocument } from "../src/retro/retro-schemas.js";
+import type { RetroTopic } from "../src/retro/task-kinds.js";
 import { SqliteStore } from "../src/store/sqlite-store.js";
 import { FakeAgents, type Reply } from "./diagnosis-harness.js";
 import { evalContext, record } from "./eval-fixtures.js";
 
 const at = (hour: number) => new Date(Date.UTC(2026, 8, 1, hour)).toISOString();
 const settings: HarnessSettings = {
-  retro: { default: { after: [2, 4], thenEvery: 4 }, jobs: { rank: { after: [9] } } },
+  retro: { default: { after: [2, 4], thenEvery: 4 }, jobs: { rank: { after: [9] } }, tasks: {} },
 };
 
 /** `count` runs of a job kind, one an hour. */
@@ -31,10 +32,10 @@ const runs = (jobKind: JobKind, count: number, overrides: Partial<EvalRecord> = 
     }),
   );
 
-const retro = (jobKind: JobKind, ended: number, overrides: Partial<RetroDocument> = {}) => ({
-  schemaVersion: 1 as const,
-  retroId: `retro-${jobKind}`,
-  jobKind,
+const retro = (topic: RetroTopic, ended: number, overrides: Partial<RetroDocument> = {}) => ({
+  schemaVersion: 2 as const,
+  retroId: `retro-${topic}`,
+  topic,
   trial: false,
   endedUtc: at(ended),
   record: "r",
@@ -111,9 +112,9 @@ test("the loop's retro covers the new runs and is not due again", async () => {
   });
   const asked: string[] = [];
   const look = () =>
-    retroWork(host.paths, host.now, (jobKind) => {
-      asked.push(jobKind);
-      return retroBeside(host, jobKind);
+    retroWork(host.paths, host.now, (topic) => {
+      asked.push(topic);
+      return retroBeside(host, topic);
     });
   const work = look()!;
   equal(work.reason, "a retro of self-review is due");

@@ -147,9 +147,9 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
     ...(request.only === "beside" ? besideThread(request.loopId, program) : {}),
   }, request), ends);
-  const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (jobKind, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
+  const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (topic, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
     ...context, quota: program.quota, agents: guarded(context.agents, besideThread(loopId, program).beforeJob),
-  }, jobKind), AbortSignal.any([signal, ending])));
+  }, topic), AbortSignal.any([signal, ending])));
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CostGroup, CostReport } from "../../retro/cost-report.js";
-import type { JobView, LearningView, RetroView } from "../learning-view.js";
+import type { LearningView, RetroView } from "../learning-view.js";
 import { fetchLearning } from "./api.js";
 import { formatUsd } from "./format.js";
 
@@ -68,7 +68,7 @@ function Total({ costs: { total, computedUsd } }: { costs: CostReport }) {
   );
 }
 
-function NextRetros({ jobs }: { jobs: readonly JobView[] }) {
+function NextRetros({ jobs, tasks }: Pick<LearningView, "jobs" | "tasks">) {
   return (
     <section className="panel">
       <h3>Next retros</h3>
@@ -76,17 +76,17 @@ function NextRetros({ jobs }: { jobs: readonly JobView[] }) {
         <table>
           <thead>
             <tr>
-              <th>Job</th>
-              <th className="num">Runs</th>
+              <th>Job or task</th>
+              <th className="num">All</th>
               <th className="num">Counted</th>
               <th className="num">Next retro</th>
             </tr>
           </thead>
           <tbody>
-            {jobs.map(({ jobKind, runs, counted, nextAt }) => (
-              <tr key={jobKind}>
-                <td>{jobKind}</td>
-                <td className="num">{runs}</td>
+            {[...jobs, ...tasks].map(({ topic, all, counted, nextAt }) => (
+              <tr key={topic}>
+                <td>{topic}</td>
+                <td className="num">{all}</td>
                 <td className="num">{counted}</td>
                 <td className="num">{counted >= nextAt ? "due" : `at ${nextAt}`}</td>
               </tr>
@@ -95,24 +95,25 @@ function NextRetros({ jobs }: { jobs: readonly JobView[] }) {
         </table>
       </div>
       <p className="muted small">
-        A run counts once all that follows from it has ended. A new prompt version or model starts
-        the count again.
+        A run or task counts once all that follows from it has ended. A new prompt version or model
+        starts the count of a job again. The last rows are tasks: fix, goal-step, discovery and
+        harness-change.
       </p>
     </section>
   );
 }
 
 function Retro({ retro }: { retro: RetroView }) {
-  const { retroId, jobKind, trial, endedUtc, runs, reason, findings } = retro;
+  const { retroId, topic, trial, endedUtc, runs, reason, findings } = retro;
   return (
     <section className="panel" id={retroId}>
       <h3>
-        {jobKind}
+        {topic}
         {trial ? " (trial)" : ""}: {findings.length === 0 ? "nothing found" : findings.length}
         {findings.length === 0 ? "" : findings.length === 1 ? " finding" : " findings"}
       </h3>
       <p className="muted small">
-        {new Date(endedUtc).toLocaleString()} · {runs} {runs === 1 ? "run" : "runs"} ·{" "}
+        {new Date(endedUtc).toLocaleString()} · {runs} looked at ·{" "}
         <span className="mono">{retroId}</span>
       </p>
       <p>{reason}</p>
@@ -197,7 +198,7 @@ export function Learning() {
             <CostTable title="By goal" piece="job" groups={view.costs.byGoal} />
             <CostTable title="By block" piece="block" groups={view.costs.byBlock} />
             <CostTable title="By job" piece="job" groups={view.costs.byJob} />
-            <NextRetros jobs={view.jobs} />
+            <NextRetros jobs={view.jobs} tasks={view.tasks} />
           </div>
           <h2>Retros</h2>
           {view.retros.length === 0 ? <p className="muted">No retro has run yet.</p> : null}

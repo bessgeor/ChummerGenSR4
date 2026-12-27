@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Kinds of task look back, too
-The harness SHALL count the ended tasks of four kinds and give each kind retros by its own numbers: a fix of one difference in one thread, a goal step, a discovery, and a change of the harness's own code. A task SHALL count once, when all its jobs count as ended by the rule for runs, and SHALL NOT count when every one of its jobs was cut short. A new prompt version or model SHALL NOT start the count of a kind of task again.
+The harness SHALL count the ended tasks of four kinds and give each kind retros by its own numbers: a fix of one difference in one thread, a goal step, a discovery, and a change of the harness's own code. A task SHALL count once: when one of its jobs has ended by the rule for runs and none of them waits for something, or two days after its last job. It SHALL NOT count when every one of its jobs was cut short. A new prompt version or model SHALL NOT start the count of a kind of task again.
 
 #### Scenario: A difference repaired twice
 - **WHEN** a thread diagnosed one difference, repaired it twice and reviewed both repairs, and has concluded
