@@ -312,6 +312,105 @@
       "admittedUtc": "2026-12-26T19:38:10.587Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-cmddeletecyberware-click-e4547d6b",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletecyberware-click-e4547d6b",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Simrig"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteCyberware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-cyberware-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Synthacardium (Rating 2)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "bioware-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteCyberware"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-bioware-prompt"
+        }
+      ],
+      "actionsSha256": "d68c9b529c540120d5cf627b0f25c1e26beb55732a039c87cdd2ba70eb3685a4",
+      "target": "frmCreate#cmdDeleteCyberware_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteCyberware.Click",
+          "frmCreate.cmdDeleteCyberware.Click#Message_DeleteBioware",
+          "frmCreate.cmdDeleteCyberware.Click#Message_DeleteCyberware"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCreate#cmdDeleteCyberware_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsaddarmormod-click-52ed32b6",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -3474,6 +3573,125 @@
         ]
       },
       "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectquality-cmdokadd-click-61d3de27",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectquality-cmdokadd-click-61d3de27",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Mentor Spirit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quality-limit-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Human-Looking"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quality-requirement-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Mystic Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "quality-restriction-prompt"
+        }
+      ],
+      "actionsSha256": "58a505d3275e773002970f6cb3ad7be91ba8cca17d6d44547660d8e02b202593",
+      "target": "frmSelectQuality#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.cmdOKAdd.Click",
+          "frmSelectQuality.cmdOKAdd.Click#Message_SelectQuality_QualityLimit"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmSelectQuality#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmselectweapon-cmdok-click-50d52623",
@@ -14333,6 +14551,86 @@
       "admittedUtc": "2026-12-24T02:17:45.671Z"
     },
     {
+      "case": "build-rigger@frmselectarmor-cmdokadd-click-05626ad0",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectarmor-cmdokadd-click-05626ad0",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdOKAdd"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 3000
+        },
+        {
+          "type": "capture",
+          "name": "after-add-more"
+        }
+      ],
+      "actionsSha256": "e916cd734901fda08f13b9b2c3e6f2b47f732910001858bfa0e10984bc5aa8f7",
+      "target": "frmSelectArmor#cmdOKAdd_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.cmdOKAdd.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmSelectArmor#cmdOKAdd_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "build-rigger@frmselectcontactconnection-cboareaofinfluence-se-07e79df2",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -19086,6 +19384,105 @@
       "admittedUtc": "2026-12-26T01:14:40.991Z"
     },
     {
+      "case": "build-technotest@frmcreate-cmddeletevehicle-click-157055b8",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-cmddeletevehicle-click-157055b8",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Special Location"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "location-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Drone Rack, Mini"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "mod-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-mod-prompt"
+        }
+      ],
+      "actionsSha256": "5bbc7d098b5d4a3315eb65b86cd64e471f043e93bc7c442002a55d11a432814a",
+      "target": "frmCreate#cmdDeleteVehicle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.cmdDeleteVehicle.Click",
+          "frmCreate.cmdDeleteVehicle.Click#Message_DeleteVehicle",
+          "frmCreate.cmdDeleteVehicle.Click#Message_DeleteVehicleLocation"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCreate#cmdDeleteVehicle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "build-technotest@frmcreate-cmddeleteweapon-click-1538dc1d",
       "fixtureCase": "build-technotest",
       "mode": "build",
@@ -23331,6 +23728,122 @@
         ]
       },
       "admittedUtc": "2026-12-26T21:17:55.247Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-cmddeletevehicle-click-80b14d95",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletevehicle-click-80b14d95",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Repeater Drone (Minidrone)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "delete-vehicle-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicleLocation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a name for this new location."
+        },
+        {
+          "type": "setValue",
+          "control": "txtValue",
+          "value": "Cargo Bay"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Cargo Bay"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "location-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        }
+      ],
+      "actionsSha256": "06c33be047fcdb12bce5147992babd1deefab9f49080c764949e14e91f1da3d8",
+      "target": "frmCareer#cmdDeleteVehicle_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteVehicle.Click",
+          "frmCareer.cmdDeleteVehicle.Click#Message_DeleteVehicle",
+          "frmCareer.cmdDeleteVehicle.Click#Message_DeleteVehicleLocation"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCareer#cmdDeleteVehicle_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-cmddeleteweapon-click-9099f3b9",
@@ -34694,6 +35207,85 @@
       "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
+      "case": "career-technomancer_optional_career@frmcareer-cmdaddmetamagic-click-cf405611",
+      "fixtureCase": "career-technomancer_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddmetamagic-click-cf405611",
+      "fixture": "../fixtures/characters/technomancer_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Submersion"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-page"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMetamagic"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "additional-echo-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Submersion Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "submersion-after"
+        }
+      ],
+      "actionsSha256": "5fad1dadb1a9c3fc7eb842c5cd6fe505c10aa2ffc6b8c8bec185fb0874e2ae7d",
+      "target": "frmCareer#cmdAddMetamagic_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddMetamagic.Click#Message_AdditionalEcho"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCareer#cmdAddMetamagic_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "career-technomancer_optional_career@frmcareer-cmddeletemetamagic-click-dde65072",
       "fixtureCase": "career-technomancer_optional_career",
       "mode": "career",
@@ -38005,6 +38597,85 @@
       "admittedUtc": "2026-12-26T21:17:55.247Z"
     },
     {
+      "case": "career-test_adept@contactcontrol-cmddelete-click-af6b202c",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "contactcontrol-cmddelete-click-af6b202c",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddEnemy"
+        },
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "enemy-added"
+        },
+        {
+          "type": "click",
+          "control": "cmdDelete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-enemy-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "karma-expense-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma-prompt"
+        }
+      ],
+      "actionsSha256": "665802c3c80b649a44f777711e6974ff0ffcff4fdf10e4aaee019812d5e3d28d",
+      "target": "ContactControl#cmdDelete_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "ContactControl.cmdDelete.Click#Message_DeleteEnemy"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/ContactControl#cmdDelete_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "career-test_adept@frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
       "fixtureCase": "career-test_adept",
       "mode": "career",
@@ -40408,6 +41079,124 @@
       "admittedUtc": "2026-12-23T11:27:40.383Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-cmdaddquality-click-d1396cc6",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmdaddquality-click-d1396cc6",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before-add"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Combat Paralysis"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Guts"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Toughness"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma-prompt"
+        }
+      ],
+      "actionsSha256": "ebc9add7fb581ac431c24e5c18e9a96c2811fee932e104183ae1392176df0165",
+      "target": "frmCareer#cmdAddQuality_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdAddQuality.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCareer#cmdAddQuality_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-cmdaddspell-click-484f5491",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -41485,6 +42274,96 @@
         ]
       },
       "admittedUtc": "2026-12-24T04:19:21.487Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-cmddeletequality-click-be79d82c",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletequality-click-be79d82c",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Big Regret"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "affordable-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Poor Self Control (Vindictive)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "expensive-quality-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteQuality"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma"
+        }
+      ],
+      "actionsSha256": "4763e16faea6f0940bc3427e9ddb46aa24c35d7524654141c64d7e94d15a2f6a",
+      "target": "frmCareer#cmdDeleteQuality_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdDeleteQuality.Click#Message_ConfirmKarmaExpenseRemove",
+          "frmCareer.cmdDeleteQuality.Click#Message_NotEnoughKarma"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T035803Z-f7172265",
+        "runId": "20261227T041620Z-ce3b05b2",
+        "records": [
+          "disc-wf-20261227T035803Z-f7172265-ahead/rank/1",
+          "disc-wf-20261227T035803Z-f7172265-ahead/frmCareer#cmdDeleteQuality_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-27T04:26:34.720Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-cmdedgegained-click-b8f0f43a",
