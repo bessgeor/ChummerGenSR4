@@ -2,7 +2,7 @@ using System.Text;
 using System.Xml;
 using Chummer;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 public sealed class CharacterTests : IDisposable
 {

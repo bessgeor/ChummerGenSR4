@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// An attribute with the values the improvement manager reads.

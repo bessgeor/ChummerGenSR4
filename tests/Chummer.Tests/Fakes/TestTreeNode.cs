@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// A tree node in memory that records what an item does to it.

@@ -1,7 +1,7 @@
 using Chummer;
 using Attribute = Chummer.Attribute;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// A character for the character's items that holds its improvements, its cyberware and the gear its searches find in memory.

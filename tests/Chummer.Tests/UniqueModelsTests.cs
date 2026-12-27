@@ -1,10 +1,10 @@
 using System.Text;
 using System.Xml;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 using Attribute = Chummer.Attribute;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // Only what runs without an application host: the items' display names, prints and costs read the language and the options.
 public sealed class UniqueModelsTests

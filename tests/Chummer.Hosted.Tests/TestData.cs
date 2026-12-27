@@ -1,4 +1,4 @@
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 /// <summary>
 /// The data files of the host's folder: the few items the tests create, with the elements the items read.

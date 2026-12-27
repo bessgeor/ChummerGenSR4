@@ -2,7 +2,7 @@ using System.Windows.Forms;
 using System.Xml;
 using Chummer;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 // The app's extension methods give the nodes of included items the context menu of their kind.
 public sealed class EquipmentTreeNodeCreationTests : IDisposable

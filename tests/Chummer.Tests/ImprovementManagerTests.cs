@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Xml;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // Every manager here gets its dialogs directly, so no test reads the application host, the language or the data files.
 public sealed class ImprovementManagerTests

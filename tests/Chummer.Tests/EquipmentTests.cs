@@ -1,8 +1,8 @@
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 using OperatingSystem = Chummer.OperatingSystem;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // Only what runs without an application host: creating gear, armor and cyberware reads the language, the options and the data files.
 public sealed class EquipmentTests

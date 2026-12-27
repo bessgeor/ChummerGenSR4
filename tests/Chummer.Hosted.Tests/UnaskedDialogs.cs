@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 /// <summary>
 /// Selection dialogs that a character's improvement manager holds and no test asks.

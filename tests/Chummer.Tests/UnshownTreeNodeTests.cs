@@ -1,7 +1,7 @@
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 public sealed class UnshownTreeNodeTests
 {

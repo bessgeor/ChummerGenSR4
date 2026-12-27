@@ -25,7 +25,7 @@ const areas = {
   contracts: [/^contracts\//],
   specs: [/^openspec\//, /^fixes\//],
   lines: [/^(Chummer|Core)\/.*\.cs$/, /^workflow\//, /^parity\/(src|tests)\//, /^contracts\//],
-  dotnet: [/^Chummer\//, /^Core\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
+  dotnet: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^ChummerGenSR4\.sln$/, /^AGENTS\.md$/], // a C# test compares the hash in AGENTS.md
 };
 
 /** Everything the interaction inventory of the checked-out app is built from. */

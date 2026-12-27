@@ -1,8 +1,8 @@
 using System.Windows.Forms;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // The check with which the app's equipment host takes only the app's own character and tree node view.
 public sealed class AppArgumentsTests

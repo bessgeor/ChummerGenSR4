@@ -215,8 +215,10 @@ jobs:
         run: npm run build:candidate
       - name: Build the parity tools
         run: dotnet build parity/Parity.slnx -c Release
-      - name: C# tests
+      - name: Tests of the parity tools
         run: dotnet test parity/Parity.slnx -c Release --no-build
+      - name: Tests of the app
+        run: dotnet test tests/AppTests.slnx -c Release
 
   proposal: # a change the parity loop proposes to the code that judges it; see "Loop driver" in AGENTS.md
     needs: plan

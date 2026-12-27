@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// A character for the improvement manager that holds its improvements, flags, skills and attributes in memory

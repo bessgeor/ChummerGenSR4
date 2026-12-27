@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// A piece of cyberware with the values an attribute reads of a cyberlimb.

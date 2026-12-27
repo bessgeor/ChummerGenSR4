@@ -1,8 +1,8 @@
 using System.Xml;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // Only what runs without an application host: creating weapons and vehicles reads the language, the options and the data files.
 public sealed class WeaponsAndVehiclesTests

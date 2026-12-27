@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests.Fakes;
+namespace Chummer.Tests.Fakes;
 
 /// <summary>
 /// A skill with the name and specialization the improvement manager reads.

@@ -1,4 +1,4 @@
-// Fails when a file of the harness holds a line of the app's code. The app is under the GPL and the harness is not, so
+// Fails when a file of the harness holds a line of the app's code, or a project of it links the app. The app is under the GPL and the harness is not, so
 // none of its code may be copied in, a sample in a test included: write a made-up one instead.
 //   node ci/app-lines.mjs
 //
@@ -6,7 +6,7 @@
 // `return true;` is anybody's. It is found inside a longer line too, as in a quoted string.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The harness's code. */
@@ -63,6 +63,13 @@ export function appLinesIn(text, index) {
   });
 }
 
+/** The files and folders a project names in the app's folders, each with its line number. */
+export function linksIn(file, text, folders) {
+  return text.split(/\r?\n/).flatMap((line, number) => [...line.matchAll(/\b(?:Include|Project|Path|HintPath)="([^"]+)"/g)]
+    .map(([link, path]) => ({ number: number + 1, line: link, place: posix.normalize(posix.join(posix.dirname(file), path.replaceAll("\\", "/"))) }))
+    .filter(({ place }) => folders.some((folder) => place === folder || place.startsWith(`${folder}/`))));
+}
+
 /** Whether an exception covers a line: one for a file, one for a folder (its path ends with a slash), or one for a single line of a file. */
 export const isExcepted = (exceptions, file, line) =>
   exceptions.some(({ path, line: only }) => (path.endsWith("/") ? file.startsWith(path) : file === path) && (only === undefined || only === line));
@@ -75,14 +82,16 @@ export function check(root) {
   const exceptions = JSON.parse(read("ci/app-lines-exceptions.json"));
   const index = indexLines(tracked(...compiledFolders).filter((file) => file.endsWith(".cs")).map((file) => [file, read(file)]));
   if (index.size === 0) throw new Error(`No code of the app in ${compiledFolders.join(", ")}: nothing could be compared`);
-  return tracked(...harnessFolders).flatMap((file) => appLinesIn(read(file), index).filter(({ line }) => !isExcepted(exceptions, file, line)).map((hit) => ({ file, ...hit })));
+  const links = tracked("parity/").filter((file) => /\.(?:csproj|props|targets|slnx)$/.test(file)).flatMap((file) => linksIn(file, read(file), [...compiledFolders, "tests"]).map((hit) => ({ file, ...hit })));
+  const lines = tracked(...harnessFolders).flatMap((file) => appLinesIn(read(file), index).filter(({ line }) => !isExcepted(exceptions, file, line)).map((hit) => ({ file, ...hit })));
+  return [...links, ...lines];
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const hits = check(resolve(import.meta.dirname, ".."));
-  for (const { file, number, line, place } of hits) console.error(`${file}:${number}: ${line}\n  stands in ${place}`);
+  for (const { file, number, line, place } of hits) console.error(`${file}:${number}: ${line}\n  the app's: ${place}`);
   if (hits.length > 0) {
-    console.error(`::error::${hits.length} lines of the app's code in the harness. The app is under the GPL and the harness is not: write made-up lines instead. Only a person adds an exception.`);
+    console.error(`::error::${hits.length} lines of the app's code, or links to it, in the harness. The app is under the GPL and the harness is not: write made-up lines instead, and put tests of the app in tests/. Only a person adds an exception.`);
     process.exit(1);
   }
   console.log("No line of the app's code in the harness");

@@ -1,7 +1,7 @@
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 /// <summary>
 /// The node functions that an item is given for the nodes of its included items, each recording the kind of node it made.

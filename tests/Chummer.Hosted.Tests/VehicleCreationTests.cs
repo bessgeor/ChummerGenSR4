@@ -1,8 +1,8 @@
 using System.Xml;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 public sealed class VehicleCreationTests
 {

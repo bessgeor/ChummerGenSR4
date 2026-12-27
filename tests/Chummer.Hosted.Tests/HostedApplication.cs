@@ -1,10 +1,9 @@
 using System.Runtime.CompilerServices;
 using System.Xml;
 using Chummer;
-using Parity.Tests;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Hosted.Tests;
+namespace Chummer.Hosted.Tests;
 
 /// <summary>
 /// Registers, once for this test process, an application host whose folder holds small data files, so that items can be created.
@@ -36,7 +35,7 @@ internal sealed class HostedApplication : IApplicationHost
         Directory.CreateDirectory(Path.Combine(Folder, "lang"));
         Directory.CreateDirectory(Path.Combine(Folder, "data"));
         Directory.CreateDirectory(Path.Combine(Folder, "settings"));
-        File.Copy(Path.Combine(RepositoryPaths.Root, "bin", "settings", "default.xml"), Path.Combine(Folder, "settings", "default.xml"));
+        File.Copy(Path.Combine(RepositoryRoot(), "bin", "settings", "default.xml"), Path.Combine(Folder, "settings", "default.xml"));
         File.WriteAllText(Path.Combine(Folder, "lang", "en-us.xml"), TestData.Language);
         File.WriteAllText(Path.Combine(Folder, "data", "books.xml"), "<chummer><books /></chummer>");
         File.WriteAllText(Path.Combine(Folder, "data", "weapons.xml"), TestData.Weapons);
@@ -49,6 +48,14 @@ internal sealed class HostedApplication : IApplicationHost
         ApplicationHost.Current = new HostedApplication();
         if (GlobalOptions.Instance.Language != "en-us")
             throw new InvalidOperationException("These tests expect the language option of the current user to be en-us, not " + GlobalOptions.Instance.Language + ".");
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ChummerGenSR4.sln")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new DirectoryNotFoundException("No repository root above " + AppContext.BaseDirectory + ".");
     }
 
     public void ShowError(string strText, string strCaption)

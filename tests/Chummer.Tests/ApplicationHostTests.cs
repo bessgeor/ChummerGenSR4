@@ -1,6 +1,6 @@
 using Chummer;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 public sealed class ApplicationHostTests
 {

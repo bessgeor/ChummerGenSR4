@@ -2,9 +2,9 @@ using System.Drawing;
 using System.Windows.Forms;
 using System.Xml;
 using Chummer;
-using Parity.Tests.Fakes;
+using Chummer.Tests.Fakes;
 
-namespace Parity.Tests;
+namespace Chummer.Tests;
 
 // The app's adapters for the character's items; the items' own display names and prints need the application host.
 public sealed class AppAdaptersTests
