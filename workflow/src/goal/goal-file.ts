@@ -42,7 +42,12 @@ function shared<Kept extends z.ZodType>(kept: Kept) {
     rules: z.array(ReviewRuleSchema).optional(),
     /** When a person approved the measure, and the pull request that shows it; absent until then. */
     approved: z
-      .strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() })
+      .strictObject({
+        date: z.iso.date(),
+        pullRequest: z.number().int().positive(),
+        /** Of the goal, its intent and its decisions; the engine needs it (`goal-approval.ts`). */
+        fingerprint: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      })
       .optional(),
   };
 }
