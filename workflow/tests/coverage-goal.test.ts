@@ -5,7 +5,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { CaptureResult } from "../../contracts/generated/typescript/parity-capture-results.js";
 import type { PlannedCase } from "../src/cases/case-plan.js";
-import { goalSha256 } from "../src/goal/met-goal.js";
+import { goalSha256, metGoalsFolder, recordMet } from "../src/goal/met-goal.js";
+import { goalsReady } from "../src/goal/goals-here.js";
 import {
   coverageFolder,
   Exceptions,
@@ -31,6 +32,7 @@ import type { CoverageManifest } from "../src/inventory/coverage-manifest-docume
 import { readRunObservation } from "../src/inventory/run-observations.js";
 import { buildSourceInventory } from "../src/inventory/source-inventory.js";
 import { tooltipsIn } from "../src/inventory/tooltips.js";
+import { workflowPaths } from "../src/paths.js";
 import { parseArguments } from "../src/options/arguments.js";
 import { resolveRunOptions, type RunOptions } from "../src/options/run-options.js";
 import type { LevelCaptureRequest } from "../src/widening/level-capture.js";
@@ -657,6 +659,40 @@ test("a control's tooltip counts once, and a tree whose nodes get one", () => {
   }`;
   const declared = new Set(["lblSource", "lblOld", "treItems"]);
   deepStrictEqual(tooltipsIn("a.cs", code, declared), ["lblSource", "treItems.nodes"]);
+});
+
+test("a goal of discoveries can be worked on by itself, and a goal waits for any other", () => {
+  const root = scratch();
+  const goals = goalsFolder(root);
+  mkdirSync(goals, { recursive: true });
+  const read = (name: string) => JSON.parse(readFileSync(join(goalsFolder(checkout), `${name}.json`), "utf8")) as Record<string, unknown>;
+  const write = (goal: Record<string, unknown>) => writeFileSync(join(goals, `${String(goal["name"])}.json`), JSON.stringify(goal));
+  const model = read("character-model");
+  write(read("coverage"));
+  write(model);
+  write({ ...model, name: "later", after: "character-model" });
+  const resolved = (name: string) => {
+    const start = parseArguments(["--goal", name]);
+    if (start.kind !== "start") throw new Error("expected a start");
+    return resolveRunOptions(start.arguments, {}, { LOCALAPPDATA: root }, root).goal!;
+  };
+  const paths = workflowPaths(root, root);
+  const covering = resolved("coverage");
+  deepStrictEqual([covering.file.name, covering.coverage?.name, covering.comparison], ["coverage", "coverage", null]);
+  throws(() => resolved("later"), /later waits for the goal character-model/);
+  deepStrictEqual(goalsReady(paths), ["coverage"]);
+
+  recordMet(coverageFolder(paths.workflowFolder), covering.file, "wf-1", new Date(0));
+  deepStrictEqual(goalsReady(paths), ["character-model"]);
+  recordMet(metGoalsFolder(paths.workflowFolder), resolved("character-model").file, "wf-2", new Date(0));
+  deepStrictEqual(goalsReady(paths), ["later"]);
+  deepStrictEqual([resolved("later").coverage, resolved("later").comparison], [null, null]);
+
+  // Of several that are ready the one a person approved first comes first.
+  write({ ...model, name: "a", after: undefined, approved: { date: "2027-01-02", pullRequest: 1 } });
+  write({ ...model, name: "b", after: undefined, approved: { date: "2027-01-01", pullRequest: 10 } });
+  write({ ...model, name: "c", after: undefined, approved: { date: "2027-01-01", pullRequest: 9 } });
+  deepStrictEqual(goalsReady(paths), ["later", "c", "b", "a"]);
 });
 
 test("--goal character-model waits for the coverage goal and discovers more, until a thread met it", () => {

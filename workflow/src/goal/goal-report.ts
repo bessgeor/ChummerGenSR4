@@ -3,6 +3,7 @@ import { CoverageOutcomeSchema, describeMeasures } from "../coverage/coverage-re
 import { goalStages } from "../evals/eval-record.js";
 import type { GoalOutcome } from "../loop/outcome.js";
 import { StepModelsSchema } from "./goal-history.js";
+import type { GoalFile } from "./goal-file.js";
 import type { GoalState } from "./goal-state.js";
 import { describeAssessment, type ModelAssessment } from "./model-assessment.js";
 import { describeStyle } from "./style-report.js";
@@ -82,13 +83,13 @@ function measure(assessment: ModelAssessment | null): GoalDocument["before"] {
   return { commit, uses, types, targetFramework, onTarget };
 }
 
-export function goalDocument(threadId: string, goal: GoalState): GoalDocument {
+export function goalDocument(threadId: string, goal: GoalState<GoalFile>): GoalDocument {
   if (goal.status === "working") throw new Error(`The goal ${goal.goal.name} is still worked on.`);
   return GoalDocumentSchema.parse({
     threadId,
     goal: goal.goal.name,
     title: goal.goal.title,
-    areas: goal.goal.areas,
+    areas: goal.goal.step === "develop" ? goal.goal.areas : [],
     status: goal.status,
     reason: goal.reason ?? "",
     before: measure(goal.first),
@@ -101,7 +102,7 @@ export function goalDocument(threadId: string, goal: GoalState): GoalDocument {
 }
 
 /** The goal's lines of the end-of-run report. */
-export function describeGoal(goal: GoalState | null | undefined): string[] {
+export function describeGoal(goal: GoalState<GoalFile> | null | undefined): string[] {
   if (goal == null || goal.status === "working") return [];
   const { name } = goal.goal;
   const { coverage } = goal;
@@ -130,7 +131,7 @@ export function describeGoal(goal: GoalState | null | undefined): string[] {
  * The goal's part of a run's exit status: 2 when captures of a step failed to run. An unmet goal
  * is no failure.
  */
-export function goalStatus(goal: GoalState | null | undefined): 0 | 2 {
+export function goalStatus(goal: GoalState<GoalFile> | null | undefined): 0 | 2 {
   return goal?.steps.some((step) => step.executionFailure) === true ? 2 : 0;
 }
 
@@ -143,7 +144,7 @@ type StepMerges = Readonly<
  * The goal's part of the thread's `outcome.json`. An accepted step counts only once it is merged:
  * the next thread starts from the branch.
  */
-export function goalOutcome(goal: GoalState | null, merges: StepMerges): GoalOutcome | null {
+export function goalOutcome(goal: GoalState<GoalFile> | null, merges: StepMerges): GoalOutcome | null {
   if (goal === null) return null;
   if (goal.status === "working") throw new Error(`The goal ${goal.goal.name} is still worked on.`);
   const accepted = goal.steps.filter((step) => step.outcome === "promoted");

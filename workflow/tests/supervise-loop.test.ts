@@ -57,6 +57,8 @@ test("a stopped loop is resumed and a failed one is started again with its optio
   deepStrictEqual([status, started, failures], [0, [["--pull-requests", "--hands-over", "none"], ["--resume", "loop-1", "--hands-over", "none"]], ["loop-1 3"]]);
   const failed = await supervise([ended("loop-1", 2), fine], [loopDocument("loop-1", "failed", { maxRuns: 5 }, 2)]);
   deepStrictEqual(failed.started[1], ["--case", "a", "--max-runs", "3", "--saturation", "2", "--pull-requests", "--hands-over", "none"]);
+  const goals = await supervise([ended("loop-1", 2), fine], [loopDocument("loop-1", "failed", { arguments: [], goals: true })]);
+  deepStrictEqual(goals.started[1], ["--saturation", "2", "--pull-requests", "--goals", "--hands-over", "none"]);
 });
 
 test("a loop that ended well, was stopped by a person, never started or publishes nothing is not repaired", async () => {

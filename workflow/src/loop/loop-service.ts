@@ -5,7 +5,7 @@ import type { CheckResult } from "../diagnosis/check.js";
 import type { ClusterDiagnosis } from "../diagnosis/cluster-diagnosis.js";
 import type { ThreadDiscovery } from "../discovery/thread-discovery.js";
 import { goalOutcome } from "../goal/goal-report.js";
-import type { SourceGoal } from "../goal/goal-file.js";
+import type { GoalFile, SourceGoal } from "../goal/goal-file.js";
 import type { GoalState } from "../goal/goal-state.js";
 import type { InventorySummary } from "../inventory/inventory-service.js";
 import type { RunOptions } from "../options/run-options.js";
@@ -60,7 +60,7 @@ export type ConcludeInput = {
   /** The retake's `retake.json`, or null when no retake ran. */
   readonly retakePath: string | null;
   /** The thread's work toward its goal, or null when it did none. */
-  readonly goal: GoalState | null;
+  readonly goal: GoalState<GoalFile> | null;
 };
 
 /** The thread's outcome and the path of its `outcome.json`. */
@@ -164,7 +164,9 @@ export class LoopService {
     const path = join(this.dependencies.threadFolder(input.threadId), "outcome.json");
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`);
-    if (document.goal?.status === "met") this.dependencies.recordMet(input.goal!.goal, input.threadId);
+    // The coverage service records a goal of discoveries itself, with the original's methods beside it.
+    const goal = input.goal?.goal;
+    if (document.goal?.status === "met" && goal?.step === "develop") this.dependencies.recordMet(goal, input.threadId);
     return { document, path };
   }
 }

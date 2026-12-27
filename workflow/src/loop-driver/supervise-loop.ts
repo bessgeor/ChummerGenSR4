@@ -76,12 +76,12 @@ export type SupervisorDependencies = {
 function nextArguments(document: LoopDocument, isIdle: boolean): string[] | null {
   if (document.status === "running") return ["--resume", document.loopId];
   if (document.status !== "failed" && !isIdle) return null;
-  const { arguments: options, maxRuns, saturation, pullRequests } = document.options;
+  const { arguments: options, maxRuns, saturation, pullRequests, goals } = document.options;
   const left = maxRuns === null ? null : maxRuns - document.iterations.length;
   if (left !== null && left <= 0) return null;
   return [
     ...options, ...(left === null ? [] : ["--max-runs", String(left)]), ...(saturation === undefined ? [] : ["--saturation", String(saturation)]),
-    ...(pullRequests === true ? ["--pull-requests"] : []),
+    ...(pullRequests === true ? ["--pull-requests"] : []), ...(goals === true ? ["--goals"] : []),
   ];
 }
 

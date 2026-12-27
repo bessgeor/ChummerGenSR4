@@ -4,6 +4,7 @@ import type { ThreadProgress } from "../graph/run-workflow.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Publication } from "../publication/publication-document.js";
 import type { Arguments } from "../options/arguments.js";
+import { nextGoal, threadArguments } from "./goal-order.js";
 import type { AutoTuningResult, AutoTuningStart } from "../tuning/tune-commands.js";
 import { defaultSaturation, type Decision, type Iteration, type LoopDocument, type LoopProgress, type ThreadSummary } from "./loop-document.js";
 
@@ -25,6 +26,8 @@ export interface LoopSteps {
   resumeThread(threadId: string, reason: string): Promise<number>;
   /** Publishes the fixes the loop merged and the cases its discoveries admitted as pull requests and merges those CI passed; what failed is part of the result. */
   publish(): Promise<Publication>;
+  /** The goals of the repository that work may start on, in their order. */
+  readyGoals(): readonly string[];
   /** What the finished thread changed, from its `outcome.json` and the commits of its merges. */
   threadSummary(threadId: string): ThreadSummary;
   /** Whether the automatic tuning holds the tuning `tuningId`, in progress or ended. */
@@ -122,13 +125,19 @@ export function changes(iteration: Iteration): string[] {
   ];
 }
 
+/** The iterations that had the current one's goal. Without `--goals` no iteration names one, so these are all. */
+function sameGoal(document: LoopProgress): Iteration[] {
+  const { goal } = current(document);
+  return document.iterations.filter((iteration) => iteration.goal === goal);
+}
+
 /**
- * How many discoveries in a row, up to the current iteration's, admitted nothing. A thread that did not discover is passed
+ * How many discoveries in a row, up to the current iteration's and for its goal, admitted nothing. A thread that did not discover is passed
  * over, whatever it changed.
  */
 export function emptyDiscoveries(document: LoopProgress): number {
   let count = 0;
-  for (const { summary } of [...document.iterations].reverse()) {
+  for (const { summary } of sameGoal(document).reverse()) {
     if (summary?.discovered !== true) continue;
     if (summary.admitted.length > 0) break;
     count++;
@@ -165,16 +174,17 @@ export const goalPatience = 3;
  * too, since the next one would end the same way; one that changed something else is passed over. The next thread plans anew and is told what was
  * rejected. A goal held until its cases cover enough leaves nothing for the next thread but the discovery's work, which
  * `saturation` judges, and fewer than `goalPatience` threads in a row that did not discover do not end it; such a thread does not count toward the
- * patience for steps. Null when no thread of the loop worked on a goal.
+ * patience for steps. In a loop with `--goals` only the threads for the last one's goal count. Null when no thread of the loop worked on a goal.
  */
 export function goalWork(document: LoopProgress): { readonly goOn: boolean; readonly reason: string } | null {
-  const worked = document.iterations.flatMap((iteration) => (iteration.summary?.goal == null ? [] : [iteration.summary.goal]));
+  const iterations = sameGoal(document);
+  const worked = iterations.flatMap((iteration) => (iteration.summary?.goal == null ? [] : [iteration.summary.goal]));
   const last = worked.at(-1);
   if (last === undefined) return null;
   if (last.status === "met") return { goOn: false, reason: `the goal ${last.name} is met` };
   if (last.coverage?.met === false) {
     // A thread that promoted a fix does not discover: the next one shows what the fix left to do.
-    const newestFirst = [...document.iterations].reverse();
+    const newestFirst = [...iterations].reverse();
     const since = newestFirst.findIndex((iteration) => iteration.summary?.discovered === true);
     const undiscovered = since === -1 ? newestFirst.length : since;
     const held = `the goal ${last.name} is ${last.reason ?? "held"}`;
@@ -182,7 +192,7 @@ export function goalWork(document: LoopProgress): { readonly goOn: boolean; read
     return { goOn: undiscovered < goalPatience, reason: `${held}; ${undiscovered} of ${goalPatience} threads in a row did not discover` };
   }
   let fruitless = 0;
-  for (const iteration of [...document.iterations].reverse()) {
+  for (const iteration of [...iterations].reverse()) {
     const goal = iteration.summary?.goal ?? null;
     if (goal !== null && goal.promoted.length > 0) break;
     if (goal?.coverage?.met === false) continue;
@@ -196,28 +206,34 @@ export function goalWork(document: LoopProgress): { readonly goOn: boolean; read
 /**
  * After the tuning: `failed` when the tuning's job failed (exit status 2), whatever the thread changed; else the next
  * thread when the iteration changed something, or its discovery left feasible untried targets before saturation (see
- * `saturation`), or its goal is not met (see `goalWork`), and the limit is not reached; else `converged`.
+ * `saturation`), or its goal is not met (see `goalWork`), and the limit is not reached; else `converged`. A loop with
+ * `--goals` leaves an unmet goal then and goes on while another of the `ready` ones is left.
  */
-export function decide(document: LoopProgress): Decision {
+export function decide(document: LoopProgress, ready: readonly string[] = []): Decision {
   const iteration = current(document);
   const tuning = iteration.tuning;
   if (tuning?.kind === "tuning" && tuning.outcome === "failed") {
     return { next: "failed", reasons: [`tuning ${tuning.tuningId} failed with exit status ${tuning.exitStatus ?? "none"}: its execution failures need a person`] };
   }
   let reasons = changes(iteration);
+  let left = {};
   if (reasons.length === 0) {
     const discovery = saturation(document);
     const goal = goalWork(document);
     if (!discovery.goOn && goal?.goOn !== true) {
-      return {
-        next: "converged", reasons: ["the thread and the tuning after it changed nothing", discovery.reason, ...(goal === null ? [] : [goal.reason])],
-      };
+      const ended = ["the thread and the tuning after it changed nothing", discovery.reason, ...(goal === null ? [] : [goal.reason])];
+      // A goal that was met is ready no more.
+      if (iteration.goal != null && ready.includes(iteration.goal)) left = { left: iteration.goal };
+      const next = iteration.goal === undefined ? null : nextGoal(document, ready.filter((name) => name !== iteration.goal));
+      if (next === null) return { next: "converged", reasons: ended, ...left };
+      reasons = [...ended, `the goal ${next} is ready`];
+    } else {
+      reasons = goal?.goOn === true ? [goal.reason] : [discovery.reason];
     }
-    reasons = goal?.goOn === true ? [goal.reason] : [discovery.reason];
   }
   const runs = document.options.maxRuns;
-  if (runs !== null && document.iterations.length >= runs) return { next: "limit", reasons: [...reasons, `${runs} of --max-runs ${runs} threads ran`] };
-  return { next: "thread", reasons };
+  if (runs !== null && document.iterations.length >= runs) return { next: "limit", reasons: [...reasons, `${runs} of --max-runs ${runs} threads ran`], ...left };
+  return { next: "thread", reasons, ...left };
 }
 
 /**
@@ -249,12 +265,13 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
       const last = state.document.iterations.at(-1)?.thread;
       const why = last === undefined ? null : steps.handOver?.(last) ?? null;
       if (why !== null) throw new HandOver(why);
+      const chosen = state.document.options.goals === true ? { goal: nextGoal(state.document, steps.readyGoals()) } : {};
       const iteration: Iteration = {
-        thread: steps.newThreadId(), startedUtc: steps.now().toISOString(), endedUtc: null, exitStatus: null, summary: null, tuning: null, decision: null,
+        thread: steps.newThreadId(), ...chosen, startedUtc: steps.now().toISOString(), endedUtc: null, exitStatus: null, summary: null, tuning: null, decision: null,
       };
       const document: LoopProgress = { ...state.document, iterations: [...state.document.iterations, iteration] };
       steps.writeLoop(document);
-      steps.log(`Loop ${state.loopId}: thread ${document.iterations.length} is ${iteration.thread}.`);
+      steps.log(`Loop ${state.loopId}: thread ${document.iterations.length} is ${iteration.thread}${iteration.goal == null ? "" : `, for the goal ${iteration.goal}`}.`);
       return { document, exitStatus: null };
     }))
     .addNode("run_thread", pausable(async (state: LoopStateValue) => {
@@ -284,7 +301,7 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
         steps.log(`Loop ${state.loopId}: resuming thread ${thread}.`);
         exitStatus = await steps.resumeThread(thread, threadReason(document));
       } else {
-        exitStatus = await steps.runThread(thread, state.arguments, threadReason(document));
+        exitStatus = await steps.runThread(thread, threadArguments(state.arguments, current(document)), threadReason(document));
       }
       if (exitStatus === threadSetupErrorStatus) throw new SetupError(`Thread ${thread} of loop ${state.loopId} stopped with exit status ${exitStatus}; the loop stays running.`);
       return { document, exitStatus };
@@ -326,9 +343,9 @@ export function buildLoopGraph(steps: LoopGraphSteps) {
       return { document: recordIteration(steps, state.document, { tuning }) };
     }))
     .addNode("decide", pausable(async (state: LoopStateValue) => {
-      const decided = decide(state.document);
+      const decided = decide(state.document, state.document.options.goals === true ? steps.readyGoals() : []);
       const decision: Decision = decided.next === "thread" && steps.stopRequested()
-        ? { next: "stopped", reasons: [...decided.reasons, stopReason("next thread")] }
+        ? { ...decided, next: "stopped", reasons: [...decided.reasons, stopReason("next thread")] }
         : decided;
       const status = decision.next === "thread" ? "running" : decision.next;
       steps.log(`Loop ${state.loopId}: ${decision.next === "thread" ? "next thread" : decision.next}; ${decision.reasons.join("; ")}.`);

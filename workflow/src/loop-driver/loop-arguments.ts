@@ -1,14 +1,14 @@
 import { SetupError } from "../host/setup-error.js";
-import { parseArguments, type Arguments } from "../options/arguments.js";
+import { allowGoal, parseArguments, partialSuite, type Arguments } from "../options/arguments.js";
 import { checkLoopId, defaultSaturation } from "./loop-document.js";
 
 /**
  * `npm run loop`: a start with the options every thread is started with, the most threads the loop runs (null: no limit)
- * how many discoveries in a row that admit nothing end it and whether it publishes its fixes, tunings and discovered cases, a resume of a loop that stopped, or a stop request for a loop.
+ * how many discoveries in a row that admit nothing end it and whether it publishes its fixes, tunings and discovered cases and takes the repository's goals in order, a resume of a loop that stopped, or a stop request for a loop.
  */
 export type LoopCommand =
   | { readonly kind: "help" }
-  | { readonly kind: "start"; readonly options: readonly string[]; readonly arguments: Arguments; readonly maxRuns: number | null; readonly saturation: number; readonly pullRequests: boolean }
+  | { readonly kind: "start"; readonly options: readonly string[]; readonly arguments: Arguments; readonly maxRuns: number | null; readonly saturation: number; readonly pullRequests: boolean; readonly goals: boolean }
   | { readonly kind: "resume"; readonly loopId: string }
   | { readonly kind: "stop"; readonly loopId: string }
   /** `--pause` or `--unpause` of a loop, or of one of its desktop lanes (`lane`). */
@@ -34,13 +34,16 @@ Runs workflow threads one after another, each started as npm start would start i
 an automatic tuning (npm run eval -- tune auto), which tunes only when it is due. The next thread starts when the last
 one merged a fix or admitted a scenario, or the tuning activated a configuration, or when its discovery admitted nothing
 but left feasible untried targets and fewer than --saturation discoveries in a row admitted nothing; a thread that did not
-discover counts toward neither. With --goal, the next thread also starts while the goal is not met, until 3 threads in a
+discover counts toward neither. With --goal or --goals, the next thread also starts while the goal is not met, until 3 threads in a
 row merged no step. The loop is recorded in out/loop/<loop>/loop.json, with each thread's coverage, and
 checkpointed in out/loop/checkpoints.sqlite.
 
   --max-runs <n>               run at most n threads (default: no limit)
   --saturation <n>             end converged after n discoveries in a row that admitted nothing, also when feasible
                                untried targets remain (default: 2)
+  --goals                      work toward the goals in workflow/goals/ one after another, instead of the one --goal names:
+                               before each thread the loop takes the goal that was approved first of those that wait for
+                               no other, and leaves one with which it gets no further
   --pull-requests              after each thread, push every fix and tuning the loop merged and every discovery's new
                                cases that the default branch of origin lacks, open a pull request for each and merge it once CI's
                                gate passed, one after the other; uses the GitHub CLI's sign-in (default: nothing is
@@ -115,12 +118,17 @@ export function parseLoopArguments(args: readonly string[]): LoopCommand {
   let runs: number | null = null;
   let saturation: number | null = null;
   let pullRequests = false;
+  let goals = false;
   for (let index = 0; index < args.length; index++) {
     const option = args[index]!;
     const reason = excluded.get(option);
     if (reason !== undefined) throw new SetupError(`npm run loop does not take ${option}: ${reason}.`);
     if (option === "--pull-requests") {
       pullRequests = true;
+      continue;
+    }
+    if (option === "--goals") {
+      goals = true;
       continue;
     }
     if (option === "--max-runs" || option === "--saturation") {
@@ -133,5 +141,11 @@ export function parseLoopArguments(args: readonly string[]): LoopCommand {
   }
   const command = parseArguments(options, "npm run loop -- --help");
   if (command.kind !== "start") throw new Error(`The options ${options.join(" ")} did not parse as a start.`);
-  return { kind: "start", options, arguments: command.arguments, maxRuns: runs, saturation: saturation ?? defaultSaturation, pullRequests };
+  if (goals) {
+    if (command.arguments.goal !== null) throw new SetupError("Give --goal or --goals: the loop works toward one goal, or takes the repository's in order.");
+    allowGoal("--goals", command.arguments);
+    const partial = partialSuite(command.arguments);
+    if (partial.length > 0) throw new SetupError(`--goals needs every case and discovery, since a goal can be one of coverage: leave out ${partial.join(", ")}.`);
+  }
+  return { kind: "start", options, arguments: command.arguments, maxRuns: runs, saturation: saturation ?? defaultSaturation, pullRequests, goals };
 }

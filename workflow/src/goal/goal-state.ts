@@ -2,7 +2,7 @@ import type { CoverageOutcome } from "../coverage/coverage-report.js";
 import type { QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { GoalStage } from "../evals/eval-record.js";
 import type { ReviewOutput } from "../repair/review.js";
-import type { SourceGoal } from "./goal-file.js";
+import type { GoalFile, SourceGoal } from "./goal-file.js";
 import type { StepModels } from "./goal-history.js";
 import type { GoalPlan, PlannedTest } from "./goal-schemas.js";
 import type { TestCounts } from "./goal-tests.js";
@@ -121,9 +121,12 @@ export type GoalStepSummary = {
  */
 export type GoalStatus = "working" | "met" | "unmet";
 
-/** Where a thread's work on its goal stands; checkpointed with the thread. */
-export type GoalState = {
-  readonly goal: SourceGoal;
+/**
+ * Where a thread's work on its goal stands; checkpointed with the thread. A goal of discoveries ends
+ * where it is measured, so only one that changes the source gets as far as steps.
+ */
+export type GoalState<Goal extends GoalFile = SourceGoal> = {
+  readonly goal: Goal;
   readonly status: GoalStatus;
   readonly reason: string | null;
   readonly next: GoalPhase;

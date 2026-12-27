@@ -22,6 +22,7 @@ import { resolveRunOptions } from "../options/run-options.js";
 import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { jobsPauseWithLoop, type BesideJob } from "./beside-round.js";
+import { threadArguments } from "./goal-order.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import type { LoopDocument } from "./loop-document.js";
 
@@ -55,7 +56,7 @@ export function aheadWork(repositoryRoot: string, loopFolder: string, document: 
   const command = parseLoopArguments([...document.options.arguments]);
   if (command.kind !== "start") return null;
   const profile = loadProfile(process.env);
-  const options = resolveRunOptions(command.arguments, profile, process.env, repositoryRoot);
+  const options = resolveRunOptions(threadArguments(command.arguments, document.iterations.at(-1)!), profile, process.env, repositoryRoot);
   if (options.discovery == null) return null;
   return {
     reason: `the scenarios of ${due.thread} are written ahead`,

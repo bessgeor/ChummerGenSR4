@@ -112,3 +112,18 @@ export function describeStanding(name: string, standing: GoalStanding): string {
   const after = standing.state === "waiting" ? ` for ${standing.after}` : "";
   return `Goal ${name}: ${standing.state}${after}`;
 }
+
+/** The goals that work may start on, the one approved first first; pull requests of a day go by number. */
+export function readyGoals(
+  goals: ReadonlyMap<string, GoalFile>,
+  standings: ReadonlyMap<string, GoalStanding>,
+): string[] {
+  const key = ({ approved, name }: GoalFile) => {
+    const number = String(approved?.pullRequest ?? 0).padStart(9, "0");
+    return `${approved?.date ?? ""} ${number} ${name}`;
+  };
+  return [...goals.values()]
+    .filter((goal) => standings.get(goal.name)?.state === "approved")
+    .sort((left, right) => (key(left) < key(right) ? -1 : 1))
+    .map((goal) => goal.name);
+}

@@ -616,6 +616,18 @@ test("a thread that only covers builds nothing, fixes nothing and takes no step,
   match(met.goal().reason, /^the goal coverage is met: the next thread compares the build/);
 });
 
+test("a goal of discoveries is met when the cases cover all of it, and takes no step", async () => {
+  const goal = coverageGoal();
+  const measure = { covered: 3, total: 3, atLeast: 100 };
+  const measures = { controls: measure, actions: measure, messages: measure, methods: measure, characters: measure };
+  const run = goalHarness({ options: { file: goal }, coverage: { goal, outcome: { goal: "coverage", met: true, measures } } });
+  equal(await run.start(), 1, run.lines.join("\n"));
+  const { status, steps, areas, reason } = run.goal();
+  deepStrictEqual([run.kinds(), status, steps, areas], [[], "met", [], []]);
+  equal(reason, "the cases cover all it asks for");
+  equal(existsSync(join(run.root, "goals", "coverage-met.json")), false, "the measure records it");
+});
+
 test("a goal takes no step before the build does what the original did in every case", async () => {
   const goal = coverageGoal();
   const run = goalHarness({ comparison: { goal, held: "held until: 1 of 9 cases differ" } });

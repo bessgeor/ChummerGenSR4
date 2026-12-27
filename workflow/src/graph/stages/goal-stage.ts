@@ -1,12 +1,12 @@
 import { END, START, StateGraph, type LangGraphRunnableConfig } from "@langchain/langgraph";
-import type { GoalInput, GoalUpdate } from "../../goal/goal-service.js";
+import type { GivenGoalInput, GoalUpdate } from "../../goal/goal-service.js";
 import type { GoalPhase } from "../../goal/goal-state.js";
 import { pausable } from "../../loop/loop-control.js";
 import type { GoalSteps } from "../workflow-graph.js";
 import { WorkflowState, type WorkflowStateValue } from "../workflow-state.js";
 import { requireStore } from "./stage-support.js";
 
-function goalInput(state: WorkflowStateValue, config: LangGraphRunnableConfig): GoalInput {
+function goalInput(state: WorkflowStateValue, config: LangGraphRunnableConfig): GivenGoalInput {
   const { goalWork: goal, accepted, fingerprints, threadId, options, widenings } = state;
   if (goal == null || accepted === null || fingerprints === null) {
     throw new Error("The goal stage was not prepared.");

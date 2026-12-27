@@ -6,7 +6,7 @@ import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import type { ComposedWorkflow } from "../compose-workflow.js";
 import type { EvalContext } from "../evals/eval-context.js";
 import { graphEnded } from "../graph/graph-ended.js";
-import { goalsMetHere } from "../goal/goals-here.js";
+import { goalsMetHere, goalsReady } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
 import { acquireExclusiveLock } from "../host/exclusive-lock.js";
 import { SetupError } from "../host/setup-error.js";
@@ -84,6 +84,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
       registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
     }),
+    readyGoals: () => goalsReady(evalContext.paths),
     threadSummary: (threadId) => readThreadSummary(threadId, host.threadFolder(threadId), treeOf),
     tuningStarted: (tuningId) => startedAutoTuning(evalContext.paths.evalsFolder, tuningId),
     tune: async (onStart, recorded, reason) => {
@@ -248,7 +249,7 @@ export async function runLoop(command: Extract<LoopCommand, { kind: "start" | "r
       release = acquireExclusiveLock(dependencies.paths.lock(newId), `Loop ${newId} is running in another process`, lockWaitMilliseconds);
       loopId = newId;
       const document: LoopProgress = {
-        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation, ...(command.pullRequests ? { pullRequests: true } : {}) }, status: "running", iterations: [],
+        schemaVersion: 1, loopId, startedUtc: startedUtc.toISOString(), options: { arguments: [...command.options], maxRuns: command.maxRuns, saturation: command.saturation, ...(command.pullRequests ? { pullRequests: true } : {}), ...(command.goals ? { goals: true } : {}) }, status: "running", iterations: [],
       };
       log(`Loop ${loopId}: ${dependencies.paths.document(loopId)}`);
       log(`Resume it after an interruption with: npm run loop -- --resume ${loopId}; stop it with: npm run loop -- --stop ${loopId}`);
