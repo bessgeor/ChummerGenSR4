@@ -1,6 +1,6 @@
 // Fails when a file of the harness holds a line of the app's code, or a project of it links the app. The app is under the GPL and the harness is not, so
 // none of its code may be copied in, a sample in a test included: write a made-up one instead.
-//   node ci/app-lines.mjs
+//   node ci/app-lines.mjs [<the project's checkout>]     the harness's own checkout when it is left out
 //
 // A line of the app counts when it is long enough and names enough things to be somebody's own; `using System;` or
 // `return true;` is anybody's. It is found inside a longer line too, as in a quoted string.
@@ -72,13 +72,15 @@ export function linksIn(file, text, folders) {
 export const isExcepted = (exceptions, file, line) =>
   exceptions.some(({ path, line: only }) => (path.endsWith("/") ? file.startsWith(path) : file === path) && (only === undefined || only === line));
 
-/** The app's lines in the harness of a checkout. */
-export function check(root) {
-  const tracked = (...folders) => execFileSync("git", ["ls-files", "-z", "--", ...folders], { cwd: root, encoding: "utf8", maxBuffer: 1 << 27 }).split("\0").filter((file) => file !== "");
+/** The lines of a project's app in the harness of a checkout. */
+export function check(root, project = root) {
+  const trackedIn = (checkout, ...folders) => execFileSync("git", ["ls-files", "-z", "--", ...folders], { cwd: checkout, encoding: "utf8", maxBuffer: 1 << 27 }).split("\0").filter((file) => file !== "");
+  const tracked = (...folders) => trackedIn(root, ...folders);
   const read = (file) => readFileSync(join(root, file), "utf8");
-  const { compiledFolders } = JSON.parse(read("workflow/adapter.json"));
+  const readApp = (file) => readFileSync(join(project, file), "utf8");
+  const { compiledFolders } = JSON.parse(readApp("workflow/adapter.json"));
   const exceptions = JSON.parse(read("ci/app-lines-exceptions.json"));
-  const index = indexLines(tracked(...compiledFolders).filter((file) => file.endsWith(".cs")).map((file) => [file, read(file)]));
+  const index = indexLines(trackedIn(project, ...compiledFolders).filter((file) => file.endsWith(".cs")).map((file) => [file, readApp(file)]));
   if (index.size === 0) throw new Error(`No code of the app in ${compiledFolders.join(", ")}: nothing could be compared`);
   const links = tracked("parity/").filter((file) => /\.(?:csproj|props|targets|slnx)$/.test(file)).flatMap((file) => linksIn(file, read(file), [...compiledFolders, "tests"]).map((hit) => ({ file, ...hit })));
   const ownership = readOwnership(root);
@@ -88,7 +90,8 @@ export function check(root) {
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const hits = check(resolve(import.meta.dirname, ".."));
+  const harness = resolve(import.meta.dirname, "..");
+  const hits = check(harness, resolve(process.argv[2] ?? harness));
   for (const { file, number, line, place } of hits) console.error(`${file}:${number}: ${line}\n  the app's: ${place}`);
   if (hits.length > 0) {
     console.error(`::error::${hits.length} lines of the app's code, or links to it, in the harness. The app is under the GPL and the harness is not: write made-up lines instead, and put tests of the app in tests/. Only a person adds an exception.`);

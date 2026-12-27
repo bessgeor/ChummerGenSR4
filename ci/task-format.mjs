@@ -8,17 +8,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readGoal } from "../workflow/src/goal/goal-file.ts";
+import { dirname, join } from "node:path";
 import { validatePlan } from "../workflow/src/goal/goal-schemas.ts";
 import { taskFile } from "../workflow/src/goal/goal-task.ts";
+import { fixtureGoal as goal } from "../workflow/tests/goal-fixtures.ts";
 
 const packageName = "@opengsd/gsd-path@1.7.1";
 const sha512 = "FX9MaesP/7t0GloLFMda5bHqY8XAJWrex3JBk9gsezy1PlxJ4cFWB+/hxGxwy3Zv+fhFOP5AX9Bur7uIv1i+CQ==";
 
-const checkout = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const goal = readGoal(checkout, "character-model");
 const { project } = goal.acceptance.tests[0];
 
 /** A plan with all that can trip a reader of front matter and sections. */

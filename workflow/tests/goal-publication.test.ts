@@ -1,8 +1,7 @@
 import { deepStrictEqual, equal, match, ok, throws } from "node:assert/strict";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { CoverageGoalSchema, readGoalFile, type GoalFile } from "../src/goal/goal-file.js";
 import {
   blockGoal,
@@ -12,13 +11,13 @@ import {
   standingLines,
 } from "../src/goal/goals-here.js";
 import { goalSha256, readGoals, recordMet } from "../src/goal/met-goal.js";
+import { projectRoot } from "../src/project-root.js";
 import { publishGoals } from "../src/publication/goal-publication.js";
 import type { Publication } from "../src/publication/publication-document.js";
 import { gitHubHost, type GateState } from "../src/publication/pull-request-host.js";
 import { publishingRepository } from "./publication-fixtures.js";
 import { scratch } from "./diagnosis-fixtures.js";
 
-const checkout = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const statements: GoalFile["statements"] = [{ says: "The model is clean.", proof: "measure", kept: "measure" }];
 const approved = { date: "2026-12-27", pullRequest: 1 };
 
@@ -130,7 +129,7 @@ test("no record is published while the default branch lacks what the goal was me
 });
 
 test("a coverage goal's record goes with the ways that keep it, and not without them", async () => {
-  const goal = { ...readGoalFile(checkout, "coverage", CoverageGoalSchema), approved };
+  const goal = { ...readGoalFile(projectRoot, "coverage", CoverageGoalSchema), approved };
   const repository = publishing(goal);
   const folder = join(repository.paths.workflowFolder, "coverage");
   recordMet(folder, goal, "wf-1", metUtc);
@@ -205,14 +204,14 @@ test("a goal is proposed, waiting, approved or guarded, and a changed goal is gu
 });
 
 test("a met coverage goal's ways are checked on another source, and an unmet one's are not", () => {
-  const paths = { repositoryRoot: checkout, workflowFolder: join(scratch("goal-ways-"), "workflow") };
-  deepStrictEqual(brokenWaysHere(paths, checkout, []), []);
-  const goal = readGoalFile(checkout, "coverage", CoverageGoalSchema);
+  const paths = { repositoryRoot: projectRoot, workflowFolder: join(scratch("goal-ways-"), "workflow") };
+  deepStrictEqual(brokenWaysHere(paths, projectRoot, []), []);
+  const goal = readGoalFile(projectRoot, "coverage", CoverageGoalSchema);
   const folder = join(paths.workflowFolder, "coverage");
   recordMet(folder, goal, "wf-1", metUtc);
   const ways = { schemaVersion: 1, goal: "coverage", cases: {} };
   writeFileSync(join(folder, "coverage-ways.json"), JSON.stringify(ways));
-  const [broken] = brokenWaysHere(paths, checkout, []);
+  const [broken] = brokenWaysHere(paths, projectRoot, []);
   equal(broken!.goal, "coverage");
   match(broken!.text, /controls have no way/);
 });

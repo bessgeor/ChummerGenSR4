@@ -59,7 +59,7 @@ A change SHALL be archived with `openspec archive <change-name>` in the final co
 - **AND** `npm run openspec:validate` still passes
 
 ### Requirement: Continuous integration runs what a change affects
-The repository SHALL run GitHub Actions for every pull request and every push to `master`, in full on a schedule, and on request. A plan job SHALL decide from the changed files which of these run: the type check, the contract checks (drift and TypeScript round trip), the validation of specs and fixes, the workflow's test files, and the .NET tests with a build of the app. A workflow test file SHALL run when a file it can reach changed. A change the planner cannot place SHALL run everything. A push to `master` SHALL be planned from the last commit on `master` whose run passed.
+The repository SHALL run GitHub Actions for every pull request and every push to `master`, in full on a schedule, and on request. A plan job SHALL decide from the changed files which of these run: the type check, the contract checks (drift and TypeScript round trip), the validation of specs and fixes, the workflow's test files, the tests of the parity tools, and the build of the app with its tests. A workflow test file SHALL run when a file it can reach changed. A change the planner cannot place SHALL run everything. A push to `master` SHALL be planned from the last commit on `master` whose run passed.
 
 #### Scenario: Only the tests that reach a file
 - **WHEN** a pull request changes one file under `workflow/src/`
@@ -117,7 +117,7 @@ No tracked file on the harness's side of `ci/ownership.json` SHALL hold a line o
 - **THEN** the check fails and names both lines
 
 ### Requirement: The app's tests stand apart from the harness's
-Tests of the app's own code SHALL stand in projects under `tests/`. No project file under `parity/` SHALL reference or compile a file of the app's compiled folders or of `tests/`, and `ci/app-lines.mjs` SHALL fail for each one that does and SHALL name it. Continuous integration SHALL run the tests of both sides when the app's code changes, and so SHALL a step toward the goal `character-model`.
+Tests of the app's own code SHALL stand in projects under `tests/`. No project file under `parity/` SHALL reference or compile a file of the app's compiled folders or of `tests/`, and `ci/app-lines.mjs` SHALL fail for each one that does and SHALL name it. Continuous integration SHALL run the app's tests and every other test that reads the app when the app's code changes. A step toward the goal `character-model` SHALL run the tests of both sides.
 
 #### Scenario: A tool test that compiles a file of the app
 - **WHEN** a project under `parity/tests/` includes `Chummer/TreeNodeView.cs`
@@ -125,7 +125,7 @@ Tests of the app's own code SHALL stand in projects under `tests/`. No project f
 
 #### Scenario: A change of the app's library
 - **WHEN** a pull request changes a file of `Core/`
-- **THEN** the tests in `tests/` and those in `parity/tests/` run
+- **THEN** the tests in `tests/`, the parity tools' tests on the project and the workflow tests that read the app run
 
 ### Requirement: The app's tests keep their share of its library
 For a pull request that changes the app or its tests, CI SHALL measure which share of the code lines of the app's library the C# tests of the app run, on the commit the change is merged into and on the merged result. It SHALL fail when the second share is smaller, by however little, and SHALL print both. It SHALL name the methods that tests ran before, that are still there and that no test runs now, also when the share is kept; such a method alone SHALL NOT fail it. A method that is gone SHALL count by the only new method with the same name and parameters, or else with the same class and name. A measure without a result SHALL fail.
