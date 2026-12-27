@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import { documentText } from "../discovery/registry.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { GoalFileSchema, type GoalFile } from "../goal/goal-file.js";
@@ -104,7 +105,7 @@ async function publishGoal(
           const files = [[goalRecordPath(goal.name), recordText(item)]] as const;
           const tree = treeWith(git, parents.at(-1)!, files);
           const onto = parents.flatMap((parent) => ["-p", parent]);
-          return git(["commit-tree", tree, ...onto, "-F", "-"], { input: `${title}\n` }).trim();
+          return git(["commit-tree", tree, ...onto, "-F", "-"], { input: `${title}\n\n${evolutionTrailer}\n` }).trim();
         },
         isOutdated: () => false,
       },

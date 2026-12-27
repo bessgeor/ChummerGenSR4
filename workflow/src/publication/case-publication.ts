@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { SetupError } from "../host/setup-error.js";
 import { readAttempts } from "../discovery/attempts.js";
@@ -31,7 +32,7 @@ function commitCases(dependencies: CasePublicationDependencies, local: Cases, di
   const base = casesAt(git, onto, local.registry);
   const added = newCases(git, onto, base, local, names).find((item) => item.discovery === discovery) ?? { discovery, entries: [], withheld: [] };
   return git(["commit-tree", treeWith(git, onto, caseFileTexts(withCases(base, local, added))), ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], {
-    input: `Add ${count(added.entries.length)} the loop discovered\n\nLoop-Cases: ${discovery}\n`,
+    input: `Add ${count(added.entries.length)} the loop discovered\n\nLoop-Cases: ${discovery}\n${evolutionTrailer}\n`,
   }).trim();
 }
 

@@ -144,6 +144,9 @@ internal sealed class SideExecutor(IUiDriver driver)
             case SaveReloadAction:
                 session.SaveReload();
                 break;
+            case HoverAction hover:
+                session.Hover(hover.Control);
+                break;
             case CaptureAction capture:
                 string path = capturePath(capture.CaptureName);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);

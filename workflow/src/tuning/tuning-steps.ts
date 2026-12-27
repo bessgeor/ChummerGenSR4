@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import type { BaseStore } from "@langchain/langgraph-checkpoint";
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -177,6 +178,7 @@ export function tuningSteps(dependencies: TuningStepsDependencies): TuningRun {
 Cycle ${cycle.cycleId} of the automatic tuning ${state.tuningId} on the dataset ${datasetLabel(cycle.options.dataset)}.
 
 ${tuningCommitTrailer}: ${cycle.cycleId}
+${evolutionTrailer}
 `;
       const commit = repository.commit(workspace, cycle.cycleId, message);
       recordAutoTuning(evalsFolder, state.tuningId, { commit });

@@ -8,6 +8,7 @@ export const OperationSchema = z.enum([
     "click",
     "close",
     "contextMenu",
+    "hover",
     "launch",
     "saveReload",
     "selectItem",

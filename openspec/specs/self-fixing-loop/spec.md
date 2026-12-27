@@ -6,7 +6,7 @@ The self-fixing loop routes each discrepancy cluster of a workflow thread throug
 ## Requirements
 
 ### Requirement: A rejected attempt is followed by a next attempt
-After widening finished, or after repair finished when widening is off, the workflow SHALL start a next repair attempt for each cluster that is retryable, and SHALL widen each next attempt that passes. A cluster SHALL be retryable only when its latest repair attempt was rejected, or passed and its widening was rejected; when that rejection was not an execution failure (a narrow check with status 2 or invalid coverage, or a level or baseline capture with execution failures) and not at widening stage `apply` or `promote`; when its finished attempts are fewer than `repair.maxAttempts` (from the profile, default 2; 1 for a thread whose stored options lack it); and when the thread's charged model time is below the run budget. A repair job that failed with `invalid_output` or `refused`, or that was not started for the budget, SHALL NOT be retried. Next attempts SHALL repeat until no cluster is retryable. A resumed thread SHALL NOT start a next attempt again that it already started.
+After widening finished, or after repair finished when widening is off, the workflow SHALL start a next repair attempt for each cluster that is retryable, and SHALL widen each next attempt that passes. A cluster SHALL be retryable only when its latest repair attempt was rejected, or passed and its widening was rejected; when that rejection was not an execution failure (a narrow check with status 2 or invalid coverage, or a level or baseline capture with execution failures) and not at widening stage `apply` or `promote`; when not every try of that attempt ended with a repair job's answer `no_patch` (the answer of a planned attempt's subtask speaks only against that plan); when its finished attempts are fewer than `repair.maxAttempts` (from the profile, default 2; 1 for a thread whose stored options lack it); and when the thread's charged model time is below the run budget. A repair job that failed with `invalid_output` or `refused`, or that was not started for the budget, SHALL NOT be retried. Next attempts SHALL repeat until no cluster is retryable. A resumed thread SHALL NOT start a next attempt again that it already started.
 
 #### Scenario: Rejected at the narrow check
 - **WHEN** a cluster's first attempt is rejected at stage `check` with a visual difference and `repair.maxAttempts` is 2
@@ -25,13 +25,21 @@ After widening finished, or after repair finished when widening is off, the work
 - **WHEN** a cluster's attempt is rejected at stage `check` after the thread's model time reached the run budget
 - **THEN** no next attempt starts and the cluster's disposition is `budget_exhausted`
 
+#### Scenario: No patch found
+- **WHEN** the repair job of a cluster's only try answers `no_patch` and `repair.maxAttempts` is 2
+- **THEN** the cluster gets no next attempt and ends as `repair_rejected` with that answer as its reason
+
 ### Requirement: A next attempt sees the earlier attempts
-A next attempt SHALL start from the thread's source snapshot like the first. Its prompt SHALL list every earlier attempt of the cluster as untrusted data: its number, whether repair or widening rejected it with the stage, the reason, and the patch text from its archive (empty without a patch, and cut after 20 000 characters with a note of the full length). An archive without its `patch.diff` SHALL end the run with a setup error rather than count as a patch that was never made. The repair prompt version SHALL change with this section.
+A next attempt SHALL start from the thread's source snapshot like the first. Its prompt SHALL list every earlier attempt of the cluster as untrusted data: its number, whether repair or widening rejected it with the stage, the reason, and the patch text from its archive (empty without a patch, and cut after 20 000 characters with a note of the full length). The prompt SHALL forbid repeating a rejected patch, except one rejected at stage `deadline`, which was never judged. An archive without its `patch.diff` SHALL end the run with a setup error rather than count as a patch that was never made. The repair prompt version SHALL change with this section.
 
 #### Scenario: Second attempt after a rejected check
 - **WHEN** the second attempt of a cluster starts after the first changed `Chummer/frmCreate.cs` and was rejected at stage `check`
 - **THEN** its prompt holds the first attempt's patch of `Chummer/frmCreate.cs`, the stage `check` and its reason
 - **AND** its source copy does not hold the first attempt's change
+
+#### Scenario: An earlier attempt that ran out of time
+- **WHEN** an earlier attempt's build was still running at the deadline
+- **THEN** the next prompt holds its patch and says that it may be used again, since nothing showed it to be wrong
 
 #### Scenario: A very large earlier patch
 - **WHEN** an earlier attempt was rejected at stage `patch` with a diff of more than 20 000 characters

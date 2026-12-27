@@ -17,6 +17,7 @@ test("a fix change's name joins the cluster and the thread's last eight characte
 test("the artifacts are rendered from the record", () => {
   const record = fixRecord({ members: [{ case: "build-Diego", capture: "common", ocr: "Source:\n`Core`" }] });
   const proposal = renderProposal(record);
+  ok(/^# .+\n\nOrigin: evolution\n\n## Why\n/.test(proposal), proposal);
   for (const heading of ["## Why", "## What Changes", "## Discrepancy", "## Hypothesis", "## Evidence"]) ok(proposal.includes(heading), heading);
   ok(proposal.includes("`build-Diego/common`: change core at (640, 32), 12 x 14, 96 differing pixels; OCR canonical \"Source: 'Core'\""));
   ok(proposal.includes("- Challenge (record `wf-20261002T100000Z-1a2b3c4d/d-00000000000000aa/challenge/1`): no_alternative"));
