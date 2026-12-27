@@ -5,6 +5,7 @@ import { SetupError } from "../host/setup-error.js";
 import type { AgentFailure, AgentJob, AgentResult, AgentRunner, AgentUsage } from "./agent-job.js";
 import { FileTools, fileTools } from "./claude-api-tools.js";
 import { JobLog } from "./job-log.js";
+import { addedUsage } from "./usage.js";
 import { classifyFailure, failure, finishOutput, jsonSchemaOf, maxInvalidAnswers } from "./job-output.js";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
@@ -74,13 +75,12 @@ function firstMessage<T>(job: AgentJob<T>): BetaMessageParam {
 function addUsage(total: AgentUsage | null, message: BetaMessage): AgentUsage {
   const usage = message.usage;
   const cached = usage.cache_read_input_tokens ?? 0;
-  const input = usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + cached;
-  return {
-    inputTokens: (total?.inputTokens ?? 0) + input,
-    cachedInputTokens: (total?.cachedInputTokens ?? 0) + cached,
-    outputTokens: (total?.outputTokens ?? 0) + usage.output_tokens,
-    costUsd: null,
+  const written = usage.cache_creation_input_tokens ?? 0;
+  const request = {
+    inputTokens: usage.input_tokens + written + cached, cachedInputTokens: cached, cacheWriteTokens: written,
+    outputTokens: usage.output_tokens, costUsd: null,
   };
+  return total === null ? request : addedUsage(total, request);
 }
 
 /** How the API words an empty credit balance, which it reports with the status of an invalid request (400). */

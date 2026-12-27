@@ -10,6 +10,7 @@ import { workflowPaths } from "../paths.js";
 import { SqliteStore } from "../store/sqlite-store.js";
 import { runRetroCommand } from "./retro-commands.js";
 import { recordedEnds } from "./run-ends.js";
+import { recordedGoals } from "./run-goals.js";
 
 const setupErrorStatus = 3;
 
@@ -30,6 +31,7 @@ async function main(): Promise<number> {
       }
     },
     ends: () => recordedEnds(paths),
+    goals: () => recordedGoals(paths),
     settings: () => readHarnessSettings(),
     now: () => new Date(),
     log: (line) => console.log(line),

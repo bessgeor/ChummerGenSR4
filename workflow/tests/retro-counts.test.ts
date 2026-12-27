@@ -131,6 +131,7 @@ test("the command says for every job kind how many runs count and when its retro
       run(7, { jobKind: "rank" }),
     ],
     ends: () => () => true,
+    goals: () => () => null,
     settings: () => ({ retro: { default: numbers, jobs: {} } }),
     now: () => now,
     log: (line: string) => void lines.push(line),

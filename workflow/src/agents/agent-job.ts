@@ -63,6 +63,8 @@ export type AgentJob<T> = {
 export type AgentUsage = {
   readonly inputTokens: number;
   readonly cachedInputTokens: number;
+  /** The part of the input written to the cache, which costs more than other input; absent when the provider does not say. */
+  readonly cacheWriteTokens?: number;
   readonly outputTokens: number;
   /** The cost the provider reports, or null when it reports none. */
   readonly costUsd: number | null;

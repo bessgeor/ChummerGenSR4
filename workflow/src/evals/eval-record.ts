@@ -119,6 +119,8 @@ const common = {
   durationMs: z.number().int().nonnegative(),
   usage: z.strictObject({
     inputTokens: z.number().int().nonnegative(), cachedInputTokens: z.number().int().nonnegative(),
+    /** Absent in a record stored before it was kept, and for a provider that does not say. */
+    cacheWriteTokens: z.number().int().nonnegative().optional(),
     outputTokens: z.number().int().nonnegative(), costUsd: z.number().nonnegative().nullable(),
   }).nullable(),
   result: z.strictObject({ status: z.enum(["succeeded", ...failureKinds]), message: z.string().nullable() }),
