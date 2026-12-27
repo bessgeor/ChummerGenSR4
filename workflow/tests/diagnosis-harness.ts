@@ -47,6 +47,7 @@ import { GoalService, type GoalDependencies } from "../src/goal/goal-service.js"
 import type { GoalOptions } from "../src/options/run-options.js";
 import { noGoal, type FakeGoalHost } from "./goal-fixtures.js";
 import { memoryCheckpointedThread } from "./memory-checkpointed-thread.js";
+import { fixtureRules } from "./review-rules-fixtures.js";
 
 export const hypothesisAnswer = (claim = "The Skills tab label moved in frmCreate."): HypothesisOutput => ({
   outcome: "hypothesis", reason: "The crops show a shifted label.",
@@ -294,7 +295,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   const worktrees = new Worktrees(branchGit, sourceRepository);
   const repair = new RepairService({
     threadFolder: (threadId) => join(root, "threads", threadId), agents: () => agents, quota, build: repairHost.build, narrowCheck: repairHost.narrowCheck,
-    createScratchFolder: options.createScratchFolder ?? createScratchFolder, git: branchGit, worktrees, now: () => new Date(), log,
+    createScratchFolder: options.createScratchFolder ?? createScratchFolder, git: branchGit, worktrees, reviewRules: () => fixtureRules, now: () => new Date(), log,
   });
   const allCases = [...cases, ...(options.widening?.extraCases ?? []).map((name) => plannedCase(root, name))];
   const caseCaptures = (caseName: string) => captureNames(allCases.find((item) => item.name === caseName)!);
@@ -327,7 +328,7 @@ export function diagnosisHarness(options: HarnessOptions) {
   const goal = goalHost === null ? null : new GoalService({
     repositoryRoot: sourceRepository, threadFolder: (threadId) => join(root, "threads", threadId), host: goalHost, capturedApp: join(root, "candidate"),
     coverage: options.goal?.coverage ?? new CoverageService({ host: goalHost, folder: join(root, "coverage"), readGoal: (name) => readCoverageGoal(sourceRepository, name), allCases: () => allCases, now: () => new Date("2026-10-01T13:30:00Z"), log }),
-    guarded: () => options.goal?.guarded ?? [], brokenWays: options.goal?.brokenWays ?? (() => []), agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
+    reviewRules: () => fixtureRules, guarded: () => options.goal?.guarded ?? [], brokenWays: options.goal?.brokenWays ?? (() => []), agents: () => agents, worktrees, git: branchGit, sourceGit: processGit(sourceRepository), quota, widening, allCases: () => allCases,
     createScratchFolder: options.createScratchFolder ?? createScratchFolder, now: () => new Date("2026-10-01T13:30:00Z"), log,
   });
   const graph = buildWorkflowGraph(steps, diagnosis, repair, widening, loop, noDiscovery, goal ?? noGoal).compile({ checkpointer, store });

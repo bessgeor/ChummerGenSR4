@@ -70,6 +70,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/lock-holder.ts": [],
   "workflow/tests/loop-dashboard.test.ts": [],
   "workflow/tests/repair-fixtures.ts": ["contracts/examples/"],
+  "workflow/tests/review-rules.test.ts": ["workflow/goals/", "workflow/src/cases/", "workflow/src/coverage/", "parity/src/", "contracts/schemas/", "Core/"],
   "workflow/tests/source-ways.test.ts": [...appSource, "parity/discovery/", "parity/fixtures/characters/", "workflow/goals/"],
   "workflow/tests/triage.test.ts": ["contracts/examples/"],
   "workflow/tests/widening-fixtures.ts": ["contracts/examples/"],

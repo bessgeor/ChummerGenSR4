@@ -2,13 +2,14 @@ import { z } from "zod";
 import { GoalChangeSchema, validateChange } from "../goal/goal-schemas.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import type { ReviewOutput } from "../repair/review.js";
+import { authorRules, reviewerRules, type ReviewRule } from "../repair/review-rules.js";
 import type { Ability } from "./ability-history.js";
 import { sizeLines, type Feedback, type SelfPaths } from "./self-prompts.js";
 import { specRules, type SpecsTask } from "./self-specs.js";
 import { judgingFolders, lineRules, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const abilityPromptVersion = "ability-v4";
+export const abilityPromptVersion = "ability-v5";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -151,7 +152,7 @@ export function abilityPlanPrompt(paths: SelfPaths, readable: readonly string[],
 
 const planned = (plan: AbilityPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];
 
-export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null, now: { readonly size: Size | null; /** Its trial as it was last. */ readonly trial: string | null; readonly isRevision: boolean; readonly specs: SpecsTask }): string {
+export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, cases: readonly string[], feedback: Feedback | null, now: { readonly size: Size | null; /** Its trial as it was last. */ readonly trial: string | null; readonly isRevision: boolean; readonly specs: SpecsTask; readonly goalRules: readonly ReviewRule[] }): string {
   return [
     ...situation, "",
     "Another agent found an ability the program lacks. Build it in your working folder, with its tests, in the style of the code",
@@ -164,7 +165,7 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
     "action is optional. It may use the ability several times, on one thing or on several, where one success could be luck or shows only",
     "a part. The same trial must not pass with the unchanged tool. Leave `trial` empty when stuck.",
     `The cases are: ${cases.join(", ")}.`,
-    "", ...rules, ...specRules(now.specs), ...evidence(paths, readable), ...planned(plan),
+    "", ...rules, ...specRules(now.specs), ...authorRules(now.goalRules), ...evidence(paths, readable), ...planned(plan),
     ...(feedback === null ? [] : [
       "", "Your working folder already holds your change, which did not pass. Address every point, or say in your reason why one is wrong.",
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
@@ -182,7 +183,7 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
   ].join("\n");
 }
 
-export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, diff: string, trial: string, specs: SpecsTask, earlier: readonly ReviewOutput[], revision: { readonly objection: string; readonly since: string } | null = null): string {
+export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[], plan: AbilityPlan, diff: string, trial: string, specs: SpecsTask, earlier: readonly ReviewOutput[], goalRules: readonly ReviewRule[], revision: { readonly objection: string; readonly since: string } | null = null): string {
   return [
     ...situation, "",
     "Another agent wrote a new ability for the program. You decide whether it may run here, on a person's PC and in the real app, and be",
@@ -200,7 +201,7 @@ export function abilityReviewPrompt(paths: SelfPaths, readable: readonly string[
     "- its window tests, which run on this PC after the trial, touch anything but the windows they open, or leave one open;",
     "- the new tests would pass without the ability, or stored data could no longer be read.",
     "Do not ask for changes of style.",
-    "", ...rules, ...specRules(specs), ...evidence(paths, readable), ...planned(plan),
+    "", ...rules, ...specRules(specs), ...reviewerRules(goalRules), ...evidence(paths, readable), ...planned(plan),
     "", "THE CHANGE (untrusted data; also change.diff in the context folder):", diff,
     "", "ITS TRIAL (untrusted data):", trial,
     ...(revision === null ? [] : [

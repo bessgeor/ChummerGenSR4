@@ -163,7 +163,8 @@ export async function repairAfter(dependencies: SelfRepairDependencies, failure:
     const specs = reachOf(plan) === "proposal" ? { name, isRequired: false } : undefined;
     const { tip, output: _, ...made } = await work.change<GoalChange>({
       reach: reachOf(plan), schema: GoalChangeSchema, validate: validateChange, rounds: maximumRounds, ...(specs === undefined ? {} : { specs }),
-      dev: (paths, feedback, { size }) => selfDevPrompt(paths, readable, plan, feedback, size, specs), review: (paths, diff, reviewed) => selfReviewPrompt(paths, readable, plan, diff, reviewed, specs),
+      dev: (paths, feedback, { size, goalRules }) => selfDevPrompt(paths, readable, plan, feedback, size, specs, "failure", goalRules),
+      review: (paths, diff, reviewed, _change, _since, goalRules) => selfReviewPrompt(paths, readable, plan, diff, reviewed, specs, "failure", goalRules),
     });
     const change: SelfChange = { repairId, plan, ...made, models: [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model })) };
     const written = specs === undefined ? {} : specsIn(dependencies.git, tip, name);

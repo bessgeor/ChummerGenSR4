@@ -323,5 +323,19 @@
   "notes": [
     "Only the original runs. What a rebuilt app does otherwise is for the goal that waits for this one."
   ],
+  "rules": [
+    {
+      "says": "Whatever a case can declare is a real way to the element: it acts on that element in the window as a user could, and it fails when the element is missing or nothing happened.",
+      "files": [
+        "contracts/schemas/parity-cases.schema.json",
+        "parity/src/Parity.Capture/Execution/",
+        "parity/src/Parity.Capture/Ui/",
+        "parity/src/Parity.Cases/",
+        "workflow/src/cases/",
+        "workflow/src/coverage/"
+      ],
+      "lasts": true
+    }
+  ],
   "approved": { "date": "2026-12-27", "pullRequest": 262 }
 }

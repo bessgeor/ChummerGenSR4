@@ -11,6 +11,7 @@ import {
   type JobEnd,
 } from "../repair/develop-review.js";
 import { ReviewOutputSchema, validateReview, type ReviewOutput } from "../repair/review.js";
+import { rulesOfFiles, rulesOfFolders } from "../repair/review-rules.js";
 import { goalHistory, mayPrepare } from "./goal-history.js";
 import { runGoalJob, type GoalJobRequest } from "./goal-jobs.js";
 import {
@@ -244,6 +245,7 @@ export class GoalStepJobs extends GoalStepBase {
           goal: input.goal.goal,
           assessment: input.goal.assessment!,
           step,
+          rules: rulesOfFolders(this.dependencies.reviewRules(), input.goal.goal.areas),
         },
         source: { commit: from, branch: threadBranches.goalStep(input.threadId, step.id) },
         context: this.modelContext(input.goal),
@@ -291,11 +293,13 @@ export class GoalStepJobs extends GoalStepBase {
     left: { goal: GoalState; held: GoalState | null },
   ): Promise<JobEnd<GoalStep, ReviewOutput>> {
     const { goal } = input;
+    const { reviewRules, worktrees } = this.dependencies;
+    const rules = rulesOfFiles(reviewRules(), worktrees.changes(step.start, step.tip!).map((file) => file.path));
     const asked = await this.ask(
       input,
       store,
       {
-        asked: { kind: "goal-review", goal: goal.goal, before: goal.assessment!, step },
+        asked: { kind: "goal-review", goal: goal.goal, before: goal.assessment!, step, rules },
         source: { commit: step.tip!, branch: null },
         context: {
           ...this.modelContext(goal),

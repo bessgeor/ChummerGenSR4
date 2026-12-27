@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { CoverageMeasureSchema } from "../coverage/coverage-measure.js";
 import { SetupError } from "../host/setup-error.js";
+import { ReviewRuleSchema } from "../repair/review-rules.js";
 import { readDocument } from "../steps/read-document.js";
 
 const folder = z
@@ -37,6 +38,8 @@ function shared<Kept extends z.ZodType>(kept: Kept) {
     /** The goal, another file of the folder, that must be met before this one starts. */
     after: z.string().min(1).optional(),
     notes: z.array(z.string().min(1)),
+    /** What no program can check and a reviewer of a change has to. */
+    rules: z.array(ReviewRuleSchema).optional(),
     /** When a person approved the measure, and the pull request that shows it; absent until then. */
     approved: z
       .strictObject({ date: z.iso.date(), pullRequest: z.number().int().positive() })

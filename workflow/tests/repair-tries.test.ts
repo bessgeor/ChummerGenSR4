@@ -69,7 +69,7 @@ async function diagnosed(setup: Setup) {
   const threadFolder = (id: string) => join(harness.root, "threads", id);
   const git = processBranchGit(harness.sourceRepository);
   const service = new RepairService({
-    threadFolder, agents: () => agents, quota: new QuotaWaiter("process-1", async () => {}),
+    threadFolder, agents: () => agents, reviewRules: () => [], quota: new QuotaWaiter("process-1", async () => {}),
     build: async (request) => {
       const number = tryOf(request.source);
       outputs.set(request.output, number);
