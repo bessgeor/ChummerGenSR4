@@ -36,6 +36,7 @@ test("the program takes from the adapter what it knew by heart before, value for
     executable: "ChummerGenSR4.exe",
     originalFolder: "bin",
     compiledFolders: ["Chummer", "Core"],
+    libraryProject: "Core/Core.csproj",
     inputFolders: ["bin/data", "bin/lang"],
     languageFile: "bin/lang/en-us.xml",
     localDataFolder: "ChummerGenSR4",

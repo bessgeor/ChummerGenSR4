@@ -10,7 +10,7 @@ import { adapter } from "../adapter.js";
 export const snapshotFolders = [...compiledFolders, ...adapter.inputFolders];
 
 /**
- * SHA-256 over the lines (`path<TAB>SHA-256`) of the compiled source files among the snapshot lines. `bin/data` and `bin/lang`
+ * SHA-256 over the lines (`path<TAB>SHA-256`) of the compiled source files among the snapshot lines. The input folders
  * are no build input: capture steps copy them into each staged app.
  */
 function compiledIdentityOf(lines: readonly string[]): string {
@@ -22,7 +22,7 @@ export type SourceSnapshot = {
   readonly folder: string;
   /** SHA-256 over the sorted relative paths and their files' SHA-256. */
   readonly identity: string;
-  /** The same over the compiled source (`Chummer/` and `Core/`) only: what the candidate's build recorded. */
+  /** The same over the compiled source (the compiled folders) only: what the candidate's build recorded. */
   readonly compiledIdentity: string;
   /** The commit the working tree was on when the snapshot was taken. */
   readonly commit: string;

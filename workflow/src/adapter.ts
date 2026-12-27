@@ -39,6 +39,8 @@ export const AdapterSchema = z.strictObject({
   originalFolder: folder,
   /** The folders the app is compiled from. A fix may change files under them and nowhere else. */
   compiledFolders: z.array(name).min(1),
+  /** The project file of the app's class library, whose folder is one of the compiled folders. */
+  libraryProject: folder,
   /** The folders an app is run with besides: no build input, staged with each app. */
   inputFolders: z.array(folder),
   /** The file the app's English texts are read from. */

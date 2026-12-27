@@ -62,7 +62,7 @@ export type Promotion = {
  * Commits the widened worktree on its branch and moves the accepted branch to that commit; returns the commit. A branch
  * whose tip already carries the attempt's record was moved before an interruption, and its tip is the promotion; a
  * worktree whose HEAD carries it was committed before one, and its HEAD is the fix. Any other tip than the accepted
- * commit is a setup error. A worktree whose `Chummer/` and `Core/` stage the start's gives null: there is nothing to commit. A step toward a goal may
+ * commit is a setup error. A worktree whose compiled folders stage the start's gives null: there is nothing to commit. A step toward a goal may
  * also change the app's tests alone.
  */
 export function promote(promotion: Promotion): string | null {

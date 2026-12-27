@@ -56,8 +56,8 @@ const contract = /^contracts\/(?:schemas|examples)\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\
 const generated = /^contracts\/generated\/(?:csharp|typescript)\/[A-Za-z0-9.-]+\.(?:cs|ts)$/;
 export const isContract = (path: string) => contract.test(path) || generated.test(path);
 
-/** The tests an ability may adjust: not the known differences, nor those of this folder, of the supervisor and of publishing. */
-const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
+/** The tests an ability may adjust: not the known differences, nor those of the adapter, of this folder, of the supervisor and of publishing. */
+const adjustableTest = /^(?:workflow\/tests\/(?!known-differences|adapter\.|app-names\.|self-|ability-|supervise-|publication-|committed-|[a-z-]+-(?:publication|evidence)\b)[a-z0-9-]+(?:\.test)?\.ts|parity\/tests\/Parity\.Tests\/(?:Fakes\/)?[A-Za-z0-9]+\.cs)$/;
 
 export function isChangedTest(file: Patch["files"][number]): boolean {
   return file.change === "modified" && adjustableTest.test(file.path) && /(?:\.test\.ts|Tests\.cs)$/.test(file.path);

@@ -72,7 +72,7 @@ export type AcceptedState = {
   readonly sourceCommit?: string;
   /** The branch's commit, or null until the first promotion. */
   readonly commit: string | null;
-  /** The folder whose `Chummer/` and `Core/` are the accepted source; the build needs both. */
+  /** The folder whose compiled folders are the accepted source; the build needs every one. */
   readonly source: string;
   /** The folder whose `bin/` holds the accepted build, or null until one is needed. */
   readonly build: string | null;
