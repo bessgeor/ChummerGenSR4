@@ -95,14 +95,37 @@ test("a rejected attempt leaves the exit status to the compare; a failed repair 
   ok(lost.lines.some((line) => line.startsWith(`Repair ${first}: narrow check execution: capture status 2, coverage INVALID: failure:build-alpha/candidate`)));
 });
 
-test("a usage limit in a repair job waits and the attempt runs again", async () => {
+test("a usage limit in a repair job waits and the attempt goes on", async () => {
   const fake = agents((call, attempt) => (attempt === 1 ? { failure: { kind: "quota_exhausted", message: "You've hit your usage limit." } } : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)));
   const harness = withRepair(fake, { spots: [twoClusters[0]!] });
   equal(await harness.start(), 1);
   deepStrictEqual(harness.sleeps, [60_000]);
   const repair = (await harness.state(harness.threadId())).repairs[first]!;
   equal(repair.status, "passed");
-  deepStrictEqual(repair.records, [1, 2].map((attempt) => `${harness.threadId()}/${first}/repair/${attempt}`));
+  deepStrictEqual(repair.records, ["1/limit/1", "1"].map((id) => `${harness.threadId()}/${first}/repair/${id}`));
+  deepStrictEqual([repair.attempt?.attempt, repair.parked], [1, null]);
+});
+
+test("a run stopped while it waits for a usage limit goes on with the attempt when it is resumed", async () => {
+  const checkpointer = new MemorySaver();
+  const store = new InMemoryStore();
+  const controller = new AbortController();
+  // The first of two tries makes its change, the second meets the limit.
+  const fake = agents((call, attempt) => (attempt === 2 ? { failure: { kind: "quota_exhausted", message: "You've hit your usage limit." } } : patchedReply({ "Chummer/frmCreate.cs": repairedSource })(call)));
+  const repair = { deadlineMinutes: 60, tries: 2, host: (root: string) => new FakeRepairHost(root) };
+  const sleep = async () => {
+    controller.abort();
+    throw new Error("stopped");
+  };
+  const stopped = withRepair(fake, { spots: [twoClusters[0]!], extra: { checkpointer, store, repair, sleep, signal: controller.signal } });
+  equal(await stopped.start(), 3);
+  const threadId = stopped.threadId();
+  const resumed = withRepair(fake, { spots: [twoClusters[0]!], extra: { checkpointer, store, repair, processId: "process-2", root: stopped.root, repository: stopped.sourceRepository } });
+  equal(await resumed.resume(threadId), 1);
+  deepStrictEqual([resumed.sleeps, fake.calls.filter((call) => call.kind === "repair").length], [[], 3]);
+  const state = (await resumed.state(threadId)).repairs[first]!;
+  deepStrictEqual([state.status, state.attempt?.attempt, state.attempt?.tries?.map((item) => item.outcome)], ["passed", 1, ["passed", "passed"]]);
+  ok(resumed.lines.some((line) => line.includes("attempt 1 goes on after a usage limit; 1 of its jobs finished before it")));
 });
 
 test("a run killed during a narrow check resumes with a new attempt and does not diagnose again", async () => {
