@@ -3603,6 +3603,46 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-tregear-afterselect-86bd785e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before-select"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Psyche"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-psyche-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-trequalities-afterselect-4f198d5e",
       "actions": [
         {
@@ -13909,6 +13949,73 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkphysicalcm-checkedchanged-101452f7",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor-before"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM7"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-7"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM8"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-8"
+        },
+        {
+          "type": "click",
+          "control": "chkPhysicalCM9"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "physical-box-9"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-chkphysicalcm-checkedchanged-7198fb8e",
       "actions": [
         {
@@ -15332,6 +15439,55 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-trelifestyles-afterselect-06d94171",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallup bolthole - Carbonado mine squat"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-bolthole"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Downtown Telestrian inn sub-pent"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-advanced"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-treweapons-afterselect-72e33c15",
       "actions": [
         {
@@ -15366,6 +15522,59 @@
         {
           "type": "capture",
           "name": "weapons-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-treweapons-afterselect-db69ecd2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Unarmed Attack"
+        },
+        {
+          "type": "waitFor",
+          "label": "Unarmed"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-unarmed"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "weapon-remington"
         }
       ]
     },
@@ -20357,6 +20566,90 @@
     {
       "path": "../fixtures/characters/rigger_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-chkvehiclecm-checkedchanged-a429e7c2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Luftschiffbau LZ-2065 (Zeppelin)"
+        },
+        {
+          "type": "click",
+          "control": "chkFreeItem"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Condition Monitor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "zeppelin-undamaged"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM24"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "zeppelin-damage-24"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM25"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "zeppelin-damage-25"
+        },
+        {
+          "type": "click",
+          "control": "chkVehicleCM26"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "zeppelin-damage-26"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-cmdarmorbincrease-click-db90fbba",
       "actions": [
         {
@@ -20471,6 +20764,62 @@
         {
           "type": "capture",
           "name": "armor-impact-repaired"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-cmddeletelifestyle-click-a0c85968",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Middle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "click",
+          "control": "cmdDeleteLifestyle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "delete-lifestyle-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-deleted"
         }
       ]
     },
@@ -21167,6 +21516,51 @@
         {
           "type": "capture",
           "name": "complex-form-rating-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trecomplexforms-afterselect-bcbfbc6d",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-before"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Browse"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-browse"
+        },
+        {
+          "type": "selectItem",
+          "control": "treComplexForms",
+          "item": "Stealth"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-stealth"
         }
       ]
     },
@@ -23519,6 +23913,73 @@
         {
           "type": "capture",
           "name": "physical-15-filled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
+      "scenario": "frmcareer-chkstuncm-checkedchanged-cce0b8fa",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-track-empty"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM5"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-box-5"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-box-6"
+        },
+        {
+          "type": "click",
+          "control": "chkStunCM7"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "stun-box-7"
         }
       ]
     },
@@ -27606,6 +28067,79 @@
         {
           "type": "capture",
           "name": "duration-permanent"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcreatespell-chkmodifier-checkedchanged-33c4040c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell",
+          "item": "Create Spell"
+        },
+        {
+          "type": "waitFor",
+          "label": "Spell Options:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboCategory",
+          "item": "Detection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "detection-modifiers"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier6"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "modifier-6-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier7"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "modifier-7-checked"
+        },
+        {
+          "type": "click",
+          "control": "chkModifier8"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "modifier-8-checked"
         }
       ]
     },
