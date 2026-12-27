@@ -301,10 +301,10 @@ jobs:
           cache-dependency-path: harness/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: harness
-      - run: "$GITHUB_WORKSPACE/harness/node_modules/.bin/openspec" validate --all --strict && "$GITHUB_WORKSPACE/harness/node_modules/.bin/openspec" validate --archived
+      - run: ../../harness/node_modules/.bin/openspec validate --all --strict && ../../harness/node_modules/.bin/openspec validate --archived
         working-directory: project/fixes
       - name: The specs of both sides together
-        run: "$GITHUB_WORKSPACE/harness/node_modules/.bin/openspec" validate --all --strict
+        run: ../harness/node_modules/.bin/openspec validate --all --strict
         working-directory: project
 
   lines: # the app is under the GPL and the harness is not

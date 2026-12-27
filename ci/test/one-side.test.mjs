@@ -32,6 +32,7 @@ test("a checkout keeps the files of one side, and one with changes is left alone
     write("app/a.cs", "a");
     equal(keepSide(root, "harness"), 2);
     deepEqual(left(), ["ci/ownership.json", "tool/run.ts"]);
+    equal(existsSync(join(root, "app")), false);
     git("checkout", "-q", "--", ".");
     equal(keepSide(root, "project"), 2);
     deepEqual(left(), ["app/a.cs", "tool/data/case.json"]);
