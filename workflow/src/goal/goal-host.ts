@@ -148,7 +148,7 @@ export class ProcessGoalHost implements GoalHost {
   ) {}
 
   private tool(name: string): string {
-    return join(this.paths.repositoryRoot, "parity", "src", name);
+    return join(this.paths.harnessRoot, "parity", "src", name);
   }
 
   private program(name: string): string {

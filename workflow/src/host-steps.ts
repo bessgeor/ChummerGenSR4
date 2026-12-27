@@ -13,6 +13,7 @@ import { SetupError } from "./host/setup-error.js";
 import { defaultScopeFile, plannedCaptures, writeInventory, type InventorySummary } from "./inventory/inventory-service.js";
 import type { RunOptions } from "./options/run-options.js";
 import type { WorkflowPaths } from "./paths.js";
+import { candidateBuildArguments } from "./steps/candidate-build.js";
 import { readEnvironmentFingerprint, runCaptureRunner, type CaptureStep } from "./steps/capture-step.js";
 import { requireCurrentReport, type CompareStep } from "./steps/compare-step.js";
 import { sha256File } from "./steps/fingerprint.js";
@@ -64,7 +65,7 @@ export class HostSteps implements WorkflowSteps {
     const compiled = await compiledSourceIdentity(this.paths.repositoryRoot, processGit(this.paths.repositoryRoot));
     const status = await this.host.run({
       resource: "cpu", label: "build candidate", command: process.execPath,
-      args: [join(this.paths.repositoryRoot, "parity", "scripts", "build-candidate.mjs")],
+      args: candidateBuildArguments(this.paths),
       ...(signal === undefined ? {} : { signal }),
     });
     if (status !== 0) throw new SetupError(`The candidate build failed (exit ${status}); nothing was captured.`);
@@ -83,7 +84,7 @@ export class HostSteps implements WorkflowSteps {
     for (const project of toolProjects) {
       const status = await this.host.run({
         resource: "cpu", label: `build ${project}`, command: "dotnet",
-        args: ["build", join(this.paths.repositoryRoot, "parity", "src", project, `${project}.csproj`), "-c", "Release", "--nologo", "-v", "quiet"],
+        args: ["build", join(this.paths.harnessRoot, "parity", "src", project, `${project}.csproj`), "-c", "Release", "--nologo", "-v", "quiet"],
         ...(signal === undefined ? {} : { signal }),
       });
       if (status !== 0) throw new SetupError(`The ${project} build failed (exit ${status}).`);

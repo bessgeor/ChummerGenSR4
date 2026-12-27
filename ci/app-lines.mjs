@@ -8,9 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-
-/** The harness's code. */
-export const harnessFolders = ["workflow/", "parity/src/", "parity/tests/", "contracts/", "ci/"];
+import { readOwnership, sidesOf } from "./ownership.mjs";
 
 const shortest = 20;
 const fewestNames = 3;
@@ -83,7 +81,9 @@ export function check(root) {
   const index = indexLines(tracked(...compiledFolders).filter((file) => file.endsWith(".cs")).map((file) => [file, read(file)]));
   if (index.size === 0) throw new Error(`No code of the app in ${compiledFolders.join(", ")}: nothing could be compared`);
   const links = tracked("parity/").filter((file) => /\.(?:csproj|props|targets|slnx)$/.test(file)).flatMap((file) => linksIn(file, read(file), [...compiledFolders, "tests"]).map((hit) => ({ file, ...hit })));
-  const lines = tracked(...harnessFolders).flatMap((file) => appLinesIn(read(file), index).filter(({ line }) => !isExcepted(exceptions, file, line)).map((hit) => ({ file, ...hit })));
+  const ownership = readOwnership(root);
+  const isHarness = (file) => sidesOf(file, ownership).includes("harness");
+  const lines = tracked().filter(isHarness).flatMap((file) => appLinesIn(read(file), index).filter(({ line }) => !isExcepted(exceptions, file, line)).map((hit) => ({ file, ...hit })));
   return [...links, ...lines];
 }
 

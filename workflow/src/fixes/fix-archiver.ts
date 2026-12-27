@@ -32,11 +32,11 @@ export type FixArchiveRequest = {
 /** Creates, validates and archives a fix change in a staging root and returns the archived change's folder. */
 export type FixChangeArchiver = (request: FixArchiveRequest) => string;
 
-/** Runs the pinned OpenSpec CLI in a folder and returns its output; a non-zero exit is a setup error holding the output. */
+/** Runs the OpenSpec CLI that the harness pins in a folder and returns its output; a non-zero exit is a setup error holding the output. */
 export type OpenSpecCli = (args: readonly string[], cwd: string) => string;
 
-export function processOpenSpecCli(repositoryRoot: string): OpenSpecCli {
-  const script = join(repositoryRoot, "node_modules", "@fission-ai", "openspec", "bin", "openspec.js");
+export function processOpenSpecCli(harness: string): OpenSpecCli {
+  const script = join(harness, "node_modules", "@fission-ai", "openspec", "bin", "openspec.js");
   return (args, cwd) => {
     if (!existsSync(script)) throw new SetupError(`The OpenSpec CLI is not installed at ${script}; run npm ci.`);
     try {
