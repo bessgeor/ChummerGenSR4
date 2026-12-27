@@ -151,6 +151,8 @@ export async function wave(replies: GoalReplies = {}, scripts: WaveScripts = {})
     git("commit", "-q", "-m", `changes ${path}`);
   };
   return {
+    /** What a build of the whole plan is given, but for the engine's own. */
+    dependencies, shared, root,
     agents, lines, waits, host, widened, request, land, commit, git,
     folder: sources,
     proofs: join(root, "proofs"),

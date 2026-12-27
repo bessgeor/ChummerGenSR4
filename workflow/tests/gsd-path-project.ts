@@ -1,7 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { gsdPathEnvironment, openGsdPath, type GsdPathResult } from "../src/engine/gsd-path.js";
+import {
+  gsdPathEnvironment,
+  openGsdPath,
+  type GsdPath,
+  type GsdPathResult,
+} from "../src/engine/gsd-path.js";
 import { taskCheck, wholeCheck } from "../src/engine/proofs.js";
 
 const intent = `# Intent — two files
@@ -128,50 +133,70 @@ default_branch: main
 - 2026-12-27 — plan — planning started
 `;
 
-const plan = `# Plan — files
+/** A task of the scratch plan. The first one serves the only success criterion. */
+export type PlannedTask = {
+  readonly id: string;
+  readonly wave?: number;
+  readonly deps?: readonly string[];
+  readonly files?: readonly string[];
+  readonly serves?: boolean;
+  /** Fields of the harness's own, each a list or one value. */
+  readonly own?: Readonly<Record<string, string | readonly string[]>>;
+};
+
+const filesOf = ({ id, files }: PlannedTask) => files ?? [`src/${id.toLowerCase()}.txt`];
+
+function plan(tasks: readonly PlannedTask[], reviews: number): string {
+  const waves = [...new Set(tasks.map((task) => task.wave ?? 1))].sort((a, b) => a - b);
+  const served = tasks.filter((task) => task.serves ?? task === tasks[0]);
+  const needs = tasks.flatMap((task) => (task.deps ?? []).map((dep) => ({ id: task.id, dep })));
+  return `# Plan — files
 
 Project verify: \`${wholeCheck}\`
 
 ## Config
 
-- max_review_cycles: 3
+- max_review_cycles: ${reviews}
 - wave_budget: none
 - review_panel: off
 - finding_skeptics: off
 
-## Wave 1 — files
-
-Goal: files
-Review depth: full
-
+${waves.map((wave) => `## Wave ${wave} — files\n\nGoal: files\nReview depth: full\n`).join("\n")}
 ## Intent coverage
 
 | Criterion | Task | Acceptance |
 |-----------|------|------------|
-| SC1 | T001 | AC1 |
+${served.map(({ id }) => `| SC1 | ${id} | AC1 |`).join("\n")}
 
 ## Dependency notes
 
-- None
+${needs.map(({ id, dep }) => `- ${id} needs ${dep}: it goes on with its file.`).join("\n") || "- None"}
 `;
+}
 
-const task = (id: string) => {
-  const path = `src/${id.toLowerCase()}.txt`;
+const task = (given: PlannedTask, isFirst: boolean) => {
+  const { id, wave, deps, serves, own } = given;
+  const files = filesOf(given);
+  const fields = Object.entries(own ?? {}).map(([name, value]) =>
+    typeof value === "string"
+      ? `${name}: ${value}\n`
+      : `${name}:\n${value.map((item) => `  - ${item}\n`).join("")}`,
+  );
   return `---
 id: ${id}
-title: Write ${path}
-wave: 1
-deps: []
+title: Write ${files[0]}
+wave: ${wave ?? 1}
+deps: [${(deps ?? []).join(", ")}]
 status: pending
 agent: null
 base: null
 worktree: null
 task_branch: null
 files:
-  - ${path}
----
+${files.map((path) => `  - ${path}`).join("\n")}
+${fields.join("")}---
 
-# ${id} — Write ${path}
+# ${id} — Write ${files[0]}
 
 ## Context
 
@@ -179,7 +204,7 @@ It is missing.
 
 ## Approach
 
-- Write ${path}.
+- Write ${files.join(" and ")}.
 
 ## Interface contract
 
@@ -187,16 +212,16 @@ It is missing.
 
 ## Intent coverage
 
-- ${id === "T001" ? "SC1" : "None"}
+- ${(serves ?? isFirst) ? "SC1" : "None"}
 
 ## Acceptance criteria
 
-1. ${path} exists.
+1. ${files[0]} exists.
 
 ## Verify
 
 \`\`\`bash
-${taskCheck([path])}
+${taskCheck(files)}
 \`\`\`
 
 Heavy: no
@@ -223,48 +248,93 @@ export type Round = {
   readonly blocked: readonly { readonly task_id: string; readonly reason: string }[];
 };
 
+const engineFolders = (work: string) => ({
+  home: join(work, "home"),
+  worktrees: join(work, "worktrees"),
+  proofs: join(work, "proofs"),
+});
+
+/** Runs a script of the engine, which has to print what it did. */
+async function report(engine: GsdPath, ...given: Parameters<GsdPath["run"]>): Promise<GsdPathResult> {
+  const result = await engine.run(...given);
+  if (result.status !== 0 && result.stdout.trim() === "") throw new Error(result.stderr);
+  return result;
+}
+
+/**
+ * Writes the engine's records with a plan of the given tasks into a project, and approves it. Each
+ * wave has at most `reviews` reviews.
+ */
+export async function approvePlan(
+  engine: GsdPath,
+  project: string,
+  tasks: readonly PlannedTask[],
+  reviews = 3,
+) {
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(project, ".project", path)), { recursive: true });
+    writeFileSync(join(project, ".project", path), text);
+  };
+  write("STATE.md", state);
+  write("intent/INTENT.md", intent);
+  write("research/RESEARCH.md", research);
+  write("research/SYNTHESIS.md", synthesis);
+  write("plan/PLAN.md", plan(tasks, reviews));
+  for (const item of tasks) write(`tasks/${item.id}-write.md`, task(item, item === tasks[0]));
+  const options = { cwd: project, env: engine.variables, encoding: "utf8" } as const;
+  const head = execFileSync("git", ["rev-parse", "HEAD"], options).trim();
+  const args = ["approve-plan", "--repo", project, "--kind", "plan", "--expected-head", head];
+  const approved = await report(engine, "workflow", args, project);
+  if (approved.status !== 0) throw new Error(approved.stdout);
+}
+
+/**
+ * The engine on a worktree of an existing repository, beside the one a thread works in, with an
+ * approved plan of the given tasks.
+ */
+export async function engineBeside(
+  repository: string,
+  work: string,
+  tasks: readonly PlannedTask[],
+  reviews?: number,
+) {
+  const project = join(work, "project");
+  const folders = engineFolders(work);
+  const engine = await openGsdPath(folders);
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: repository, env: engine.variables, encoding: "utf8" }).trim();
+  const branch = git("branch", "--show-current");
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(work, "origin.git")]);
+  git("remote", "add", "origin", join(work, "origin.git"));
+  git("push", "-q", "origin", `${branch}:main`);
+  git("fetch", "-q", "origin");
+  git("remote", "set-head", "origin", "--auto");
+  git("worktree", "add", "-q", "-b", "gsd-path/M001", project);
+  await approvePlan(engine, project, tasks, reviews);
+  return { engine, project, proofs: folders.proofs };
+}
+
 /** A scratch project with an approved plan whose only wave has the given tasks. */
 export async function plannedProject(work: string, tasks: readonly string[]) {
   const project = join(work, "project");
-  const folders = { home: join(work, "home"), worktrees: join(work, "worktrees"), proofs: join(work, "proofs") };
+  const folders = engineFolders(work);
   const engine = await openGsdPath(folders);
   mkdirSync(project);
   const env = gsdPathEnvironment(process.env, folders);
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: project, env, encoding: "utf8" }).trim();
-  const write = (path: string, text: string) => {
-    mkdirSync(dirname(join(project, path)), { recursive: true });
-    writeFileSync(join(project, path), text);
-  };
   execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(work, "origin.git")]);
   git("init", "-q", "-b", "main");
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("remote", "add", "origin", join(work, "origin.git"));
-  write("README.md", "# Files\n");
+  writeFileSync(join(project, "README.md"), "# Files\n");
   git("add", "-A");
   git("commit", "-q", "-m", "base");
   git("push", "-q", "-u", "origin", "main");
   git("remote", "set-head", "origin", "--auto");
   git("checkout", "-q", "-b", "gsd-path/M001");
-  write(".project/STATE.md", state);
-  write(".project/intent/INTENT.md", intent);
-  write(".project/research/RESEARCH.md", research);
-  write(".project/research/SYNTHESIS.md", synthesis);
-  write(".project/plan/PLAN.md", plan);
-  for (const id of tasks) write(`.project/tasks/${id}-write.md`, task(id));
-
-  const run = async (...given: Parameters<typeof engine.run>): Promise<GsdPathResult> => {
-    const result = await engine.run(...given);
-    if (result.status !== 0 && result.stdout.trim() === "") throw new Error(result.stderr);
-    return result;
-  };
-  const approved = await run(
-    "workflow",
-    ["approve-plan", "--repo", project, "--kind", "plan", "--expected-head", git("rev-parse", "HEAD")],
-    project,
-  );
-  if (approved.status !== 0) throw new Error(approved.stdout);
+  await approvePlan(engine, project, tasks.map((id) => ({ id })));
   return {
     project,
     git,
@@ -276,9 +346,14 @@ export async function plannedProject(work: string, tasks: readonly string[]) {
     round: async (command: string, seconds = 60): Promise<Round> => {
       const args = ["round", "--repo", project, "--wave", "1", "--child-command", command];
       const limits = ["--capacity", "2", "--wait", String(seconds), "--max-attempts", "3"];
-      return JSON.parse((await run("dispatch", [...args, ...limits], project)).stdout) as Round;
+      return JSON.parse((await report(engine, "dispatch", [...args, ...limits], project)).stdout) as Round;
     },
     answer: (id: string) =>
-      run("dispatch", ["answer", "--repo", project, "--task-id", id, "--answer", "go on"], project),
+      report(
+        engine,
+        "dispatch",
+        ["answer", "--repo", project, "--task-id", id, "--answer", "go on"],
+        project,
+      ),
   };
 }

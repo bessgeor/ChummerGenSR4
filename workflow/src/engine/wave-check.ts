@@ -46,6 +46,9 @@ function combinedStep(landed: LandedWave, wave: Wave, start: string, tip: string
     onlyFiles: files,
     summary: steps.map((item) => item.summary).join("\n"),
     devRecord: steps.at(-1)!.devRecord,
+    records: all(steps.map((item) => item.records)),
+    rounds: steps.reduce((sum, item) => sum + item.rounds, 0),
+    spentMs: steps.reduce((sum, item) => sum + item.spentMs, 0),
     plan: {
       ...plans[0]!,
       title: plans.length === 1 ? plans[0]!.title : `${plans.length} tasks up to wave ${landed.wave}`,

@@ -1,3 +1,4 @@
+import { AsyncLocalStorageProviderSingleton } from "@langchain/core/singletons";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { BaseCheckpointSaver, BaseStore } from "@langchain/langgraph-checkpoint";
 import type { GoalInput, GoalService } from "../goal/goal-service.js";
@@ -25,6 +26,13 @@ export type StepGraphDependencies = {
   readonly checkpointer: BaseCheckpointSaver;
   readonly store: BaseStore;
 };
+
+/**
+ * Runs a graph apart from the one whose node starts it. LangGraph would take it for a part of that
+ * graph: a node that runs again would go on with its old end and not see its new start.
+ */
+export const apart = <T>(run: () => T): T =>
+  AsyncLocalStorageProviderSingleton.getInstance().run(undefined as never, run) as T;
 
 /**
  * Some phases of a goal's step as a graph of its own, each a checkpoint. It ends at the first phase
@@ -59,7 +67,7 @@ export function stepGraph(
 
   const configured = (id: string) => ({ configurable: { thread_id: `${shared.threadId}/${id}` } });
   const saved = async (id: string) => {
-    const { values, next } = await graph.getState(configured(id));
+    const { values, next } = await apart(() => graph.getState(configured(id)));
     const state = "goal" in values ? (values as StepState) : null;
     return { state, isOver: next.length === 0 };
   };
@@ -73,7 +81,7 @@ export function stepGraph(
         if (state !== null && isOver) return state;
       }
       const options = { ...configured(id), recursionLimit, durability: "sync", signal } as const;
-      return graph.invoke(start, options);
+      return apart(() => graph.invoke(start, options));
     },
   };
 }
