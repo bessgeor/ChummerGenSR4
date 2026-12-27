@@ -30,13 +30,14 @@ export async function build(
   replies: GoalReplies = writes,
   goal: GoalScript = {},
   reviews?: number,
+  approvalGap: () => string | null = () => null,
 ) {
   const run = await wave(replies, { goal });
   const planned = await engineBeside(run.folder, run.root, tasks, reviews);
   const { project, engine, proofs } = planned;
   const records = join(run.root, "build");
   const { planOf: _, ...shared } = run.shared;
-  const input = { ...shared, project, proofs, records, capacity: 2, patience: 5 };
+  const input = { ...shared, project, proofs, records, capacity: 2, patience: 5, approvalGap };
   return {
     ...run,
     ...planned,

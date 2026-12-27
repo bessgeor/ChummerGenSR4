@@ -26,6 +26,8 @@ export type BuildInput = Omit<Wave, "planOf"> & {
   readonly records: string;
   /** The most tasks that are built at once. */
   readonly capacity: number;
+  /** Why a person has to approve the goal first, null while they have (`goal-approval.ts`). */
+  readonly approvalGap: () => string | null;
   /** How long one call of the engine watches the tasks before it reports, in seconds. */
   readonly patience?: number;
 };
@@ -37,6 +39,8 @@ export type BuildEnd = {
   readonly reason: string | null;
   /** Whether a check could not run to its end, so that the build goes on when it is run again. */
   readonly executionFailure: boolean;
+  /** Whether a person has to approve the goal, after which the build goes on when run again. */
+  readonly needsApproval: boolean;
   /** Model time of all jobs, also of tasks that were built side by side. */
   readonly spentMs: number;
 };
@@ -63,6 +67,9 @@ type Position = typeof BuildAnnotation.State;
 const stopped = /^child exited |^child wrapper exited|^child returned no RESULT line/;
 const stillActive = /previous child is active/;
 
+/** An end that nothing has to be done for before the build can go on. */
+const noWait = { executionFailure: false, needsApproval: false } as const;
+
 /** How often in a row the engine may stand still before a person has to look. */
 const mostRetries = 5;
 
@@ -77,7 +84,7 @@ export async function runBuild(
   signal: AbortSignal,
 ): Promise<BuildEnd> {
   const { checkpointer, engine, log } = dependencies;
-  const { project, records, capacity, patience = 60, ...shared } = input;
+  const { project, records, capacity, patience = 60, approvalGap, ...shared } = input;
   const driver = new BuildDriver(engine, project, patience);
   const reviews = join(records, "reviews");
   const tasksOf = () => readTasks(project);
@@ -119,7 +126,14 @@ export async function runBuild(
     return null;
   };
 
+  /** Before each wave, and before what was built counts. */
+  const requireApproval = () => {
+    const gap = approvalGap();
+    if (gap !== null) throw new ApprovalMissing(gap);
+  };
+
   const round = async ({ building, goal }: Position): Promise<Partial<Position>> => {
+    requireApproval();
     current = goal;
     const { command, failure } = await openDesk();
     const isDone = () =>
@@ -203,6 +217,7 @@ export async function runBuild(
   };
 
   const complete = async (): Promise<Partial<Position>> => {
+    requireApproval();
     // A harness that stopped right after it finds the project already past its build.
     if (enginePhase(project) === "build") {
       const receipt = await driver.complete(signal);
@@ -269,15 +284,20 @@ export async function runBuild(
         ? (saved.values as Position)
         : await apart(() => graph.invoke(isNew ? start : null, options));
     const built = end.reason === null ? end.built : null;
-    return await ended({ built, reason: end.reason, executionFailure: false });
+    return await ended({ ...noWait, built, reason: end.reason });
   } catch (error) {
-    if (!(error instanceof CheckFailure)) throw error;
+    const executionFailure = error instanceof CheckFailure;
+    const needsApproval = error instanceof ApprovalMissing;
+    if (!executionFailure && !needsApproval) throw error;
     log(`The build waits: ${error.message}`);
-    return await ended({ built: null, reason: error.message, executionFailure: true });
+    return await ended({ built: null, reason: error.message, executionFailure, needsApproval });
   } finally {
     await (desk as TaskDesk | null)?.close();
   }
 }
+
+/** The goal is not the approved one. The build stays where it is until a person approved it. */
+class ApprovalMissing extends Error {}
 
 /** A check that could not run to its end. The build stays where it is, and checks again. */
 class CheckFailure extends Error {}
