@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { resolveAgentSettings } from "../agents/agent-settings.js";
 import { composeWorkflow } from "../compose-workflow.js";
 import { fixtureCaseFile } from "../cases/case-plan.js";
+import { QuotaWaiter } from "../diagnosis/quota-waiter.js";
 import { discoveryPaths } from "../discovery/discovery-paths.js";
 import { discoveryThreadId } from "../discovery/thread-discovery.js";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
@@ -37,7 +38,7 @@ import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
 import { aheadWork } from "./host-ahead.js";
-import { BesideRound, pausesWithLoop } from "./beside-round.js";
+import { BesideRound, pausesWithLoop, sleepUnlessStopped } from "./beside-round.js";
 import { handsOverOption, processLoop, selfRepairOption, superviseLoop, type SupervisorDependencies } from "./supervise-loop.js";
 import { hostLoopSteps, openLoopCheckpointer, runLoop, stopLoop, type LoopComposition } from "./run-loop.js";
 
@@ -117,6 +118,7 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     return {
       agents: context.agents, worktrees: new Worktrees(git, repositoryRoot), createScratchFolder: context.createScratchFolder, now, log, git, store: context.store,
       settings: context.agentSettings(), repositoryRoot, selfFolder,
+      quota: new QuotaWaiter(loopId, sleepUnlessStopped(() => stopRequested(paths, loopId)), log),
       names: [userInfo().username, hostname()], node: processNode(signal), check: checkRepair, host: gitHubHost(git, processGh(repositoryRoot)),
       update: (commit: string, branch: string) => updateCheckout(git, repositoryRoot, commit, branch, backup), blocker: (commit: string, branch: string) => updateBlocker(git, repositoryRoot, commit, branch),
       programDiffers: (commit: string) => programDiffers(git, repositoryRoot, commit), bringsProgram: (commit: string) => bringsProgram(git, commit),

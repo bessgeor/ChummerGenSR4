@@ -7,7 +7,7 @@ import { PooledAgentRunner } from "../src/agents/pooled-agent-runner.js";
 import { GitCommandError, pastOtherWorktrees } from "../src/git/branch-git.js";
 import { MemoryGate } from "../src/host/memory-gate.js";
 import { SharedSlots } from "../src/host/shared-slots.js";
-import { BesideRound, besideRestMilliseconds, pausesWithLoop, type BesideResult } from "../src/loop-driver/beside-round.js";
+import { BesideRound, besideRestMilliseconds, pausesWithLoop, sleepUnlessStopped, type BesideResult } from "../src/loop-driver/beside-round.js";
 import type { LoopDocument } from "../src/loop-driver/loop-document.js";
 import { superviseLoop, type LoopRun } from "../src/loop-driver/supervise-loop.js";
 import { setPaused } from "../src/loop/loop-control.js";
@@ -194,6 +194,13 @@ test("a thread that merges and work beside it use worktrees of the same reposito
   });
   deepStrictEqual(await Promise.all([run("thread"), run("beside")]), ["", ""]);
   deepStrictEqual([plain("show", "HEAD:thread"), plain("show", "refs/kept:beside"), plain("worktree", "list").split("\n").length], ["12", "12", 1]);
+});
+
+test("a wait for a usage limit ends with a stop request or an abort, and else with its time", async () => {
+  let polls = 0;
+  await rejects(sleepUnlessStopped(() => ++polls > 2, 1)(60_000), /the loop was asked to stop/);
+  await sleepUnlessStopped(() => false, 2)(5);
+  await rejects(sleepUnlessStopped(() => false, 1)(60_000, AbortSignal.abort()));
 });
 
 test("a process waits while another works on the worktrees, and goes on when that one is killed", async () => {
