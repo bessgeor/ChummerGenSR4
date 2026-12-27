@@ -1,6 +1,6 @@
 # Verification
 
-Tested on Linux, Node 22, git 2.43 or newer and Python 3. The same tests run in CI on Windows. All agents and builds are
+Tested on Linux, Node 22, git 2.43 and Python 3. The same tests run in CI on Windows. All agents and builds are
 scripted; no model ran.
 
 - **The rounds** (`gsd-path-rounds.test.ts`): a task that a review sends back once ends after two rounds, with its change
