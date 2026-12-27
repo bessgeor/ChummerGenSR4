@@ -102,6 +102,7 @@ internal static class NativeMethods
     public const int EsReadOnly = 0x0800;
     public const int WmGetText = 0x000D;
     public const int WmGetTextLength = 0x000E;
+    public const int TvmGetItemRect = 0x1104, TvmGetNextItem = 0x110A, TvmHitTest = 0x1111, TvgnCaret = 9;
     public const int EmSetSel = 0x00B1;
     public const int EmReplaceSel = 0x00C2;
 
@@ -184,6 +185,9 @@ internal static class NativeMethods
     public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
 
     [DllImport("user32.dll")]
+    public static extern IntPtr GetThreadDpiAwarenessContext();
+
+    [DllImport("user32.dll")]
     public static extern uint GetDpiForSystem();
 
     [DllImport("user32.dll")]
@@ -202,6 +206,31 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetCursorPos(out PointStruct point);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr WindowFromPoint(PointStruct point);
+
+    /// <summary>A point on the screen in the window's own pixels, whatever the caller's are.</summary>
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PhysicalToLogicalPointForPerMonitorDPI(IntPtr window, ref PointStruct point);
+
+    /// <summary>0 for a context in logical pixels, 1 for the system's, 2 for the screen's.</summary>
+    [DllImport("user32.dll")]
+    public static extern int GetAwarenessFromDpiAwarenessContext(IntPtr context);
+
+    /// <summary>What <see cref="GetWindowRgn"/> returns for a window without a region.</summary>
+    public const int RegionError = 0;
+
+    [DllImport("user32.dll")]
+    public static extern int GetWindowRgn(IntPtr handle, IntPtr region);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DeleteObject(IntPtr handle);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

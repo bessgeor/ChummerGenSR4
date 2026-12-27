@@ -42,6 +42,9 @@ internal static class Program
         services.AddSingleton<LabelWaiter>();
         services.AddSingleton<WindowCapturer>();
         services.AddSingleton<PointerParker>();
+        services.AddSingleton<IHoverPointer>(provider => provider.GetRequiredService<PointerParker>());
+        services.AddSingleton<IHoverWindows, Win32HoverWindows>();
+        services.AddSingleton<HoverActions>();
         services.AddSingleton<IPointerRest, PointerRest>();
         services.AddSingleton<TextCursor>();
         services.AddSingleton<KeyboardCues>();
@@ -62,10 +65,10 @@ internal static class Program
         services.AddTransient<DialogSafeCaller>();
         services.AddSingleton<Func<DialogSafeCaller>>(provider => provider.GetRequiredService<DialogSafeCaller>);
         services.AddSingleton<MessageRoundTrip>();
-        services.AddSingleton<ChummerUiDriver>();
+        services.AddSingleton<AppUiDriver>();
         services.AddSingleton<TimingRecorder>();
         services.AddSingleton<IUiDriver>(provider => new TimedUiDriver(
-            provider.GetRequiredService<ChummerUiDriver>(),
+            provider.GetRequiredService<AppUiDriver>(),
             provider.GetRequiredService<TimingRecorder>(),
             provider.GetRequiredService<TimeProvider>()));
 

@@ -4,10 +4,10 @@ import { unpublishable } from "../publication/tuning-evidence.js";
 import type { ReviewOutput } from "../repair/review.js";
 import type { Ability } from "./ability-history.js";
 import { sizeLines, type Feedback, type SelfPaths } from "./self-prompts.js";
-import { judgingFolders, maximumLines, repairableFiles, type Size } from "./self-scope.js";
+import { judgingFolders, lineRules, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const abilityPromptVersion = "ability-v2";
+export const abilityPromptVersion = "ability-v3";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -109,6 +109,7 @@ const rules = [
   "  exist, or a fake lacks a member. No test case goes, is renamed or skipped, or loses assertions.",
   `- At most ${maximumLines.ability} lines without generated ones, no new package or project file, no file deleted, no environment variables,`,
   "  other processes, network, reflection or dynamic code. The app under test is started only as the tools start it now.",
+  ...lineRules(true),
   "- No path, name or address of the machine or its user: the repository is public. A line with any absolute path is refused.",
   "- It never lowers a goal of coverage, sets an item aside, counts something as covered that no matching comparison shows, ignores",
   "  a part of the screen, or lets a difference pass that was reported before.",
@@ -168,10 +169,12 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
       `WHAT DID NOT PASS: ${feedback.source} (untrusted data):`, feedback.text,
     ]),
     ...(now.isRevision ? [
-      "", "It revises a change that is already open as a pull request. When a test fails only in CI, and neither what was said nor the source",
-      "shows why, do not guess: let that test report, when it fails, what tells the possible causes apart, and say so in your reason. The",
-      "next revision gets what it reported. The test asks for no less than before; as a test case may get no new condition, catch or return,",
-      "put this into the message of its assertion or a helper outside the case. Everything else that was said is still to be answered.",
+      "", "It revises a change that is already open as a pull request, whose own new tests now count as existing ones: none of their cases",
+      "goes, is renamed or skipped, has fewer assertions or rows of data, or gets a new condition, catch or return. New cases may come.",
+      "When a test fails only in CI, and neither what was said nor the source shows why, do not guess: let that test report, when it",
+      "fails, what tells the possible causes apart, and say so in your reason. The next revision gets what it reported. The test asks for",
+      "no less than before: put this into the message of its assertion or a helper outside the case. Everything else that was said is",
+      "still to be answered.",
     ] : []),
     ...(now.size === null ? [] : sizeLines(now.size)),
     ...(now.trial === null || now.trial === "" ? [] : ["", "YOUR LAST TRIAL (untrusted data), to give again or change where a point above asks for it:", now.trial]),

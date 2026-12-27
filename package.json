@@ -16,7 +16,7 @@
     "retro": "node --import tsx workflow/src/retro/retro-main.ts",
     "loop": "node --import tsx workflow/src/loop-driver/loop-main.ts",
     "lane-agent": "node --import tsx workflow/src/lanes/lane-agent-main.ts",
-    "parity": "dotnet run --project parity/src/Parity.Capture -c Release --",
+    "parity": "node --import tsx workflow/src/steps/capture-main.ts",
     "compare": "dotnet run --project parity/src/Parity.Compare -c Release --",
     "build:candidate": "node parity/scripts/build-candidate.mjs",
     "parity:test": "dotnet test parity/Parity.slnx",
