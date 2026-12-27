@@ -62,6 +62,8 @@ type Script = {
   readonly log?: string;
   /** The generated contract as the default branch has it. */
   readonly generated?: string;
+  /** The trial of each round; by default the same. */
+  readonly trialOf?: (round: number) => string;
   /** What each run of its window tests shows. */
   readonly windows?: readonly (string | null)[];
   /** Whether they do not even build. */
@@ -94,7 +96,7 @@ function harness(script: Script = {}) {
       mkdirSync(dirname(join(job.workspace.folder, path)), { recursive: true });
       writeFileSync(join(job.workspace.folder, path), text);
     }
-    return { answer: { outcome: "changed", reason: "As planned.", summary: "Twists knobs.", trial } };
+    return { answer: { outcome: "changed", reason: "As planned.", summary: "Twists knobs.", trial: script.trialOf?.(round) ?? trial } };
   });
   const selfFolder = join(root, "self");
   const checks: Parameters<typeof checkRepair>[0][] = [];
@@ -427,7 +429,7 @@ test("window tests that keep failing on this machine send a change back twice, a
 });
 
 test("a revision goes on from what an earlier one left unpushed, and is told why", async () => {
-  const loop = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [change, { [tool]: "class Kept { }\n" }], trials: [2, null, null, null, null, null, null, null, null, null, null, null, null, 2] });
+  const loop = harness({ gate: () => "failed", log: "x\n##[error]1\n", rounds: [change, { [tool]: "class Kept { }\n" }], trials: [2, null, null, null, null, null, null, null, null, null, null, null, null, 2], trialOf: (round) => trial.replace('"type":"twist"', `"type":"twist","turn":${round}`) });
   await loop.develop();
   const first = headOf(loop);
   loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree." }] };
@@ -437,30 +439,32 @@ test("a revision goes on from what an earlier one left unpushed, and is told why
   await loop.develop();
   const second = headOf(loop);
   equal(loop.plain("rev-parse", `${second}^`), first);
-  match(devPrompts(loop).at(-1)!, /Try a tree\.[\s\S]+Go on\.[\s\S]+as an earlier revision left it[\s\S]+no change passed within 6 rounds/);
+  match(devPrompts(loop).at(-1)!, /Try a tree\.[\s\S]+Go on\.[\s\S]+what an earlier revision left open, whose work your folder holds: no change passed within 6 rounds[\s\S]+YOUR LAST TRIAL[\s\S]+"turn":7/);
   const review = loop.fake.calls.at(-1)!.prompt;
-  ok(review.includes("Try a tree.") && !review.includes("Your working folder holds"));
+  ok(review.includes("Try a tree.") && !review.includes("whose work your folder holds"));
   equal(loop.plain("show", `${second}:${tool}`), "class Kept { }");
   loop.pulls[0] = { ...loop.pulls[0]!, comments: [...loop.pulls[0]!.comments!, { authorAssociation: "OWNER", body: "More." }] };
   loop.pass(2 * 86_400_000);
   await loop.develop();
-  ok(devPrompts(loop).at(-1)!.includes("More.") && !/as an earlier revision left it|Try a tree\./.test(devPrompts(loop).at(-1)!), "a pushed revision leaves nothing");
+  ok(devPrompts(loop).at(-1)!.includes("More.") && !/whose work your folder holds|Try a tree\./.test(devPrompts(loop).at(-1)!), "a pushed revision leaves nothing");
 });
 
 test("each round knows what the pull request asks, what an earlier round left open, its size and its last trial", async () => {
   const long = `class Twist { }\n${"// more\n".repeat(2600)}`;
-  const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class A { }\n" }, { [tool]: long }, { [tool]: "class Twist { }\n" }], trials: [2, null, null, 2] });
+  const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class A { }\n" }, { [tool]: long }, { [tool]: "class B { }\n" }, { [tool]: "class Twist { }\n" }], trials: [2, null, null, null, null, 2] });
   await loop.develop();
   ok(!devPrompts(loop)[0]!.includes("ITS SIZE") && !devPrompts(loop)[0]!.includes("YOUR LAST TRIAL") && !devPrompts(loop)[0]!.includes("It revises a change"));
   loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Try a tree." }] };
   await loop.develop();
-  const [first, second, third] = devPrompts(loop).slice(1);
+  const [first, second, third, fourth] = devPrompts(loop).slice(1);
   // The contract's generated code does not count.
   match(first!, /its open pull request[\s\S]+Try a tree\.[\s\S]+It revises a change[\s\S]+ITS SIZE: 5 of at most 2500 lines, [^\n]+ 2495 are left\.[\s\S]+YOUR LAST TRIAL[\s\S]+"twist"/);
   match(second!, /WHAT DID NOT PASS: its use in the real app [\s\S]+ALSO, unless you answered it since: its open pull request[\s\S]+Try a tree\./);
   equal(second!.split("Try a tree.").length, 2);
   match(third!, /WHAT DID NOT PASS: the rules [\s\S]+2605 lines changed[\s\S]+Try a tree\.[\s\S]+its use in the real app, in an earlier round:\n[^\n]+failed in the real app[\s\S]+ITS SIZE: 2605 of at most 2500 lines, [^\n]+ 105 have to go\. The largest files:\n- parity\/src\/Parity\.Capture\/Actions\/Twist\.cs: 2601/);
-  equal(devPrompts(loop).length, 4);
+  // The next round kept the size, so nothing of it is open any more.
+  ok(fourth!.includes("WHAT DID NOT PASS: its use in the real app") && !fourth!.includes("lines changed, more than"));
+  equal(devPrompts(loop).length, 5);
   equal(loop.plain("show", `${headOf(loop)}:${tool}`), "class Twist { }");
 });
 
@@ -477,7 +481,7 @@ test("a revision that was killed leaves its last round and what was open to the 
   } });
   await rejects(developAbility({ ...loop.dependencies, agents, signal: killed.signal }, { loopId: "loop-1", thread: "wf-1", isIdle: false, only: "beside" }), /killed/);
   await loop.develop();
-  match(devPrompts(loop).at(-1)!, /as an earlier revision left it, which was not pushed: it was interrupted\nBefore its last round[\s\S]+A_twist: no knob/);
+  match(devPrompts(loop).at(-1)!, /whose work your folder holds: it was interrupted\nThis was open, and may be answered by now[\s\S]+A_twist: no knob/);
   deepStrictEqual(readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), ["running", "pushed"]);
   equal(loop.plain("show", `${headOf(loop)}:${tool}`), "class Kept { }");
   ok(!loop.pulls[0]!.body.includes("no knob"));

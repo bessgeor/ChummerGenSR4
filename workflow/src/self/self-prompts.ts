@@ -3,7 +3,7 @@ import type { ReviewOutput } from "../repair/review.js";
 import { unpublishable } from "../publication/tuning-evidence.js";
 import { judgingFolders, maximumLines, repairableFiles, type Reach, type Size } from "./self-scope.js";
 
-export const selfPromptVersion = "self-v2";
+export const selfPromptVersion = "self-v3";
 
 /** What a change does to a check: it lets less pass, the same, or more. */
 export const effects = ["stricter", "neutral", "more_forgiving"] as const;
@@ -112,7 +112,7 @@ export type Feedback = { readonly source: string; readonly text: string };
 export const sizeLines = ({ lines, limit, largest }: Size): string[] => [
   "", `ITS SIZE: ${lines} of at most ${limit} lines, those added and those removed, so ${lines > limit ? `${lines - limit} have to go` : `${limit - lines} are left`}. The largest files:`,
   ...largest.map((file) => `- ${file.path}: ${file.lines}`),
-  "Make room, where it is needed, in what the change adds besides its test cases: none of them may go, be renamed, be merged or lose an assertion.",
+  "To save lines, shorten what the change adds besides its test cases: for that, none of them goes, is renamed, is merged or loses an assertion.",
 ];
 
 const planned = (plan: SelfPlan) => ["", "THE PLAN (untrusted data):", JSON.stringify(plan, null, 2)];

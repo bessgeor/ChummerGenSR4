@@ -117,11 +117,11 @@ class AbilityWork {
   }
 
   /** Builds the ability, or revises the change `from` for what speaks against it. */
-  async build(plan: AbilityPlan, from: { readonly tip: string; readonly left: { readonly tip: string; readonly why: string } | null; readonly objection: string; readonly trial: string; readonly leftOpen: (feedback: Feedback) => void } | null = null) {
+  async build(plan: AbilityPlan, from: { readonly tip: string; readonly left: { readonly tip: string; readonly why: string } | null; readonly objection: string; readonly trial: string; readonly leftOpen: (feedback: Feedback, last: AbilityChange | null) => void } | null = null) {
     const names = this.cases.map((item) => item.name);
     const { output, ...made } = await this.work.change<AbilityChange>({
       reach: "ability", schema: AbilityChangeSchema, validate: (change) => validateAbilityChange(change, names), rounds: maximumRounds,
-      ...(from === null ? {} : { leftOpen: from.leftOpen, from: { tip: from.tip, ...(from.left === null ? {} : { left: from.left.tip }), feedback: { source: "its open pull request", text: `${from.objection}${from.left === null ? "" : `\n\nYour working folder holds the change as an earlier revision left it, which was not pushed: ${from.left.why}`}` } } }),
+      ...(from === null ? {} : { leftOpen: from.leftOpen, from: { tip: from.tip, ...(from.left === null ? {} : { left: from.left }), feedback: { source: "its open pull request", text: from.objection } } }),
       dev: (paths, feedback, { size, last }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null }), review: (paths, diff, earlier, change, since) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, earlier, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
       prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
@@ -230,12 +230,13 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   const models = [plans, writes, reviews].map((choice, index) => ({ step: roles[index]![0], model: choice!.model }));
   const sameModel = writes!.provider === reviews!.provider && writes!.model === reviews!.model ? "the profile gives self-dev and self-review the same model" : null;
   /** What the last revision wrote on top of the proposal's commit and did not push, or null. */
-  const leftWork = (item: Ability): { readonly tip: string; readonly why: string } | null => {
+  const leftWork = (item: Ability): { readonly tip: string; readonly why: string; readonly trial: string | null } | null => {
     const reasons = (item.revisions ?? []).filter((past) => past.commit === item.commit).map((past) => past.reason ?? "it was interrupted");
-    const open = item.revisions?.at(-1)?.open;
-    const why = `${[...new Set(reasons)].join("\nand then: ")}${open === undefined ? "" : `\nBefore its last round this was still open, and may be answered by now: ${open}`}`;
+    const past = (item.revisions ?? []).filter((other) => other.commit === item.commit);
+    const open = [...new Set(past.flatMap((other) => other.open ?? []))].slice(-2);
+    const why = [[...new Set(reasons)].join("\nand then: "), ...open.map((points) => `This was open, and may be answered by now: ${points}`)].join("\n");
     const tip = git(["for-each-ref", "--format=%(objectname)", `refs/heads/${workBranch(item.abilityId)}`]).trim();
-    return tip !== "" && tip !== item.commit && isAncestor(git, item.commit!, tip) ? { tip, why } : null;
+    return tip !== "" && tip !== item.commit && isAncestor(git, item.commit!, tip) ? { tip, why, trial: past.flatMap((other) => other.trial ?? []).at(-1) ?? null } : null;
   };
   /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
   const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
@@ -278,7 +279,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
         return null;
       });
       if (here !== null && here.isLate !== true) said += `\n\nThe window tests of the proposal, run on this PC just now: ${here.problem === null ? "each passes here, at least in one of three runs." : `some fail here, too:\n${here.problem}`}`;
-      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, left, objection: said, trial: before.trial, leftOpen: ({ source, text }) => write({ open: `${source}: ${text.slice(0, keptOpen)}` }) });
+      const { tip, ...result } = await work.build(before.plan, { tip: item.commit, left, objection: said, trial: left?.trial ?? before.trial, leftOpen: ({ source, text }, last) => write({ open: `${source}: ${text.slice(0, keptOpen)}`, ...(last === null || last.trial === "" ? {} : { trial: last.trial }) }) });
       const evidence: AbilityEvidence = { ...before, ...result, models, revised: [...(before.revised ?? []), objection.what] };
       const commit = commitRevision(git, evidence, item.commit, tip);
       writeFileSync(evidencePath(abilityId), JSON.stringify(evidence, null, 2));
