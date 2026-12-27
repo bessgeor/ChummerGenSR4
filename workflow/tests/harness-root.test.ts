@@ -53,9 +53,9 @@ test("the build script takes the app from the project it is given", () => {
   }
 });
 
-test("the loop cannot change where the harness's root is", () => {
-  const files = ["workflow/src/harness-root.ts", "workflow/tests/harness-root.test.ts"];
+test("the loop cannot change where either root is", () => {
+  const files = ["harness-root", "project-root"].flatMap((name) => [`workflow/src/${name}.ts`, `workflow/tests/${name}.test.ts`]);
   const file = { change: "modified", before: null, after: null, added: 1, removed: 0, binary: false } as const;
-  const patch = { files: files.map((path) => ({ path, ...file })), others: [], text: "", added: 2, removed: 0 };
+  const patch = { files: files.map((path) => ({ path, ...file })), others: [], text: "", added: 4, removed: 0 };
   for (const reach of ["repair", "proposal", "ability"] as const) deepEqual(outsideScope(patch, reach), files);
 });
