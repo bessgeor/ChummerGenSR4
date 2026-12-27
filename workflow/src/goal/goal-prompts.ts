@@ -10,7 +10,7 @@ import { adapter } from "../adapter.js";
 import { app } from "../app-text.js";
 
 /** Bumped when a prompt changes, so records of different prompts are told apart. */
-export const goalPromptVersion = "goal-v1";
+export const goalPromptVersion = "goal-v2";
 
 /** The most of a diff a prompt carries; the whole diff lies in the context folder. */
 export const maximumDiffCharacters = 60_000;
@@ -55,6 +55,14 @@ function measured(goal: GoalFile, assessment: ModelAssessment, paths: GoalJobPat
       "others, that names a type of",
     `${goal.model.forbiddenNamespaces.join(", ")}, or holds markup or such a name in a ` +
       `string. ${paths.context}/model.json lists every use.`,
+    "What could bring such a type in without naming it is a use, too: a value taken in as object, " +
+      "dynamic or another",
+    "type that says nothing about it (untyped), a type or member chosen while running " +
+      "(late-bound), and an interface or",
+    "base type of the model with forbidden work behind it in the app (interface)" +
+      ((goal.model.allowed ?? []).length === 0
+        ? "."
+        : `, except ${goal.model.allowed!.map((item) => item.type).join(", ")}.`),
     `The types with the most uses: ${
       assessment.byType
         .slice(0, 30)
