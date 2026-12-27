@@ -182,7 +182,8 @@ export function resolveRunOptions(args: Arguments, profile: Profile, env: Enviro
   const caseFile = args.caseFile === null ? fixtureCaseFile(repositoryRoot) : resolve(repositoryRoot, args.caseFile);
   const goal = args.goal === null ? null : approved(readGoalFile(repositoryRoot, args.goal, GoalFileSchema));
   const { coverage = null, comparison = null } = goal === null ? {} : due(goal, repositoryRoot);
-  if (coverage !== null || comparison !== null) requireWholeSuite(args);
+  // A comparison alone finds no new cases.
+  if (coverage !== null || comparison !== null) requireWholeSuite(coverage === null ? { ...args, noDiscovery: false } : args);
   const discovery = args.noDiscovery || args.noDiagnosis || args.only !== null || isRegistryCaseFile(caseFile, registryPaths(repositoryRoot)) ? null
     : { caseFile, targets: profile.discovery?.targets ?? coverage?.targetsPerThread ?? defaultDiscoveryTargets };
   return {
