@@ -57,15 +57,8 @@ The adapter SHALL hold the form a character file opens in for each mode, the rec
 - **WHEN** the adapter's save proof has no action that saves the file and opens it again
 - **THEN** reading the adapter is a setup error
 
-### Requirement: Only the reader of a character file's facts is the app's own code
-What is true only of the app and no value of the adapter can state SHALL be code in one named file, `workflow/src/discovery/character-facts.ts`, which reads what a character file says for discovery's jobs. Other code of the workflow SHALL use the facts only as that file's schema gives them.
-
-#### Scenario: The facts of a fixture case
-- **WHEN** discovery seals a context with a fixture case
-- **THEN** the case's facts come from the reader in that file, and the prompt's words on them from the adapter
-
 ### Requirement: The workflow's code does not name the app
-No file of `workflow/src/` or `parity/src/` SHALL name the app, one of its folders, forms or calls, or a term of its game, in code or in a comment, except the reader of a character file's facts. A workflow test SHALL fail for each line that does and SHALL name the file and the line. An ability of the loop SHALL NOT change that test or the adapter's.
+No file of `workflow/src/` or `parity/src/` SHALL name the app, one of its folders, forms or calls, or a term of its game, in code or in a comment. A workflow test SHALL fail for each line that does and SHALL name the file and the line. An ability of the loop SHALL NOT change that test or the adapter's.
 
 #### Scenario: A form named in the code
 - **WHEN** a file of `workflow/src/` compares a class name with `"frmCareer"`
