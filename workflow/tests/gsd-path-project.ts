@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { gsdPathEnvironment, openGsdPath, type GsdPathResult } from "../src/engine/gsd-path.js";
+import { taskCheck, wholeCheck } from "../src/engine/proofs.js";
 
 const intent = `# Intent — two files
 
@@ -129,7 +130,7 @@ default_branch: main
 
 const plan = `# Plan — files
 
-Project verify: \`true\`
+Project verify: \`${wholeCheck}\`
 
 ## Config
 
@@ -195,7 +196,7 @@ It is missing.
 ## Verify
 
 \`\`\`bash
-test -f ${path}
+${taskCheck([path])}
 \`\`\`
 
 Heavy: no
@@ -205,6 +206,14 @@ Heavy: no
 - 2026-12-27 — created by planner
 `;
 };
+
+/** The shell that the engine runs checks in: on Windows that of Git, not the one of the system. */
+export function shell(): string {
+  const named = process.env["GSD_PATH_BASH"];
+  if (named !== undefined || process.platform !== "win32") return named ?? "bash";
+  const programs = execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
+  return join(programs, "..", "..", "..", "bin", "bash.exe");
+}
 
 /** What a round of GSD Path's build reports. */
 export type Round = {
@@ -217,7 +226,7 @@ export type Round = {
 /** A scratch project with an approved plan whose only wave has the given tasks. */
 export async function plannedProject(work: string, tasks: readonly string[]) {
   const project = join(work, "project");
-  const folders = { home: join(work, "home"), worktrees: join(work, "worktrees") };
+  const folders = { home: join(work, "home"), worktrees: join(work, "worktrees"), proofs: join(work, "proofs") };
   const engine = await openGsdPath(folders);
   mkdirSync(project);
   const env = gsdPathEnvironment(process.env, folders);
@@ -259,6 +268,10 @@ export async function plannedProject(work: string, tasks: readonly string[]) {
   return {
     project,
     git,
+    proofs: folders.proofs,
+    /** Runs a check as the engine does, in the project's folder. */
+    check: (command: string) =>
+      spawnSync(shell(), ["-c", command], { cwd: project, env, encoding: "utf8" }),
     /** A round of the wave with `command` for each task, for at most `seconds`. */
     round: async (command: string, seconds = 60): Promise<Round> => {
       const args = ["round", "--repo", project, "--wave", "1", "--child-command", command];

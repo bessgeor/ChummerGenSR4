@@ -9,6 +9,7 @@ import { harnessRoot } from "../harness-root.js";
 import { killTree } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
 import { fingerprintFolder } from "../steps/fingerprint.js";
+import { proofProgram, proofVariable } from "./proofs.js";
 
 /** The one version of GSD Path the harness runs. Read what changed before moving to another. */
 export const gsdPathVersion = "1.7.1";
@@ -35,6 +36,8 @@ export type GsdPathFolders = {
   readonly home: string;
   /** Where it puts the worktrees of the tasks, outside the project's folder. */
   readonly worktrees: string;
+  /** Where the harness keeps the proofs that the checks of tasks ask for (`proofs.ts`). */
+  readonly proofs: string;
 };
 
 export type GsdPathResult = {
@@ -79,6 +82,7 @@ export function gsdPathEnvironment(
       HOME: folders.home,
       USERPROFILE: folders.home,
       GSD_PATH_WORKTREE_ROOT: folders.worktrees,
+      [proofVariable]: proofProgram(folders.proofs),
       GIT_CONFIG_GLOBAL: environment["GIT_CONFIG_GLOBAL"] ?? join(userHome, ".gitconfig"),
       ...gitVariables,
       PYTHONUTF8: "1",

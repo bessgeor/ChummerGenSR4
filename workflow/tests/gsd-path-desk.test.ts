@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { openTaskDesk, type TaskRequest } from "../src/engine/task-desk.js";
+import {
+  codeTree, codeTreeOfFiles, findProof, keepProof, wholeCheck,
+} from "../src/engine/proofs.js";
 import { plannedProject } from "./gsd-path-project.js";
 
 const work = mkdtempSync(join(tmpdir(), "gsd-path-desk-"));
@@ -15,13 +18,16 @@ const folder = (name: string) => {
   return join(work, name);
 };
 
-const write = ({ task, folder: isolate }: TaskRequest) => {
+/** Writes the task's file, and keeps the proof for it as the harness does after its checks. */
+const write = ({ task, folder: isolate }: TaskRequest, proofs: string) => {
   mkdirSync(join(isolate, "src"), { recursive: true });
   writeFileSync(join(isolate, "src", `${task.toLowerCase()}.txt`), "one\r\n");
+  const proof = { scope: "task", tree: codeTreeOfFiles(isolate), of: `task ${task}` } as const;
+  keepProof(proofs, { ...proof, provenUtc: "2026-12-27T12:00:00Z" });
 };
 
 test("GSD Path has the harness build its tasks, keeps one that waits and lands both", async () => {
-  const { project, git, round, answer } = await plannedProject(folder("round"), ["T001", "T002"]);
+  const { project, git, round, answer, proofs, check } = await plannedProject(folder("round"), ["T001", "T002"]);
   const asked: TaskRequest[] = [];
   const first = await openTaskDesk(work, async (request, signal) => {
     asked.push(request);
@@ -30,7 +36,7 @@ test("GSD Path has the harness build its tasks, keeps one that waits and lands b
       await once(signal, "abort");
       throw new Error("stopped");
     }
-    write(request);
+    write(request, proofs);
     return { end: "ready", text: "1 rounds,\n1 reviews. Written." };
   });
   const running = round(first.command, 40);
@@ -47,7 +53,7 @@ test("GSD Path has the harness build its tasks, keeps one that waits and lands b
   const again: TaskRequest[] = [];
   const second = await openTaskDesk(work, async (request) => {
     again.push(request);
-    write(request);
+    write(request, proofs);
     return { end: "ready", text: "1 rounds, 1 reviews. Written." };
   });
   equal(second.command, first.command);
@@ -62,6 +68,32 @@ test("GSD Path has the harness build its tasks, keeps one that waits and lands b
     equal(git("cat-file", "-p", `HEAD:src/${id}.txt`), "one");
   const log = readFileSync(join(project, ".project", "tasks", "T001-write.md"), "utf8");
   match(log, /— coder: 1 rounds, 1 reviews\. Written\./);
+  match(log, /Checked by the harness: task T001, tree/);
+
+  // Nobody has checked what both tasks make together, so the project's check fails until then.
+  const tree = codeTree(project, "HEAD");
+  equal(findProof(proofs, "task", tree), null);
+  const unproven = check(wholeCheck);
+  equal(unproven.status, 1, unproven.stderr);
+  match(unproven.stderr, /All checks together did not pass on exactly this code/);
+  keepProof(proofs, { scope: "whole", tree, of: "wave 1", provenUtc: "2026-12-27T12:00:00Z" });
+  const proven = check(wholeCheck);
+  equal(proven.status, 0, proven.stderr);
+});
+
+test("GSD Path takes in nothing that differs from what was checked", async () => {
+  const { git, round, proofs } = await plannedProject(folder("changed"), ["T001"]);
+  const desk = await openTaskDesk(work, async (request) => {
+    write(request, proofs);
+    writeFileSync(join(request.folder, "src", "t001.txt"), "two\r\n");
+    return { end: "ready", text: "1 rounds, 1 reviews. Written." };
+  });
+  const ended = await round(desk.command);
+  await desk.close();
+  equal(ended.status, "blocked", JSON.stringify(ended));
+  deepEqual(ended.landed, []);
+  match(JSON.stringify(ended), /The checks of a task did not pass on exactly this code/);
+  equal(git("log", "--format=%s").includes("T001"), false);
 });
 
 /** The command as the engine starts it, without the engine. */

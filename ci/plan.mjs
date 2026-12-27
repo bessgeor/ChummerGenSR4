@@ -46,6 +46,8 @@ export const CHECKOUT_READS = {
   "workflow/src/harness-root.ts": ["workflow/adapter.json"], // adapter.ts finds the file through it; other readers name theirs
   "workflow/src/harness-settings.ts": [], // names workflow/harness.yaml itself
   "workflow/src/self/self-scope.ts": [], // only names both among what a change may not hold
+  "workflow/src/engine/proof-command.ts": [], // its folder is the worktree that GSD Path checks
+  "workflow/src/engine/proofs.ts": [], // names the file it starts
   "workflow/src/engine/task-command.ts": [], // its folder is the task that GSD Path started it in
   "workflow/src/engine/task-desk.ts": [], // names the file it starts
   "workflow/src/dashboard/bundle.ts": ["workflow/src/dashboard/client/"],
