@@ -122,6 +122,13 @@ export function goalsReady(paths: Paths): string[] {
   return readyGoals(goals, standingsHere(paths, goals));
 }
 
+/** The goals whose measure a person approved and that are not met yet. */
+export function goalsOpen(paths: Paths): ReadonlySet<string> {
+  const goals = [...readGoals(paths.repositoryRoot).values()];
+  const open = goals.filter((goal) => goal.approved !== undefined && !wasGoalMet(paths, goal));
+  return new Set(open.map((goal) => goal.name));
+}
+
 /** Where each goal of the repository stands, a line for each. */
 export function standingLines(paths: Paths): string[] {
   const standings = standingsHere(paths, readGoals(paths.repositoryRoot));

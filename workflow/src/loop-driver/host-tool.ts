@@ -1,0 +1,45 @@
+// What a retro says the loop lacks, built on this machine while a thread of the loop runs.
+import { join } from "node:path";
+import { goalsOpen } from "../goal/goals-here.js";
+import type { WorkflowPaths } from "../paths.js";
+import { copyEvidence, dueTool, type DueTool } from "../retro/due-tool.js";
+import { allFindings } from "../retro/look-back.js";
+import { readRetros } from "../retro/retro-history.js";
+import { recordedGoals } from "../retro/run-goals.js";
+import { waitingTool } from "../self/build-tool.js";
+import { readTools } from "../self/tool-history.js";
+import type { BesideJob, BesideResult } from "./beside-round.js";
+import { storedRecords } from "./host-retro.js";
+
+/** What the loop should build after a retro, or null. `run` gives it what it uses here. */
+export function toolWork(
+  paths: WorkflowPaths,
+  now: () => Date,
+  run: (due: DueTool | null, ending: AbortSignal) => Promise<BesideResult>,
+): BesideJob | null {
+  const selfFolder = join(paths.repositoryRoot, "out", "self");
+  const waiting = waitingTool(selfFolder);
+  if (waiting !== null) {
+    return {
+      reason: `the tool ${waiting.toolId} still has to be opened as a pull request`,
+      run: (ending) => run(null, ending),
+    };
+  }
+  const hasDebt = readRetros(paths).some(
+    (retro) => !retro.trial && retro.answer.findings.some(({ exit }) => exit === "tooling-debt"),
+  );
+  if (!hasDebt) return null;
+  const records = storedRecords(paths.store);
+  const findings = allFindings({ paths, records, now: now() });
+  const goals = recordedGoals(paths);
+  const due = dueTool(findings, readTools(selfFolder), records, goals, goalsOpen(paths), now());
+  if (due === null) return null;
+  return {
+    reason: `the goal ${due.goal} lacks a tool: ${due.finding.title}`,
+    run: (ending) => run(due, ending),
+  };
+}
+
+/** Copies the jobs that show a finding, as they are recorded by now. */
+export const evidenceFrom = (paths: WorkflowPaths) => (due: DueTool, folder: string) =>
+  copyEvidence(paths, due, storedRecords(paths.store), folder);

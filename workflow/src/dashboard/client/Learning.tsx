@@ -130,6 +130,18 @@ function Retro({ retro }: { retro: RetroView }) {
               <b>success:</b> {finding.success}
             </p>
           )}
+          {finding.tools.map((tool, index) => (
+            <p key={index}>
+              <b>built for the goal {tool.goal}:</b> {tool.title || "not planned yet"},{" "}
+              {tool.outcome.replaceAll("_", " ")}
+              {tool.pullRequest === null ? null : (
+                <>
+                  {" "}
+                  <a href={tool.pullRequest}>pull request</a>
+                </>
+              )}
+            </p>
+          ))}
           <ul className="small">
             {finding.runs.map((shown) => (
               <li key={shown.record}>

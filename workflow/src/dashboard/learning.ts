@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import type { EvalRecord } from "../evals/eval-record.js";
 import type { HarnessSettings } from "../harness-settings.js";
 import type { WorkflowPaths } from "../paths.js";
@@ -9,6 +10,7 @@ import { recordedEnds } from "../retro/run-ends.js";
 import { recordedGoals } from "../retro/run-goals.js";
 import { successText } from "../retro/success.js";
 import type { RetroTopic } from "../retro/task-kinds.js";
+import { readTools, toolsFor, type Tool } from "../self/tool-history.js";
 import { taskCounts, type Task } from "../retro/tasks.js";
 import type { LearningView, NextRetroView, RetroView } from "./learning-view.js";
 
@@ -23,7 +25,10 @@ export type LearningSources = {
 /** How many retros the page lists at most. */
 const shownRetros = 20;
 
-function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
+function retroView(
+  { answer, runs, ...retro }: RetroDocument,
+  tools: readonly Tool[],
+): RetroView {
   return {
     retroId: retro.retroId,
     topic: retro.topic,
@@ -34,6 +39,12 @@ function retroView({ answer, runs, ...retro }: RetroDocument): RetroView {
     findings: answer.findings.map((finding) => ({
       ...finding,
       success: finding.success === null ? null : successText(finding.success),
+      tools: toolsFor(tools, retro.retroId, finding.title).map((tool) => ({
+        title: tool.title,
+        goal: tool.goal,
+        outcome: tool.outcome,
+        pullRequest: tool.pullRequest,
+      })),
       runs: finding.runs.map(({ run, why }) => ({ record: runs[run] ?? run, why })),
     })),
   };
@@ -48,6 +59,7 @@ export async function takeLearning(
   const from = days === null ? -Infinity : now().getTime() - days * 86_400_000;
   const recent = all.filter((record) => Date.parse(record.finishedUtc) >= from);
   const retros = readRetros(paths);
+  const tools = readTools(join(paths.repositoryRoot, "out", "self"));
   const numbers = settings();
   const ends = recordedEnds(paths);
   const next = <T extends EvalRecord | Task>(counts: Counts<RetroTopic, T>): NextRetroView => ({
@@ -60,6 +72,6 @@ export async function takeLearning(
     costs: costReport(recent, recordedGoals(paths)),
     jobs: runCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
     tasks: taskCounts(all, ends, now()).map(next).filter((view) => view.all > 0),
-    retros: retros.slice(-shownRetros).reverse().map(retroView),
+    retros: retros.slice(-shownRetros).reverse().map((retro) => retroView(retro, tools)),
   };
 }

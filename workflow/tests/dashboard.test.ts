@@ -645,7 +645,7 @@ test("the server gives the costs, the counts and the retros without the agents' 
     // Both runs are about one difference in one thread.
     deepStrictEqual(view.tasks, [{ topic: "fix", all: 1, counted: 0, nextAt: 1 }]);
     deepStrictEqual(view.retros.map(({ retroId, runs, findings }) => [retroId, runs, findings]), [
-      ["retro-1", 1, [{ ...finding, success: 'share where wentWrong is "true": 40% when found, target at most 10%', runs: [{ record: old.recordId, why: "w" }] }]],
+      ["retro-1", 1, [{ ...finding, success: 'share where wentWrong is "true": 40% when found, target at most 10%', tools: [], runs: [{ record: old.recordId, why: "w" }] }]],
     ]);
     equal(((await (await fetch(`${address}?days=7`)).json()) as LearningView).costs.total.usd, 3);
     for (const days of ["0", "-1", "x", ""]) equal((await fetch(`${address}?days=${days}`)).status, 400);

@@ -10,6 +10,7 @@ import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { readAbilities } from "../self/ability-history.js";
 import { readRepairs } from "../self/failure.js";
+import { readTools, toolsFor, type Tool } from "../self/tool-history.js";
 import {
   autoDatasetSeed,
   autoDatasetTestPercent,
@@ -92,12 +93,13 @@ export function maySee(record: EvalRecord): boolean {
 
 type WorkOf = (record: EvalRecord) => WorkOutcome | null;
 
-/** What became by a time of the repairs and abilities of the harness's own code, by thread. */
+/** What became by a time of the repairs, abilities and tools of the harness's code, by thread. */
 function selfWork(paths: WorkflowPaths, before: string | null): WorkOf {
   const folder = join(paths.repositoryRoot, "out", "self");
   const outcomes = new Map<string, WorkOutcome & { readonly endedUtc: string | null }>([
     ...readRepairs(folder).map((repair) => [repair.repairId, repair] as const),
     ...readAbilities(folder).map((ability) => [ability.abilityId, ability] as const),
+    ...readTools(folder).map((tool) => [tool.toolId, tool] as const),
   ]);
   return (record) => {
     const work = outcomes.get(record.threadId);
@@ -113,6 +115,7 @@ type Past = {
   readonly retros: readonly RetroDocument[];
   readonly ends: RunEnds;
   readonly workOf: WorkOf;
+  readonly tools: readonly Tool[];
   /** Whether it is a trial of the past, which looks at all counted runs or tasks. */
   readonly isPast: boolean;
   readonly now: Date;
@@ -125,8 +128,11 @@ const runsIn = ({ records, ends, now }: Past, jobKind: JobKind) =>
 const tasksIn = ({ records, ends, now }: Past, kind: TaskKind) =>
   taskCounts(records, ends, now).find((found) => found.topic === kind)!;
 
-/** The rows of what counts since a retro, the oldest first. */
-function rowsSince(retro: RetroDocument, past: Past): readonly Row[] {
+const startOf = (piece: Piece): string =>
+  "jobs" in piece ? piece.jobs[0]!.startedUtc : piece.startedUtc;
+
+/** The rows of what counts since a retro and started after a time, the oldest first. */
+function rowsSince(retro: RetroDocument, past: Past, after: string): readonly Row[] {
   const { topic } = retro;
   // A goal that ended has no later tasks, so those of the goals after it show what has changed.
   if (goalOf(topic) !== null) {
@@ -134,28 +140,44 @@ function rowsSince(retro: RetroDocument, past: Past): readonly Row[] {
     const goals = recordedGoals(paths);
     const later = goalTasks(records.filter((record) => goals(record) != null), ends, now).filter(
       ({ task, hasEnded }) =>
-        hasEnded && task.finishedUtc > retro.endedUtc && task.jobs.some(maySee),
+        hasEnded &&
+        task.finishedUtc > retro.endedUtc &&
+        startOf(task) > after &&
+        task.jobs.some(maySee),
     );
     return goalRows(later, maySee, workOf);
   }
   if (isTaskKind(topic)) {
-    const tasks = newPieces(tasksIn(past, topic), [retro]);
+    const tasks = newPieces(tasksIn(past, topic), [retro]).filter((task) => startOf(task) > after);
     return taskRows(tasks.filter((task) => task.jobs.some(maySee)), maySee, past.workOf);
   }
-  const runs = newPieces(runsIn(past, topic as JobKind), [retro]).filter(maySee);
+  const runs = newPieces(runsIn(past, topic as JobKind), [retro])
+    .filter((run) => startOf(run) > after)
+    .filter(maySee);
   return runRows(runs, past.records.filter(maySee), past.workOf);
 }
 
-/** A finding with whether its target is reached by now; null where it has none. */
-export type FindingNow = StoredFinding & { readonly now: SuccessNow | null };
+/** A finding with what was built for it, and where its target stands, if it has one. */
+export type FindingNow = StoredFinding & {
+  readonly now: SuccessNow | null;
+  readonly tools: readonly Tool[];
+};
 
 function findingsNow(retro: RetroDocument, past: Past): FindingNow[] {
-  const { findings } = retro.answer;
-  const rows = findings.some(({ success }) => success !== null) ? rowsSince(retro, past) : [];
-  return findings.map((finding) => ({
-    ...finding,
-    now: finding.success === null ? null : successNow(finding.success, rows),
-  }));
+  const known = new Map<string, readonly Row[]>();
+  const rowsAfter = (time: string) => {
+    const rows = known.get(time) ?? rowsSince(retro, past, time);
+    known.set(time, rows);
+    return rows;
+  };
+  return retro.answer.findings.map((finding) => {
+    const tools = toolsFor(past.tools, retro.retroId, finding.title);
+    // What ran before the last tool was merged says nothing about it.
+    const merged = tools.filter((tool) => tool.outcome === "merged").at(-1)?.endedUtc ?? "";
+    const { success } = finding;
+    const now = success === null ? null : successNow(success, rowsAfter(merged));
+    return { ...finding, now, tools };
+  });
 }
 
 /** The runs or tasks to look back on, and what the next retro needs to go on from here. */
@@ -168,7 +190,10 @@ function piecesOf<T extends Piece>(counts: Counts<RetroTopic, T>, past: Past) {
       earlier: retrosOf(retros, counts.topic).map((retro) => ({
         endedUtc: retro.endedUtc,
         ...retro.answer,
-        findings: findingsNow(retro, past),
+        findings: findingsNow(retro, past).map(({ tools, ...finding }) => ({
+          ...finding,
+          built: tools.map(({ title, outcome, reason }) => ({ title, outcome, reason })),
+        })),
       })),
       lastUtc: isNew.at(-1)?.finishedUtc ?? "",
       open: counts.open.map(pieceId),
@@ -299,6 +324,7 @@ function pastOf(request: LookBackRequest): Past {
     // A trial of the past takes what followed until then, though the work may still go on today.
     ends: before === null ? recordedEnds(paths) : () => true,
     workOf: selfWork(paths, before),
+    tools: readTools(join(paths.repositoryRoot, "out", "self")),
     isPast: before !== null,
     now,
   };
