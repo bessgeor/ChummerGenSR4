@@ -97,7 +97,7 @@ With `--self-repair` and `--pull-requests`, before the next thread and when the 
 - **THEN** the daily limits apply
 
 ### Requirement: An ability is shown in the real app
-Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial and the differences it shows between the apps SHALL be in the pull request.
+Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. When an action of the trial fails, the developer SHALL be told which one, on which app, and the reason the capture tool gave. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial and the differences it shows between the apps SHALL be in the pull request.
 
 #### Scenario: An ability that does nothing
 - **WHEN** the original app looks the same before and after the ability was used
@@ -110,6 +110,10 @@ Before it is published, an ability SHALL be approved by a review job of another 
 #### Scenario: A window test that keeps failing here
 - **WHEN** a window test of the change fails on the lane for the third time
 - **THEN** the change is proposed, and the pull request names the test
+
+#### Scenario: An action of the trial fails
+- **WHEN** the trial's second action fails on the original app
+- **THEN** the next round is told that app, the action with its place in the trial, and the tool's reason
 
 ### Requirement: An ability has limits
 Besides what a proposal may change, an ability SHALL change only the schemas and examples of the contracts, whose generated code the program makes, new tests on windows of their own that run on the lane and in CI, and existing tests other than the known differences, the self-repair's, the supervisor's and publishing's. No existing test case SHALL be removed, renamed, commented out, skipped, made conditional or left earlier, nor lose assertions or rows of data. A goal, an exclusion, CI, packages and `workflow/src/self/` SHALL stay out of reach. CI SHALL check this with the base branch's checker.
