@@ -31,8 +31,9 @@
 
 ## The harness and the project
 
-- The workflow knows two roots. `repositoryRoot` is the project: the app's source, its cases and goals, and the output of the runs under `out/`. `harnessRoot` (`workflow/src/harness-root.ts`, also in the workflow's paths) is the folder the harness itself lies in: its program, tools, contracts, settings and specs. The project is the harness's own folder unless the environment variable `HARNESS_PROJECT` holds the full path of another; a folder that does not exist or has no `workflow/adapter.json` is a setup error of every command. `--self-repair` still needs both to be one folder.
-- Start a new path from the root of the side its file belongs to. Commands take the project's from `workflow/src/project-root.ts`. `workflow/src/self/` still works in `repositoryRoot`, as the harness's own repository.
+- The workflow knows two roots. `repositoryRoot` is the project: the app's source, its cases and goals, and the output of the runs under `out/`. `harnessRoot` (`workflow/src/harness-root.ts`, also in the workflow's paths) is the folder the harness itself lies in: its program, tools, contracts, settings and specs. The project is the harness's own folder unless the environment variable `HARNESS_PROJECT` holds the full path of another; a folder that does not exist or has no `workflow/adapter.json` is a setup error of every command.
+- Start a new path from the root of the side its file belongs to. Commands take the project's from `workflow/src/project-root.ts`.
+- Each change goes to the repository of its side. The loop's fixes, goal steps, tunings and cases are published from the project's folder. Its repairs, proposals and abilities are made, published and taken in by `programRepository` (`workflow/src/self/program-repository.ts`) in the harness's; there `repositoryRoot` is the harness's root. Their records stay in the project's `out/self/`.
 - `ci/ownership.json` says whose every tracked file is, by folder; the longest entry that covers a file decides. A file in a new folder of `workflow/` or `parity/`, or a new one at the top, needs an entry, and so does the record of an OpenSpec change of the app itself. `npm run ci:test` names each file that has none.
 
 ## Repository adapter

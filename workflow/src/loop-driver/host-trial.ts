@@ -25,6 +25,7 @@ import { hostLevelCapture } from "../widening/level-capture.js";
 import { parseLoopArguments } from "./loop-arguments.js";
 import { stopRequested, type LoopPaths } from "./loop-document.js";
 import { adapter } from "../adapter.js";
+import { withAppSource } from "./app-source.js";
 
 const windowTests = "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj";
 const timeoutMilliseconds = 20 * 60_000;
@@ -108,7 +109,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     if (built !== undefined) return built;
     mkdirSync(output, { recursive: true });
     const log = join(output, "build.log");
-    const status = await onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source: tree, output, log, signal: stop }));
+    const status = await withAppSource(repositoryRoot, tree, folder, (source) => onLanes(loopId, false, (host, _, stop) => hostAttemptBuild(paths, host)({ label: "build the app for the ability trial", source, output, log, signal: stop })));
     if (typeof status !== "number") return status;
     if (status !== 0) throw new SetupError(`the app for the trial could not be built (exit ${status}, ${log})`);
     const executable = join(output, "bin", adapter.executable);
