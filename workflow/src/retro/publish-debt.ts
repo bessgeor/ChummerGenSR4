@@ -1,4 +1,5 @@
 import type { BranchGit } from "../git/branch-git.js";
+import { evolutionTrailer } from "../git/change-origin.js";
 import { SetupError } from "../host/setup-error.js";
 import type { WorkflowPaths } from "../paths.js";
 import { isExpected } from "../publication/merge-once-passed.js";
@@ -73,7 +74,7 @@ function pullRequestOf(
   if (host.fetch(branch) === null) {
     const tree = treeWith(git, tip, debtFiles(retro, items));
     const about = "The harness found it in a retro of its own work; a person decides about it.";
-    const message = `${title}\n\n${about}\n\nChange-Origin: evolution\n`;
+    const message = `${title}\n\n${about}\n\n${evolutionTrailer}\n`;
     const commit = git(["commit-tree", tree, "-p", tip, "-F", "-"], { input: message }).trim();
     host.push(commit, branch);
   }
