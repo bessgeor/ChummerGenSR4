@@ -112,8 +112,16 @@ if until("T003", "waits-to-be-stopped") == "waits-to-be-stopped":
 if any(e["event"] == "paused" for e in events()):
     helper("dispatch_driver.py", "answer", "--repo", repo, "--task-id", "T004", "--answer", "the limit has passed, go on")
     say("T004 told to go on")
-for _ in range(4):
-    if round_(2, 1500)["status"] != "in-flight": break
+def pids():
+    """Every attempt's process id, and what runs under it now."""
+    for file in sorted((repo / ".git/gsd-path/dispatch").glob("*/T*/attempt-*/state.json")):
+        s = json.loads(file.read_text(encoding="utf-8"))
+        now = subprocess.run(["tasklist", "/FI", f"PID eq {s.get('pid')}", "/FO", "CSV", "/NH"], capture_output=True, text=True).stdout.strip() if os.name == "nt" else ""
+        say(f"  {file.parent.parent.name} {file.parent.name} pid {s.get('pid')} finished {s.get('finished_at')} now {now}")
+for _ in range(60):
+    r = round_(2, 1500)
+    if any("previous child is active" in str(b.get("reason")) for b in r["blocked"]): pids(); time.sleep(5)
+    elif r["status"] != "in-flight": break
 tests = run(node, "--test", *[f"test/{t[2]}.mjs" for t in TASKS.values()], check=False)
 landed = run("git", "log", "--format=%s").stdout
 say(f"all four tests together: {'pass' if tests.returncode == 0 else 'FAIL'}")
