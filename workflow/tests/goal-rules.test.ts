@@ -366,7 +366,7 @@ test("the model is measured with what the goal forbids, and hidden uses count", 
     },
   };
   const never = () => Promise.reject(new Error("not used"));
-  const paths = { repositoryRoot: "repo" } as WorkflowPaths;
+  const paths = { harnessRoot: "harness" } as WorkflowPaths;
   const goal = fixtureGoal;
   writeFileSync(join(root, goal.model.assembly), "");
   const goalHost = new ProcessGoalHost(paths, host, never, never, () => {});
