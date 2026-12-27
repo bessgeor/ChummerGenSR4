@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { evolutionTrailer } from "../git/change-origin.js";
 import type { BranchGit } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
 import { SetupError } from "../host/setup-error.js";
@@ -132,7 +133,7 @@ async function publishState(dependencies: TuningPublicationDependencies, state: 
     const branch = `loop-tuning/${state.name}`;
     const { commit, updated } = pushedBranch(dependencies, {
       branch, what: "the tuning", reference: `refs/loop-tuning/${state.name}`,
-      commit: (parents) => git(["commit-tree", treeWith(git, base, part.files), ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], { input: `${text.title}\n\nLoop-Tuning: ${state.name}\n` }).trim(),
+      commit: (parents) => git(["commit-tree", treeWith(git, base, part.files), ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], { input: `${text.title}\n\nLoop-Tuning: ${state.name}\n${evolutionTrailer}\n` }).trim(),
       isOutdated: (pushed) => git(["diff-tree", "-r", "--name-only", pushed, treeWith(git, base, part.files), "--", ...tuningPaths]).trim().length > 0,
     }, base);
     if (pullRequest === null) pullRequest = host.open({ branch, base: baseBranch, ...text });

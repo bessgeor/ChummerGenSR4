@@ -1,3 +1,4 @@
+import { evolutionTrailer } from "../git/change-origin.js";
 import { compiledFolders, isCompiledPath } from "../compiled-source.js";
 import type { BranchGit, GitCommandError } from "../git/branch-git.js";
 import { headBranch } from "../git/integration.js";
@@ -146,7 +147,7 @@ function holdsOnlyFix(git: BranchGit, fix: PendingFix, commit: string, base: str
 function commitFix(git: BranchGit, fix: PendingFix, tree: string, base: string, title: string): string {
   const [name, email, date] = git(["log", "-1", "--format=%an%x00%ae%x00%aI", `${fix.merge}^2`]).trim().split("\0");
   return git(["commit-tree", tree, "-p", base, "-F", "-"], {
-    input: `${title}\n\nLoop-Fix: ${fix.fix}\n`,
+    input: `${title}\n\nLoop-Fix: ${fix.fix}\n${evolutionTrailer}\n`,
     env: { GIT_AUTHOR_NAME: name!, GIT_AUTHOR_EMAIL: email!, GIT_AUTHOR_DATE: date!, GIT_COMMITTER_NAME: name!, GIT_COMMITTER_EMAIL: email!, GIT_COMMITTER_DATE: date! },
   }).trim();
 }

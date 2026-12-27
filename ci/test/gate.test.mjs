@@ -5,7 +5,7 @@ import { notAsPlanned } from "../gate.mjs";
 const planned = { typecheck: true, contracts: false, specs: false, dotnet: false, shards: [{ name: "1", tests: ["a.test.ts"] }] };
 const needs = (results, plan = planned) => ({
   plan: { result: "success", outputs: { plan: JSON.stringify(plan) } },
-  ...Object.fromEntries(Object.entries({ typecheck: "success", contracts: "skipped", specs: "skipped", dotnet: "skipped", workflow: "success", proposal: "skipped", ...results }).map(([job, result]) => [job, { result }])),
+  ...Object.fromEntries(Object.entries({ typecheck: "success", contracts: "skipped", specs: "skipped", dotnet: "skipped", workflow: "success", proposal: "skipped", origin: "skipped", ...results }).map(([job, result]) => [job, { result }])),
 });
 
 test("planned jobs that passed and unplanned ones that were skipped pass", () => {
@@ -22,11 +22,17 @@ test("an unplanned job that ran fails, and so does a plan that did not succeed",
 });
 
 test("a proposal of the loop passes only with its own check", () => {
-  deepEqual(notAsPlanned(needs({ proposal: "success" }), true), []);
-  for (const result of ["failure", "skipped"]) deepEqual(notAsPlanned(needs({ proposal: result }), true), ["proposal"]);
+  deepEqual(notAsPlanned(needs({ proposal: "success" }), { proposal: true }), []);
+  for (const result of ["failure", "skipped"]) deepEqual(notAsPlanned(needs({ proposal: result }), { proposal: true }), ["proposal"]);
 });
 
 test("an empty plan passes when every job was skipped", () => {
   const nothing = { typecheck: false, contracts: false, specs: false, dotnet: false, shards: [] };
   deepEqual(notAsPlanned(needs({ typecheck: "skipped", workflow: "skipped" }, nothing)), []);
+});
+
+test("a pull request passes only when its changes say their origin, also when nothing else is planned", () => {
+  deepEqual(notAsPlanned(needs({ origin: "success" }), { pullRequest: true }), []);
+  const nothing = { typecheck: false, contracts: false, specs: false, dotnet: false, shards: [] };
+  for (const result of ["failure", "cancelled", "skipped"]) deepEqual(notAsPlanned(needs({ typecheck: "skipped", workflow: "skipped", origin: result }, nothing), { pullRequest: true }), ["origin"]);
 });

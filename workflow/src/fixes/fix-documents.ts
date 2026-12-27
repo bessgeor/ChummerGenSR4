@@ -25,6 +25,8 @@ export function renderProposal(record: FixRecord): string {
   const lines = [
     `# Fix ${cluster.id}`,
     "",
+    "Origin: evolution",
+    "",
     "## Why",
     "",
     `The candidate differs from the canonical executable in the raw pixels of ${cluster.members} ${cluster.members === 1 ? "capture" : "captures"} (${places}). `
