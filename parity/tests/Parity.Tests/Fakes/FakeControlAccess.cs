@@ -26,8 +26,13 @@ internal sealed class FakeControlAccess : IControlAccess
     public ISelectableItem FindItem(Func<IntPtr> window, string control, string item) =>
         Items.TryGetValue($"{control}={item}", out FakeItem? found) ? found : throw Missing(control);
 
+    /// <summary>A control that is there and opens no menu.</summary>
+    public string? WithoutMenu { get; set; }
+
     public IContextMenu OpenContextMenu(ActionContext context, string control) =>
-        Menus.TryGetValue(control, out FakeMenu? menu) ? menu : throw Missing(control);
+        control == WithoutMenu
+            ? throw new ActionFailedException(ActionFailureKind.NoMenu, $"No context menu of '{control}' opened.")
+            : Menus.TryGetValue(control, out FakeMenu? menu) ? menu : throw Missing(control);
 
     public Action FindMessageBoxButton(IntPtr window, MessageBoxButtonRole button) =>
         MessageBox is null
@@ -80,5 +85,15 @@ internal sealed class FakeMenu(params MenuEntry[] entries) : IContextMenu
 
     public IReadOnlyList<MenuEntry> Entries { get; } = entries;
 
+    /// <summary>The menu as it stands, or none when it cannot be pictured.</summary>
+    public ShownMenu? Shown { get; init; }
+
+    public ShownMenu Read() => Shown ?? throw new InvalidOperationException("PrintWindow failed for the window 1.");
+
     public void Close() => Closed = true;
+
+    /// <summary>A menu that the key to close it does not reach.</summary>
+    public bool StaysOpen { get; init; }
+
+    public bool WaitUntilClosed() => Closed && !StaysOpen;
 }

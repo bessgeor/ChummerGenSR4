@@ -1,10 +1,10 @@
 import { deepEqual, equal } from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { isRefused, originProblems, proposalOrigins } from "../change-origin.mjs";
+import { originProblems, proposalOrigins } from "../change-origin.mjs";
 
 /** A repository with one commit on `main` and helpers that commit on the branch checked out. */
 function repository(context, { withRule = true } = {}) {
@@ -45,8 +45,8 @@ test("a commit without its origin, with another value, with two or with one outs
   const { commit, problems } = repository(context);
   const messages = ["None", "Other\n\nChange-Origin: both", "Two\n\nChange-Origin: explicit\nChange-Origin: evolution", "Apart\n\nChange-Origin: explicit\n\nCo-Authored-By: A <a@example.com>"];
   const ids = messages.map((message) => commit(message).slice(0, 8));
-  deepEqual(problems().map(({ subject, missing }) => [subject, missing]),
-    [[`Commit ${ids[0]} (None)`, true], [`Commit ${ids[1]} (Other)`, false], [`Commit ${ids[2]} (Two)`, false], [`Commit ${ids[3]} (Apart)`, true]]);
+  deepEqual(problems().map(({ subject, text }) => [subject, text.split(" ", 2).join(" ")]),
+    [[`Commit ${ids[0]} (None)`, "has no"], [`Commit ${ids[1]} (Other)`, "says `Change-Origin:"], [`Commit ${ids[2]} (Two)`, "has 2"], [`Commit ${ids[3]} (Apart)`, "has no"]]);
 });
 
 test("commits from before the rule are left alone, also after the rule was merged into their branch", (context) => {
@@ -59,6 +59,17 @@ test("commits from before the rule are left alone, also after the rule was merge
   deepEqual(problems(), []);
   const id = commit("New").slice(0, 8);
   deepEqual(problems().map(({ subject }) => subject), [`Commit ${id} (New)`]);
+});
+
+test("a project that names its harness knows the rule, too", (context) => {
+  const { root, git, commit, problems } = repository(context, { withRule: false });
+  commit("Old", { "workflow/harness-version.json": "{}\n" });
+  deepEqual(problems(), []);
+  const id = commit("New").slice(0, 8);
+  deepEqual(problems().map(({ subject }) => subject), [`Commit ${id} (New)`]);
+  const script = join(import.meta.dirname, "..", "change-origin.mjs");
+  const checked = spawnSync(process.execPath, [script, "--repository", root, "--head", git("rev-parse", "HEAD"), "--known", "main"], { encoding: "utf8" });
+  deepEqual([checked.status, checked.stdout.includes(`Commit ${id}`)], [1, true]);
 });
 
 test("neither a merge nor what it brings in from the default branch counts", (context) => {
@@ -77,7 +88,7 @@ test("neither a merge nor what it brings in from the default branch counts", (co
 test("a proposal says its origin before its first section, and is read at the head, also once archived", (context) => {
   const { root, git, commit, problems } = repository(context);
   commit(said, { "openspec/changes/one/proposal.md": "# One\n\n## Why\n\nOrigin: explicit\n", "openspec/changes/two/proposal.md": "# Two\n\nOrigin: explicit\n\n## Why\n" });
-  deepEqual(problems().map(({ subject, missing }) => [subject, missing]), [["openspec/changes/one/proposal.md", true]]);
+  deepEqual(problems().map(({ subject }) => subject), ["openspec/changes/one/proposal.md"]);
   mkdirSync(join(root, "openspec/changes/archive"));
   renameSync(join(root, "openspec/changes/one"), join(root, "openspec/changes/archive/2026-01-02-one"));
   commit(said);
@@ -102,10 +113,4 @@ test("archiving a change from before the rule asks nothing of it", (context) => 
 
 test("a proposal's origin may be given twice only by mistake", () => {
   deepEqual(proposalOrigins("# A\n\nOrigin: explicit\nOrigin: evolution\n\n## Why\n"), ["explicit", "evolution"]);
-});
-
-test("a running harness that does not know the rule is warned, and one that says nonsense is refused", () => {
-  equal(isRefused({ missing: true }, "loop-cases/disc-1"), false);
-  equal(isRefused({ missing: false }, "loop-cases/disc-1"), true);
-  equal(isRefused({ missing: true }, "claude/loop-starts"), true);
 });

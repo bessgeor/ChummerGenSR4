@@ -1,10 +1,11 @@
 import { deepEqual, equal, notEqual, ok } from "node:assert/strict";
-import { resolve } from "node:path";
 import { test } from "node:test";
 import { addLcov, share } from "../coverage.mjs";
+import { readOwnership, sidesOf } from "../ownership.mjs";
 import { CHECKOUT_READS, inputKey, plan, readCheckout, shards, testFiles } from "../plan.mjs";
+import { isAlone, project, root } from "./checkouts.mjs";
 
-const checkout = readCheckout(resolve(import.meta.dirname, "..", ".."));
+const checkout = readCheckout(root, project);
 const all = testFiles(checkout.files);
 const planOf = (...changed) => plan({ ...checkout, changed });
 const jobs = (planned) => everyJob.filter((job) => planned[job]);
@@ -97,10 +98,21 @@ test("a case runs the project's checks only", () => {
   deepEqual([jobs(planned), planned.shards], [["app"], []]);
 });
 
+test("a side in a repository of its own plans only its jobs, and both look for the app's lines", () => {
+  const planOfSide = (side, ...changed) => plan({ ...checkout, side, changed: changed.length === 0 ? null : changed });
+  const [harness, app] = [planOfSide("harness"), planOfSide("project")];
+  deepEqual([jobs(harness), harness.lines, harness.projectShards], [["typecheck", "contracts", "specs", "tools"], true, []]);
+  deepEqual([jobs(app), app.lines, app.shards], [["app", "records"], true, []]);
+  deepEqual([...harness.shards, ...app.projectShards].flatMap(({ tests }) => tests).sort(), all);
+  deepEqual(planOfSide("project", "workflow/harness-version.json"), { ...app, why: planOfSide("project", "workflow/harness-version.json").why });
+  deepEqual([jobs(planOfSide("project", "parity/cases/characters.json")), planOfSide("harness", "ci/gate.mjs").shards.length > 0], [["app"], true]);
+});
+
 test("every declared reader and folder exists", () => {
   for (const [file, folders] of Object.entries(CHECKOUT_READS)) {
     ok(checkout.files.has(file), file);
-    for (const folder of folders) ok([...checkout.files].some((tracked) => tracked.startsWith(folder)), folder);
+    const isHere = (folder) => !isAlone || !sidesOf(folder, readOwnership(root)).includes("project");
+    for (const folder of folders.filter(isHere)) ok([...checkout.files].some((tracked) => tracked.startsWith(folder)), folder);
   }
 });
 

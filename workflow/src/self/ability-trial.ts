@@ -47,6 +47,19 @@ export function judgeTrial(run: { readonly status: number; readonly runFolder: s
   }
 }
 
+const namedItems = 10;
+
+/** Why a passed trial does not show that the coverage counts what the ability was planned for, or the planned items it counts. */
+export function countedItems(planned: readonly string[], covered: readonly string[]): { readonly problem: string } | { readonly counted: readonly string[] } {
+  const found = new Set(covered);
+  const counted = planned.filter((item) => found.has(item));
+  if (counted.length > 0) return { counted };
+  return {
+    problem: "The trial passes in both apps, but the changed program counts none of the plan's items as covered by it, so no case with the ability would bring the goal closer. "
+      + `Either the trial uses the ability on something else, or the coverage does not recognize what the real apps show. The items: ${planned.slice(0, namedItems).join(", ")}${planned.length > namedItems ? `, and ${planned.length - namedItems} more` : ""}.`,
+  };
+}
+
 function judge(run: { readonly status: number; readonly runFolder: string }): TrialResult {
   const coverage = readDocument(join(run.runFolder, "coverage.json"), CoverageSchema);
   if (run.status === 2 || !coverage.valid) {

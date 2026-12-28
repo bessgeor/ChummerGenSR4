@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { billingVariables } from "../agents/claude-adapter.js";
-import { childEnvironment } from "../agents/child-environment.js";
+import { billingVariables, childEnvironment } from "../agents/child-environment.js";
 import { claudeNativeBesideShim, resolveExecutable } from "../agents/executable.js";
 import { z } from "zod";
 

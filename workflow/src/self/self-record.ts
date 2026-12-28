@@ -87,7 +87,7 @@ export function repairRecord(change: SelfChange, names: readonly string[], specs
 
 /** The files of an ability's OpenSpec change. */
 export function abilityRecord(evidence: AbilityEvidence, names: readonly string[], specs: Files): Record<string, string> {
-  const { plan, tests, differing, failedWindowTests = [], ranWindowTests = false, revised = [] } = evidence;
+  const { plan, tests, differing, counted, failedWindowTests = [], ranWindowTests = false, revised = [] } = evidence;
   return render({
     ...evidence, title: plan.title, instructions: plan.instructions, reason: plan.reason, test: plan.test,
     why: ["The coverage goal counts things that no case of the loop could reach. What the program could not do:", plan.gap],
@@ -97,6 +97,7 @@ export function abilityRecord(evidence: AbilityEvidence, names: readonly string[
       "- The changed capture tool used the ability on both real apps: every action succeeded, the original app looked different after it, and the unchanged tool did not pass the same trial:",
       "", shown(evidence.trial, names), "",
       differing.length === 0 ? "- Both apps looked the same in that trial." : `- The apps differed in that trial in ${differing.map(code).join(", ")}.`,
+      ...(counted === undefined ? [] : [`- The coverage counts ${counted.length} of its ${plan.items.length} planned items as reached by that trial.`]),
       ...(!ranWindowTests ? [] : [failedWindowTests.length === 0 ? "- Its window tests passed on the loop's machine." : `- FAILED on the loop's machine: ${failedWindowTests.length} of its window tests. The pull request names them, and CI has to settle why.`]),
       ...revised.map((what) => `- Revised for ${what}.`),
     ],

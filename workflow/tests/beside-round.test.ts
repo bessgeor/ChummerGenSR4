@@ -1,5 +1,6 @@
 import { deepStrictEqual, equal, match, rejects, throws } from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { AgentJob } from "../src/agents/agent-job.js";
@@ -7,8 +8,8 @@ import { PooledAgentRunner } from "../src/agents/pooled-agent-runner.js";
 import { GitCommandError, pastOtherWorktrees } from "../src/git/branch-git.js";
 import { MemoryGate } from "../src/host/memory-gate.js";
 import { SharedSlots } from "../src/host/shared-slots.js";
-import { BesideRound, besideRestMilliseconds, pausesWithLoop, sleepUnlessStopped, type BesideResult } from "../src/loop-driver/beside-round.js";
-import type { LoopDocument } from "../src/loop-driver/loop-document.js";
+import { BesideRound, besideRestMilliseconds, pausesWithLoop, sleepUnlessStopped, type BesideKind, type BesideResult, type LastThread } from "../src/loop-driver/beside-round.js";
+import { earlierThread, loopPaths, writeLoopDocument, type LoopDocument } from "../src/loop-driver/loop-document.js";
 import { superviseLoop, type LoopRun } from "../src/loop-driver/supervise-loop.js";
 import { setPaused } from "../src/loop/loop-control.js";
 import { scratch } from "./diagnosis-fixtures.js";
@@ -26,18 +27,21 @@ function document(status: LoopDocument["status"] = "running"): LoopDocument {
 
 /** Work beside a loop, each piece of which ends when the test says so or when it is aborted. */
 function harness() {
-  const state = { due: "a gap" as string | null, held: null as string | null, isStopped: false, now: 0, document: document() };
-  const jobs: { readonly thread: string; readonly signal: AbortSignal; readonly end: (result?: Partial<BesideResult>) => Promise<void> }[] = [];
-  const work = (thread: string) => (signal: AbortSignal) => new Promise<BesideResult>((resolve, reject) => {
+  const state = { due: "a gap" as string | null, held: null as string | null, isStopped: false, now: 0, document: document(), earlier: null as string | null };
+  const jobs: { readonly kind: BesideKind; readonly thread: string; readonly isEarlier: boolean; readonly signal: AbortSignal; readonly end: (result?: Partial<BesideResult>) => Promise<void> }[] = [];
+  const work = (last: LastThread & { readonly kind: BesideKind }) => (signal: AbortSignal) => new Promise<BesideResult>((resolve, reject) => {
     signal.addEventListener("abort", () => reject(new Error("aborted")));
-    jobs.push({ thread, signal, end: async (result = {}) => {
+    jobs.push({ ...last, signal, end: async (result = {}) => {
       resolve({ reason: "done", ...result });
       await tick();
     } });
   });
   const lines: string[] = [];
   const beside = new BesideRound({
-    readLoop: () => state.document, stopRequested: () => state.isStopped, due: (_, thread) => (state.due === null ? null : { reason: state.due, run: work(thread) }), heldBack: () => state.held, log: (line) => lines.push(line), now: () => state.now,
+    readLoop: () => state.document, stopRequested: () => state.isStopped, earlierThread: () => state.earlier, due: (_, last, awaiting) => {
+      const kind = (["ability", "tool"] as const).find((item) => !awaiting.has(item));
+      return state.due === null || kind === undefined ? null : { kind, reason: state.due, run: work({ ...last, kind }) };
+    }, heldBack: () => state.held, log: (line) => lines.push(line), now: () => state.now,
   });
   return { state, jobs, lines, beside };
 }
@@ -71,6 +75,46 @@ test("one job at a time runs beside the thread, for the thread that ended last, 
   equal(jobs.length, 3);
   await beside.end(false);
   equal(beside.isBusy, false);
+});
+
+test("a loop that has ended no thread yet starts work from the last one of the loops before it", async () => {
+  const { state, jobs, beside } = harness();
+  state.document = { ...document(), iterations: [{ thread: "wf-1", endedUtc: null }] as never };
+  beside.look("loop-1");
+  equal(jobs.length, 0);
+  state.earlier = "wf-0";
+  beside.look("loop-1");
+  await jobs[0]!.end();
+  state.document = document();
+  beside.look("loop-1");
+  deepStrictEqual(jobs.map((job) => [job.thread, job.isEarlier]), [["wf-0", true], ["wf-1", false]]);
+  await beside.end(false);
+});
+
+test("the last thread of the earlier loops is the one that ended last, whatever loop ran it", () => {
+  const paths = loopPaths(scratch("workflow-earlier-"));
+  equal(earlierThread(paths, "loop-3"), null);
+  const loop = (loopId: string, threads: readonly (readonly [string, string | null])[]) => writeLoopDocument(paths.document(loopId), {
+    ...document(), loopId, iterations: threads.map(([thread, endedUtc]) => ({ thread, startedUtc: "2026-12-26T10:00:00Z", endedUtc, exitStatus: null, summary: null, tuning: null, decision: null })),
+  });
+  loop("loop-1", [["wf-1", "2026-12-26T12:00:00Z"], ["wf-2", "2026-12-26T14:00:00Z"], ["wf-3", null]]);
+  loop("loop-2", [["wf-4", "2026-12-26T13:00:00Z"]]);
+  loop("loop-3", [["wf-5", "2026-12-26T15:00:00Z"]]);
+  mkdirSync(paths.folder("loop-4"), { recursive: true });
+  writeFileSync(paths.document("loop-4"), "{");
+  equal(earlierThread(paths, "loop-3"), "wf-2");
+});
+
+test("work that waits for a newer program lets the other work go on, and is looked at again after the thread", async () => {
+  const { state, jobs, beside } = harness();
+  beside.look("loop-1");
+  await jobs[0]!.end({ awaitsProgram: true });
+  beside.look("loop-1");
+  await jobs[1]!.end();
+  state.document = { ...document(), iterations: [{ thread: "wf-2", endedUtc: "2026-12-26T12:00:00Z" }] as never };
+  beside.look("loop-1");
+  deepStrictEqual(jobs.map((job) => [job.kind, job.thread]), [["ability", "wf-1"], ["tool", "wf-1"], ["ability", "wf-2"]]);
+  await beside.end(false);
 });
 
 test("a stop request lets the job end its step, and any other end of the loop ends it at once", async () => {
