@@ -54,6 +54,7 @@ export function retroWork(
   );
   if (topic === null) return null;
   return {
+    kind: "retro",
     reason: `a retro of ${topic} is due`,
     run: (ending) => run(topic, ending),
   };

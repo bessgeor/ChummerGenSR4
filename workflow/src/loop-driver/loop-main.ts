@@ -168,11 +168,11 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
     readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, earlierThread: (loopId) => earlierThread(paths, loopId),
-    due: (loopId, { thread, isEarlier }) => {
+    due: (loopId, { thread, isEarlier }, awaiting) => {
       if (readControl(paths.folder(loopId)).paused) return null;
-      const ability = abilityWork(programIn(selfFolder).host, selfFolder, isEarlier ? null : threadFolder(thread), thread, now(), isLimited, true);
-      if (ability === null) return tool(loopId, thread) ?? retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
-      return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside", isEarlier }, AbortSignal.any([signal, ending])) };
+      const ability = awaiting.has("ability") ? null : abilityWork(programIn(selfFolder).host, selfFolder, isEarlier ? null : threadFolder(thread), thread, now(), isLimited, true);
+      if (ability === null) return (awaiting.has("tool") ? null : tool(loopId, thread)) ?? retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
+      return { kind: "ability", reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside", isEarlier }, AbortSignal.any([signal, ending])) };
     },
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
   });

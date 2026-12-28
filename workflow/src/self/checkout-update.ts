@@ -16,6 +16,11 @@ export function bringsProgram(git: BranchGit, commit: string): boolean {
   return git(["diff", "--name-only", `HEAD...${commit}`, "--", "workflow/src/", "parity/src/", "contracts/"]).trim().length > 0;
 }
 
+/** The package files that the commit changes: the packages installed here are then not those of its program. */
+export function newPackages(git: BranchGit, commit: string): string[] {
+  return names(git(["diff", "--name-only", `HEAD...${commit}`])).filter((path) => packages.includes(path));
+}
+
 type Own = (args: readonly string[]) => string;
 
 /** Git as the person has set it up, with their line endings, but without their hooks, stashes and signing. */
@@ -30,7 +35,7 @@ export function updateBlocker(git: BranchGit, folder: string, commit: string, de
   const own = ownGit(git, folder);
   if (isMerging(own)) return "a merge is unfinished in the loop's folder; finish it";
   if (names(own(["diff", "--cached", "--name-only"])).length > 0) return `the loop's folder has staged changes; commit or unstage them and merge ${defaultBranch}`;
-  const install = names(git(["diff", "--name-only", `HEAD...${commit}`])).filter((path) => packages.includes(path));
+  const install = newPackages(git, commit);
   return install.length === 0 ? null : `${defaultBranch} changes ${install.join(", ")}: stop the loop, merge ${defaultBranch} and run npm ci`;
 }
 

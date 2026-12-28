@@ -50,6 +50,8 @@ export type RepairResult = {
   readonly isUnknown?: boolean;
   /** Something besides the work kept it from its end, so another try is only worth it after a while. */
   readonly isCutShort?: boolean;
+  /** It needs a program that is only taken in between two threads: until then this kind of work can do nothing. */
+  readonly awaitsProgram?: boolean;
 };
 
 /**

@@ -345,7 +345,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       ...settleProposals(host, readRepairs(selfFolder), now, settle((item) => recordRepair(selfFolder, item))), ...settleProposals(host, readAbilities(selfFolder), now, settle((item) => recordAbility(selfFolder, item))),
     ];
     settleProposals(host, readTools(selfFolder), now, settle((item) => recordTool(selfFolder, item)));
-    const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, isCutShort: true });
+    const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, awaitsProgram: true });
     if (merges.length > 0 && isBeside) return later("a proposal was merged");
     if (merges.length > 0) {
       const { branch, base, blocker } = fetched();

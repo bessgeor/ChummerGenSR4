@@ -8,6 +8,7 @@ import {
 } from "../publication/pull-request-host.js";
 import {
   bringsProgram,
+  newPackages,
   programDiffers,
   restoreSetAside,
   updateBlocker,
@@ -21,6 +22,8 @@ export type ProgramRepository = CheckoutDependencies & {
   readonly git: BranchGit;
   readonly worktrees: Worktrees;
   readonly host: PullRequestHost;
+  /** The package files that a commit changes, so that its program needs an install. */
+  readonly newPackages: (commit: string) => readonly string[];
 };
 
 /**
@@ -43,6 +46,7 @@ export function programRepository(
     blocker: (commit, branch) => updateBlocker(git, folder, commit, branch),
     programDiffers: (commit) => programDiffers(git, folder, commit),
     bringsProgram: (commit) => bringsProgram(git, commit),
+    newPackages: (commit) => newPackages(git, commit),
   };
 }
 

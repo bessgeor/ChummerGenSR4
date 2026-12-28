@@ -692,7 +692,7 @@ test("beside a thread an ability is built without touching the checkout, and a m
   loop.plain("push", "-q", "origin", `FETCH_HEAD:${loop.dependencies.host.defaultBranch()}`);
   equal(abilityWork(loop.dependencies.host, loop.dependencies.selfFolder, loop.dependencies.threadFolder("wf-1"), "wf-1", loop.dependencies.now(), () => false, true), null);
   const later = await loop.develop({ only: "beside" });
-  deepStrictEqual([later.goOn, later.isCutShort, loop.history(), existsSync(join(loop.folder, tool))], [false, true, [["ability-1", "proposed"]], false]);
+  deepStrictEqual([later.goOn, later.awaitsProgram, loop.history(), existsSync(join(loop.folder, tool))], [false, true, [["ability-1", "proposed"]], false]);
   const taken = await loop.develop({ only: "takeIn" });
   deepStrictEqual([taken.goOn, loop.history(), existsSync(join(loop.folder, tool))], [true, [["ability-1", "merged"]], true]);
 });

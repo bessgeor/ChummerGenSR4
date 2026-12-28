@@ -10,6 +10,7 @@ import {
 } from "../publication/merge-once-passed.js";
 import type { DueTool } from "../retro/due-tool.js";
 import { successText } from "../retro/success.js";
+import type { ProgramRepository } from "./program-repository.js";
 import { selfDevPrompt, selfReviewPrompt, toolPromptVersion } from "./self-prompts.js";
 import { openChange, waitForOthers } from "./self-publication.js";
 import {
@@ -34,7 +35,8 @@ import { commitTool, describeTool, toolBranch, type ToolEvidence } from "./tool-
 
 export type ToolDependencies = SelfWorkDependencies &
   MergeDependencies &
-  Pick<CheckoutDependencies, "bringsProgram" | "programDiffers"> & {
+  Pick<CheckoutDependencies, "programDiffers"> &
+  Pick<ProgramRepository, "newPackages"> & {
     /** `out/self/`. */
     readonly selfFolder: string;
     readonly newToolId: () => string;
@@ -43,7 +45,7 @@ export type ToolDependencies = SelfWorkDependencies &
     readonly runFiles: (loopId: string) => { readonly folders: readonly string[] };
   };
 
-type ToolResult = Pick<RepairResult, "reason" | "isCutShort">;
+type ToolResult = Pick<RepairResult, "reason" | "isCutShort" | "awaitsProgram">;
 
 /** An approved tool whose pull request is still to be opened. */
 export const waitingTool = (selfFolder: string): Tool | null =>
@@ -245,12 +247,18 @@ export async function buildTool(
     const branch = host.defaultBranch();
     const base = host.fetch(branch);
     if (base === null) throw new SetupError(`The remote repository has no branch ${branch}.`);
-    if (dependencies.bringsProgram(base))
-      return { reason: `${branch} holds a newer program, which comes first`, isCutShort: true };
-    const differs = dependencies.programDiffers(base);
+    // The tool is made and checked in trees of its own, with the packages that are installed here.
+    const packages = dependencies.newPackages(base);
+    if (packages.length > 0) {
+      const reason = `${branch} changes ${packages.join(", ")}, which needs an install first`;
+      return { reason, awaitsProgram: true };
+    }
+    // A newer program there is no obstacle: only what somebody changed here is.
+    const taken = dependencies.git(["merge-base", "HEAD", base]).trim();
+    const differs = dependencies.programDiffers(taken);
     if (differs.length > 0) {
       const files = differs.slice(0, 5).join(", ");
-      return { reason: `the program here is not the one on ${branch}: ${files}`, isCutShort: true };
+      return { reason: `the program here is not the one it took from ${branch}: ${files}`, isCutShort: true };
     }
     const earlier = readTools(selfFolder).filter((tool) => tool.outcome !== "blocked");
     const toolId = dependencies.newToolId();
