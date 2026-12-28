@@ -354,6 +354,7 @@ test("the command prints the findings with their records and checks its options"
     records: async () => [job("self-review/1", 0, { labels: noLabels })],
     ends: () => () => true,
     goals: () => () => null,
+    openGoals: () => new Set<string>(),
     retros: () => readRetros(host.paths),
     findings: (records) => allFindings({ paths: host.paths, records, now: host.now() }),
     retro: (asked) => runRetro(host, asked),
@@ -367,7 +368,8 @@ test("the command prints the findings with their records and checks its options"
   ok(lines.includes(`   Success: ${share}: 100% when found, target at most 10%`), lines.join("\n"));
   lines.length = 0;
   await runRetroCommand(["findings"], context);
-  match(lines.join("\n"), /when found, target at most 10%; waits for later work, 0 of 5$/);
+  match(lines.join("\n"), /when found, target at most 10%; waits for later work, 0 of 5$/m);
+  equal(lines.at(-1), "  left to a person: its runs worked for no goal");
   lines.length = 0;
   await runRetroCommand(["counts"], context);
   ok(lines.includes("self-review: 1 of 1 runs count; next retro at 2, 1 to go"), lines.join("\n"));
