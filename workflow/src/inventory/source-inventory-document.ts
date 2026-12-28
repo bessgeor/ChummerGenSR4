@@ -16,10 +16,11 @@ export const InventoryControlSchema = z.strictObject({
   /** The context menu its designer assigns to it. */
   contextMenu: z.string().min(1).nullable(),
   /**
-   * The `Name` the designer gives a context menu, which its window reports as automation ID and which need not be the field's
-   * name; absent for any other control and in an older inventory, which so identifies no menu.
+   * The name a context menu's window answers with: the `Name` its designer gives it, which need not be the field's name,
+   * or empty when the designer creates it in a container, whose site has none; absent for any other control and in an
+   * older inventory, which so identifies no menu.
    */
-  windowName: z.string().min(1).optional(),
+  windowName: z.string().optional(),
   /** The `DialogResult` its designer gives it (`OK`, `Cancel`, …), which closes its dialog when it is clicked; null when none. */
   dialogResult: z.string().min(1).nullable(),
   /** The `DropDownStyle` its designer gives it (`DropDown`, `DropDownList` or `Simple`); null when none. */

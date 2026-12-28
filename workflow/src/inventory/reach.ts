@@ -59,40 +59,54 @@ function itemTexts(item: InventoryClass, menu: string): string[] {
   return item.controls.flatMap((control) => (control.parent === menu && control.text !== null ? [withoutAccelerators(control.text)] : []));
 }
 
-/** The `Name` the designer gives a menu of a class; undefined when the inventory has none, which identifies nothing. */
+/**
+ * The name a menu's window answers with, empty when it answers with none; undefined when the inventory has neither, which
+ * identifies nothing.
+ */
 function windowNameOf(item: InventoryClass, menu: string): string | undefined {
   return item.controls.find((control) => control.name === menu)?.windowName;
 }
 
-/**
- * The menu a control opened, from what a tree shows of it: the automation ID of the menu's window and the names of its
- * items. The candidates are the control's menus whose window has that name; one such candidate is the menu, and among
- * several the one that holds every shown item, when exactly one does. Null when it cannot be told.
- */
-export function openedMenu(item: InventoryClass, control: InventoryControl, windowName: string, shown: readonly string[]): string | null {
-  if (windowName === "") return null;
-  const candidates = menusOf(control).filter((menu) => windowNameOf(item, menu) === windowName);
-  if (candidates.length < 2) return candidates[0] ?? null;
-  const fitting = candidates.filter((menu) => {
-    const texts = new Set(itemTexts(item, menu));
-    return shown.every((name) => texts.has(name));
-  });
-  return fitting.length === 1 ? fitting[0]! : null;
+/** Item names as one value, whatever their order. */
+function listed(names: readonly string[]): string {
+  return JSON.stringify([...names].sort());
 }
 
-/** The controls that open a menu and on which no other menu has its window name and all of its item texts. */
+/**
+ * The menu a control opened, from what a tree shows of it: the automation ID of the menu's window and the names of its
+ * items. A window with a name narrows the control's menus to those of that name: one is the menu, among several the one
+ * that holds every shown item. A window without a name narrows nothing, so there the shown items must be all and only
+ * those of one menu; for a tree view no other menu of the class without a name may have the same, as code outside the
+ * class's file can give a node a menu the inventory does not list. Null when it cannot be told.
+ */
+export function openedMenu(item: InventoryClass, control: InventoryControl, windowName: string, shown: readonly string[]): string | null {
+  const own = menusOf(control);
+  let fitting: string[];
+  if (windowName === "") {
+    const rivals = control.formsType === "TreeView"
+      ? item.controls.filter((entry) => entry.formsType === "ContextMenuStrip").map((entry) => entry.name)
+      : own;
+    const wanted = listed(shown);
+    fitting = rivals.filter((menu) => (windowNameOf(item, menu) ?? "") === "" && listed(itemTexts(item, menu)) === wanted);
+  } else {
+    fitting = own.filter((menu) => windowNameOf(item, menu) === windowName);
+    if (fitting.length > 1) {
+      fitting = fitting.filter((menu) => {
+        const texts = new Set(itemTexts(item, menu));
+        return shown.every((name) => texts.has(name));
+      });
+    }
+  }
+  const [menu] = fitting;
+  return fitting.length === 1 && own.includes(menu!) && windowNameOf(item, menu!) === windowName ? menu! : null;
+}
+
+/** The controls that open a menu and on which what a tree shows of it, all of its items, tells it. */
 export function tellingControls(item: InventoryClass, menu: string): InventoryControl[] {
   const name = windowNameOf(item, menu);
   if (name === undefined) return [];
   const texts = itemTexts(item, menu);
-  return item.controls.filter((control) => {
-    const menus = menusOf(control);
-    return menus.includes(menu) && !menus.some((other) => {
-      if (other === menu || windowNameOf(item, other) !== name) return false;
-      const held = new Set(itemTexts(item, other));
-      return texts.every((text) => held.has(text));
-    });
-  });
+  return item.controls.filter((control) => menusOf(control).includes(menu) && openedMenu(item, control, name, texts) === menu);
 }
 
 const toldByClass = new WeakMap<InventoryClass, ReadonlyMap<string, ReadonlyMap<string, string>>>();

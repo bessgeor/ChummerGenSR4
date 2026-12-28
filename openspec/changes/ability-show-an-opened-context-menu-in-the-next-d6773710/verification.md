@@ -62,7 +62,8 @@ The loop checked the change before it committed this:
 
 - Both apps looked the same in that trial.
 - Its window tests passed on the loop's machine.
-- A reviewer approved it after 1 revision.
+- Revised for CI refused b2b8892 and a reviewer's comment.
+- A reviewer approved it after 3 revisions.
 - Found the cause: claude-fable-5-2.
 - Wrote the change and its test: claude-sonnet-5-6.
 - Reviewed it: claude-opus-5-6.

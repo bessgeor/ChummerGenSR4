@@ -103,19 +103,19 @@ function controlName(node: UiNode): string {
 }
 
 /**
- * The node of a context menu that was shown over the captured window: the capture runner appends it under the root with
- * the menu window's class.
+ * Whether a node is a context menu shown over the captured window: the capture runner appends it under the root, whatever
+ * the class of the menu's window. A text box's own menu, which is Windows', hides what lies under it too.
  */
-function isShownMenu(node: UiNode): boolean {
-  return node.parent === 0 && node.controlType === "ControlType.Menu" && isWinFormsWindow(node);
+export function isShownMenu(node: UiNode): boolean {
+  return node.parent === 0 && node.controlType === "ControlType.Menu";
 }
 
 /**
- * The context menu a tree holds after a `contextMenu` without item: the automation ID of its window and the names of its
- * items; null for a tree without one.
+ * The shown context menu of a tree that can be told from others: the automation ID of its window and the names of its
+ * items. Null for a tree without a menu, or with one whose window is not a WinForms one, which is none of the app's.
  */
 export function shownMenu(nodes: readonly UiNode[]): { readonly windowName: string; readonly items: readonly string[] } | null {
-  const position = nodes.findIndex(isShownMenu);
+  const position = nodes.findIndex((node) => isShownMenu(node) && isWinFormsWindow(node));
   if (position < 0) return null;
   return {
     windowName: nodes[position]!.automationId,
@@ -137,7 +137,7 @@ export function shownMenu(nodes: readonly UiNode[]): { readonly windowName: stri
  * A tab control's pages are its `TabItem` children, without IDs, named by their tab text; the shown page's content is
  * the children of its item. The page a tab control shows is the name of its one item with children; its `TabPage`
  * control is matched when exactly one tab page of that tab control has that text in the designer. A shown context menu
- * (see `shownMenu`) and its items count for nothing here: the window's name is not the control's.
+ * (see `isShownMenu`) and its items count for nothing here: the window's name is not the control's.
  */
 export function matchTree(nodes: readonly UiNode[], index: ClassIndex): TreeMatch {
   const contexts: (string | null)[] = [];

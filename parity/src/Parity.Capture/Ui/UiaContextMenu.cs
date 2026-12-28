@@ -28,14 +28,19 @@ internal sealed class UiaContextMenu : IContextMenu
 
     public IReadOnlyList<MenuEntry> Entries { get; }
 
-    /// <summary>The picture is taken once two in a row are the same, as the menu may still be painting when it opens.</summary>
+    /// <summary>
+    /// The picture is taken once two in a row are the same, as the menu may still be painting when it opens. A WinForms
+    /// menu has the name its window answers with as automation ID, which is empty for one created in a container; another
+    /// menu keeps the automation ID UI Automation reports.
+    /// </summary>
     public ShownMenu Read()
     {
-        (string automationId, List<ShownMenuItem> items) = Win32HoverWindows.KeepingPixels(() =>
-            (_menu.Current.AutomationId ?? string.Empty,
-                TopItems(_menu).Where(item => !item.Current.IsOffscreen).Select(Item).ToList()));
+        List<ShownMenuItem> items = Win32HoverWindows.KeepingPixels(
+            () => TopItems(_menu).Where(item => !item.Current.IsOffscreen).Select(Item).ToList());
         StringBuilder className = new(256);
         NativeMethods.GetClassName(_window, className, className.Capacity);
+        bool winForms = className.ToString().StartsWith("WindowsForms10.", StringComparison.Ordinal);
+        string automationId = winForms ? WinFormsName.Of(_window) : _menu.Current.AutomationId ?? string.Empty;
         Rectangle bounds = _geometry.GetWindowRectangle(_window);
         _still.Wait(() => Win32HoverWindows.Printed(_geometry, _window), Thread.Sleep);
         return new ShownMenu(automationId, className.ToString(), bounds, items, Win32HoverWindows.Printed(_geometry, _window));

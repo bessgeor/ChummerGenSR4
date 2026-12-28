@@ -107,16 +107,16 @@ test("the designer's name of a context menu is read, and an inventory without it
       "{",
       "    private void InitializeComponent()",
       "    {",
-      "        this.cmsArmor.Name = \"cmsWeapon\";",
+      "        this.cmsSampleField.Name = \"cmsSampleWindow\";",
       "        this.cmdAdd.Name = \"cmdAdd\";",
       "        this.Name = \"frmSample\";",
       "    }",
-      "    private System.Windows.Forms.ContextMenuStrip cmsArmor;",
+      "    private System.Windows.Forms.ContextMenuStrip cmsSampleField;",
       "    private System.Windows.Forms.Button cmdAdd;",
       "}",
     ].join("\n"),
   })!;
-  deepStrictEqual(parsed.controls.map((item) => [item.name, item.windowName]), [["cmsArmor", "cmsWeapon"], ["cmdAdd", undefined]]);
+  deepStrictEqual(parsed.controls.map((item) => [item.name, item.windowName]), [["cmsSampleField", "cmsSampleWindow"], ["cmdAdd", undefined]]);
   equal(parsed.instanceName, "frmSample");
   const { windowName: _, ...older } = control("cmsQuality");
   equal(InventoryControlSchema.parse(older).windowName, undefined);
@@ -128,6 +128,62 @@ test("a shown menu is told by its window name, and among menus that share it by 
   equal(openedMenu(create, control("treGear"), "cmsWeapon", ["Notes", "Sell Item"]), null, "both menus hold these");
   equal(openedMenu(create, control("treGear"), "", ["Add Plugin"]), null, "a window without a name");
   equal(openedMenu(create, control("treGear"), "cmsQuality", ["Notes"]), null, "not a menu of the control");
+});
+
+/** The same menus as a designer creates them, in a container: their windows answer with no name. */
+function contained(): SourceInventory {
+  const inContainer = withMenus();
+  for (const item of inContainer.classes.flatMap((entry) => entry.controls)) {
+    if (item.windowName !== undefined) item.windowName = "";
+  }
+  return inContainer;
+}
+
+test("a menu its designer creates in a container has no window name", () => {
+  const parsed = parseDesigner({
+    designerPath: "Chummer/frmSample.Designer.cs", codePath: "Chummer/frmSample.cs", codeText: "public partial class frmSample : Form { }",
+    designerText: [
+      "partial class frmSample",
+      "{",
+      "    private void InitializeComponent()",
+      "    {",
+      "        this.cmsSampleField = new System.Windows.Forms.ContextMenuStrip(this.components);",
+      "        this.cmsBareField = new System.Windows.Forms.ContextMenuStrip();",
+      "        this.cmsSampleField.Name = \"cmsSampleWindow\";",
+      "        this.cmsBareField.Name = \"cmsBareWindow\";",
+      "    }",
+      "    private System.Windows.Forms.ContextMenuStrip cmsSampleField;",
+      "    private System.Windows.Forms.ContextMenuStrip cmsBareField;",
+      "}",
+    ].join("\n"),
+  })!;
+  deepStrictEqual(parsed.controls.map((item) => item.windowName), ["", "cmsBareWindow"]);
+  equal(InventoryControlSchema.parse({ ...control("cmsQuality"), windowName: "" }).windowName, "");
+});
+
+test("a menu whose window has no name is told by all of its items, unless another has the same", () => {
+  const form = contained().classes.find((item) => item.name === "frmCreate")!;
+  const of = (name: string) => form.controls.find((item) => item.name === name)!;
+  const told = (name: string, shown: string[]) => openedMenu(form, of(name), "", shown);
+  equal(told("treGear", ["Add Plugin", "Sell Item", "Notes"]), "cmsGearPlugin");
+  equal(told("treGear", ["Notes", "Sell Item"]), "cmsGear", "the other menu holds these and one more");
+  equal(told("treGear", ["Add Plugin"]), null, "a part of a menu's items");
+  equal(told("cmdAdd", ["Notes", "Add", "Add"]), "cmsQuality");
+  equal(told("cmdAdd", ["Notes"]), null, "not all of the menu's items");
+  const orphan = of("cmsOrphan");
+  form.controls.push({ ...orphan, name: "mnuOrphanNotes", type: "System.Windows.Forms.ToolStripMenuItem", formsType: "ToolStripMenuItem", parent: "cmsOrphan", text: "&Notes" });
+  form.controls.push({ ...orphan, name: "mnuOrphanSell", type: "System.Windows.Forms.ToolStripMenuItem", formsType: "ToolStripMenuItem", parent: "cmsOrphan", text: "Sell Item" });
+  equal(told("treGear", ["Notes", "Sell Item"]), null, "a menu the tree does not list has the same items");
+});
+
+test("a shown menu without a window name counts when its items tell it", () => {
+  const inContainer = contained();
+  const manifest = manifestOf(plain, [captured("before"), captured("after", opened("", ["Notes", "Add", "Add"]))], inContainer);
+  deepStrictEqual(menuParts(manifest), ["cmsQuality", "mnuQualityNotes"]);
+  deepStrictEqual(exercised(manifest), ["cmsQuality.Opening"]);
+  const tree = manifestOf(performed("capture:before", "contextMenu:treGear", "capture:after"),
+    [captured("before"), captured("after", opened("", ["Notes", "Sell Item"]))], inContainer);
+  deepStrictEqual(menuParts(tree), ["cmsGear", "mnuGearNotes", "mnuGearSell"]);
 });
 
 test("a shown menu observes the menu and the items it can tell, and proves the menu's Opening only", () => {
@@ -147,6 +203,21 @@ test("a capture with a shown menu shows no other control and compares nothing an
   const between = manifestOf(performed("capture:before", "click:cmdAdd", "capture:mid", "contextMenu:cmdAdd", "capture:after"),
     [captured("before"), captured("mid"), quality]);
   deepStrictEqual(exercised(between), ["cmdAdd.Click", "cmsQuality.Opening"]);
+});
+
+test("a menu that is not a WinForms one, as a text box's own, covers its capture too", () => {
+  const under = formTree("Street Gear", null, [["lblOne", 4]]);
+  const native = [...under, ...nodes([
+    ["", 0, { name: "", controlType: "ControlType.Menu", className: "#32768" }],
+    ["", under.length, { name: "Undo", controlType: "ControlType.MenuItem", className: "" }],
+  ])];
+  deepStrictEqual(observed(manifestOf(performed("capture:after"), [captured("after", native)])), []);
+  const click = performed("capture:before", "click:cmdAdd", "contextMenu:lblOne", "capture:after");
+  const select = performed("capture:before", "selectTab:Street Gear", "capture:after");
+  for (const [actions, proved] of [[click, "cmdAdd.Click"], [select, "tabAllPages.SelectedIndexChanged"]] as const) {
+    deepStrictEqual(exercised(manifestOf(actions, [captured("before"), captured("after", under)])), [proved], "without the menu");
+    deepStrictEqual(exercised(manifestOf(actions, [captured("before"), captured("after", native)])), [], proved);
+  }
 });
 
 test("a menu that was not shown, or cannot be told, proves nothing", () => {

@@ -18,8 +18,8 @@ internal interface IContextMenu
 internal sealed record MenuEntry(string Name, Action? Invoke);
 
 /// <summary>
-/// An open menu: the automation ID and class name of its window, its rectangle on the screen, its own items in order and
-/// its picture as the window paints itself.
+/// An open menu: the automation ID of its window, which for a WinForms menu is the name the window answers with, its
+/// class name, its rectangle on the screen, its own items in order and its picture as the window paints itself.
 /// </summary>
 internal sealed record ShownMenu(string AutomationId, string ClassName, Rectangle Bounds, IReadOnlyList<ShownMenuItem> Items, Bitmap Picture);
 

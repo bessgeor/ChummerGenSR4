@@ -36,6 +36,11 @@ const contextMenuPattern = /^\s*this\.(\w+)\.ContextMenuStrip\s*=\s*this\.(\w+);
 /** `this.<control>.DialogResult = System.Windows.Forms.DialogResult.<value>;` or `….DropDownStyle = ….ComboBoxStyle.<value>;`. */
 const enumPropertyPattern = /^\s*this\.(\w+)\.(DialogResult|DropDownStyle)\s*=\s*(?:[\w.]+\.)?(?:DialogResult|ComboBoxStyle)\.(\w+);\s*$/;
 const instanceNamePattern = /^\s*this\.Name\s*=\s*"(\w+)";\s*$/;
+/**
+ * `this.<field> = new ….ContextMenuStrip(<container>);`: on .NET Framework, which the app runs on, a menu created in a
+ * container answers with the name its site there has, which is none, whatever `Name` it is given.
+ */
+const containedMenuPattern = /^\s*this\.(\w+)\s*=\s*new\s+(?:[\w.]+\.)?ContextMenuStrip\(\s*[\w.]+\s*\);\s*$/;
 /** `this.<field>.Name = "<text>";`, read for a context menu only. */
 const fieldNamePattern = /^\s*this\.(\w+)\.Name\s*=\s*"([^"\\]+)";\s*$/;
 const bindingPattern = /^\s*this((?:\.\w+)*)\.(\w+)\s*\+=\s*new\s+([\w.]+)\(this\.(\w+)\);\s*$/;
@@ -206,10 +211,15 @@ export function parseDesigner(source: DesignerSource): DesignerClass | null {
       instanceName = instance[1]!;
       continue;
     }
+    const contained = containedMenuPattern.exec(line);
+    if (contained !== null) {
+      declared(contained[1]!, number, "a context menu").windowName = "";
+      continue;
+    }
     const named = fieldNamePattern.exec(line);
     if (named !== null) {
       const control = controls.get(named[1]!);
-      if (control !== undefined && /(?:^|\.)ContextMenuStrip$/.test(control.type)) control.windowName = named[2]!;
+      if (control !== undefined && /(?:^|\.)ContextMenuStrip$/.test(control.type) && control.windowName !== "") control.windowName = named[2]!;
       continue;
     }
     if (line.includes("+=")) interactions.push(binding(source, className, controls, handlerLines, line, number));

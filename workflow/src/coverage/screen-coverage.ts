@@ -69,7 +69,7 @@ const untoldMenu =
   "it cannot be told from another menu that opens on the same control, " +
   "or another item of its menu has its text.";
 
-/** The controls of a class that are a context menu with a window name, or a menu item right in one. */
+/** The controls of a class that are a context menu whose window's name the inventory records, or a menu item right in one. */
 function menuParts(item: InventoryClass): ReadonlySet<string> {
   const menus = new Set(
     item.controls.flatMap((control) =>

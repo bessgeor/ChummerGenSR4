@@ -54,7 +54,7 @@ The coverage manifest SHALL list every planned case and capture with the candida
 ## ADDED Requirements
 
 ### Requirement: A shown context menu counts for the menu it can be told to be
-The inventory SHALL record the `Name` a designer gives a context menu, which is the automation ID of the menu's window and may differ from its field name; an inventory without it SHALL stay readable and identify no menu. A performed `contextMenu` action without item SHALL prove only when the latest performed capture before it matched the control in exactly one class, the first performed capture after it, with only `wait` and `waitFor` between, holds a shown menu in its tree, and that menu can be told among the control's menus: the one menu whose name is the window's automation ID, or, among several with that name, the one that alone holds every shown item. Then the menu, and each of its items whose text no other item of the menu has and exactly one shown item has, SHALL be `observed` in that capture, and the menu's `Opening` SHALL be `exercised`; no item's `Click` and no binding of the control SHALL be. A capture with a shown menu SHALL observe nothing else and SHALL compare nothing another action or tab selection did. A menu that cannot be told, an empty automation ID included, SHALL prove nothing. The coverage SHALL count such a menu or item only when that capture matched, and SHALL name a menu or item that no shown menu can tell as out of reach for that reason.
+The inventory SHALL record the name a context menu's window answers with, which is its automation ID: the `Name` its designer gives it, which may differ from its field name, or an empty one when its designer creates it in a container, whose site has no name; an inventory without it SHALL stay readable and identify no menu. A performed `contextMenu` action without item SHALL prove only when the latest performed capture before it matched the control in exactly one class, the first performed capture after it, with only `wait` and `waitFor` between, holds a shown menu in its tree, and that menu can be told among the control's menus: for a window with a name, the one menu with that name, or, among several with it, the one that alone holds every shown item; for a window without one, the one menu without a name whose items are exactly the shown ones, where for a tree view no other menu of the class without a name may have the same items. Then the menu, and each of its items whose text no other item of the menu has and exactly one shown item has, SHALL be `observed` in that capture, and the menu's `Opening` SHALL be `exercised`; no item's `Click` and no binding of the control SHALL be. A shown menu is a `ControlType.Menu` node under the root of the tree, whatever the class of its window. A capture with a shown menu SHALL observe nothing else and SHALL compare nothing another action or tab selection did. A menu that cannot be told, one in a window that is not a WinForms one included, SHALL prove nothing. The coverage SHALL count such a menu or item only when that capture matched, and SHALL name a menu or item that no shown menu can tell as out of reach for that reason.
 
 #### Scenario: A menu with a shared window name
 - **WHEN** `treArmor` opens menus that share the name `cmsWeapon` and the shown items are all held by one of them only
@@ -64,6 +64,14 @@ The inventory SHALL record the `Name` a designer gives a context menu, which is 
 - **WHEN** two menus of the control have the window's name and both hold every shown item
 - **THEN** nothing is observed or exercised from the capture
 
-#### Scenario: The menu window has no name
-- **WHEN** the tree's menu node has an empty automation ID
+#### Scenario: A menu of Windows over a capture
+- **WHEN** a `click` is followed by a `contextMenu` without item that opens a text box's own menu, and then by a capture
+- **THEN** nothing is observed from that capture and the `click` gets no proof from it
+
+#### Scenario: A menu window without a name
+- **WHEN** the tree's menu node has an empty automation ID and its items are all and only those of one menu `treArmor` can open
+- **THEN** that menu and its items are `observed` and its `Opening` is `exercised`
+
+#### Scenario: Menus without a name that hold the same items
+- **WHEN** a tree view shows a menu without a name whose only item `Notes` is also the only item of another such menu of the class
 - **THEN** nothing is observed or exercised from the capture

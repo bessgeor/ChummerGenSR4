@@ -31,31 +31,46 @@ does not record these names.
 ## What Changes
 
 ```text
-A `contextMenu` action may now leave out `item`. It opens the control's menu, reads and pictures it,
-closes it without invoking anything, and shows it in the next capture.
+`contextMenu` without `item` now opens a control's menu, reads and pictures it, closes it with
+nothing invoked, and shows it in the next capture.
 
-**Fixed since the review**
-- `ParityCase.Acts` now includes `ShowContextMenuAction`, so a case that only shows menus still gets
-its own character copy per side. The existing staging requirement stays true. `MenuCaptureTests`
-asserts it.
-- A shown menu that is still on screen after Escape now fails the action. `UiaContextMenu` watches
-the window for up to 2 s after the settle, and the picture is disposed on failure. There is a new
-test for this, a fake member, and matching spec text and a scenario.
+**The change**
+- **Case and contract:** the new form is recorded as `contextMenu:<control>`. `contextMenu` with
+`item` behaves as before. The schema descriptions and examples say so.
+- **Capture:** the menu is drawn over the next capture, and its tree gets a `ControlType.Menu` node
+with its items for that capture only. The action fails if no menu opens, it cannot be pictured, or
+it stays on screen. The capture fails if another window became active.
+- **Inventory and coverage:** the designer parser records each context menu's window name. It is
+empty for menus created in a container, as the app's are. Such a menu is told by its items. All of
+them must be shown, and on a tree view no other unnamed menu of the class may have the same ones. A
+menu that cannot be told proves nothing and is reported as out of reach for that reason.
+- **Discovery:** plans, the registry, the job schema, targets and vocabulary can use the new form.
+- **Tests and specs:** `workflow/tests/context-menu-pictures.test.ts`, `MenuCaptureTests.cs`,
+`ShownMenuTests.cs` and three spec files.
 
-**The whole change**
-- **Case and schemas:** the new form is recorded as `contextMenu:<control>`. The schema descriptions
-and an example cover it.
-- **Capture:** the menu's picture is drawn over the next capture, and that capture's tree ends with
-the menu and its items. Any other action except `wait` and `waitFor` forgets the menu. A capture
-fails if another window became active.
-- **Inventory:** it records each menu's designer window name and identifies a shown menu by that
-name. Menus sharing a name are told apart by their item texts.
-- **Manifest and coverage:** an identified menu and its unambiguous items count as observed, and its
-`Opening` as exercised. Menus that cannot be told apart get their own out-of-reach reason.
-- **Discovery:** each menu that can be told gets its own target. Plans and the registry accept
-`contextMenu` without `item`, and the vocabulary marks which menus a capture can tell.
-- **Tests and specs:** new TypeScript, unit and hosted tests, and spec deltas for inventory,
-discovery and capture.
+**It covers less than the pull request said**
+The figures of 49 menus and 17 `Opening` bindings relied on window names that neither real app
+gives. These are my counts from reading the designer files, not from running the code:
+- **Menus:** 33 can be told, with about 97 top-level items. These are the 25 split-button menus,
+plus `cmsGear`, `cmsVehicleWeapon`, `cmsLifestyleNotes` and `cmsAdvancedLifestyle` in both forms.
+- **Not told:** menus holding only `Notes`, only `Rename Location` or only `Add as Plugin` cannot be
+told apart on a tree view. Neither can some pairs with identical items.
+- **`Opening`:** I expect only the two `cmsVehicleWeapon` bindings to become newly provable. The
+planned 17 belong to menus that cannot be told.
+- **Ammo menus:** they are told only while the weapon's burst counts give the same item texts as the
+designer file.
+
+**What this revision answers**
+- **Failing window test:** it expected a menu created in a container to have no window name, but on
+.NET 10 the window answered `cmsWeapon`. The app runs on .NET Framework 4.8.1, where both real apps
+gave no name. The test is now `A_menu_whose_window_has_no_name_is_shown_without_one` and uses a menu
+with neither a container nor a `Name`. It also checks that the WinForms window path was taken.
+Comments and one spec scenario now say the container behaviour is .NET Framework's.
+- **CI `lines`:** the sample in the workflow test uses made-up field and window names.
+- **Empty automation ID on the real apps:** menus are now told by their items, as described above.
+
+I had no way to run code here, so neither the tests nor the `lines` check has been run on this
+revision.
 ```
 
 ## Capabilities
@@ -72,6 +87,7 @@ discovery and capture.
 - `contracts/schemas/parity-cases.schema.json`
 - `contracts/schemas/parity-ui-tree.schema.json`
 - `parity/src/Parity.Capture/Execution/SideExecutor.cs`
+- `parity/src/Parity.Capture/Interop/NativeMethods.cs`
 - `parity/src/Parity.Capture/Timing/TimedAppSession.cs`
 - `parity/src/Parity.Capture/Ui/AppSession.cs`
 - `parity/src/Parity.Capture/Ui/ControlActions.cs`
@@ -80,6 +96,7 @@ discovery and capture.
 - `parity/src/Parity.Capture/Ui/SessionMenu.cs`
 - `parity/src/Parity.Capture/Ui/UiaContextMenu.cs`
 - `parity/src/Parity.Capture/Ui/Win32HoverWindows.cs`
+- `parity/src/Parity.Capture/Ui/WinFormsName.cs`
 - `parity/src/Parity.Cases/ActionExpander.cs`
 - `parity/src/Parity.Cases/ParityCase.cs`
 - `parity/src/Parity.Cases/ShowContextMenuAction.cs`

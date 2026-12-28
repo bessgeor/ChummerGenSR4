@@ -6,7 +6,7 @@ import type { ActionObservation, CaptureObservation, RunObservation } from "./ru
 import { hoveredTooltip, menuItemsByText, openedMenu, toldMenus } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
 import type { InventoryClass, InventoryControl, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
-import { ClassIndex, isWindowless, matchTree, messageBoxTexts, promptMatches, shownMenu, type TreeMatch } from "./tree-matching.js";
+import { ClassIndex, isShownMenu, isWindowless, matchTree, messageBoxTexts, promptMatches, shownMenu, type TreeMatch } from "./tree-matching.js";
 
 /** The events a tab control raises when its selected page changes. */
 export const selectionEvents: ReadonlySet<string> = new Set(["SelectedIndexChanged", "Selected", "Selecting", "Deselecting", "Deselected"]);
@@ -83,7 +83,7 @@ function appendTo<Value>(map: Map<string, Value[]>, key: string, value: Value): 
  * compares nothing another action did.
  */
 function showsOverlay(capture: Matched): boolean {
-  return capture.nodes!.some((node) => node.controlType === "ControlType.ToolTip") || shownMenu(capture.nodes!) !== null;
+  return capture.nodes!.some((node) => node.controlType === "ControlType.ToolTip" || isShownMenu(node));
 }
 
 /**
