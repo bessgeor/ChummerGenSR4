@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
@@ -28,7 +29,7 @@ const ReceiptSchema = z.looseObject({
 /** GSD Path's phases before the build, on one project: where it stands, its gates, its changes. */
 export class PhaseDriver {
   constructor(
-    private readonly engine: Pick<GsdPath, "run" | "variables">,
+    private readonly engine: Pick<GsdPath, "run" | "variables" | "skill">,
     private readonly project: string,
   ) {}
 
@@ -38,7 +39,11 @@ export class PhaseDriver {
   }
 
   /** What a script prints as JSON, whatever its exit status says. */
-  private async asked(script: GsdPathScript, args: string[], signal: AbortSignal): Promise<unknown> {
+  private async asked(
+    script: GsdPathScript,
+    args: string[],
+    signal: AbortSignal,
+  ): Promise<unknown> {
     const { status, stdout, stderr } = await this.engine.run(script, args, this.project, signal);
     try {
       return JSON.parse(stdout);
@@ -63,15 +68,19 @@ export class PhaseDriver {
     phase: string,
     status: string,
     signal: AbortSignal,
-    milestone?: string,
+    names: { readonly milestone?: string; readonly branch?: string } = {},
   ): Promise<void> {
     const now = await this.state(signal);
     const expected = (["phase", "status", "milestone", "branch", "archive"] as const).flatMap(
       (name) => [`--expect-${name}`, now[name] ?? "null"],
     );
     const change = ["--set-phase", phase, "--set-status", status, "--event", event];
-    if (milestone !== undefined) change.push("--set-milestone", milestone);
-    await this.asked("state", ["transition", "--repo", this.project, ...expected, ...change], signal);
+    for (const [name, value] of Object.entries(names)) change.push(`--set-${name}`, value);
+    await this.asked(
+      "state",
+      ["transition", "--repo", this.project, ...expected, ...change],
+      signal,
+    );
   }
 
   private async gate(args: string[], signal: AbortSignal): Promise<string | null> {
@@ -80,6 +89,25 @@ export class PhaseDriver {
     const failed = receipt.steps.find((step) => (step.exit_code ?? 0) !== 0);
     const said = `${failed?.stderr ?? ""}\n${failed?.stdout ?? ""}`.trim();
     return `${receipt.reason ?? receipt.status}: ${said}`.slice(0, 4000);
+  }
+
+  /** Starts GSD Path's records of a project, which must have none, and ties them to its branch. */
+  async begin(branch: string, defaultBranch: string, signal: AbortSignal): Promise<void> {
+    const template = join(this.engine.skill, "templates", "state.md");
+    const start = ["--template", template, "--phase", "inspect", "--require-git"];
+    const DetectedSchema = z.looseObject({ wrote_state: z.boolean().default(false) });
+    const said = await this.asked(
+      "detect",
+      ["initialize", "--repo", this.project, ...start],
+      signal,
+    );
+    if (!DetectedSchema.parse(said).wrote_state)
+      throw new SetupError(`GSD Path did not start in ${this.project}: ${JSON.stringify(said)}`);
+    const base = ["--remote-default", `origin/${defaultBranch}`, "--base", await this.head()];
+    const bind = ["bind-initial", "--repo", this.project, "--branch", branch, ...base];
+    await this.asked("git", bind, signal);
+    // GSD Path takes a branch with no other event.
+    await this.move("router bound initial milestone", "inspect", "active", signal, { branch });
   }
 
   /** Runs a check that says what is wrong in words; null when nothing is. */
@@ -118,8 +146,17 @@ export class PhaseDriver {
 
   /** Approves the plan, which commits all of the engine's records on top of `head`. */
   async approvePlan(head: string, signal: AbortSignal): Promise<void> {
-    const args = ["approve-plan", "--repo", this.project, "--kind", "plan", "--expected-head", head];
+    const args = [
+      "approve-plan",
+      "--repo",
+      this.project,
+      "--kind",
+      "plan",
+      "--expected-head",
+      head,
+    ];
     const gap = await this.gate(args, signal);
-    if (gap !== null) throw new SetupError(`GSD Path did not take the approval of the plan: ${gap}`);
+    if (gap !== null)
+      throw new SetupError(`GSD Path did not take the approval of the plan: ${gap}`);
   }
 }

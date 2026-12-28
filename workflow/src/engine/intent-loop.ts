@@ -231,7 +231,9 @@ export async function defineGoal(
     });
     if (!isDone(change)) return change;
     // GSD Path takes a milestone's name with no other event. Its approval comes after the decisions.
-    await driver.move("milestone intent approved", "define", "done", signal, goal.name);
+    await driver.move("milestone intent approved", "define", "done", signal, {
+      milestone: goal.name,
+    });
     return { ...change, ...passed("research") };
   };
 
