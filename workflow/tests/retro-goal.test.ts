@@ -175,6 +175,7 @@ test("a look at a goal that is still worked on is a trial, and an unknown goal i
     records: async () => records,
     ends: () => () => true,
     goals: () => recordedGoals(host.paths),
+    openGoals: () => new Set<string>(),
     findings: () => [],
     retros: () => readRetros(host.paths),
     retro: (asked) => runRetro(host, asked),

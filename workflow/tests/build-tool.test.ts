@@ -11,7 +11,13 @@ import { Worktrees } from "../src/git/worktrees.js";
 import { createScratchFolder } from "../src/host/scratch-folder.js";
 import { SetupError } from "../src/host/setup-error.js";
 import { gitHubHost } from "../src/publication/pull-request-host.js";
-import { copyEvidence, dueTool, type DueTool, type RetroNow } from "../src/retro/due-tool.js";
+import {
+  copyEvidence,
+  dueTool,
+  leftToPerson,
+  type DueTool,
+  type RetroNow,
+} from "../src/retro/due-tool.js";
 import { allFindings, type FindingNow } from "../src/retro/look-back.js";
 import { writeRetro } from "../src/retro/retro-history.js";
 import type { RetroDocument, StoredFinding } from "../src/retro/retro-schemas.js";
@@ -136,6 +142,19 @@ test("a tool is due for an open finding about the work of a goal that is still w
     tool({ toolId: `tool-${index}`, outcome: "blocked", startedUtc: now.toISOString() }),
   );
   equal(due([stands()], blocked), null);
+});
+
+test("a finding that no open goal would build for is left to a person", () => {
+  const asked = stands();
+  const findings = [asked, stands({ exit: "eval-case" }), stands({ tools: [tool()] })];
+  const left = (goal: string | null, later: RetroNow[] = []) => {
+    const retros = [{ retro: retro([]), findings }, ...later];
+    return [...leftToPerson(retros, [review(1, 1)], () => goal, new Set(["model"]))];
+  };
+  deepStrictEqual(left("model"), []);
+  deepStrictEqual(left(null), [[asked, "its runs worked for no goal"]]);
+  match(left("old")[0]![1], /the goal old, which is not open/);
+  deepStrictEqual(left(null, [{ retro: retro([], "retro-2"), findings: [] }]), []);
 });
 
 test("only the last retro of a kind is worked on", () => {

@@ -7,6 +7,7 @@ import type { HarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import type { Tool } from "../self/tool-history.js";
 import { costLines, costReport } from "./costs.js";
+import { leftToPerson } from "./due-tool.js";
 import type { allFindings } from "./look-back.js";
 import { nextRetroOf } from "./retro-history.js";
 import type { RetroRequest, RetroResult } from "./retro-job.js";
@@ -27,18 +28,19 @@ export const retroUsage = `Usage: npm run retro -- <command>
             by block (a discovery, the diagnosis or fix of a difference, a goal step, a change of
             the harness, an eval run) and by goal
   findings  what the harness's retros found, with the number that shows whether it was solved:
-            when it was found, its target, where it stands over the runs or tasks since, and what
-            the loop built for it
+            when it was found, its target, where it stands over the runs or tasks since, what the
+            loop built for it, and which it leaves to a person
   run (--job <kind> | --task <kind> | --goal <name>) [--model <model>] [--before <utc time>]
       [--source <folder>]
             looks back on the runs of a job kind, or on whole tasks (fix, goal-step, discovery
             or harness-change), since their last retro, whether one is due or not: a model job
             reads them and what followed, and names what keeps going wrong. With --goal it looks
             back on the whole way to a goal; while the goal is worked on, that is a trial. The
-            findings are stored in out/retro/<id>/retro.json; nothing acts on them yet. With one
-            of the last three options it is a trial, which later retros ignore: another model,
-            only what finished before a time, or other code to read, such as a checkout from the
-            time of the runs.
+            findings are stored in out/retro/<id>/retro.json, and a loop with --self-repair builds
+            what they lack for a goal that is still worked on. With one of the last three options
+            it is a trial, which later retros and the loop ignore: another model, only what
+            finished before a time, or other code to read, such as a checkout from the time of
+            the runs.
 
 counts, costs and findings run no model and write nothing.
 
@@ -56,6 +58,8 @@ export type RetroContext = {
   readonly records: () => Promise<readonly EvalRecord[]>;
   readonly ends: () => RunEnds;
   readonly goals: () => RunGoals;
+  /** The approved goals that are not met yet. */
+  readonly openGoals: () => ReadonlySet<string>;
   readonly retros: () => readonly RetroDocument[];
   readonly findings: (records: readonly EvalRecord[]) => ReturnType<typeof allFindings>;
   readonly retro: (request: RetroRequest) => Promise<RetroResult>;
@@ -133,16 +137,21 @@ function toolText({ goal, title, outcome, pullRequest, reason }: Tool): string {
 
 const findings: Command = async (args, context) => {
   CommandOptions.parse("findings", args, [], [], helpCommand);
-  const retros = context.findings(await context.records());
+  const records = await context.records();
+  const retros = context.findings(records);
+  const left = leftToPerson(retros, records, context.goals(), context.openGoals());
   const all = retros.filter((retro) => retro.findings.length > 0);
   if (all.length === 0) context.log("No retro has found anything yet.");
   for (const { retro, findings: found } of all) {
     context.log(`${retro.topic}, ${retro.retroId}:`);
-    for (const { title, exit, success, now, tools } of found) {
+    for (const finding of found) {
+      const { title, exit, success, now, tools } = finding;
       context.log(`- ${title} (${exit})`);
       if (success === null || now === null) context.log("  no measure");
       else context.log(`  ${successText(success)}; ${successNowText(now, success)}`);
       for (const tool of tools) context.log(`  ${toolText(tool)}`);
+      const why = left.get(finding);
+      if (why !== undefined) context.log(`  left to a person: ${why}`);
     }
   }
   return 0;
