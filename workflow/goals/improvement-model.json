@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "name": "improvement-model",
+  "title": "Make a character's improvement plain data without XML",
+  "statements": [
+    { "says": "Chummer.Improvement and every class it depends on, directly or through others, contain no XML code: an improvement is loaded and saved by code outside of it, which the improvement does not know.", "proof": "measure", "kept": "measure" }
+  ],
+  "step": "develop",
+  "engine": "gsd-path",
+  "measure": {
+    "tool": "model-closure",
+    "assembly": "ChummerGenSR4.Core.dll",
+    "root": "Chummer.Improvement",
+    "forbiddenNamespaces": ["System.Xml", "System.Windows.Forms", "System.Drawing", "System.Data", "System.Runtime.Serialization"],
+    "targetFramework": ".NET"
+  },
+  "acceptance": {
+    "comparison": "Every screen looks the same as in the released app, and every test character that is opened and saved gives the same file. A step may add no difference.",
+    "tests": [
+      { "project": "tests/Chummer.Tests/Chummer.Tests.csproj", "desktop": false },
+      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true },
+      { "project": "parity/tests/Parity.Tests/Parity.Tests.csproj", "desktop": false },
+      { "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", "desktop": true }
+    ]
+  },
+  "preferences": {
+    "maximumFileLines": 600,
+    "maximumLineWidth": 100,
+    "wholeTypes": true
+  },
+  "areas": ["Core/", "Chummer/", "tests/Chummer.Tests/", "tests/Chummer.Hosted.Tests/"],
+  "notes": [
+    "This is a first small piece of the goal character-model. The target framework of Core/ is that goal's and may stay or change here.",
+    "Moving XML behind an interface or a delegate that the improvement calls only hides it. An improvement should hold plain data and rules; what loads and saves it calls the improvement.",
+    "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
+  ],
+  "rules": [
+    {
+      "says": "The change adds no way for XML work to come back into an improvement through a callback that other code hands in. The measure does not see what a delegate without arguments does.",
+      "files": ["Core/"],
+      "lasts": true
+    }
+  ],
+  "approved": { "date": "2026-12-28", "pullRequest": 298 }
+}
