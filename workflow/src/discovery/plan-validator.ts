@@ -61,7 +61,10 @@ function same(state: PlanState, reasons: readonly string[] = []): Step {
 
 /** One plan action: the fields it takes, its rule in the window the plan acts in, and the case-file action it becomes. */
 type PlanActionEntry = {
+  /** The fields it needs. */
   readonly fields: readonly PlanField[];
+  /** The fields it may also take. */
+  readonly optional?: readonly PlanField[];
   readonly rule: Rule;
   readonly caseAction: (action: PlanAction) => ScenarioAction;
 };
@@ -124,8 +127,13 @@ function resolveControl(action: PlanAction, where: string, window: Window, vocab
 function takes(action: PlanAction, control: VocabularyControl, item: Pick<VocabularyClass, "menus" | "bindings">): VocabularyBinding[] | string {
   if (action.type === "contextMenu") {
     if (control.menus.length === 0) return "has no context menu";
-    const wanted = action.item ?? "";
     const menus = item.menus.filter((menu) => control.menus.includes(menu.name));
+    // Without an item the menu only opens: nothing is clicked.
+    if (action.item === null) {
+      const opening = new Set([...focusEvents.map((event) => `${control.name}\n${event}`), ...menus.map((menu) => `${menu.name}\nOpening`)]);
+      return item.bindings.filter((binding) => opening.has(`${binding.control}\n${binding.event}`));
+    }
+    const wanted = action.item;
     const items = menus.flatMap((menu) => menu.items.filter((entry) => entry.text !== null && withoutAccelerators(entry.text) === wanted).map((entry) => ({ menu, entry })));
     if (items.length === 0) {
       return `has no context menu item '${wanted}' (${menus.map((menu) => menu.name).join(", ")}); name an item by its text without accelerator ampersands`;
@@ -151,7 +159,8 @@ function takes(action: PlanAction, control: VocabularyControl, item: Pick<Vocabu
  */
 const acting: Rule = (action, where, state, vocabulary) => {
   const reasons = action.type === "setValue" ? textReasons(where, "value", action.value) : action.type === "click" ? [] : textReasons(where, "item", action.item);
-  if (action.control === null || (action.type !== "click" && (action.type === "setValue" ? action.value : action.item) === null)) return same(state, reasons);
+  const lacksText = (action.type === "setValue" && action.value === null) || (action.type === "selectItem" && action.item === null);
+  if (action.control === null || lacksText) return same(state, reasons);
   const resolved = resolveControl(action, where, top(state), vocabulary);
   if ("reasons" in resolved) return { reasons: [...reasons, ...resolved.reasons] };
   const unsafe = resolved.raised.filter((binding) => binding.unsafe !== null);
@@ -162,6 +171,8 @@ const acting: Rule = (action, where, state, vocabulary) => {
   const prompts = resolved.raised.some((binding) => binding.prompts);
   const below = state.stack.slice(0, -1);
   const stays: PlanState = { stack: [...below, { ...top(state), classes: resolved.classes }], messageBox: prompts };
+  // A menu that is only shown is closed again with nothing invoked, so the plan stays in its window.
+  if (action.type === "contextMenu" && action.item === null) return { next: [stays] };
   const closes = action.type === "click"
     && (resolved.controls.some((control) => control.dialogResult !== null && control.dialogResult !== "None") || resolved.raised.some((binding) => binding.closes));
   const known = new Map(vocabulary.classes.map((item) => [item.name, item]));
@@ -235,7 +246,10 @@ export const planActions: Readonly<Record<PlanActionType, PlanActionEntry>> = {
   setValue: { fields: ["control", "value"], rule: acting, caseAction: (action) => ({ type: "setValue", control: action.control!, value: action.value! }) },
   click: { fields: ["control"], rule: acting, caseAction: (action) => ({ type: "click", control: action.control! }) },
   selectItem: { fields: ["control", "item"], rule: acting, caseAction: (action) => ({ type: "selectItem", control: action.control!, item: action.item! }) },
-  contextMenu: { fields: ["control", "item"], rule: acting, caseAction: (action) => ({ type: "contextMenu", control: action.control!, item: action.item! }) },
+  contextMenu: {
+    fields: ["control"], optional: ["item"], rule: acting,
+    caseAction: (action) => ({ type: "contextMenu", control: action.control!, ...(action.item === null ? {} : { item: action.item }) }),
+  },
   answerMessageBox: {
     fields: ["button"],
     rule: (_action, where, state) => same(state, state.messageBox ? [] : [`${where}: no acting action before it since the last tab selection can show a message box`]),
@@ -306,7 +320,7 @@ function planStep(action: PlanAction, index: number, states: readonly PlanState[
   for (const field of planFields) {
     const wanted = entry.fields.includes(field);
     if (wanted && action[field] === null) reasons.push(`${where}: it needs ${field}`);
-    if (!wanted && action[field] !== null) reasons.push(`${where}: it takes no ${field}`);
+    if (!wanted && entry.optional?.includes(field) !== true && action[field] !== null) reasons.push(`${where}: it takes no ${field}`);
   }
   if (action.optional !== null) reasons.push(`${where}: optional is not allowed in a plan`);
   const advanced = advance(action, where, states, vocabulary);

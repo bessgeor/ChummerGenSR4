@@ -3,10 +3,10 @@ import type {
   ActionProof, CoverageManifest, ExerciseProof, ManifestControl, ManifestInteraction, ManifestTooltip, PromptProof, PromptStatus, TabProof, TupleStatus,
 } from "./coverage-manifest-document.js";
 import type { ActionObservation, CaptureObservation, RunObservation } from "./run-observations.js";
-import { hoveredTooltip, menuItemsByText } from "./reach.js";
+import { hoveredTooltip, menuItemsByText, openedMenu, toldMenus } from "./reach.js";
 import { checkScope, deferral, type Scope } from "./scope.js";
 import type { InventoryClass, InventoryControl, InventoryPrompt, SourceInventory } from "./source-inventory-document.js";
-import { ClassIndex, isWindowless, matchTree, messageBoxTexts, promptMatches, type TreeMatch } from "./tree-matching.js";
+import { ClassIndex, isShownMenu, isWindowless, matchTree, messageBoxTexts, promptMatches, shownMenu, type TreeMatch } from "./tree-matching.js";
 
 /** The events a tab control raises when its selected page changes. */
 export const selectionEvents: ReadonlySet<string> = new Set(["SelectedIndexChanged", "Selected", "Selecting", "Deselecting", "Deselected"]);
@@ -78,17 +78,18 @@ function appendTo<Value>(map: Map<string, Value[]>, key: string, value: Value): 
 }
 
 /**
- * Whether a hover's tooltip is drawn over the picture of a capture, which its tree then holds. The balloon hides what lies
- * under it, so such a capture compares the tooltip only: it shows no control, and it compares nothing an action did.
+ * Whether a hover's tooltip or a shown context menu is drawn over the picture of a capture, which its tree then holds. It
+ * hides what lies under it, so such a capture compares the tooltip or the menu only: it shows no other control, and it
+ * compares nothing another action did.
  */
-function showsTooltip(capture: Matched): boolean {
-  return capture.nodes!.some((node) => node.controlType === "ControlType.ToolTip");
+function showsOverlay(capture: Matched): boolean {
+  return capture.nodes!.some((node) => node.controlType === "ControlType.ToolTip" || isShownMenu(node));
 }
 
 /**
  * The proofs that a `selectTab` changed a tab control's visible page between two consecutive performed captures of a
  * case; an action between them that changes the app otherwise could have changed the page too, so it leaves no proof.
- * Nor does a second capture with a tooltip over it, which could hide how the page differs.
+ * Nor does a second capture with a tooltip or menu over it, which could hide how the page differs.
  */
 function exerciseProofs(
   caseName: string, matched: readonly Matched[], selectTabs: readonly number[], actions: readonly ActionObservation[], into: Map<string, TabProof[]>,
@@ -96,7 +97,7 @@ function exerciseProofs(
   for (let position = 1; position < matched.length; position++) {
     const from = matched[position - 1]!;
     const to = matched[position]!;
-    if (showsTooltip(to) || !selectTabs.some((index) => index > from.actionIndex && index < to.actionIndex)) continue;
+    if (showsOverlay(to) || !selectTabs.some((index) => index > from.actionIndex && index < to.actionIndex)) continue;
     if (actions.some((record) => record.index > from.actionIndex && record.index < to.actionIndex && changesTheApp(record.action))) continue;
     for (const [tabControl, toPage] of to.match.pages) {
       const fromPage = from.match.pages.get(tabControl);
@@ -201,7 +202,8 @@ function tooltipProofs(
  * The proofs of performed `setValue`, `click`, `selectItem` and `contextMenu` actions, keyed `<Class>.<control>\n<event>`:
  * the latest performed capture before the action, with only `wait` and `waitFor` actions after it, must have matched the
  * control in exactly one class. With two, the runner acted on one of them, and the tree cannot tell which. The first
- * capture after the action is what compares it, so one with a tooltip over it leaves no proof.
+ * capture after the action is what compares it, so one with a tooltip or menu over it leaves no proof. A `contextMenu`
+ * without item has its own proofs (see `menuProofs`).
  */
 function actionProofs(
   caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
@@ -216,7 +218,7 @@ function actionProofs(
     const found = matchedControl(capture, target.control, classes);
     if (found === null) return;
     const compared = matched.find((item) => item.actionIndex > record.index);
-    if (compared !== undefined && showsTooltip(compared)) return;
+    if (compared !== undefined && showsOverlay(compared)) return;
     const { owner, control } = found;
     const next = around(position, 1);
     const shown = next === undefined ? [] : messageBoxTexts(next.nodes!);
@@ -224,6 +226,38 @@ function actionProofs(
       appendTo(into, key, { case: caseName, capture: capture.capture, action: record.action, actionIndex: record.index });
       if (shown.length > 0) appendTo(prompted, key, { proof: { case: caseName, capture: next!.capture, action: record.action, actionIndex: record.index }, shown });
     }
+  });
+}
+
+/**
+ * What performed `contextMenu` actions without item showed: the capture before the action (see `capturesAround`) matched
+ * the control in exactly one class, and the tree of the capture after it holds a menu that `openedMenu` tells among the
+ * control's. That capture is where the menu and each item it can tell, whose name exactly one of the shown items has, are
+ * seen; and it proves the menu's `Opening`.
+ */
+function menuProofs(
+  caseName: string, matched: readonly Matched[], actions: readonly ActionObservation[], classes: ReadonlyMap<string, InventoryClass>,
+  seen: Map<string, Seen[]>, acted: Map<string, ActionProof[]>,
+): void {
+  const around = capturesAround(matched, actions);
+  actions.forEach((record, position) => {
+    const target = record.outcome === "performed" ? actingTarget(record.action) : null;
+    if (target === null || target.type !== "contextMenu" || target.text !== null) return;
+    const before = around(position, -1);
+    const after = around(position, 1);
+    if (before === undefined || after === undefined) return;
+    const shown = shownMenu(after.nodes!);
+    const found = matchedControl(before, target.control, classes);
+    if (shown === null || found === null) return;
+    const { owner, control } = found;
+    const menu = openedMenu(owner, control, shown.windowName, shown.items);
+    if (menu === null) return;
+    const where = { case: caseName, capture: after.capture };
+    appendTo(seen, `${owner.name}.${menu}`, where);
+    for (const [text, name] of toldMenus(owner).get(menu) ?? []) {
+      if (shown.items.filter((item) => item === text).length === 1) appendTo(seen, `${owner.name}.${name}`, where);
+    }
+    appendTo(acted, `${owner.name}.${menu}\nOpening`, { ...where, action: record.action, actionIndex: record.index });
   });
 }
 
@@ -272,12 +306,13 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
       return [{ ...item, actionIndex: item.actionIndex, match: matchTree(item.nodes, index) }];
     }).sort((left, right) => left.actionIndex - right.actionIndex);
     for (const item of matched) {
-      if (!showsTooltip(item)) for (const control of item.match.controls) appendTo(seen, control, { case: planned.name, capture: item.capture });
+      if (!showsOverlay(item)) for (const control of item.match.controls) appendTo(seen, control, { case: planned.name, capture: item.capture });
       if (item.match.unresolved.length > 0) unresolved.push({ case: planned.name, capture: item.capture, automationIds: [...item.match.unresolved] });
     }
     exerciseProofs(planned.name, matched, found.selectTabs, found.actions, proofs);
     actionProofs(planned.name, matched, found.actions, byClass, acted, prompted);
     tooltipProofs(planned.name, matched, found.actions, byClass, hovered);
+    menuProofs(planned.name, matched, found.actions, byClass, seen, acted);
   }
 
   const controls: ManifestControl[] = [];
@@ -289,12 +324,14 @@ export function buildCoverageManifest(input: ManifestInput): CoverageManifest {
     const entries = reach.reachable.get(item.name);
     const classScope = entries === undefined ? declared.scope : "reachable";
     const classDeferral = entries === undefined ? deferral(scope, item.name, null) : null;
+    // A menu, or an item of one, that a capture of the shown menu can tell is one to observe.
+    const told = new Set([...toldMenus(item)].flatMap(([menu, items]) => [menu, ...items.values()]));
     const classControls = item.controls.map((control): ManifestControl => {
       const base = { id: `${item.name}.${control.name}`, class: item.name, name: control.name, type: control.type };
       if (classDeferral !== null) return { ...base, status: "deferred", reason: classDeferral };
       const where = seen.get(base.id);
       if (where !== undefined) return { ...base, status: "observed", seenIn: where };
-      return { ...base, status: isWindowless(control.type) ? "windowless" : "unobserved" };
+      return { ...base, status: isWindowless(control.type) && !told.has(control.name) ? "windowless" : "unobserved" };
     });
     const classInteractions = item.interactions.map((interaction): ManifestInteraction => {
       const base = {
