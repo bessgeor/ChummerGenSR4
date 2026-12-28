@@ -2605,6 +2605,13 @@
           "attemptedUtc": "2026-12-28T18:43:44.906Z"
         }
       ],
+      "frmCareer/-#menu-cmsMartialArts": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
       "frmCareer/-#menu-cmsVehicle": [
         {
           "outcome": "admitted",
@@ -2710,6 +2717,20 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer/tabOtherInfo#tooltips-lblCMStunLabel": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
+      "frmCareer/tabOtherInfo#tooltips-lblMatrixINILabel": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
       "frmCareer/tabStreetGear/tabArmor#menu-cmsDeleteArmor": [
         {
           "outcome": "admitted",
@@ -2743,6 +2764,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T154733Z-61a0abc3",
           "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/tabStreetGear/tabLifestyle#tooltips-treLifestyles": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
         }
       ],
       "frmCareer/tabStreetGear/tabWeapons#menu-cmsDeleteWeapon": [
@@ -3970,6 +3998,20 @@
           "attemptedUtc": "2026-12-28T18:43:44.906Z"
         }
       ],
+      "frmCreate/-#menu-cmsGear": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
+      "frmCreate/-#menu-cmsMartialArts": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
       "frmCreate/-#menu-cmsVehicle": [
         {
           "outcome": "admitted",
@@ -4451,6 +4493,13 @@
           "attemptedUtc": "2026-12-24T07:08:42.591Z"
         }
       ],
+      "frmSelectArmor/-#tooltips-lblSource": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
       "frmSelectArmorMod#chkFreeItem_CheckedChanged": [
         {
           "outcome": "admitted",
@@ -4788,6 +4837,13 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261224T111721Z-83fa13cc",
           "attemptedUtc": "2026-12-24T19:37:00.760Z"
+        }
+      ],
+      "frmSelectGear/-#tooltips-lblSource": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
         }
       ],
       "frmSelectItem#cmdOK_Click": [
@@ -5200,6 +5256,13 @@
           "attemptedUtc": "2026-12-23T12:44:36.280Z"
         }
       ],
+      "frmSelectQuality/-#tooltips-lblSource": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
       "frmSelectSide#cmdOK_Click": [
         {
           "outcome": "admitted",
@@ -5462,6 +5525,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261225T141222Z-34671274",
           "attemptedUtc": "2026-12-25T14:44:23.248Z"
+        }
+      ],
+      "frmSelectWeapon/-#tooltips-lblSource": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T184748Z-387e6d0e",
+          "attemptedUtc": "2026-12-28T19:25:26.915Z"
         }
       ],
       "frmSelectWeaponAccessory#chkFreeItem_CheckedChanged": [

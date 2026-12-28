@@ -411,6 +411,59 @@
       "admittedUtc": "2026-12-27T04:26:34.720Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-menu-cmsmartialarts-1005e798",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsmartialarts-1005e798",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-menu"
+        }
+      ],
+      "actionsSha256": "c53bcab38465eedc00d9d704102b326bbed32bb86cd59a5c405236b1d5e5fedc",
+      "target": "frmCreate/-#menu-cmsMartialArts",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.cmsMartialArts",
+          "frmCreate.tsMartialArtsAddAdvantage",
+          "frmCreate.tsMartialArtsNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCreate/-#menu-cmsMartialArts/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsaddarmormod-click-52ed32b6",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -4153,6 +4206,100 @@
       "admittedUtc": "2026-12-25T15:57:58.133Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmselectweapon-tooltips-lblsource-589f6f25",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectweapon-tooltips-lblsource-589f6f25",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstWeapon",
+          "item": "Ares Predator IV [Heavy Pistols]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "2c279ad19555244120924617340a3f9b686dc3e9db63a156a055045fb9dab339",
+      "target": "frmSelectWeapon/-#tooltips-lblSource",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmSelectWeapon.lblSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmSelectWeapon/-#tooltips-lblSource/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@powercontrol-chkdiscounted-checkedchanged-2f4bf443",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -6042,6 +6189,77 @@
       "admittedUtc": "2026-12-28T18:43:44.906Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-menu-cmsgear-8d7c0bf9",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsgear-8d7c0bf9",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Plasteel Restraints"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-menu"
+        }
+      ],
+      "actionsSha256": "59a09c0f525e0ea6704965b665279c022e3b89c6222b38a66a440c5c8df8f2f6",
+      "target": "frmCreate/-#menu-cmsGear",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.cmsGear",
+          "frmCreate.tsGearAddAsPlugin",
+          "frmCreate.tsGearNotes",
+          "frmCreate.tsGearName"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCreate/-#menu-cmsGear/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-nudlog-valuechanged-fafedc96",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -6947,6 +7165,100 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "build-facemage_Sam@frmselectarmor-tooltips-lblsource-86d55a6f",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectarmor-tooltips-lblsource-86d55a6f",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Jacket"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstArmor",
+          "item": "Leather Jacket [Clothing]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "1b98588c7e644d5dcfb9ebc38d3cf0ea1e08b97d7cc15ce0d361d7f04d774596",
+      "target": "frmSelectArmor/-#tooltips-lblSource",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmSelectArmor.lblSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmSelectArmor/-#tooltips-lblSource/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "build-facemage_Sam@frmselectarmormod-cmdokadd-click-588a9964",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -7290,6 +7602,100 @@
       "admittedUtc": "2026-12-26T07:27:35.430Z"
     },
     {
+      "case": "build-facemage_Sam@frmselectgear-tooltips-lblsource-2e214c12",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectgear-tooltips-lblsource-2e214c12",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Medkit Supplies [Biotech]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "703aeb636468ff804365649f8369f4f2fa83e0621cb19b99ffd923c789e7e9dd",
+      "target": "frmSelectGear/-#tooltips-lblSource",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmSelectGear.lblSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmSelectGear/-#tooltips-lblSource/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "build-facemage_Sam@frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -7440,6 +7846,84 @@
         ]
       },
       "admittedUtc": "2026-12-25T01:38:37.700Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmselectquality-tooltips-lblsource-f686ecb1",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmselectquality-tooltips-lblsource-f686ecb1",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Luck"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstQualities",
+          "item": "Lucky [Positive]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "quality-source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "2fe302929a269d4aed740423ddf441f290a3e676ee8b9e63037db193488d90ce",
+      "target": "frmSelectQuality/-#tooltips-lblSource",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmSelectQuality.lblSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmSelectQuality/-#tooltips-lblSource/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
     },
     {
       "case": "build-facemage_Sam@frmselecttext-cmdcancel-click-0d157115",
@@ -26662,6 +27146,59 @@
       "admittedUtc": "2026-12-28T18:05:34.428Z"
     },
     {
+      "case": "career-Skull Carver - career@frmcareer-menu-cmsmartialarts-f1d6c8f9",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsmartialarts-f1d6c8f9",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-menu"
+        }
+      ],
+      "actionsSha256": "79ff04b5168300801d16546d52014207a077f8a5dd35df08afb28623f9126c3e",
+      "target": "frmCareer/-#menu-cmsMartialArts",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.cmsMartialArts",
+          "frmCareer.tsMartialArtsAddAdvantage",
+          "frmCareer.tsMartialArtsNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCareer/-#menu-cmsMartialArts/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-menu-cmsweapon-8a7ac6d2",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -27247,6 +27784,85 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:05:34.428Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tabstreetgear-tablifestyle-tooltips-tr-ad89ff61",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tablifestyle-tooltips-tr-ad89ff61",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Downtown Telestrian inn sub-pent"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lifestyle-note"
+        },
+        {
+          "type": "hover",
+          "control": "lblLifestyleSource"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lifestyle-source"
+        },
+        {
+          "type": "hover",
+          "control": "cmdIncreaseLifestyleMonths"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-increase-months"
+        }
+      ],
+      "actionsSha256": "bc3d989f91e4ac77f159569ca574c452944cf7fbcd9658eaed8602bfde17009b",
+      "target": "frmCareer/tabStreetGear/tabLifestyle#tooltips-treLifestyles",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdIncreaseLifestyleMonths",
+          "frmCareer.lblLifestyleSource",
+          "frmCareer.treLifestyles.nodes"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCareer/tabStreetGear/tabLifestyle#tooltips-treLifestyles/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-tabstreetgear-tabweapons-menu-cmsdelet-e7b6b435",
@@ -32362,6 +32978,146 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:05:34.428Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStunLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-stun"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysicalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-physical"
+        },
+        {
+          "type": "hover",
+          "control": "lblRemainingNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        }
+      ],
+      "actionsSha256": "bed0bf6d1265446fb02fe6bdec27b69758d88058e74ba3487ac7c156a2879bc0",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblCMStunLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblCMPhysicalLabel",
+          "frmCareer.lblCMStunLabel",
+          "frmCareer.lblRemainingNuyenLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCareer/tabOtherInfo#tooltips-lblCMStunLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblmatrixinilabe-3200cd76",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixinilabe-3200cd76",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-initiative"
+        },
+        {
+          "type": "hover",
+          "control": "lblIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative-passes"
+        },
+        {
+          "type": "hover",
+          "control": "lblINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative"
+        }
+      ],
+      "actionsSha256": "0979988ab70f7356ac7baa1a8f03f89a5ebe59b1dad7df5a8c24837c6eb47b05",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblMatrixINILabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblINILabel",
+          "frmCareer.lblIPLabel",
+          "frmCareer.lblMatrixINILabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T184748Z-387e6d0e",
+        "runId": "20261228T191745Z-723eb487",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T184748Z-387e6d0e/frmCareer/tabOtherInfo#tooltips-lblMatrixINILabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T19:25:26.915Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-tabstreetgear-tabarmor-menu-cmsdeletea-3e5d326f",
