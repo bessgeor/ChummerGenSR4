@@ -36,7 +36,7 @@ import { rulesInForce } from "../goal/rules-in-force.js";
 import { standingLines } from "../goal/goals-here.js";
 import { processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
-import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
+import { earlierThread, loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
 import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboard.js";
 import { trialCount } from "./count-trial.js";
 import { hostDesktop } from "./host-trial.js";
@@ -167,12 +167,12 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   }, loopId, due), AbortSignal.any([signal, ending])));
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
-    readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
-    due: (loopId, thread) => {
+    readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, earlierThread: (loopId) => earlierThread(paths, loopId),
+    due: (loopId, { thread, isEarlier }) => {
       if (readControl(paths.folder(loopId)).paused) return null;
-      const ability = abilityWork(programIn(selfFolder).host, selfFolder, threadFolder(thread), thread, now(), isLimited, true);
+      const ability = abilityWork(programIn(selfFolder).host, selfFolder, isEarlier ? null : threadFolder(thread), thread, now(), isLimited, true);
       if (ability === null) return tool(loopId, thread) ?? retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
-      return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside" }, AbortSignal.any([signal, ending])) };
+      return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside", isEarlier }, AbortSignal.any([signal, ending])) };
     },
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
   });

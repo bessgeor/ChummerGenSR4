@@ -65,10 +65,15 @@ export type AbilityRequest = {
    * `takeIn`: only that is done, since the rest is done beside the threads, perhaps just now.
    */
   readonly only?: "beside" | "takeIn";
+  /**
+   * An earlier loop ran the thread. What it counts as out of reach may be in reach of the program that runs now, so no new
+   * ability starts from it; open proposals are worked on.
+   */
+  readonly isEarlier?: boolean;
 };
 
-/** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. */
-export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
+/** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. Without the last thread's folder it looks for no new ability. */
+export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string | null, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
   const holding = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
   // An open tool holds up nothing; it is only looked at for its end.
   const proposed = [...holding, ...readTools(selfFolder).filter((item) => item.outcome === "proposed")];
@@ -87,7 +92,7 @@ export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "ga
   }
   const waiting = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
   if (waiting !== undefined) return `the ability ${waiting.abilityId} still has to be opened as a pull request`;
-  const gap = readGap(threadFolder, thread);
+  const gap = threadFolder === null ? null : readGap(threadFolder, thread);
   return gap === null || notDue(readAbilities(selfFolder), gap, now, false, isLimited) !== null ? null : `${gap.items.length} items that its goal counts are out of its cases' reach`;
 }
 
@@ -322,7 +327,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   };
   try {
     if (request.only !== "takeIn") for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
-    const gap = readGap(dependencies.threadFolder(request.thread), request.thread);
+    const gap = request.isEarlier === true ? null : readGap(dependencies.threadFolder(request.thread), request.thread);
     const fetched = () => {
       const branch = host.defaultBranch();
       const base = host.fetch(branch);
@@ -349,7 +354,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       for (const write of merges) write();
       return result;
     }
-    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
+    const due = () => (gap === null ? (request.isEarlier === true ? "the loop has not measured its coverage yet" : "no item of a coverage goal is out of the cases' reach") : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
     if (request.only === "takeIn") {
       const goesOn = { goOn: false, reason: "its work on the program goes on beside the next thread" };
       if (due() !== null) return goesOn;
