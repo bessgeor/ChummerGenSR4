@@ -1,0 +1,85 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { z } from "zod";
+import { SetupError } from "../host/setup-error.js";
+import type { GsdPath, GsdPathScript } from "./gsd-path.js";
+
+/** Where a project stands in GSD Path: every field of its `STATE.md` that a change must name. */
+const StateSchema = z.looseObject({
+  phase: z.string(),
+  status: z.string(),
+  milestone: z.string().nullable(),
+  branch: z.string().nullable(),
+  archive: z.string().nullable(),
+});
+export type EngineState = z.infer<typeof StateSchema>;
+
+const StepSchema = z.looseObject({
+  exit_code: z.number().optional(),
+  stdout: z.string().optional(),
+  stderr: z.string().optional(),
+});
+const ReceiptSchema = z.looseObject({
+  status: z.string(),
+  reason: z.string().optional(),
+  steps: z.array(StepSchema).default([]),
+});
+
+/** GSD Path's phases before the build, on one project: where it stands, its gates, its changes. */
+export class PhaseDriver {
+  constructor(
+    private readonly engine: Pick<GsdPath, "run" | "variables">,
+    private readonly project: string,
+  ) {}
+
+  async head(): Promise<string> {
+    const options = { cwd: this.project, env: this.engine.variables, windowsHide: true };
+    return (await promisify(execFile)("git", ["rev-parse", "HEAD"], options)).stdout.trim();
+  }
+
+  /** What a script prints as JSON, whatever its exit status says. */
+  private async asked(script: GsdPathScript, args: string[], signal: AbortSignal): Promise<unknown> {
+    const { status, stdout, stderr } = await this.engine.run(script, args, this.project, signal);
+    try {
+      return JSON.parse(stdout);
+    } catch {
+      const said = (stderr.trim() || stdout.trim()).slice(-2000);
+      throw new SetupError(`GSD Path's ${args[0]} ended with ${status} and no report: ${said}`);
+    }
+  }
+
+  async state(signal: AbortSignal): Promise<EngineState> {
+    const args = ["validate", "--repo", this.project];
+    return z.looseObject({ state: StateSchema }).parse(await this.asked("state", args, signal))
+      .state;
+  }
+
+  /** Moves the project on. GSD Path refuses it when the state is not the one that was read. */
+  async move(event: string, phase: string, status: string, signal: AbortSignal): Promise<void> {
+    const now = await this.state(signal);
+    const expected = (["phase", "status", "milestone", "branch", "archive"] as const).flatMap(
+      (name) => [`--expect-${name}`, now[name] ?? "null"],
+    );
+    const change = ["--set-phase", phase, "--set-status", status, "--event", event];
+    await this.asked("state", ["transition", "--repo", this.project, ...expected, ...change], signal);
+  }
+
+  private async gate(args: string[], signal: AbortSignal): Promise<string | null> {
+    const receipt = ReceiptSchema.parse(await this.asked("workflow", args, signal));
+    if (receipt.status === "complete") return null;
+    const failed = receipt.steps.find((step) => (step.exit_code ?? 0) !== 0);
+    const said = `${failed?.stderr ?? ""}\n${failed?.stdout ?? ""}`.trim();
+    return `${receipt.reason ?? receipt.status}: ${said}`.slice(0, 4000);
+  }
+
+  /** GSD Path's own check of the plan and its tasks: what is wrong with them, or null. */
+  planGap = (signal: AbortSignal): Promise<string | null> =>
+    this.gate(["gate-plan", "--repo", this.project], signal);
+
+  /** Approves the plan, which commits all of the engine's records on top of `head`. */
+  async approvePlan(head: string, signal: AbortSignal): Promise<void> {
+    const args = ["approve-plan", "--repo", this.project, "--kind", "plan", "--expected-head", head];
+    const gap = await this.gate(args, signal);
+    if (gap !== null) throw new SetupError(`GSD Path did not take the approval of the plan: ${gap}`);
+  }
+}

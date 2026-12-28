@@ -101,6 +101,11 @@ export class GsdPath {
     private readonly python: string,
   ) {}
 
+  /** The folder with the roles and templates of its phases, for the agents that carry them out. */
+  get skill(): string {
+    return join(this.folder, "skills", "gsd-path");
+  }
+
   /** The script's own status and output; one that can't start or is stopped is a setup error. */
   run(
     script: GsdPathScript,
