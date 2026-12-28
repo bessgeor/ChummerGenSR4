@@ -17383,6 +17383,77 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-cmscyberware-9cfe7cba",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsweapon-8a7ac6d2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-nudnotoriety-valuechanged-0088d903",
       "actions": [
         {
@@ -17563,6 +17634,33 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcyberware-menu-cmsdeletecyberware-cc33aed8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "delete-cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabkarma-83c8cec4",
       "actions": [
         {
@@ -17599,6 +17697,33 @@
         {
           "type": "capture",
           "name": "career-notes-page"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tablifestyle-menu-cmslif-917ded13",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-menu"
         }
       ]
     },
@@ -20745,6 +20870,41 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-cmsarmor-c9479db9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcharactertabs-selection-455ce0c2",
       "actions": [
         {
@@ -20774,6 +20934,138 @@
         {
           "type": "capture",
           "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabmagician-menu-cmsspellbutton-9b8cc77f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "capture",
+          "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabarmor-menu-cmsdeletea-3e5d326f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteArmor"
+        },
+        {
+          "type": "capture",
+          "name": "delete-armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabgear-menu-cmsdeletege-37d51852",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabgear-menu-cmsgearbutt-047192d6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-button-menu"
         }
       ]
     },
@@ -22813,6 +23105,42 @@
         {
           "type": "capture",
           "name": "weapons-after-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsvehicle-828d8b29",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Federated-Boeing Kull (Medium)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-menu"
         }
       ]
     },
