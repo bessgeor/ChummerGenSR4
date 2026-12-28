@@ -8,16 +8,20 @@ import { recordName } from "./self-specs.js";
 /** The branch of a tool: a proposal's, which the loop's merging refuses. */
 export const toolBranch = (toolId: string): string => `loop-proposal/${toolId}`;
 
+/** A finding as its tool's records keep it. */
+export type KeptFinding = {
+  readonly title: string;
+  readonly problem: string;
+  readonly extent: string;
+  /** How its success is measured, in words. */
+  readonly success: string;
+};
+
 export type ToolEvidence = {
   readonly toolId: string;
   readonly goal: string;
-  readonly finding: {
-    readonly title: string;
-    readonly problem: string;
-    readonly extent: string;
-    /** How its success is measured, in words. */
-    readonly success: string;
-  };
+  /** With the others that name the same problem, if any. */
+  readonly finding: KeptFinding & { readonly also?: readonly KeptFinding[] };
   readonly plan: ToolPlan;
   readonly summary: string;
   readonly reviews: readonly ReviewOutput[];
@@ -36,6 +40,7 @@ const effectTexts = {
 
 export function describeTool(evidence: ToolEvidence, names: readonly string[]): string {
   const { toolId, goal, finding, plan, reviews, models, tests } = evidence;
+  const also = finding.also ?? [];
   const revised = reviews.length - 1;
   const rounds = revised === 1 ? "1 revision" : `${revised} revisions`;
   return [
@@ -47,13 +52,26 @@ export function describeTool(evidence: ToolEvidence, names: readonly string[]): 
     "## What it found",
     "",
     shown([finding.title, "", finding.problem, "", finding.extent].join("\n"), names),
+    ...(also.length === 0
+      ? []
+      : [
+          "",
+          "It is to answer these findings, too, which name the same problem:",
+          ...also.flatMap(({ title, problem, extent }) => [
+            "",
+            shown([title, "", problem, "", extent].join("\n"), names),
+          ]),
+        ]),
     "",
     "## How its success is measured",
     "",
-    shown(finding.success, names),
-    "",
+    ...[finding, ...also].flatMap((item) => [
+      shown(also.length === 0 ? item.success : `${item.title}: ${item.success}`, names),
+      "",
+    ]),
     "The loop works the number out itself, over the work it does with this change. The finding " +
-      "counts as solved only once the target is reached, not when this is merged.",
+      "counts as solved only once the target is reached, not when this is merged." +
+      (also.length === 0 ? "" : " Each finding is held against its own number."),
     "",
     "## Cause",
     "",
@@ -87,6 +105,7 @@ export function describeTool(evidence: ToolEvidence, names: readonly string[]): 
     "## Before merging",
     "",
     "- The finding is real, and this is its cause.",
+    ...(also.length === 0 ? [] : ["- The other findings really have the same cause."]),
     "- The change does not reach the target by changing what is measured or recorded.",
     "- The effect is what the loop says. A more forgiving check is for the repository owner.",
     "- After the merge, archive its OpenSpec change in a pull request of its own: " +

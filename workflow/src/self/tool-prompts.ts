@@ -21,6 +21,8 @@ export const ToolPlanSchema = z.strictObject({
   test: z.string(),
   /** What a change does to the check it touches; null without one. */
   effect: z.enum(effects).nullable(),
+  /** The names of the other open findings that the change answers, too. */
+  answers: z.array(z.string()),
 });
 export type ToolPlan = z.infer<typeof ToolPlanSchema>;
 
@@ -30,13 +32,28 @@ export const proposalOf = (plan: ToolPlan): SelfPlan => ({
   outcome: plan.outcome === "build" ? "propose" : "stuck",
 });
 
-export const validateToolPlan = (plan: ToolPlan, names: readonly string[]): string[] =>
-  validateSelfPlan(proposalOf(plan), names).map((error) => error.replace("propose", "build"));
+/** `others` are the names of the other open findings. */
+export function validateToolPlan(
+  plan: ToolPlan,
+  names: readonly string[],
+  others: readonly string[],
+): string[] {
+  const { answers, outcome } = plan;
+  const errors = validateSelfPlan(proposalOf(plan), names).map((error) =>
+    error.replace("propose", "build"),
+  );
+  const unknown = answers.filter((name) => !others.includes(name));
+  if (unknown.length > 0) errors.push(`there is no other finding ${unknown.join(", ")}`);
+  if (new Set(answers).size < answers.length) errors.push("answers names a finding twice");
+  if (outcome !== "build" && answers.length > 0) errors.push('only "build" has answers');
+  return errors;
+}
 
 export function toolPlanPrompt(
   paths: SelfPaths,
   evidence: readonly string[],
   earlier: readonly string[],
+  hasOthers: boolean,
 ): string {
   return [
     ...situationOf("finding"),
@@ -51,6 +68,16 @@ export function toolPlanPrompt(
     '- "build" when a change within the rules removes the cause; give the steps, the test and the',
     "  effect. Choose the smallest one that makes the measure of the finding reach its target for",
     "  the right reason, never one that only changes what is measured or recorded.",
+    ...(hasOthers
+      ? [
+          "",
+          "other-findings.json holds the other open findings about the work for the same goal, by",
+          "name. Several may be the same problem, seen from another kind of work. In answers name",
+          "each one that has the same cause as this finding, and plan the one change so that it",
+          "reaches the measures of all of them. Leave out one with a cause of its own, also when it",
+          "is near: it gets a change of its own. When in doubt, leave it out.",
+        ]
+      : ["", "Leave answers empty: there are no other open findings."]),
     "",
     ...rulesFor("proposal"),
     "",

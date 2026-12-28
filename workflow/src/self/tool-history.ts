@@ -28,6 +28,10 @@ const ToolSchema = z.strictObject({
   /** The finding it is for: the retro that made it, and its title there. */
   retroId: z.string().min(1),
   finding: z.string().min(1),
+  /** Other findings that name the same problem, which it answers, too. */
+  also: z
+    .array(z.strictObject({ retroId: z.string().min(1), finding: z.string().min(1) }))
+    .optional(),
   /** The goal whose work the finding is about, and which the tool is a part of. */
   goal: z.string().min(1),
   startedUtc: z.string(),
@@ -63,6 +67,14 @@ export function recordTool(selfFolder: string, tool: Tool): void {
   writeDocument(historyPath(selfFolder), history);
 }
 
-/** What was tried for a finding, the oldest first. */
+/** Whether a tool was built for this finding itself, not only for one of the same problem. */
+export const isBuiltFor = (tool: Tool, retroId: string, finding: string): boolean =>
+  tool.retroId === retroId && tool.finding === finding;
+
+/** What was tried for a finding, the oldest first, also as one of several. */
 export const toolsFor = (tools: readonly Tool[], retroId: string, finding: string): Tool[] =>
-  tools.filter((tool) => tool.retroId === retroId && tool.finding === finding);
+  tools.filter(
+    (tool) =>
+      isBuiltFor(tool, retroId, finding) ||
+      tool.also?.some((other) => other.retroId === retroId && other.finding === finding),
+  );

@@ -111,7 +111,7 @@ export function toolRecord(evidence: ToolEvidence, names: readonly string[], spe
   const effect = (plan.effect ?? "more_forgiving").replace("_", " ");
   return render({
     ...evidence, title: plan.title, instructions: plan.instructions, reason: plan.reason, test: plan.test,
-    why: [`A retro of the loop's work for the goal ${goal} found something missing:`, [finding.problem, "", `Cause: ${plan.cause}`, "", `Solved when: ${finding.success}`].join("\n")],
+    why: [`A retro of the loop's work for the goal ${goal} found something missing:`, [finding.problem, "", `Cause: ${plan.cause}`, "", `Solved when: ${finding.success}`, ...(finding.also ?? []).flatMap((other) => ["", `It answers a finding of the same cause, too: ${other.title}`, "", `Solved when: ${other.success}`])].join("\n")],
     noSpecs: "None: its developer wrote no text for the specs, and its reviewer agreed that no requirement changes.",
     checked: [testsShow(evidence.tests), `- By the loop's own word the code that judges its work gets ${effect}.`],
     unverified: ["- All other tests: CI runs them on the pull request.", "- Whether it solves the finding: the loop's later work is held against the target."],

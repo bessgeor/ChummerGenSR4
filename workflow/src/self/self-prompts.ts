@@ -47,7 +47,7 @@ export function validateSelfPlan(plan: SelfPlan, names: readonly string[]): stri
 export type SelfPaths = { readonly source: string; readonly context: string };
 
 /** The version of all prompts of a tool, whose rules are a proposal's. */
-export const toolPromptVersion = "tool-v3";
+export const toolPromptVersion = "tool-v4";
 
 /** Why the program is changed: it stopped with a failure, or a retro of its work found something missing. */
 export type Occasion = "failure" | "finding";
@@ -103,7 +103,7 @@ export const rulesFor = (reach: Reach) => [...ownFiles, ...rules, ...lineRules(r
 
 const contextOf: Readonly<Record<Occasion, readonly [string, string]>> = {
   failure: ["log.txt: the end of the loop's output; loop.json: its record, when it has one", "the files of the stopped run"],
-  finding: ["finding.json: the finding, its measure and where that stands", "the jobs that show it and the loop's last thread"],
+  finding: ["finding.json: the finding, its measure and where that stands; in also, if there, others of the same cause that the change answers, too", "the jobs that show it and the loop's last thread"],
 };
 
 const evidence = (paths: SelfPaths, readable: readonly string[], occasion: Occasion = "failure") => [

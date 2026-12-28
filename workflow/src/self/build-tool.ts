@@ -9,7 +9,7 @@ import {
   type MergeDependencies,
 } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
-import type { DueTool } from "../retro/due-tool.js";
+import type { DueTool, OpenFinding } from "../retro/due-tool.js";
 import { successText } from "../retro/success.js";
 import type { Revision } from "./ability-history.js";
 import { keptOpen, leftWork, objectionTo, unpushed, type Objection } from "./ability-revision.js";
@@ -46,6 +46,7 @@ import {
   commitToolRevision,
   describeTool,
   toolBranch,
+  type KeptFinding,
   type ToolEvidence,
 } from "./tool-publication.js";
 
@@ -99,6 +100,19 @@ const titleOf = ({ plan }: ToolEvidence): string => `Loop proposal: ${plan.title
 
 const sameModel = "the profile gives self-dev and self-review the same model";
 
+/** A finding with all that a job on it may know. */
+function toldFinding({ finding }: OpenFinding) {
+  const { exit: _, tools: __, ...told } = finding;
+  return told;
+}
+
+const keptFinding = ({ finding }: OpenFinding): KeptFinding => ({
+  title: finding.title,
+  problem: finding.problem,
+  extent: finding.extent,
+  success: successText(finding.success!),
+});
+
 /** One tool, recorded at each step. */
 class ToolWork {
   constructor(
@@ -140,7 +154,7 @@ class ToolWork {
     base: string,
     folder: string,
     readable: readonly string[],
-    finding: unknown,
+    context: Readonly<Record<string, unknown>>,
   ): SelfWork {
     return new SelfWork(this.dependencies, {
       id: this.tool.toolId,
@@ -149,7 +163,9 @@ class ToolWork {
       subject: "tool",
       promptVersion: toolPromptVersion,
       readable,
-      context: { "finding.json": JSON.stringify(finding, null, 2) },
+      context: Object.fromEntries(
+        Object.entries(context).map(([name, value]) => [name, JSON.stringify(value, null, 2)]),
+      ),
     });
   }
 
@@ -195,33 +211,50 @@ class ToolWork {
     const { names, git, log } = dependencies;
     const models = this.choices();
     if (models === null) return this.end("blocked", sameModel);
-    const { finding } = due;
+    const others = new Map(due.others.map((other, index) => [`other-${index + 1}`, other]));
     dependencies.copyEvidence(due, this.evidenceFolder);
-    const { exit: _, tools: __, ...shown } = finding;
     const readable = this.readable();
-    const work = this.work(base, folder, readable, shown);
-    const plan = await work.answer<ToolPlan>({
+    const told = [...others].map(([name, other]) => ({
+      name,
+      lookedAt: other.retro.topic,
+      ...toldFinding(other),
+    }));
+    const planning = this.work(base, folder, readable, {
+      "finding.json": toldFinding(due),
+      ...(told.length === 0 ? {} : { "other-findings.json": told }),
+    });
+    const plan = await planning.answer<ToolPlan>({
       kind: "self-plan",
       source: { commit: base, branch: null },
       schema: ToolPlanSchema,
-      validate: (answer) => validateToolPlan(answer, names),
-      prompt: (paths) => toolPlanPrompt(paths, readable, earlier.map(describeEarlier)),
+      validate: (answer) => validateToolPlan(answer, names, [...others.keys()]),
+      prompt: (paths) =>
+        toolPlanPrompt(paths, readable, earlier.map(describeEarlier), others.size > 0),
     });
     if (plan.outcome !== "build") {
       const outcome = plan.outcome === "stuck" ? "gave_up" : plan.outcome;
       return this.end(outcome, `${plan.cause} ${plan.reason}`);
     }
-    this.record({ title: plan.title.trim() });
+    const joined = plan.answers.map((name) => others.get(name)!);
+    const also = joined.map(({ retro, finding }) => ({
+      retroId: retro.retroId,
+      finding: finding.title,
+    }));
+    this.record({ title: plan.title.trim(), ...(also.length === 0 ? {} : { also }) });
     log(`Tool ${tool.toolId}, a part of the goal ${tool.goal}: ${plan.title}`);
+    const work = this.work(base, folder, readable, {
+      "finding.json": {
+        ...toldFinding(due),
+        ...(joined.length === 0 ? {} : { also: joined.map(toldFinding) }),
+      },
+    });
     const { reviews: reviewed, tip, ...made } = await this.make(work, plan, readable);
     const evidence: ToolEvidence = {
       toolId: tool.toolId,
       goal: tool.goal,
       finding: {
-        title: finding.title,
-        problem: finding.problem,
-        extent: finding.extent,
-        success: successText(finding.success!),
+        ...keptFinding(due),
+        ...(joined.length === 0 ? {} : { also: joined.map(keptFinding) }),
       },
       plan,
       summary: made.summary,
@@ -368,7 +401,7 @@ class ToolWork {
     if (packages.length > 0)
       throw new SetupError(`it changes ${packages.join(", ")}, which needs an install first`);
     const readable = this.readable();
-    const work = this.work(base, folder, readable, before.finding);
+    const work = this.work(base, folder, readable, { "finding.json": before.finding });
     const left = leftWork(git, tool.toolId, tool);
     const { tip, summary, reviews, files, tests } = await this.make(work, before.plan, readable, {
       from: {
