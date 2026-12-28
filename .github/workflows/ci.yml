@@ -420,8 +420,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           BASE: ${{ github.event.pull_request.base.ref }}
           DEFAULT: ${{ github.event.repository.default_branch }}
-          BRANCH: ${{ github.head_ref }}
-        run: node ci/change-origin.mjs --head "$HEAD" --known "origin/$BASE" --known "origin/$DEFAULT" --branch "$BRANCH"
+        run: node ci/change-origin.mjs --head "$HEAD" --known "origin/$BASE" --known "origin/$DEFAULT"
 
   gate: # also reports the coverage, so that the report needs no machine of its own
     needs: [plan, typecheck, contracts, specs, tools, workflow, app, records, lines, project-tests, proposal, origin]

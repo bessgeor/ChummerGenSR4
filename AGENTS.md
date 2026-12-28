@@ -9,7 +9,7 @@
   2. small implementation commits;
   3. `verification.md`;
   4. `npx openspec archive <change-name>` as the final commit.
-- Say who decided the change: `evolution`, the harness itself, or `explicit`, a person asked for it, also when an agent writes it. `proposal.md` has the line `Origin: evolution` or `Origin: explicit` between its title and its first section, and every commit ends with the trailer `Change-Origin: evolution` or `Change-Origin: explicit`, in one paragraph with its other trailers such as `Co-Authored-By`. CI's job `origin` (`ci/change-origin.mjs`) fails a pull request without them. It leaves out merge commits and commits made on one from before the rule, and on the harness's own branches (`loop-…`) only warns that a line is missing. The harness adds the trailer with `evolutionTrailer` (`workflow/src/git/change-origin.ts`).
+- Say who decided the change: `evolution`, the harness itself, or `explicit`, a person asked for it, also when an agent writes it. `proposal.md` has the line `Origin: evolution` or `Origin: explicit` between its title and its first section, and every commit ends with the trailer `Change-Origin: evolution` or `Change-Origin: explicit`, in one paragraph with its other trailers such as `Co-Authored-By`. CI's job `origin` (`ci/change-origin.mjs`) fails a pull request without them. It leaves out merge commits and commits made on one from before the rule. The harness's own branches (`loop-…`) are checked, too. The harness adds the trailer with `evolutionTrailer` (`workflow/src/git/change-origin.ts`).
 - Run `npm run openspec:validate` (strict) before every commit that touches `openspec/`. A failing validation blocks the change.
 
 ## One change per pull request
