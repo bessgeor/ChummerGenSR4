@@ -1788,7 +1788,7 @@
 			this.lblMetatypeLabel.Size = new System.Drawing.Size(54, 13);
 			this.lblMetatypeLabel.TabIndex = 19;
 			this.lblMetatypeLabel.Tag = "Label_Metatype";
-			this.lblMetatypeLabel.Text = "Metatype:";
+			this.lblMetatypeLabel.Text = "Metatyqe:";
 			// 
 			// lblMetatype
 			// 
@@ -2073,7 +2073,7 @@
 			this.lblCareerKarmaLabel.Size = new System.Drawing.Size(74, 13);
 			this.lblCareerKarmaLabel.TabIndex = 42;
 			this.lblCareerKarmaLabel.Tag = "Label_OtherCareerKarma";
-			this.lblCareerKarmaLabel.Text = "Career Karma:";
+			this.lblCareerKarmaLabel.Text = "Career Karna:";
 			this.tipTooltip.SetToolTip(this.lblCareerKarmaLabel, "The amount of Nuyen you have left to purchase gear.");
 			// 
 			// lblSignalLabel

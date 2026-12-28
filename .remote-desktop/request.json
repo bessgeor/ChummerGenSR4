@@ -1,6 +1,6 @@
 {
-  "id": "trial-good-01",
-  "label": "good step",
+  "id": "trial-broken-01",
+  "label": "broken step",
   "work": {
     "kind": "capture",
     "cases": [
