@@ -1,0 +1,480 @@
+{
+  "buildActions": [
+    {
+      "name": "build-main-tabs-before-street-gear",
+      "type": "include"
+    },
+    {
+      "name": "street-gear-tabs",
+      "type": "include"
+    },
+    {
+      "name": "build-main-tabs-after-street-gear",
+      "type": "include"
+    }
+  ],
+  "careerActions": [
+    {
+      "name": "career-main-tabs-before-street-gear",
+      "type": "include"
+    },
+    {
+      "name": "street-gear-tabs",
+      "type": "include"
+    },
+    {
+      "name": "career-main-tabs-after-street-gear",
+      "type": "include"
+    }
+  ],
+  "characters": [
+    {
+      "mode": "career",
+      "path": "../../../parity/fixtures/characters/Шпала - карьера.chum"
+    },
+    {
+      "mode": "career",
+      "path": "../../../parity/fixtures/characters/facemage_Sam_career.chum"
+    },
+    {
+      "mode": "career",
+      "path": "../../../parity/fixtures/characters/rigger_career.chum"
+    },
+    {
+      "mode": "career",
+      "path": "../../../parity/fixtures/characters/technotest - career.chum"
+    },
+    {
+      "mode": "build",
+      "path": "../../../parity/fixtures/characters/Diego_v_alpha2_by_bessgeor.chum"
+    },
+    {
+      "mode": "build",
+      "path": "../../../parity/fixtures/characters/facemage_Sam.chum"
+    },
+    {
+      "mode": "build",
+      "path": "../../../parity/fixtures/characters/rigger.chum"
+    },
+    {
+      "mode": "build",
+      "path": "../../../parity/fixtures/characters/hacker4boegspriet.chum"
+    }
+  ],
+  "sequences": {
+    "build-main-tabs-before-street-gear": [
+      {
+        "name": "common",
+        "type": "capture"
+      },
+      {
+        "name": "Skills",
+        "type": "selectTab"
+      },
+      {
+        "label": "Free Knowledge Skill Points Remaining:",
+        "type": "waitFor"
+      },
+      {
+        "name": "skills",
+        "type": "capture"
+      },
+      {
+        "name": "Martial Arts",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Martial Arts",
+        "type": "waitFor"
+      },
+      {
+        "name": "martial-arts",
+        "type": "capture"
+      },
+      {
+        "name": "Spells and Spirits",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Combat Spells",
+        "type": "waitFor"
+      },
+      {
+        "name": "spells-and-spirits",
+        "type": "capture"
+      },
+      {
+        "name": "Complex Forms and Sprites",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Advanced Complex Forms",
+        "type": "waitFor"
+      },
+      {
+        "name": "complex-forms-and-sprites",
+        "type": "capture"
+      },
+      {
+        "name": "Adept Powers",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Power Points:",
+        "type": "waitFor"
+      },
+      {
+        "name": "adept-powers",
+        "type": "capture"
+      },
+      {
+        "name": "Critter Powers",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Critter Powers",
+        "type": "waitFor"
+      },
+      {
+        "name": "critter-powers",
+        "type": "capture"
+      },
+      {
+        "name": "Cyberware and Bioware",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Cyberware",
+        "type": "waitFor"
+      },
+      {
+        "name": "cyberware-and-bioware",
+        "type": "capture"
+      }
+    ],
+    "career-main-tabs-before-street-gear": [
+      {
+        "name": "common",
+        "type": "capture"
+      },
+      {
+        "name": "Skills",
+        "type": "selectTab"
+      },
+      {
+        "label": "Active Skills",
+        "type": "waitFor"
+      },
+      {
+        "name": "skills",
+        "type": "capture"
+      },
+      {
+        "name": "Martial Arts",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Martial Arts",
+        "type": "waitFor"
+      },
+      {
+        "name": "martial-arts",
+        "type": "capture"
+      },
+      {
+        "name": "Spells and Spirits",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Combat Spells",
+        "type": "waitFor"
+      },
+      {
+        "name": "spells-and-spirits",
+        "type": "capture"
+      },
+      {
+        "name": "Complex Forms and Sprites",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Advanced Complex Forms",
+        "type": "waitFor"
+      },
+      {
+        "name": "complex-forms-and-sprites",
+        "type": "capture"
+      },
+      {
+        "name": "Adept Powers",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Power Points:",
+        "type": "waitFor"
+      },
+      {
+        "name": "adept-powers",
+        "type": "capture"
+      },
+      {
+        "name": "Critter Powers",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Critter Powers",
+        "type": "waitFor"
+      },
+      {
+        "name": "critter-powers",
+        "type": "capture"
+      },
+      {
+        "name": "Initiation",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Initiate Grade:",
+        "type": "waitFor"
+      },
+      {
+        "name": "initiation",
+        "type": "capture"
+      },
+      {
+        "name": "Submersion",
+        "optional": true,
+        "type": "selectTab"
+      },
+      {
+        "label": "Submersion Grade:",
+        "type": "waitFor"
+      },
+      {
+        "name": "submersion",
+        "type": "capture"
+      },
+      {
+        "name": "Cyberware and Bioware",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Cyberware",
+        "type": "waitFor"
+      },
+      {
+        "name": "cyberware-and-bioware",
+        "type": "capture"
+      }
+    ],
+    "street-gear-tabs": [
+      {
+        "name": "Street Gear",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Lifestyles",
+        "type": "waitFor"
+      },
+      {
+        "name": "street-gear-lifestyle",
+        "type": "capture"
+      },
+      {
+        "name": "Armor",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Armor",
+        "type": "waitFor"
+      },
+      {
+        "name": "street-gear-armor",
+        "type": "capture"
+      },
+      {
+        "name": "Weapons",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Weapons",
+        "type": "waitFor"
+      },
+      {
+        "name": "street-gear-weapons",
+        "type": "capture"
+      },
+      {
+        "name": "Gear",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Gear",
+        "type": "waitFor"
+      },
+      {
+        "name": "street-gear-gear",
+        "type": "capture"
+      },
+      {
+        "name": "Pets and Cohorts",
+        "type": "selectTab"
+      },
+      {
+        "label": "Add Pet",
+        "type": "waitFor"
+      },
+      {
+        "name": "street-gear-pets-and-cohorts",
+        "type": "capture"
+      }
+    ],
+    "build-main-tabs-after-street-gear": [
+      {
+        "name": "Vehicles & Drones",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Vehicles",
+        "type": "waitFor"
+      },
+      {
+        "name": "vehicles-and-drones",
+        "type": "capture"
+      },
+      {
+        "name": "Character Info",
+        "type": "selectTab"
+      },
+      {
+        "label": "Description:",
+        "type": "waitFor"
+      },
+      {
+        "name": "character-info",
+        "type": "capture"
+      },
+      {
+        "name": "Other Info",
+        "type": "selectTab"
+      },
+      {
+        "label": "Physical Condition Track:",
+        "type": "waitFor"
+      },
+      {
+        "name": "right-other-info",
+        "type": "capture"
+      }
+    ],
+    "career-main-tabs-after-street-gear": [
+      {
+        "name": "Vehicles & Drones",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Vehicles",
+        "type": "waitFor"
+      },
+      {
+        "name": "vehicles-and-drones",
+        "type": "capture"
+      },
+      {
+        "name": "Character Info",
+        "type": "selectTab"
+      },
+      {
+        "label": "Description:",
+        "type": "waitFor"
+      },
+      {
+        "name": "character-info",
+        "type": "capture"
+      },
+      {
+        "name": "Karma and Nuyen",
+        "type": "selectTab"
+      },
+      {
+        "label": "Karma Gained",
+        "type": "waitFor"
+      },
+      {
+        "name": "karma-and-nuyen",
+        "type": "capture"
+      },
+      {
+        "name": "Calendar",
+        "type": "selectTab"
+      },
+      {
+        "label": "Add Week",
+        "type": "waitFor"
+      },
+      {
+        "name": "calendar",
+        "type": "capture"
+      },
+      {
+        "name": "Notes",
+        "type": "selectTab"
+      },
+      {
+        "label": "Notes",
+        "type": "waitFor"
+      },
+      {
+        "name": "notes",
+        "type": "capture"
+      },
+      {
+        "name": "Improvements",
+        "type": "selectTab"
+      },
+      {
+        "label": "Selected Improvements",
+        "type": "waitFor"
+      },
+      {
+        "name": "improvements",
+        "type": "capture"
+      },
+      {
+        "name": "Condition Monitor",
+        "type": "selectTab"
+      },
+      {
+        "label": "Regain/Spend Edge",
+        "type": "waitFor"
+      },
+      {
+        "name": "right-condition-monitor",
+        "type": "capture"
+      },
+      {
+        "name": "Other Info",
+        "type": "selectTab"
+      },
+      {
+        "label": "Physical Condition Track:",
+        "type": "waitFor"
+      },
+      {
+        "name": "right-other-info",
+        "type": "capture"
+      }
+    ]
+  },
+  "settleMilliseconds": 300,
+  "startupDelaySeconds": 3
+}
