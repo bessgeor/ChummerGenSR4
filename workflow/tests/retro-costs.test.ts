@@ -135,6 +135,7 @@ test("the command prints the costs, of the last days when asked", async () => {
     ],
     ends: () => () => true,
     goals: () => () => "model",
+    openGoals: () => new Set<string>(),
     retros: () => [],
     findings: () => [],
     retro: () => Promise.reject(new Error("no retro was asked for")),

@@ -110,6 +110,8 @@ internal sealed class ScriptedUiDriver : IUiDriver
 
         public void ContextMenu(string control, string item) => Act($"contextMenu:{control}={item}", control);
 
+        public void ContextMenu(string control) => Act($"contextMenu:{control}", control);
+
         public void AnswerMessageBox(MessageBoxButtonRole button)
         {
             owner.Calls.Add($"answerMessageBox:{button}");

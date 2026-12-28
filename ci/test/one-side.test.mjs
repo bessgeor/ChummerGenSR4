@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { keepSide } from "../one-side.mjs";
+import { trackedFiles } from "../ownership.mjs";
 
 test("a checkout keeps the files of one side, and one with changes is left alone", () => {
   const root = mkdtempSync(join(tmpdir(), "one-side-"));
@@ -36,6 +37,14 @@ test("a checkout keeps the files of one side, and one with changes is left alone
     git("checkout", "-q", "--", ".");
     equal(keepSide(root, "project"), 2);
     deepEqual(left(), ["app/a.cs", "tool/data/case.json"]);
+
+    // Of two checkouts each gives its own side, also when it holds more.
+    const here = (project) => [...trackedFiles(root, project)].map(([file, { root: folder }]) => `${folder === root ? "" : "other:"}${file}`).sort();
+    deepEqual(here(root), Object.keys(files).sort());
+    git("checkout", "-q", "--", ".");
+    const other = join(root, "other");
+    execFileSync("git", ["clone", "-q", root, other], { stdio: "ignore" });
+    deepEqual(here(other), ["ci/ownership.json", "other:app/a.cs", "other:tool/data/case.json", "tool/run.ts"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

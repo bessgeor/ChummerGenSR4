@@ -101,11 +101,15 @@ With `--self-repair` and `--pull-requests`, before the next thread and when the 
 - **THEN** the daily limits apply
 
 ### Requirement: An ability is shown in the real app
-Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. When an action of the trial fails, the developer SHALL be told which one, on which app, and the reason the capture tool gave. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial and the differences it shows between the apps SHALL be in the pull request.
+Before it is published, an ability SHALL be approved by a review job of another model, everything SHALL compile with it, its new tests SHALL pass with it and not without it, and the existing tests it adjusts SHALL pass. The changed capture tool SHALL then use it in a trial on both apps, on the desktop lanes the loop may use; no action SHALL be optional, every action SHALL succeed, the original app SHALL look different after it, and the same trial SHALL NOT pass with the unchanged tool. The trial SHALL record the UI trees, and the changed program SHALL measure the coverage of its run, as if every capture matched: at least one of the items the ability was planned for SHALL count as covered by it, or the change SHALL go back to the developer. When an action of the trial fails, the developer SHALL be told which one, on which app, and the reason the capture tool gave. The window tests the change adds SHALL then run on such a lane; a test that fails SHALL send the change back at most twice within the six rounds, after which the pull request SHALL name the failed tests without their messages and CI settles them; tests that do not build or take too long SHALL always send it back. The reviewer SHALL see the trial and the window tests before they run. The changed tool and the window tests SHALL get no key and twenty minutes for each process, and SHALL NOT start while the loop or its lane is paused. The trial, the differences it shows between the apps and how many planned items it covers SHALL be in the pull request.
 
 #### Scenario: An ability that does nothing
 - **WHEN** the original app looks the same before and after the ability was used
 - **THEN** the change goes back to the developer, within six rounds
+
+#### Scenario: An ability the coverage does not recognize
+- **WHEN** the trial passes on both apps, and the changed program counts none of the planned items as covered by its run
+- **THEN** the change goes back to the developer, who is told so with the planned items, and nothing is pushed
 
 #### Scenario: A window test that fails here
 - **WHEN** the trial passes and a window test of the change fails on the lane for the first or second time before the last round
@@ -146,11 +150,19 @@ While a proposal of an ability is open and its branch holds what the loop pushed
 - **THEN** the next one waits, also with room in the subscription
 
 ### Requirement: Abilities are worked on beside the threads
-While a thread of the loop runs, the supervisor SHALL start the work on abilities, new or revised, that is due, one job at a time. It SHALL start none while less memory is free than new work needs, while the subscription has little room, while the loop is paused or asked to stop, or within an hour after work that the machine, a job, git or GitHub cut short. This work SHALL change neither the checkout's files nor its branch; a merged or newer program SHALL be taken in between two threads only. A thread SHALL NOT wait for this work to end, but for the desktop lane while it is held, and a loop that converged SHALL wait for it. While it may not run beside a thread for want of memory or room, abilities SHALL be worked on between two threads.
+While a thread of the loop runs, the supervisor SHALL start the work on abilities, new or revised, that is due, one job at a time. Until the loop has ended a thread, it SHALL start from the thread that ended last in the other loops of the folder, and plan no new ability from that thread's coverage. It SHALL start none while less memory is free than new work needs, while the subscription has little room, while the loop is paused or asked to stop, or within an hour after work that the machine, a job, git or GitHub cut short. A new ability SHALL wait for a newer program of the default branch, and hold up no other work beside the threads meanwhile. This work SHALL change neither the checkout's files nor its branch; a merged or newer program SHALL be taken in between two threads only. A thread SHALL NOT wait for this work to end, but for the desktop lane while it is held, and a loop that converged SHALL wait for it. While it may not run beside a thread for want of memory or room, abilities SHALL be worked on between two threads.
 
 #### Scenario: A thread waits for the screen
 - **WHEN** a person uses the PC, so that the lane is paused, and CI refused the open proposal
 - **THEN** its revision is planned, written, reviewed and built meanwhile, and only its trial and window tests wait for the lane
+
+#### Scenario: A new loop's first thread
+- **WHEN** a new loop runs its first thread, an earlier loop ended threads in the folder, and a reviewer commented on an open proposal
+- **THEN** the proposal is revised meanwhile, and no new ability is planned before the thread ended
+
+#### Scenario: The default branch is newer
+- **WHEN** an ability is due, the default branch holds a newer program, and a tool is due, too
+- **THEN** the tool is built beside the thread, and the ability is looked at again once the thread ended
 
 #### Scenario: Little room
 - **WHEN** more than 60% of a weekly limit is used

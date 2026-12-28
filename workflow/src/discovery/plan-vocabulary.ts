@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { SetupError } from "../host/setup-error.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
-import { hoveredTooltip, menusOf } from "../inventory/reach.js";
+import { hoveredTooltip, menusOf, toldMenus } from "../inventory/reach.js";
 import type { InventoryClass, SourceInventory } from "../inventory/source-inventory-document.js";
 import { sha256FileSync } from "../steps/fingerprint.js";
 import { knownTabTexts, type LanguageString } from "./known-texts.js";
@@ -48,8 +48,15 @@ export type VocabularyBinding = z.infer<typeof VocabularyBindingSchema>;
 const vocabularyParts = {
   /** Its controls with their WinForms types; `actingTypes` and their menus say which actions each takes. */
   controls: z.array(VocabularyControlSchema),
-  /** The context menus those controls open, each with its top-level items and their designer texts. */
-  menus: z.array(z.strictObject({ name: z.string().min(1), items: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })) })),
+  /**
+   * The context menus those controls open, each with its top-level items and their designer texts; `capturable` is present
+   * when a capture after a `contextMenu` without item can tell the menu, which then counts it.
+   */
+  menus: z.array(z.strictObject({
+    name: z.string().min(1),
+    items: z.array(z.strictObject({ name: z.string().min(1), text: z.string().nullable() })),
+    capturable: z.literal(true).optional(),
+  })),
   /** The bindings of its controls, menus and menu items. */
   bindings: z.array(VocabularyBindingSchema),
 };
@@ -87,8 +94,10 @@ function classParts(item: InventoryClass, unsafe: ReadonlyMap<string, string>): 
     ...(tooltips.has(hoveredTooltip(control)) ? { tooltip: true as const } : {}),
   }));
   const menuNames = [...new Set(controls.flatMap((control) => control.menus))].sort(ordinal);
+  const told = toldMenus(item);
   const menus = menuNames.map((name) => ({
     name, items: item.controls.filter((control) => control.parent === name).map((control) => ({ name: control.name, text: control.text })),
+    ...(told.has(name) ? { capturable: true as const } : {}),
   }));
   const bindings = item.interactions
     .filter((interaction) => interaction.target !== null && interaction.member === null)

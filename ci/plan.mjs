@@ -1,5 +1,8 @@
 // Decides what CI runs for a change.
-//   node ci/plan.mjs --base <commit> [--head <commit>] | --all [--shards <n>]     prints one line of JSON
+//   node ci/plan.mjs --base <commit> [--head <commit>] | --all [--shards <n>] [--project <folder>]     prints one line of JSON
+//
+// With --project the project lies in a repository of its own: the commits are its, and only its jobs are planned. In a
+// checkout of the harness without a project only the harness's jobs are.
 //
 // A workflow test file runs when a file it can reach changed. It reaches what its sources name with a relative path
 // (imports, and files started as a child process) and the folders CHECKOUT_READS declares. Whatever cannot be placed
@@ -14,11 +17,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readOwnership, sidesOf } from "./ownership.mjs";
+import { readOwnership, sidesOf, trackedFiles } from "./ownership.mjs";
 
 /** A change of one of these can affect every job. */
 const everything = [
   /^\.github\//, /^ci\//, /^package(-lock)?\.json$/, /^workflow\/(package|tsconfig)\.json$/, /^\.gitattributes$/, /^\.gitignore$/,
+  /^workflow\/harness-version\.json$/, // the harness the project's jobs fetch
 ];
 
 /** Read by people and local tools only, unless a test reaches the file. */
@@ -34,6 +38,9 @@ const areas = {
   app: [/^Chummer\//, /^Core\//, /^tests\//, /^parity\//, /^bin\//, /^contracts\//, /^workflow\/goals\//, /^ChummerGenSR4\.sln$/, /^workflow\/adapter\.json$/], // the build is held to the met goals
   records: [/^openspec\//, /^fixes\//],
 };
+
+/** The areas whose jobs are the project's. The lines are looked for on both sides, since a change of either can bring one. */
+const projectAreas = ["app", "records"];
 
 /** Everything the interaction inventory of the checked-out app is built from. */
 const appSource = ["Chummer/", "Core/", "bin/lang/", "parity/cases/", "parity/inventory/"];
@@ -59,6 +66,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],
   "workflow/tests/committed-tuning.test.ts": ["workflow/evals/"],
+  "workflow/tests/count-trial.test.ts": ["workflow/adapter.json"], // starts the script it measures with
   "workflow/tests/dashboard.test.ts": [],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],
@@ -106,15 +114,16 @@ const git = (root, ...args) =>
 
 const matches = (patterns, file) => patterns.some((pattern) => pattern.test(file));
 
-/** The tracked files of a checkout, with the ID of each one's content. */
-export function readCheckout(root) {
-  const blobs = new Map(git(root, "ls-files", "-s", "-z").map((line) => {
-    const [entry, file] = line.split("\t");
-    return [file, entry.split(" ")[1]];
-  }));
+/** The tracked files of both sides, with the ID of each one's content; the project's may lie in a checkout of its own. */
+export function readCheckout(root, project = root) {
+  const placed = trackedFiles(root, project);
+  const blobs = new Map([...placed].map(([file, { blob }]) => [file, blob]));
   const texts = new Map();
   const read = (file) => {
-    if (!texts.has(file)) texts.set(file, existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "");
+    if (!texts.has(file)) {
+      const path = join(placed.get(file)?.root ?? root, file);
+      texts.set(file, existsSync(path) ? readFileSync(path, "utf8") : "");
+    }
     return texts.get(file);
   };
   return { files: new Set(blobs.keys()), blobs, read };
@@ -180,8 +189,8 @@ export function shards(tests, most) {
   return machines.map(({ name, tests: files }) => ({ name, tests: files }));
 }
 
-/** `changed` is null to run everything. */
-export function plan({ files: tracked, read, changed, maxShards = 4, ownership = readOwnership() }) {
+/** `changed` is null to run everything; `side` leaves out the other side's jobs. */
+export function plan({ files: tracked, read, changed, maxShards = 4, ownership = readOwnership(), side = null }) {
   const files = new Set([...tracked, ...(changed ?? [])]);
   const tests = testFiles(tracked);
   const reached = new Map(tests.map((test) => [test, reach(test, files, read)]));
@@ -197,11 +206,12 @@ export function plan({ files: tracked, read, changed, maxShards = 4, ownership =
     else if (hit !== undefined) why[test] = `reaches ${hit}`;
   }
   const isProjects = (test) => needsProject(reached.get(test), files, ownership);
-  const runs = (area) => cause !== undefined || changed.some((file) => matches(areas[area], file));
+  const isLeftOut = (area) => side !== null && area !== "lines" && projectAreas.includes(area) !== (side === "project");
+  const runs = (area) => !isLeftOut(area) && (cause !== undefined || changed.some((file) => matches(areas[area], file)));
   return {
     ...Object.fromEntries(Object.keys(areas).map((area) => [area, runs(area)])),
-    shards: shards(Object.keys(why).filter((test) => !isProjects(test)), maxShards),
-    projectShards: shards(Object.keys(why).filter(isProjects), maxShards),
+    shards: shards(side === "project" ? [] : Object.keys(why).filter((test) => !isProjects(test)), maxShards),
+    projectShards: shards(side === "harness" ? [] : Object.keys(why).filter(isProjects), maxShards),
     testsPicked: Object.keys(why).length, testsTotal: tests.length, why,
   };
 }
@@ -217,9 +227,12 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
   const base = option("base");
   const maxShards = Number(option("shards") ?? 4);
   if ((base === undefined) !== process.argv.includes("--all") || !Number.isInteger(maxShards) || maxShards < 1) {
-    console.error("usage: node ci/plan.mjs --base <commit> [--head <commit>] | --all [--shards <n>]");
+    console.error("usage: node ci/plan.mjs --base <commit> [--head <commit>] | --all [--shards <n>] [--project <folder>]");
     process.exit(2);
   }
-  const changed = base === undefined ? null : changedFiles(root, base, option("head") ?? "HEAD");
-  console.log(JSON.stringify(plan({ ...readCheckout(root), changed, maxShards })));
+  const project = resolve(option("project") ?? root);
+  const checkout = readCheckout(root, project);
+  const changed = base === undefined ? null : changedFiles(project, base, option("head") ?? "HEAD");
+  const side = project !== root ? "project" : checkout.files.has("workflow/adapter.json") ? null : "harness";
+  console.log(JSON.stringify(plan({ ...checkout, changed, maxShards, side })));
 }

@@ -86,8 +86,9 @@ public sealed class ActionExpander
                 Allow(action, location, control: true, item: true);
                 return new SelectItemAction(action.Control!, action.Item!);
             case CaseActionType.ContextMenu:
-                Allow(action, location, control: true, item: true);
-                return new ContextMenuAction(action.Control!, action.Item!);
+                // Without an item the menu is only opened and shown.
+                Allow(action, location, control: true, item: action.Item is not null);
+                return action.Item is null ? new ShowContextMenuAction(action.Control!) : new ContextMenuAction(action.Control!, action.Item);
             case CaseActionType.AnswerMessageBox:
                 Allow(action, location, button: true);
                 return new AnswerMessageBoxAction(Role(action.Button!.Value));

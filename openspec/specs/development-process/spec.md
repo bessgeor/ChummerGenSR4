@@ -155,7 +155,7 @@ The `proposal.md` of a change SHALL hold one line `Origin: evolution` or `Origin
 - **THEN** the commit has the trailer `Change-Origin: evolution`
 
 ### Requirement: Continuous integration checks the origin of changes
-Every run for a pull request SHALL check the commits that neither its base branch nor the default branch has, and the proposals they add as they are at the pull request's head. It SHALL fail and name each commit and proposal whose origin is missing, given twice or neither of the two values. It SHALL check neither merge commits nor commits whose first parent does not hold the check. On a branch of the harness (`loop-…`) a missing trailer or line SHALL be a warning, since a running harness can be older than this rule.
+Every run for a pull request SHALL check the commits that neither its base branch nor the default branch has, and the proposals they add as they are at the pull request's head. It SHALL fail and name each commit and proposal whose origin is missing, given twice or neither of the two values. It SHALL check neither merge commits nor commits whose first parent does not hold the check. It SHALL treat the harness's own branches (`loop-…`) like any other.
 
 #### Scenario: Commit without its origin
 - **WHEN** a pull request holds a commit without the trailer, made on a commit that has the check
@@ -168,4 +168,4 @@ Every run for a pull request SHALL check the commits that neither its base branc
 
 #### Scenario: Older harness
 - **WHEN** a harness that does not know the rule pushes a commit without the trailer to its branch `loop-cases/…`
-- **THEN** the job `origin` passes with a warning that names the commit
+- **THEN** the job `origin` fails and names the commit

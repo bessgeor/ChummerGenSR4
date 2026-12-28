@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { basename, join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
-import { isAncestor, isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
+import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
 import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap, type Revision } from "./ability-history.js";
 import {
@@ -10,8 +10,8 @@ import {
   type AbilityChange, type AbilityPlan, type Trial,
 } from "./ability-prompts.js";
 import { abilityBranch, commitAbility, commitRevision, openAbility, pushRevision, type AbilityEvidence } from "./ability-publication.js";
-import { objectionTo, unpushed, type Objection } from "./ability-revision.js";
-import { judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
+import { keptOpen, leftWork, objectionTo, unpushed, type Objection } from "./ability-revision.js";
+import { countedItems, judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
 import type { Feedback } from "./self-prompts.js";
@@ -21,16 +21,17 @@ import { recordName } from "./self-specs.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
 import { isContract, newHostedTest } from "./self-scope.js";
 import { readTools, recordTool } from "./tool-history.js";
-import { Ended, SelfWork, textOf, workBranch, type SelfWorkDependencies } from "./self-work.js";
+import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.js";
 
 const maximumRounds = 6;
 /** How often window tests that fail on this machine send a change back. After that CI, whose screen nobody uses, has to settle it. */
 const maximumWindowFailures = 2;
-/** How many characters of what is still open a revision keeps for the next one. */
-const keptOpen = 4_000;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
 export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
+
+/** What the changed program in `tree` counts as covered by the run of a trial, or why it could not count. */
+export type TrialCount = (request: { readonly tree: string; readonly caseFile: string; readonly caseName: string; readonly runFolder: string }) => Promise<{ readonly covered: readonly string[] } | { readonly problem: string }>;
 
 /** A run of the window tests in `classes`, built from the source tree, on the desktop lane: null or what failed. An error is the machine's, not theirs. */
 export type WindowTestRun = (request: { readonly loopId: string; readonly tree: string; /** For its logs and results. */ readonly folder: string; readonly classes: readonly string[] }) => Promise<{ readonly problem: string | null; /** The names of the tests that failed; without them the tests did not build or took too long. */ readonly failed?: readonly string[]; readonly isLate?: boolean }>;
@@ -45,6 +46,7 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
   /** What the jobs may read of the loop and its thread, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
   readonly runTrial: TrialRun;
+  readonly countTrial: TrialCount;
   /** Whether the daily limits of its tries and revisions apply now. */
   readonly isLimited: () => boolean;
   readonly runWindowTests: WindowTestRun;
@@ -61,10 +63,15 @@ export type AbilityRequest = {
    * `takeIn`: only that is done, since the rest is done beside the threads, perhaps just now.
    */
   readonly only?: "beside" | "takeIn";
+  /**
+   * An earlier loop ran the thread. What it counts as out of reach may be in reach of the program that runs now, so no new
+   * ability starts from it; open proposals are worked on.
+   */
+  readonly isEarlier?: boolean;
 };
 
-/** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. */
-export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
+/** Why the loop should let its supervisor look at its abilities before the next thread, or null; with `isBeside`, while a thread runs. Without the last thread's folder it looks for no new ability. */
+export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "gate" | "failures">, selfFolder: string, threadFolder: string | null, thread: string, now: Date, isLimited: () => boolean, isBeside = false): string | null {
   const holding = [...readRepairs(selfFolder), ...readAbilities(selfFolder)].filter((item) => item.outcome === "proposed");
   // An open tool holds up nothing; it is only looked at for its end.
   const proposed = [...holding, ...readTools(selfFolder).filter((item) => item.outcome === "proposed")];
@@ -83,7 +90,7 @@ export function abilityWork(host: Pick<PullRequestHost, "list" | "remarks" | "ga
   }
   const waiting = readAbilities(selfFolder).find((item) => item.outcome === "waiting");
   if (waiting !== undefined) return `the ability ${waiting.abilityId} still has to be opened as a pull request`;
-  const gap = readGap(threadFolder, thread);
+  const gap = threadFolder === null ? null : readGap(threadFolder, thread);
   return gap === null || notDue(readAbilities(selfFolder), gap, now, false, isLimited) !== null ? null : `${gap.items.length} items that its goal counts are out of its cases' reach`;
 }
 
@@ -97,6 +104,7 @@ class AbilityWork {
   private readonly readable: readonly string[];
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
+  private counted: readonly string[] = [];
   private ranWindowTests = false;
   private failedWindowTests: readonly string[] = [];
   private windowFailures = 0;
@@ -131,9 +139,9 @@ class AbilityWork {
       dev: (paths, feedback, { size, last, goalRules }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null, specs, goalRules }),
       review: (paths, diff, earlier, change, since, goalRules) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, specs, earlier, goalRules, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
-      prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
+      prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round, plan.items),
     });
-    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, ranWindowTests: this.ranWindowTests, failedWindowTests: this.failedWindowTests };
+    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, counted: this.counted, ranWindowTests: this.ranWindowTests, failedWindowTests: this.failedWindowTests };
   }
 
   private tree<T>(name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -158,9 +166,9 @@ class AbilityWork {
     });
   }
 
-  /** Builds a commit's capture tool and runs the trial with it on both apps, again when it did not pass, since a desktop is easily disturbed. */
-  private tryWith(name: string, commit: string, trial: Trial): Promise<TrialResult & { readonly isUnclear?: boolean }> {
-    const { node, runTrial, log } = this.dependencies;
+  /** Builds a commit's capture tool and runs the trial with it on both apps, again when it did not pass, since a desktop is easily disturbed. With `planned` one of these items has to count as covered by it. */
+  private tryWith(name: string, commit: string, trial: Trial, planned: readonly string[] | null = null): Promise<TrialResult & { readonly isUnclear?: boolean }> {
+    const { node, runTrial, countTrial, log } = this.dependencies;
     return this.tree(name, commit, async (tree) => {
       const built = await node(tree, captureTool, "dotnet");
       if (!built.passed) return { problem: `The capture tool does not build:\n${built.output}`, isUnclear: true };
@@ -170,6 +178,13 @@ class AbilityWork {
       for (let attempt = 1; ; attempt++) {
         const run = await runTrial({ loopId: this.loopId, tree, caseFile, caseName });
         const result = "problem" in run ? { problem: run.problem, isUnclear: run.isLate === true } : judgeTrial(run);
+        if (result.problem === null && planned !== null && !("problem" in run)) {
+          const count = await countTrial({ tree, caseFile, caseName, runFolder: run.runFolder });
+          if ("problem" in count) return { problem: `The trial passes in both apps, but the changed program fails to measure what it covers:\n${count.problem}` };
+          const found = countedItems(planned, count.covered);
+          if ("problem" in found) return found;
+          this.counted = found.counted;
+        }
         if (result.problem === null || attempt === 2) return result;
       }
     });
@@ -184,9 +199,9 @@ class AbilityWork {
     return this.tree(name, commit, (tree) => runWindowTests({ loopId: this.loopId, tree, folder: join(this.folder, `${name}-results`), classes: added.map((path) => basename(path, ".cs")) }));
   }
 
-  /** Why the trial does not pass with the change, or passes without it, or a window test fails for the first times; or null. */
-  private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
-    const result = await this.tryWith(`trial-${round}`, tip, trial);
+  /** Why the trial does not pass with the change, covers none of the `planned` items, or passes without the change, or a window test fails for the first times; or null. */
+  private async prove(tip: string, trial: Trial, round: number, planned: readonly string[]): Promise<string | null> {
+    const result = await this.tryWith(`trial-${round}`, tip, trial, planned);
     if (result.problem !== null) return result.problem;
     this.differing = result.differing;
     const failed = await this.windowTests(`windows-${round}`, tip);
@@ -242,15 +257,6 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     const specs = specsIn(git, tip, name);
     return treeWithOpen(dependencies, name, abilityRecord(evidence, names, specs), specs, tip);
   };
-  /** What the last revision wrote on top of the proposal's commit and did not push, or null. */
-  const leftWork = (item: Ability): { readonly tip: string; readonly why: string; readonly trial: string | null } | null => {
-    const reasons = (item.revisions ?? []).filter((past) => past.commit === item.commit).map((past) => past.reason ?? "it was interrupted");
-    const past = (item.revisions ?? []).filter((other) => other.commit === item.commit);
-    const open = [...new Set(past.flatMap((other) => other.open ?? []))].slice(-2);
-    const why = [[...new Set(reasons)].join("\nand then: "), ...open.map((points) => `This was open, and may be answered by now: ${points}`)].join("\n");
-    const tip = git(["for-each-ref", "--format=%(objectname)", `refs/heads/${workBranch(item.abilityId)}`]).trim();
-    return tip !== "" && tip !== item.commit && isAncestor(git, item.commit!, tip) ? { tip, why, trial: past.flatMap((other) => other.trial ?? []).at(-1) ?? null } : null;
-  };
   /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
   const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
     const { abilityId } = item;
@@ -284,7 +290,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       log(`Ability ${abilityId}: revising it for ${objection.what}.`);
       const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
       const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
-      const left = leftWork(item);
+      const left = leftWork(git, abilityId, item);
       // Only a hint for the developer: a lane that fails does not end the revision. What was left was perhaps not approved, so it does not run.
       const here = left !== null ? null : await work.windowTests("windows-before", item.commit).catch((error: unknown) => {
         if (signal?.aborted === true || dependencies.stopRequested() || !(error instanceof SetupError)) throw error;
@@ -310,7 +316,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
   };
   try {
     if (request.only !== "takeIn") for (const item of readAbilities(selfFolder).filter((other) => other.outcome === "running")) recordAbility(selfFolder, { ...item, outcome: "blocked", reason: "it was interrupted", endedUtc: now().toISOString() });
-    const gap = readGap(dependencies.threadFolder(request.thread), request.thread);
+    const gap = request.isEarlier === true ? null : readGap(dependencies.threadFolder(request.thread), request.thread);
     const fetched = () => {
       const branch = host.defaultBranch();
       const base = host.fetch(branch);
@@ -328,7 +334,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       ...settleProposals(host, readRepairs(selfFolder), now, settle((item) => recordRepair(selfFolder, item))), ...settleProposals(host, readAbilities(selfFolder), now, settle((item) => recordAbility(selfFolder, item))),
     ];
     settleProposals(host, readTools(selfFolder), now, settle((item) => recordTool(selfFolder, item)));
-    const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, isCutShort: true });
+    const later = (reason: string): RepairResult => ({ goOn: false, reason: `${reason}, which the loop takes in between two threads`, awaitsProgram: true });
     if (merges.length > 0 && isBeside) return later("a proposal was merged");
     if (merges.length > 0) {
       const { branch, base, blocker } = fetched();
@@ -337,7 +343,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       for (const write of merges) write();
       return result;
     }
-    const due = () => (gap === null ? "no item of a coverage goal is out of the cases' reach" : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
+    const due = () => (gap === null ? (request.isEarlier === true ? "the loop has not measured its coverage yet" : "no item of a coverage goal is out of the cases' reach") : notDue(readAbilities(selfFolder), gap, now(), request.isIdle, dependencies.isLimited));
     if (request.only === "takeIn") {
       const goesOn = { goOn: false, reason: "its work on the program goes on beside the next thread" };
       if (due() !== null) return goesOn;

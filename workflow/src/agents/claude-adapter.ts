@@ -4,7 +4,7 @@ import { killTree } from "../host/host-runner.js";
 import { SetupError } from "../host/setup-error.js";
 import type { AgentFailure, AgentJob, AgentResult, AgentRunner, AgentUsage } from "./agent-job.js";
 import { JobLog } from "./job-log.js";
-import { childEnvironment } from "./child-environment.js";
+import { billingVariables, childEnvironment } from "./child-environment.js";
 import { claudeNativeBesideShim, resolveExecutable, type ResolvedExecutable } from "./executable.js";
 import { classifyFailure, failure, finishOutput, jsonSchemaOf, maxInvalidAnswers } from "./job-output.js";
 import { addedUsage } from "./usage.js";
@@ -17,9 +17,6 @@ export const claudeWritableTools = [...claudeTools, "Edit", "Write"] as const;
 
 /** What a job that may use the web gets besides. They need a leave of their own: no permission mode gives it. */
 export const claudeWebTools = ["WebSearch", "WebFetch"] as const;
-
-/** Variables that would bill a job to an API key or another cloud account instead of the subscription. */
-export const billingVariables = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
 
 export function claudeArguments<T>(job: AgentJob<T>): string[] {
   const args = ["-p", "--output-format", "stream-json", "--verbose",

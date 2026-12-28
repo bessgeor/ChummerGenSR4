@@ -59,6 +59,7 @@ export function aheadWork(repositoryRoot: string, loopFolder: string, document: 
   const options = resolveRunOptions(threadArguments(command.arguments, document.iterations.at(-1)!), profile, process.env, repositoryRoot);
   if (options.discovery == null) return null;
   return {
+    kind: "ahead",
     reason: `the scenarios of ${due.thread} are written ahead`,
     run: async (ending) => {
       const ends = AbortSignal.any([signal, ending]);

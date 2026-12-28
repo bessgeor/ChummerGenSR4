@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { composeEvalContext } from "../evals/compose-eval-context.js";
 import { readRecord } from "../evals/eval-record.js";
+import { goalsOpen } from "../goal/goals-here.js";
 import { readHarnessSettings } from "../harness-settings.js";
 import { SetupError } from "../host/setup-error.js";
 import { workflowPaths } from "../paths.js";
@@ -44,6 +45,7 @@ async function main(): Promise<number> {
     },
     ends: () => recordedEnds(paths),
     goals: () => recordedGoals(paths),
+    openGoals: () => goalsOpen(paths),
     retros: () => readRetros(paths),
     findings: (records) => allFindings({ paths, records, now: new Date() }),
     retro: async (request) => {

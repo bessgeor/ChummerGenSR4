@@ -102,6 +102,44 @@ internal sealed class ControlActions(IControlAccess access)
     }
 
     /// <summary>
+    /// Opens the control's context menu, reads and pictures it and closes it again with nothing invoked; the caller
+    /// disposes the picture. A menu that cannot be read or pictured is closed before the action fails, and the action
+    /// fails when the menu stays on screen after it was closed.
+    /// </summary>
+    public ShownMenu ShowMenu(ActionContext context, string control)
+    {
+        IContextMenu menu = access.OpenContextMenu(context, control);
+        ShownMenu shown;
+        try
+        {
+            shown = menu.Read();
+        }
+        catch
+        {
+            menu.Close();
+            throw;
+        }
+
+        try
+        {
+            menu.Close();
+            context.Settle();
+            if (!menu.WaitUntilClosed())
+            {
+                throw new ActionFailedException(
+                    ActionFailureKind.Other, $"The context menu of '{control}' is still on screen after Escape was pressed to close it.");
+            }
+        }
+        catch
+        {
+            shown.Picture.Dispose();
+            throw;
+        }
+
+        return shown;
+    }
+
+    /// <summary>
     /// Presses the button with the role <paramref name="button"/> of the message box that is the active window. A window
     /// that is no message box, or a message box without that button, is left open and the action fails.
     /// </summary>
