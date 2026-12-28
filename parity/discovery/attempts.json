@@ -2584,6 +2584,34 @@
           "attemptedUtc": "2026-11-29T23:55:21.949Z"
         }
       ],
+      "frmCareer/-#menu-cmsArmor": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/-#menu-cmsCyberware": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/-#menu-cmsVehicle": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/-#menu-cmsWeapon": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
       "frmCareer/tabAdept": [
         {
           "outcome": "admitted",
@@ -2626,6 +2654,13 @@
           "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
+      "frmCareer/tabCyberware#menu-cmsDeleteCyberware": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
       "frmCareer/tabImprovements": [
         {
           "outcome": "admitted",
@@ -2647,6 +2682,13 @@
           "attemptedUtc": "2026-12-26T05:50:17.990Z"
         }
       ],
+      "frmCareer/tabMagician#menu-cmsSpellButton": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
       "frmCareer/tabMartialArts": [
         {
           "outcome": "failed-plan",
@@ -2661,11 +2703,39 @@
           "attemptedUtc": "2026-11-30T01:29:45.658Z"
         }
       ],
+      "frmCareer/tabStreetGear/tabArmor#menu-cmsDeleteArmor": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
       "frmCareer/tabStreetGear/tabGear": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261225T025047Z-742e76a4",
           "attemptedUtc": "2026-12-25T12:40:35.605Z"
+        }
+      ],
+      "frmCareer/tabStreetGear/tabGear#menu-cmsDeleteGear": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/tabStreetGear/tabGear#menu-cmsGearButton": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/tabStreetGear/tabLifestyle#menu-cmsLifestyle": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T154733Z-61a0abc3",
+          "attemptedUtc": "2026-12-28T18:05:34.428Z"
         }
       ],
       "frmCareer/tabTechnomancer": [
