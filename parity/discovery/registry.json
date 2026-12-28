@@ -2252,6 +2252,72 @@
       "admittedUtc": "2026-12-26T01:14:40.991Z"
     },
     {
+      "case": "build-Skull Carver - precareer@frmcreate-tabcommon-tooltips-trequalities-821318cf",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-trequalities-821318cf",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "enemies-tooltip"
+        }
+      ],
+      "actionsSha256": "aa3f5d0e265e218f19377d268f5b7efa3dd3ae3c257a02444b4516d5f403a179",
+      "target": "frmCreate/tabCommon#tooltips-treQualities",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblEnemies",
+          "frmCreate.treQualities.nodes"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCreate/tabCommon#tooltips-treQualities/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
+    },
+    {
       "case": "build-Skull Carver - precareer@frmcreate-trecyberware-afterselect-c9685e23",
       "fixtureCase": "build-Skull Carver - precareer",
       "mode": "build",
@@ -3587,6 +3653,92 @@
         ]
       },
       "admittedUtc": "2026-12-27T06:19:36.193Z"
+    },
+    {
+      "case": "build-Skull Carver - precareer@frmselectcyberware-tooltips-lblsource-51d7f6c6",
+      "fixtureCase": "build-Skull Carver - precareer",
+      "mode": "build",
+      "scenario": "frmselectcyberware-tooltips-lblsource-51d7f6c6",
+      "fixture": "../fixtures/characters/Skull Carver - precareer.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Bone Lacing"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCyberware",
+          "item": "Bone Lacing (Titanium) [Bodyware]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "12fb5a290ce821bacd2e60aaf75d0dab68379e5f4fa71f8c57245f6f5ed84994",
+      "target": "frmSelectCyberware/-#tooltips-lblSource",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmSelectCyberware.lblSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmSelectCyberware/-#tooltips-lblSource/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
     },
     {
       "case": "build-Skull Carver - precareer@frmselectgear-cmdokadd-click-9e8fbca1",
@@ -6652,6 +6804,146 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:43:44.906Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-tabotherinfo-tooltips-lblcmstunlabel-248a7d67",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblcmstunlabel-248a7d67",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblRemainingNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen-remaining"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStunLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-stun-track"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysicalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-physical-track"
+        }
+      ],
+      "actionsSha256": "22c4bf34253568fba1c43f9885e3ff76480cec0844e037cd1c8b9b80d03cf580",
+      "target": "frmCreate/tabOtherInfo#tooltips-lblCMStunLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblCMPhysicalLabel",
+          "frmCreate.lblCMStunLabel",
+          "frmCreate.lblRemainingNuyenLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCreate/tabOtherInfo#tooltips-lblCMStunLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-tabotherinfo-tooltips-lblmatrixinilabe-c012b918",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblmatrixinilabe-c012b918",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-initiative"
+        },
+        {
+          "type": "hover",
+          "control": "lblIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative-passes"
+        },
+        {
+          "type": "hover",
+          "control": "lblINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative"
+        }
+      ],
+      "actionsSha256": "82bdda89721173624118cf0751e986cfa38b7f876d6b69e0134fc8ac47423255",
+      "target": "frmCreate/tabOtherInfo#tooltips-lblMatrixINILabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblINILabel",
+          "frmCreate.lblIPLabel",
+          "frmCreate.lblMatrixINILabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCreate/tabOtherInfo#tooltips-lblMatrixINILabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-tabstreetgear-tabgear-menu-cmsgearbutt-4540e2bc",
@@ -24532,6 +24824,72 @@
       "admittedUtc": "2026-12-27T03:52:38.369Z"
     },
     {
+      "case": "career-Skull Carver - career@contactcontrol-tooltips-imglink-b7f47bd9",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "contactcontrol-tooltips-imglink-b7f47bd9",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "contacts"
+        },
+        {
+          "type": "hover",
+          "control": "imgLink"
+        },
+        {
+          "type": "capture",
+          "name": "contact-link-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "capture",
+          "name": "contact-group-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "imgNotes"
+        },
+        {
+          "type": "capture",
+          "name": "contact-notes-tooltip"
+        }
+      ],
+      "actionsSha256": "b6472ad5fef96c1a4d440bceec49f2700026f00f0e24b837168f5c1c11105dce",
+      "target": "ContactControl/-#tooltips-imgLink",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "ContactControl.cmdGroup",
+          "ContactControl.imgLink",
+          "ContactControl.imgNotes"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/ContactControl/-#tooltips-imgLink/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
+    },
+    {
       "case": "career-Skull Carver - career@frmcareer-chkjoingroup-checkedchanged-d4433d9f",
       "fixtureCase": "career-Skull Carver - career",
       "mode": "career",
@@ -27576,6 +27934,217 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:29:45.658Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tabcharacterinfo-tooltips-lblpublicawa-b3871983",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcharacterinfo-tooltips-lblpublicawa-b3871983",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Public Aware:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblPublicAware"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-public-aware"
+        },
+        {
+          "type": "hover",
+          "control": "lblNotoriety"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-notoriety"
+        },
+        {
+          "type": "hover",
+          "control": "lblStreetCred"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-street-cred"
+        }
+      ],
+      "actionsSha256": "3d4c8bd963baf8e683a6ffd605e2842d9482790327f9d9e014629f392d97dba5",
+      "target": "frmCareer/tabCharacterInfo#tooltips-lblPublicAware",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblNotoriety",
+          "frmCareer.lblPublicAware",
+          "frmCareer.lblStreetCred"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCareer/tabCharacterInfo#tooltips-lblPublicAware/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tabcommon-tooltips-cmdimprovestr-2f791196",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimprovestr-2f791196",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblQualitySource"
+        },
+        {
+          "type": "capture",
+          "name": "quality-source-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "capture",
+          "name": "improve-str-tooltip"
+        }
+      ],
+      "actionsSha256": "fd621cbf3ce29dade3178d240ea0c5d6c20e45c4ccc2caf179534f80e2fcb7f6",
+      "target": "frmCareer/tabCommon#tooltips-cmdImproveSTR",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveSTR",
+          "frmCareer.lblQualitySource",
+          "frmCareer.treQualities.nodes"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCareer/tabCommon#tooltips-cmdImproveSTR/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
+    },
+    {
+      "case": "career-Skull Carver - career@frmcareer-tabcommon-tooltips-lblattributesmetaty-e5ce92b6",
+      "fixtureCase": "career-Skull Carver - career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblattributesmetaty-e5ce92b6",
+      "fixture": "../fixtures/characters/Skull Carver - career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-hover"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveEDG"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-edge"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesMetatype"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-limits"
+        },
+        {
+          "type": "hover",
+          "control": "cmdBurnEdge"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-burn-edge"
+        }
+      ],
+      "actionsSha256": "49aedc77d974f5944a0042fbbc8436da666d6f99c8111678c97e8e44cb9b361c",
+      "target": "frmCareer/tabCommon#tooltips-lblAttributesMetatype",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdBurnEdge",
+          "frmCareer.cmdImproveEDG",
+          "frmCareer.lblAttributesMetatype"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCareer/tabCommon#tooltips-lblAttributesMetatype/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
     },
     {
       "case": "career-Skull Carver - career@frmcareer-tabcyberware-menu-cmsdeletecyberware-cc33aed8",
@@ -34573,6 +35142,69 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
+      "case": "career-mage_optional_career@frmcareer-menu-cmslifestylenotes-5d9737da",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmslifestylenotes-5d9737da",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-notes-menu"
+        }
+      ],
+      "actionsSha256": "9e49a7e7897561f8445aad74c548c0b8b5f485523e5ef872fc0ae58ad051b5db",
+      "target": "frmCareer/-#menu-cmsLifestyleNotes",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.cmsLifestyleNotes",
+          "frmCareer.tsLifestyleNotes",
+          "frmCareer.tsLifestyleName",
+          "frmCareer.tsEditLifestyle"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCareer/-#menu-cmsLifestyleNotes/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
     },
     {
       "case": "career-mage_optional_career@frmcareer-tabmagician-58fb0822",
@@ -42416,6 +43048,59 @@
         ]
       },
       "admittedUtc": "2026-12-26T06:34:24.815Z"
+    },
+    {
+      "case": "career-technotest - career@frmcareer-menu-cmscomplexform-17e2083a",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmscomplexform-17e2083a",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-menu"
+        }
+      ],
+      "actionsSha256": "bcc44cb509c2b4d222b628165a3aeccd9772e42388cafae844ee760a3612bc78",
+      "target": "frmCareer/-#menu-cmsComplexForm",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.cmsComplexForm",
+          "frmCareer.tsAddComplexFormOption",
+          "frmCareer.tsComplexFormNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T193306Z-2ffce040",
+        "runId": "20261228T200247Z-37d41807",
+        "records": [
+          "disc-wf-20261228T154733Z-61a0abc3/rank/1",
+          "disc-wf-20261228T193306Z-2ffce040/frmCareer/-#menu-cmsComplexForm/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T20:14:14.804Z"
     },
     {
       "case": "career-technotest - career@frmcareer-tabcommon-90fdc560",
