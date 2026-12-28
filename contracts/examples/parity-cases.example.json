@@ -48,6 +48,8 @@
         { "type": "selectTab", "name": "Street Gear" },
         { "type": "selectTab", "name": "Gear" },
         { "type": "selectItem", "control": "treGear", "item": "Commlink" },
+        { "type": "contextMenu", "control": "treGear" },
+        { "type": "capture", "name": "gear-menu" },
         { "type": "contextMenu", "control": "treGear", "item": "Add as Plugin" },
         { "type": "capture", "name": "gear-dialog" },
         { "type": "click", "control": "cmdCancel" },

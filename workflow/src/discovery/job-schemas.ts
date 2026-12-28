@@ -13,6 +13,11 @@ const hoverDescription = "hover takes control: it rests the mouse pointer on a c
   + "directly with a capture, which shows the tooltip and is what compares it: any other action but wait and waitFor moves the pointer away. "
   + "The tooltip hides part of the window, so that capture proves the tooltip only: capture what else should count, and what an earlier "
   + "action or tab selection did, before the hover.";
+/** What the answer schema says about `contextMenu` without item, which the versioned prompt texts do not list either. */
+const menuDescription = "contextMenu with item null only opens the control's context menu, and the next capture shows it. Follow it "
+  + "directly with a capture: any other action but wait and waitFor forgets the menu. That capture proves the menu, its items and its "
+  + "Opening only: capture what else should count before opening the menu. vocabulary.json marks with capturable the menus worth opening. "
+  + "On a tree view the menu is the selected node's, so first select a node that has the wanted menu.";
 /** The case-file actions a plan may not use, each with its reason. */
 export const planExclusions = { include: "a plan writes its actions out instead of naming a sequence of the case file" } as const satisfies Record<string, string>;
 /** The roles of the message box buttons `answerMessageBox` presses. */
@@ -39,7 +44,7 @@ export const RankOutputSchema = z.strictObject({ rankings: z.array(RankingSchema
 
 /** A case-file action as a plan states it; the plan validator decides which fields each type takes. */
 export const PlanActionSchema = z.strictObject({
-  type: z.enum(answerActionTypes).describe(hoverDescription),
+  type: z.enum(answerActionTypes).describe(`${hoverDescription} ${menuDescription}`),
   name: z.string().nullable(),
   label: z.string().nullable(),
   milliseconds: z.number().nullable(),

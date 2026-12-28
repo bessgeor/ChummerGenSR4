@@ -180,7 +180,7 @@ A finding SHALL count as solved only while the newest runs or tasks since its re
 - **THEN** it waits for later work
 
 ### Requirement: Missing tools are built as a part of a goal
-With self-repair on, and when no ability is due, the loop SHALL build what a finding of kind tooling debt asks for beside its threads, when the finding is of the last retro of its kind, its target is not reached and the runs it names worked for a goal that is approved and not met. The goal's own work SHALL go on meanwhile. The result SHALL be a pull request under the rules for proposals, which the loop does not merge, and at most one SHALL be open at a time.
+With self-repair on, and when no ability is due, the loop SHALL build what a finding of kind tooling debt asks for beside its threads, when the finding is of the last retro of its kind, its target is not reached and the runs it names worked for a goal that is approved and not met. The goal's own work SHALL go on meanwhile. The result SHALL be a pull request under the rules for proposals, which the loop does not merge, and at most one SHALL be open at a time. It SHALL be made from the newest commit of the default branch, also when the running program is older. It SHALL NOT start while that commit changes the packages the program needs, or while the program in the checkout differs from what the checkout last took from the default branch.
 
 #### Scenario: A finding about a running goal
 - **WHEN** the last retro of reviews found that reviews of the goal's steps repeat an objection
@@ -189,6 +189,10 @@ With self-repair on, and when no ability is due, the loop SHALL build what a fin
 #### Scenario: A finding about a goal that is met
 - **WHEN** the runs that a finding names worked for a goal that is met
 - **THEN** nothing is built for it
+
+#### Scenario: The default branch is newer
+- **WHEN** the harness was merged to since the running thread started, and a tool is due
+- **THEN** it is made from the merged code, and the checkout stays as it is
 
 #### Scenario: A finding the code has solved
 - **WHEN** the plan shows that the present code already does what the finding asks for
@@ -200,3 +204,29 @@ Only runs or tasks that started after the tool's merge was taken in SHALL count 
 #### Scenario: A tool that did not help
 - **WHEN** a tool is merged and enough later runs still miss the target
 - **THEN** the loop starts a second try, and after that none
+
+### Requirement: Findings left to a person are named
+`npm run retro -- findings` SHALL say of each open finding of kind tooling debt, of the last retro of its kind, that it is left to a person when the runs it names worked for no goal or for one that is met or not approved, with that reason.
+
+#### Scenario: Runs from before goals
+- **WHEN** the runs of a finding worked for no goal
+- **THEN** the command says that the finding is left to a person because of that
+
+#### Scenario: A finding whose turn comes
+- **WHEN** the runs of an open finding worked for a goal that is approved and not met
+- **THEN** the command does not call it left to a person
+
+### Requirement: The loop revises its open proposals of tools
+While the pull request of a tool is open and its branch holds what the loop pushed, the loop SHALL revise it beside its threads, before it builds another tool, when CI's `gate` failed on it or a member of the repository wrote under it. What a revision is told, starts from and has to keep, and how often it is made, SHALL be as for an ability, but for the trial and the window tests, which a tool has none of. It SHALL keep the tool's plan, pass the rules for proposals, the review and the checks, and be pushed as a further commit of the same pull request, which the loop SHALL NOT merge. One that changes nothing SHALL leave the pull request as it is.
+
+#### Scenario: A reviewer names a flaw
+- **WHEN** a member of the repository comments on the open pull request of a tool
+- **THEN** the loop's developer and reviewer are given the comment, and a commit that answers it is pushed to the same pull request
+
+#### Scenario: The comment was answered
+- **WHEN** a revision for a comment was pushed, or changed nothing, and nobody wrote since
+- **THEN** no further revision starts for that comment
+
+#### Scenario: A push that failed
+- **WHEN** a revision was made and GitHub could not be reached
+- **THEN** it is pushed later without new work

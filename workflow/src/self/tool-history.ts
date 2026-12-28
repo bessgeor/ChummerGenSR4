@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { readDocument } from "../steps/read-document.js";
 import { writeDocument } from "../steps/write-document.js";
+import { RevisionSchema } from "./ability-history.js";
 
 export const toolOutcomes = [
   "running",
@@ -37,6 +38,8 @@ const ToolSchema = z.strictObject({
   reason: z.string().nullable(),
   pullRequest: z.string().nullable(),
   commit: z.string().nullable(),
+  /** Those of its open pull request. */
+  revisions: z.array(RevisionSchema).optional(),
 });
 /** What the loop made, or tried to, for a finding of kind tooling debt. */
 export type Tool = z.infer<typeof ToolSchema>;

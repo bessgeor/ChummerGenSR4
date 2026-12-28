@@ -22,7 +22,11 @@ namespace Parity.Contracts.UiTree
 
     /// <summary>
     /// The UI Automation tree of the app's main window right after a capture: the control view's
-    /// elements that are not off screen, depth first.
+    /// elements that are not off screen, depth first. After a contextMenu without item the tree
+    /// of the next capture ends with the menu as a node under the root (controlType
+    /// ControlType.Menu, as automation ID the WinForms name the menu window answers with, its
+    /// class name and bounds) followed by its items as that node's children
+    /// (ControlType.MenuItem, the name without accelerators, enabled, bounds).
     /// </summary>
     public partial class UiTree
     {

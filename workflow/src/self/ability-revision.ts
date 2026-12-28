@@ -1,5 +1,11 @@
+import type { BranchGit } from "../git/branch-git.js";
+import { isAncestor } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
-import type { Ability, Revision } from "./ability-history.js";
+import type { Revision } from "./ability-history.js";
+import { workBranch } from "./self-work.js";
+
+/** An open proposal of an ability or a tool: the commit the loop pushed last, and its revisions. */
+export type Revisable = { readonly commit: string | null; readonly revisions?: readonly Revision[] | undefined };
 
 /** Applies only while the subscription has little room (see `subscription-use.ts`). */
 export const revisionsPerDay = 3;
@@ -8,27 +14,40 @@ export const blockedPerDay = 3;
 /** How often in a row a proposal is revised for CI alone before a member of the repository has to say something. */
 export const revisionsForCi = 4;
 
+/** How many characters of what is still open a revision keeps for the next one. */
+export const keptOpen = 4_000;
+
 const day = 86_400_000;
 const isEnded = (revision: Revision) => revision.outcome === "pushed" || revision.outcome === "nothing";
 
 /** The revision that was made and whose push failed or was not recorded, or null. */
-export function unpushed(ability: Ability): (Revision & { readonly made: string }) | null {
-  const last = ability.revisions?.at(-1);
+export function unpushed(proposal: Revisable): (Revision & { readonly made: string }) | null {
+  const last = proposal.revisions?.at(-1);
   return last === undefined || isEnded(last) || last.made === null ? null : { ...last, made: last.made };
+}
+
+/** What the last revision of `id` wrote on top of the proposal's commit and did not push, with why, and the trial its job gave last; or null. */
+export function leftWork(git: BranchGit, id: string, { commit, revisions }: Revisable): { readonly tip: string; readonly why: string; readonly trial: string | null } | null {
+  const past = (revisions ?? []).filter((item) => item.commit === commit);
+  const reasons = past.map((item) => item.reason ?? "it was interrupted");
+  const open = [...new Set(past.flatMap((item) => item.open ?? []))].slice(-2);
+  const why = [[...new Set(reasons)].join("\nand then: "), ...open.map((points) => `This was open, and may be answered by now: ${points}`)].join("\n");
+  const tip = git(["for-each-ref", "--format=%(objectname)", `refs/heads/${workBranch(id)}`]).trim();
+  return tip !== "" && tip !== commit && isAncestor(git, commit!, tip) ? { tip, why, trial: past.flatMap((item) => item.trial ?? []).at(-1) ?? null } : null;
 }
 
 /** What an open proposal is revised for. */
 export type Objection = { readonly commit: string; /** The IDs of the remarks under it. */ readonly remarks: readonly string[]; /** In a few words, for its pull request. */ readonly what: string; readonly text: () => string };
 
 /**
- * What speaks against an open proposal of an ability that was not answered yet: CI refused its commit, or a member of the
+ * What speaks against an open proposal of an ability or a tool that was not answered yet: CI refused its commit, or a member of the
  * repository wrote under it. Null without one, while CI runs, when somebody else changed its branch, or when it was
  * revised often enough. A revision that is made but not pushed comes first. `isLimited` is asked once a day's revisions are used up.
  */
-export function objectionTo(host: Pick<PullRequestHost, "remarks" | "gate" | "failures">, ability: Ability, pull: PullRequest, now: Date, isLimited: () => boolean): Objection | null {
-  const revisions = ability.revisions ?? [];
-  const made = unpushed(ability);
-  if (pull.headCommit !== ability.commit && pull.headCommit !== made?.made) return null;
+export function objectionTo(host: Pick<PullRequestHost, "remarks" | "gate" | "failures">, proposal: Revisable, pull: PullRequest, now: Date, isLimited: () => boolean): Objection | null {
+  const revisions = proposal.revisions ?? [];
+  const made = unpushed(proposal);
+  if (pull.headCommit !== proposal.commit && pull.headCommit !== made?.made) return null;
   if (made !== null) return { commit: made.commit, remarks: made.remarks, what: "a push that is still to be made", text: () => "" };
   const recent = revisions.filter((item) => now.getTime() - Date.parse(item.startedUtc) < day);
   if (recent.filter((item) => !isEnded(item) && item.commit === pull.headCommit).length >= blockedPerDay) return null;
