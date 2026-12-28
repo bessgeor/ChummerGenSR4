@@ -269,6 +269,7 @@ test("the command counts tasks and takes either a job or a task", async () => {
     records: async () => [job("wf-1", first, "repair", 1), job("wf-1", second, "repair", 2)],
     ends: () => () => true,
     goals: () => () => null,
+    openGoals: () => new Set<string>(),
     retros: () => readRetros(host.paths),
     findings: () => [],
     retro: (asked) => runRetro(host, asked),
