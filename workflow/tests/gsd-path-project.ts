@@ -347,6 +347,14 @@ export async function decidedBeside(repository: string, work: string) {
   return beside;
 }
 
+/** The same with a goal on which nothing is done yet. */
+export async function newBeside(repository: string, work: string) {
+  const beside = await worktreeBeside(repository, work);
+  const start = state("inspect", "active").replace("milestone: m1", "milestone: null");
+  writeFiles(beside.project, { ".project/STATE.md": start });
+  return beside;
+}
+
 /** A scratch project with an approved plan whose only wave has the given tasks. */
 export async function plannedProject(work: string, tasks: readonly string[]) {
   const project = join(work, "project");

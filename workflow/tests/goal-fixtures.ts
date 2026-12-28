@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import type { JobKind } from "../src/agents/agent-job.js";
 import {
   CoverageGoalSchema,
   goalsFolder,
@@ -314,10 +315,7 @@ export function changed(
 }
 
 export type GoalReplies = Partial<
-  Record<
-    "goal-plan" | "goal-challenge" | "goal-dev" | "goal-review" | "goal-audit",
-    (call: JobCall, attempt: number) => Reply
-  >
+  Record<Extract<JobKind, `goal-${string}`>, (call: JobCall, attempt: number) => Reply>
 >;
 
 /**
@@ -325,7 +323,7 @@ export type GoalReplies = Partial<
  * review approves.
  */
 export function goalReply(replies: GoalReplies = {}): (call: JobCall, attempt: number) => Reply {
-  const standard: Required<GoalReplies> = {
+  const standard: GoalReplies = {
     "goal-plan": () => ({ answer: goalPlan() }),
     "goal-challenge": () => ({ answer: approved }),
     "goal-dev": changed({ "Core/XmlManager.cs": "class Manager { /* netstandard */ }\r\n" }),

@@ -54,13 +54,23 @@ export class PhaseDriver {
       .state;
   }
 
-  /** Moves the project on. GSD Path refuses it when the state is not the one that was read. */
-  async move(event: string, phase: string, status: string, signal: AbortSignal): Promise<void> {
+  /**
+   * Moves the project on. GSD Path refuses it when the state is not the one that was read, or when
+   * what the phase has to leave behind is not in order.
+   */
+  async move(
+    event: string,
+    phase: string,
+    status: string,
+    signal: AbortSignal,
+    milestone?: string,
+  ): Promise<void> {
     const now = await this.state(signal);
     const expected = (["phase", "status", "milestone", "branch", "archive"] as const).flatMap(
       (name) => [`--expect-${name}`, now[name] ?? "null"],
     );
     const change = ["--set-phase", phase, "--set-status", status, "--event", event];
+    if (milestone !== undefined) change.push("--set-milestone", milestone);
     await this.asked("state", ["transition", "--repo", this.project, ...expected, ...change], signal);
   }
 
@@ -71,6 +81,36 @@ export class PhaseDriver {
     const said = `${failed?.stderr ?? ""}\n${failed?.stdout ?? ""}`.trim();
     return `${receipt.reason ?? receipt.status}: ${said}`.slice(0, 4000);
   }
+
+  /** Runs a check that says what is wrong in words; null when nothing is. */
+  private async checked(
+    script: GsdPathScript,
+    args: string[],
+    signal: AbortSignal,
+  ): Promise<string | null> {
+    const { status, stdout, stderr } = await this.engine.run(script, args, this.project, signal);
+    return status === 0 ? null : (stderr.trim() || stdout.trim()).slice(0, 4000);
+  }
+
+  /** GSD Path's check of what a phase before the plan leaves behind: what is wrong, or null. */
+  handoffGap = (phase: "intent" | "research" | "decide", signal: AbortSignal) =>
+    this.checked("handoffs", [phase, "--repo", this.project], signal);
+
+  /** The Markdown files of the project that an audit has to go through. */
+  async documents(signal: AbortSignal): Promise<string[]> {
+    const args = ["--repo", this.project, "--emit-inventory"];
+    const { status, stdout, stderr } = await this.engine.run("audit", args, this.project, signal);
+    if (status !== 0) throw new SetupError(`GSD Path cannot list the documents: ${stderr.trim()}`);
+    return stdout.split(/\r?\n/).filter((line) => line !== "");
+  }
+
+  /** GSD Path's check of the audit of the documents: what is wrong with it, or null. */
+  auditGap = (signal: AbortSignal) =>
+    this.checked(
+      "audit",
+      ["--repo", this.project, "--audit", ".project/research/DOCS-AUDIT.md"],
+      signal,
+    );
 
   /** GSD Path's own check of the plan and its tasks: what is wrong with them, or null. */
   planGap = (signal: AbortSignal): Promise<string | null> =>

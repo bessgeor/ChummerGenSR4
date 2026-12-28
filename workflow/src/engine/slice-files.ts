@@ -1,34 +1,17 @@
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import type { SourceGoal } from "../goal/goal-file.js";
 import { taskErrors } from "../goal/goal-schemas.js";
 import { sentenceId } from "../goal/goal-task.js";
 import { maximumSliceTasks } from "../goal/slice-prompts.js";
 import { readTask, readTasks, reviewDepth, successCriteria } from "./engine-files.js";
+import { readRecords, writeRecord, type EngineRecords } from "./engine-records.js";
 import { engineRecords, taskCheck, wholeCheck } from "./proofs.js";
 
 export const planFile = `${engineRecords}/plan/PLAN.md`;
 const taskPath = new RegExp(`^${engineRecords}/tasks/T\\d{3}-[\\w.-]+\\.md$`);
 /** Whether the planner writes the file; everything else in the records has another author. */
 export const isPlanned = (path: string) => path === planFile || taskPath.test(path);
-
-/** Files by path from the project's folder, with / between folders. */
-export type EngineRecords = Readonly<Record<string, string>>;
-
-/** The engine's records as they lie in the project, committed or not. */
-export function readRecords(project: string): EngineRecords {
-  const names = readdirSync(join(project, engineRecords), { recursive: true, withFileTypes: true });
-  return Object.fromEntries(
-    names
-      .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name))
-      .sort()
-      .map((path) => [
-        path.slice(project.length + 1).replaceAll("\\", "/"),
-        readFileSync(path, "utf8"),
-      ]),
-  );
-}
 
 /** The harness's own checks in the place of the planner's: a plan cannot leave one out. */
 function withChecks(path: string, text: string): string {
@@ -56,8 +39,7 @@ export function takePlan(project: string, planned: EngineRecords): string[] {
     } catch (error) {
       problems.push(`${path}: ${(error as Error).message}`);
     }
-    mkdirSync(dirname(join(project, path)), { recursive: true });
-    writeFileSync(join(project, path), taken);
+    writeRecord(project, path, taken);
   }
   if (planned[planFile] === undefined) problems.push(`${planFile} is missing`);
   if (!Object.keys(planned).some((path) => taskPath.test(path)))

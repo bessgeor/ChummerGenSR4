@@ -21,7 +21,9 @@ const publishedFingerprint = "e04c9552a60e19766d38e159055ce28e653a1b542c2ddb583b
 
 /** The scripts the harness starts. The installer and the update check are left out on purpose. */
 const scripts = {
+  audit: "gsd-path/scripts/check_docs_audit.py",
   dispatch: "gsd-path-build/scripts/dispatch_driver.py",
+  handoffs: "gsd-path/scripts/check_handoffs.py",
   isolation: "gsd-path-build/scripts/isolation.py",
   state: "gsd-path/scripts/pipeline_state.py",
   workflow: "gsd-path/scripts/workflow_run.py",

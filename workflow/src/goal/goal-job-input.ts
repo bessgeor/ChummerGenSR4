@@ -17,6 +17,12 @@ import type { GoalPlan } from "./goal-schemas.js";
 import type { GoalStep } from "./goal-state.js";
 import type { ModelAssessment } from "./model-assessment.js";
 import {
+  intentPrompt,
+  intentPromptVersion,
+  type IntentBrief,
+  type IntentQuestion,
+} from "./intent-prompts.js";
+import {
   sliceChallengePrompt,
   slicePlanPrompt,
   slicePromptVersion,
@@ -24,7 +30,7 @@ import {
 } from "./slice-prompts.js";
 
 /** What a goal's job is asked: all its prompt is made of, besides the files of its context. */
-export type GoalQuestion = StepQuestion | SliceQuestion;
+export type GoalQuestion = StepQuestion | EngineQuestion;
 
 /** What the jobs are asked that work on one step. */
 export type StepQuestion =
@@ -58,8 +64,8 @@ export type StepQuestion =
       readonly longFiles: readonly string[];
     };
 
-/** What the jobs are asked that plan several tasks for GSD Path. */
-export type SliceQuestion =
+/** What the jobs are asked that carry out GSD Path's phases before the build. */
+export type EngineQuestion =
   | {
       readonly kind: "slice-plan";
       readonly brief: SliceBrief;
@@ -67,7 +73,12 @@ export type SliceQuestion =
       readonly skill: string;
       readonly findings: readonly string[];
     }
-  | { readonly kind: "slice-challenge"; readonly brief: SliceBrief };
+  | { readonly kind: "slice-challenge"; readonly brief: SliceBrief }
+  | (IntentQuestion & {
+      readonly brief: IntentBrief;
+      readonly skill: string;
+      readonly findings: readonly string[];
+    });
 
 /** The files of a job's context folder, by name. */
 export type GoalContext = Readonly<Record<string, string>>;
@@ -95,12 +106,16 @@ export function goalPrompt(
       return slicePlanPrompt(asked.brief, asked.skill, asked.findings, paths);
     case "slice-challenge":
       return sliceChallengePrompt(asked.brief, Object.keys(context), paths);
+    default:
+      return intentPrompt(asked, asked.brief, asked.skill, asked.findings, paths);
   }
 }
 
 /** The version of the prompt that a question gets. */
-export const goalQuestionVersion = ({ kind }: GoalQuestion): string =>
-  kind === "slice-plan" || kind === "slice-challenge" ? slicePromptVersion : goalPromptVersion;
+export function goalQuestionVersion({ kind }: GoalQuestion): string {
+  if (kind.startsWith("goal-")) return goalPromptVersion;
+  return kind.startsWith("slice-") ? slicePromptVersion : intentPromptVersion;
+}
 
 /**
  * What a goal's job saw, kept in the thread's folder so that the job can be asked again after its
