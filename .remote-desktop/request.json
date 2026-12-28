@@ -1,0 +1,9 @@
+{
+  "id": "trial-by-request-02",
+  "label": "window tests",
+  "work": {
+    "kind": "tests",
+    "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj",
+    "filter": null
+  }
+}
