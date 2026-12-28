@@ -1,0 +1,25 @@
+{
+ "id": "20261228140000-trial",
+ "label": "trial",
+ "work": {
+  "kind": "capture",
+  "cases": [
+   "build-Diego_v_alpha2_by_bessgeor",
+   "build-rigger@frmcreate-chkgearequipped-checkedchanged-c266ee4f",
+   "build-spirit@frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
+   "career-test_adept@frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
+   "career-Шпала - карьера@frmselectspell-881826df"
+  ],
+  "captures": null,
+  "caseFile": "out/workflow/threads/trial/suite-cases.json",
+  "hasOverlay": true,
+  "threshold": null,
+  "isOriginalStored": true,
+  "app": {
+   "kind": "counting",
+   "library": "ChummerGenSR4.Core.dll"
+  },
+  "hasTrees": true,
+  "isSplit": true
+ }
+}
