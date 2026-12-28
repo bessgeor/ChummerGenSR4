@@ -67,6 +67,8 @@ export const SourceGoalSchema = z
      */
     ...shared(z.enum(["measure", "earlier-goal"])),
     step: z.literal("develop"),
+    /** What plans and builds its steps; the harness's own rounds, one task at a time, if absent. */
+    engine: z.literal("gsd-path").optional(),
     measure: ModelMeasureSchema,
     /** What must pass besides the measure. */
     acceptance: z.strictObject({
