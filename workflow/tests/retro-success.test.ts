@@ -6,10 +6,21 @@ import {
   measured,
   successErrors,
   successNow,
+  successNowText,
+  successText,
   type Row,
   type Success,
 } from "../src/retro/success.js";
 
+const guard: Success["guard"] = {
+  number: "mean",
+  field: "jobs",
+  test: null,
+  value: null,
+  better: "higher",
+  limit: 1,
+  why: "Tasks without jobs do nothing.",
+};
 const share = (overrides: Partial<Success> = {}): Success => ({
   number: "share",
   field: "jobs.answer.verdict",
@@ -18,6 +29,7 @@ const share = (overrides: Partial<Success> = {}): Success => ({
   better: "lower",
   target: 20,
   why: "Rejected work is done again.",
+  guard,
   ...overrides,
 });
 const mean = (field: string, overrides: Partial<Success> = {}): Success =>
@@ -59,6 +71,35 @@ test("a measure that does not show the problem is refused", () => {
   match(errors(mean("costUsd"), [rows[1]!]), /holds no numbers/);
 });
 
+test("a guard that would not show harm is refused", () => {
+  const errors = (overrides: Partial<Success["guard"]>) =>
+    successErrors(share({ guard: { ...guard, ...overrides } }), rows, [rows[0]!]).join("; ");
+  equal(errors({}), "");
+  match(errors({ limit: 2 }), /its guard: its limit 2 is broken today, at 1.3333/);
+  match(errors({ limit: 0.5 }), /so far from today's 1.3333 that harm would pass/);
+  match(errors({ field: "cost" }), /its guard: no row has the field cost/);
+  const { number, field, test: how, value } = share();
+  match(errors({ number, field, test: how, value, limit: 30 }), /number of the success itself/);
+  const approved = { number, field, test: how, value: "approve" } as const;
+  equal(errors({ ...approved, limit: 50 }), "");
+  match(errors({ ...approved, limit: 40 }), /harm would pass/);
+  const always = { ...approved, better: "lower", limit: 100 } as const;
+  match(errors(always), /nothing can break its limit 100/);
+});
+
+test("a target reached with harm is not reached", () => {
+  const found = measured(share(), Array.from({ length: 5 }, () => rows[0]!));
+  equal(found.guard?.today, 2);
+  const later = (row: Row) => successNow(found, Array.from({ length: 5 }, () => row));
+  deepStrictEqual(later(task(1, "approve")), { state: "reached", value: 0 });
+  const harmed = later(task(1));
+  deepStrictEqual(harmed, { state: "not reached", value: 0, harm: 0 });
+  match(successNowText(harmed, found), /^not reached, 0% now; harm: mean jobs is 0 now$/);
+  const gone = later({ task: "t", costUsd: 1 });
+  deepStrictEqual(gone, { state: "not reached", value: 0, harm: null });
+  match(successText(found), /target at most 20%; no harm: mean jobs: 2 when found, limit at least 1$/);
+});
+
 test("only enough later rows decide, and the newest of them", () => {
   const found = measured(share(), Array.from({ length: 8 }, () => rows[0]!));
   deepStrictEqual([found.today, found.over], [100, 8]);
@@ -95,7 +136,17 @@ test("retros from before findings had a measure are still read", () => {
     answer: { outcome: "findings", reason: "why", findings: [finding] },
   };
   const read = RetroDocumentSchema.parse(old);
-  deepStrictEqual([read.schemaVersion, read.answer.findings[0]!.success], [3, null]);
+  deepStrictEqual([read.schemaVersion, read.answer.findings[0]!.success], [4, null]);
+  const { guard: _guard, ...success } = share();
+  const third = RetroDocumentSchema.parse({
+    ...old,
+    schemaVersion: 3,
+    answer: { ...old.answer, findings: [{ ...finding, success: { ...success, today: 40, over: 5 } }] },
+  });
+  deepStrictEqual(
+    [third.schemaVersion, third.answer.findings[0]!.success?.guard, third.answer.findings[0]!.success?.today],
+    [4, null, 40],
+  );
   const { topic: _, ...rest } = old;
   const first = RetroDocumentSchema.parse({ ...rest, schemaVersion: 1, jobKind: "review" });
   deepStrictEqual([first.topic, first.answer.findings[0]!.success], ["review", null]);

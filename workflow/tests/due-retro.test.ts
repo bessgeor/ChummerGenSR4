@@ -33,7 +33,7 @@ const runs = (jobKind: JobKind, count: number, overrides: Partial<EvalRecord> = 
   );
 
 const retro = (topic: RetroTopic, ended: number, overrides: Partial<RetroDocument> = {}) => ({
-  schemaVersion: 3 as const,
+  schemaVersion: 4 as const,
   retroId: `retro-${topic}`,
   topic,
   trial: false,

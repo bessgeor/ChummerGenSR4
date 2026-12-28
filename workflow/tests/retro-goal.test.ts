@@ -80,6 +80,15 @@ const answer: RetroOutput = {
         better: "lower",
         target: 10,
         why: "A step that is small enough is merged.",
+        guard: {
+          number: "share",
+          field: "wentWrong",
+          test: "is",
+          value: "true",
+          better: "lower",
+          limit: 40,
+          why: "Work that goes wrong is no gain.",
+        },
       },
     },
   ],
@@ -117,7 +126,7 @@ test("a retro of a goal gets every task of the whole way, and numbers counted by
   const { files, agents, host, meet } = machine();
   meet(at(20));
   const result = await runRetro(host, request);
-  ok(result.ok);
+  ok(result.ok, JSON.stringify(result));
   const { retro } = result;
   deepStrictEqual([retro.topic, retro.trial, retro.lastUtc, retro.runs], [
     `goal:${name}`,
@@ -150,7 +159,7 @@ test("the tasks of later goals show whether a finding about a goal is solved", a
   const { host, meet } = machine();
   meet(at(20));
   const result = await runRetro(host, request);
-  ok(result.ok);
+  ok(result.ok, JSON.stringify(result));
   const ended = Date.parse(result.retro.endedUtc);
   // Five tasks of another goal, the first of which is given up, and one that no goal asked for.
   const later = [1, 2, 3, 4, 5, 6].map((minute) => {

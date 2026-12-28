@@ -115,7 +115,7 @@ const FirstDocumentSchema = z
     ...common,
     answer: FirstAnswerSchema,
   })
-  .transform(({ jobKind, ...rest }) => ({ ...rest, schemaVersion: 3 as const, topic: jobKind }));
+  .transform(({ jobKind, ...rest }) => ({ ...rest, schemaVersion: 4 as const, topic: jobKind }));
 
 /** The form from before findings had a measure. */
 const SecondDocumentSchema = z
@@ -125,21 +125,39 @@ const SecondDocumentSchema = z
     ...common,
     answer: FirstAnswerSchema,
   })
-  .transform((retro) => ({ ...retro, schemaVersion: 3 as const }));
+  .transform((retro) => ({ ...retro, schemaVersion: 4 as const }));
 
 const TopicSchema = z.union([
   z.enum(retroTopics),
   z.templateLiteral(["goal:", z.string().min(1)]),
 ]);
 
+const ThirdFindingSchema = FindingSchema.extend({
+  success: MeasuredSuccessSchema.omit({ guard: true }).nullable(),
+}).transform(({ success, ...rest }) => ({
+  ...rest,
+  success: success === null ? null : { ...success, guard: null },
+}));
+
+/** The form from before a measure said what must not get worse. */
+const ThirdDocumentSchema = z
+  .strictObject({
+    schemaVersion: z.literal(3),
+    topic: TopicSchema,
+    ...common,
+    answer: RetroOutputSchema.extend({ findings: z.array(ThirdFindingSchema) }),
+  })
+  .transform((retro) => ({ ...retro, schemaVersion: 4 as const }));
+
 /** `retro.json` of a retro: what it looked at and what it found. */
 export const RetroDocumentSchema = z.union([
   z.strictObject({
-    schemaVersion: z.literal(3),
+    schemaVersion: z.literal(4),
     topic: TopicSchema,
     ...common,
     answer: StoredAnswerSchema,
   }),
+  ThirdDocumentSchema,
   SecondDocumentSchema,
   FirstDocumentSchema,
 ]);

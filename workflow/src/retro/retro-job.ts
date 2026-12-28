@@ -129,7 +129,7 @@ export async function runRetro(host: RetroHost, request: RetroRequest): Promise<
     if (result.ok) {
       host.quota.reset();
       const retro: RetroDocument = {
-        schemaVersion: 3,
+        schemaVersion: 4,
         retroId,
         topic,
         trial:

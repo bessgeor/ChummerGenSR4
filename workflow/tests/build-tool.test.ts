@@ -52,6 +52,16 @@ const finding = (overrides: Partial<StoredFinding> = {}): StoredFinding => ({
     better: "lower",
     target: 20,
     why: "A told review does not repeat.",
+    guard: {
+      number: "share",
+      field: "wentWrong",
+      test: "is",
+      value: "true",
+      better: "lower",
+      limit: 20,
+      why: "Work that goes wrong is no gain.",
+      today: 0,
+    },
     today: 100,
     over: 5,
   },
@@ -59,7 +69,7 @@ const finding = (overrides: Partial<StoredFinding> = {}): StoredFinding => ({
 });
 
 const retro = (findings: StoredFinding[], id = "retro-1"): RetroDocument => ({
-  schemaVersion: 3,
+  schemaVersion: 4,
   retroId: id,
   topic: "review",
   trial: false,
@@ -268,6 +278,7 @@ test("a finding becomes a reviewed proposal of its goal, which the loop leaves o
   for (const text of [
     "a part of the goal `model`",
     "100% when found, target at most 20%",
+    "no harm: share",
     "**neutral:",
     added,
   ])

@@ -51,6 +51,15 @@ const finding = (overrides: Partial<Finding> = {}): Finding => ({
     better: "lower",
     target: 10,
     why: "A review that knows them does not approve.",
+    guard: {
+      number: "share",
+      field: "wentWrong",
+      test: "is",
+      value: "true",
+      better: "lower",
+      limit: 20,
+      why: "Work that goes wrong is no gain.",
+    },
   },
   ...overrides,
 });
@@ -60,6 +69,7 @@ const found = (...findings: Finding[]): RetroOutput => ({
   findings,
 });
 const share = 'share where answer.verdict is "approve"';
+const harm = 'no harm: share where wentWrong is "true": 0% when found, limit at most 20%';
 const nothing: RetroOutput = { outcome: "nothing", reason: "All is well.", findings: [] };
 
 const request = (records: readonly EvalRecord[], overrides: Partial<RetroRequest> = {}) => ({
@@ -198,7 +208,7 @@ test("a run's logs are found where each kind of job writes them", () => {
 });
 
 test("an answer that names unknown runs or an exit the job does not have is refused", () => {
-  const row = { answer: { verdict: "approve" } };
+  const row = { answer: { verdict: "approve" }, wentWrong: false };
   const runs = new Map([["r1", row], ["r2", row]]);
   deepStrictEqual(validateRetro(found(finding()), "self-review", runs), []);
   deepStrictEqual(validateRetro(nothing, "self-review", runs), []);
@@ -213,7 +223,12 @@ test("an answer that names unknown runs or an exit the job does not have is refu
 });
 
 test("a retro gets the runs with their logs and stores its findings and its record", async () => {
-  const { files, agents } = watchedAgents(() => ({ answer: found(finding()) }));
+  const { success } = finding();
+  const minutes = { number: "mean", field: "minutes", test: null, value: null } as const;
+  const guard = { ...success.guard, ...minutes, limit: 1.5 };
+  const { files, agents } = watchedAgents(() => ({
+    answer: found(finding({ success: { ...success, guard } })),
+  }));
   const host = retroHost(agents);
   const log = "self/ability-1/logs/self-review-1-fallback.jsonl";
   writeLog(host.paths, log, `${"y".repeat(5000)}\n`);
@@ -224,7 +239,7 @@ test("a retro gets the runs with their logs and stores its findings and its reco
     job("self-review/2", 9),
   ];
   const result = await runRetro(host, request(records));
-  ok(result.ok);
+  ok(result.ok, JSON.stringify(result));
   const { retro } = result;
   deepStrictEqual(retro.runs, { r1: "ability-1/self-review/1", r2: "ability-1/self-review/2" });
   deepStrictEqual([retro.trial, retro.lastUtc, retro.open], [false, at(10), []]);
@@ -300,7 +315,7 @@ test("a trial sees nothing of later and later retros ignore it", async () => {
   const model = "claude-opus-5-6";
   const trial = request(records, { before: at(5), model, sourceFolder });
   const result = await runRetro(host, trial);
-  ok(result.ok);
+  ok(result.ok, JSON.stringify(result));
   deepStrictEqual([result.retro.trial, Object.keys(result.retro.runs)], [true, ["r1"]]);
   match(files.get("runs.jsonl")!, /"after":\[\],"work":null/);
   ok(agents.calls[0]!.prompt.includes(`is in ${sourceFolder}.`));
@@ -325,7 +340,7 @@ test("a retro of a measured job sees nothing of the subjects its tuning is teste
   const hidden = runs.filter((run) => !maySee(run));
   ok(hidden.length > 0 && hidden.length < 20);
   const result = await runRetro(host, request(runs, { topic: "hypothesis" }));
-  ok(result.ok);
+  ok(result.ok, JSON.stringify(result));
   equal(Object.keys(result.retro.runs).length, 20 - hidden.length);
   const given = [...files.values()].join("\n");
   ok(hidden.every((run) => !given.includes(`"${run.subject.id}"`)));
@@ -365,10 +380,10 @@ test("the command prints the findings with their records and checks its options"
   equal(await runRetroCommand(["run", "--job", "self-review"], context), 0);
   ok(lines.includes("1. Reviews repeat an objection (tooling-debt)"));
   ok(lines.includes("   ability-1/self-review/1: It says what r2 says."));
-  ok(lines.includes(`   Success: ${share}: 100% when found, target at most 10%`), lines.join("\n"));
+  ok(lines.includes(`   Success: ${share}: 100% when found, target at most 10%; ${harm}`), lines.join("\n"));
   lines.length = 0;
   await runRetroCommand(["findings"], context);
-  match(lines.join("\n"), /when found, target at most 10%; waits for later work, 0 of 5$/m);
+  match(lines.join("\n"), /when found, limit at most 20%; waits for later work, 0 of 5$/m);
   equal(lines.at(-1), "  left to a person: its runs worked for no goal");
   lines.length = 0;
   await runRetroCommand(["counts"], context);

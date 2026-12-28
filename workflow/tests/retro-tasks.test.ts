@@ -148,6 +148,15 @@ const answer: RetroOutput = {
         better: "lower",
         target: 0.5,
         why: "A second repair is one job more.",
+        guard: {
+          number: "share",
+          field: "wentWrong",
+          test: "is",
+          value: "true",
+          better: "lower",
+          limit: 20,
+          why: "Work that goes wrong is no gain.",
+        },
       },
     },
   ],
@@ -236,7 +245,7 @@ test("a retro from before tasks had some is still read", () => {
   };
   writeFileSync(join(folder, "retro.json"), JSON.stringify(old));
   deepStrictEqual(readRetros(host.paths).map((retro) => [retro.schemaVersion, retro.topic]), [
-    [3, "review"],
+    [4, "review"],
   ]);
 });
 

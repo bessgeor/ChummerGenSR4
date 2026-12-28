@@ -9,7 +9,7 @@ import {
   type TaskKind,
 } from "./task-kinds.js";
 
-export const retroPromptVersion = "retro-v4";
+export const retroPromptVersion = "retro-v5";
 
 const exitTexts: Readonly<Record<RetroExit, string>> = {
   tuning:
@@ -157,6 +157,11 @@ export function retroPrompt(
     `The program refuses a measure whose target is reached today, or by the ${pieces} you name.`,
     "Take the number closest to the problem. Cost or time is the last choice: other things move",
     "it, too.",
+    "- guard: a second number, worked out in the same way, of what a change could spoil to reach",
+    "  the first: results that are kept, work that goes wrong, checks that still find something.",
+    "  Its limit is the worst value that is no harm. It must hold today, and lie within 20 points",
+    "  of today's share or half of today's mean. Leave room for chance. The problem only counts",
+    "  as solved while the limit holds.",
     "",
     `Answer with outcome "findings" and 1 to ${maximumFindings} findings, the most costly first,`,
     'or with outcome "nothing", no findings and the reason. Nothing is a normal answer: a finding',
