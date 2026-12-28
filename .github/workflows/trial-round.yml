@@ -13,7 +13,7 @@ permissions:
 
 env:
   HARNESS_REPOSITORY: bessgeor/harness
-  HARNESS_COMMIT: 151ea329190c8c8b0052eccd549a9d9e17d1bf7e
+  HARNESS_COMMIT: f87f3f58b34c70c9897dfe033b61daefa07106d6
   HARNESS_PROJECT: ${{ github.workspace }}\project
 
 defaults:
