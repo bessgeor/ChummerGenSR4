@@ -44,6 +44,8 @@ export type GoalJobRequest<T> = {
   readonly readable?: readonly string[];
   /** Files put into the worktree before the job starts, by path, besides those of the commit. */
   readonly files?: Readonly<Record<string, string>>;
+  /** Whether the job may search the web and read pages. */
+  readonly web?: boolean;
   readonly prompt: (paths: GoalJobPaths) => string;
   /** Called with the ID of the job's record before the job starts. */
   readonly keep?: (recordId: string) => void;
@@ -160,6 +162,7 @@ export async function runGoalJob<T>(
           request.work?.promptVersion ?? request.promptVersion ?? goalPromptVersion,
         prompt,
         images: [],
+        ...(request.web === true ? { web: true } : {}),
         schema: request.schema,
         validate: request.validate,
         workspace: writable

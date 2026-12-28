@@ -42,6 +42,7 @@ export type RecordedJobSpec<T> = {
   readonly schema: z.ZodType<T>;
   readonly validate: (output: T) => readonly string[];
   readonly workspace: AgentJob<T>["workspace"];
+  readonly web?: boolean;
   /** The job's time limit, asked when the job gets its place in the model pool, so time spent waiting for it is not given to it. */
   readonly timeoutMinutes: () => number;
   /** Whether the attempt's deadline passed while the job waited for its place; such a job does not start. */
@@ -90,7 +91,7 @@ export async function runRecordedJob<T>(jobs: AttemptJobs, spec: RecordedJobSpec
   const choice = { ...chosen, timeoutMinutes: chosen.timeoutMinutes };
   const ran = await jobs.runner.run<T>({
     kind, label: spec.label, prompt: spec.prompt, images: spec.images, schema: spec.schema, validate: spec.validate,
-    workspace: spec.workspace, choice, logFile: spec.logFile,
+    workspace: spec.workspace, ...(spec.web === true ? { web: true } : {}), choice, logFile: spec.logFile,
     mayStart: () => {
       if (jobs.budgetSpent() || spec.expired?.() === true) return false;
       choice.timeoutMinutes = Math.min(chosen.timeoutMinutes, spec.timeoutMinutes());

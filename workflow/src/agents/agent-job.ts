@@ -3,12 +3,13 @@ import type { z } from "zod";
 /**
  * `review`: a review of a repair job's change before its build, which a revision of the change answers. The `goal-` jobs work
  * toward a goal of the source code: the plan of its next task, the challenge of the plan, the change, the change's review, and
- * the audit of a goal the compiled code meets. The `self-` jobs repair the workflow's own code after it stopped the loop. `retro` looks
+ * the audit of a goal the compiled code meets; before that `goal-inspect`, `goal-define`, `goal-research` and `goal-decide`
+ * write down what the goal wants and how. The `self-` jobs repair the workflow's own code after it stopped the loop. `retro` looks
  * back on the runs of another job kind.
  */
 export const jobKinds = [
   "hypothesis", "challenge", "grade", "repair", "rank", "scenario", "tune", "review",
-  "goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit",
+  "goal-inspect", "goal-define", "goal-research", "goal-decide", "goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit",
   "self-plan", "self-dev", "self-review", "retro",
 ] as const;
 export type JobKind = (typeof jobKinds)[number];
@@ -45,6 +46,8 @@ export type AgentJob<T> = {
    * only; every other job may change nothing.
    */
   readonly workspace: { readonly folder: string; readonly readOnly: readonly string[]; readonly writable?: boolean };
+  /** Whether the job may also search the web and read pages; none does unless it says so. */
+  readonly web?: boolean;
   readonly choice: AgentChoice;
   /** Where the adapter writes the provider's raw event stream. */
   readonly logFile: string;

@@ -15,6 +15,9 @@ export const claudeTools = ["Read", "Grep", "Glob"] as const;
 /** A writable job also edits and writes files; no job gets a tool that runs commands. */
 export const claudeWritableTools = [...claudeTools, "Edit", "Write"] as const;
 
+/** What a job that may use the web gets besides. They need a leave of their own: no permission mode gives it. */
+export const claudeWebTools = ["WebSearch", "WebFetch"] as const;
+
 /** Variables that would bill a job to an API key or another cloud account instead of the subscription. */
 export const billingVariables = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
 
@@ -22,10 +25,12 @@ export function claudeArguments<T>(job: AgentJob<T>): string[] {
   const args = ["-p", "--output-format", "stream-json", "--verbose",
     "--json-schema", JSON.stringify(jsonSchemaOf(job.schema)), "--effort", job.choice.effort];
   if (job.choice.model !== null) args.push("--model", job.choice.model);
-  // No --allowedTools: a bare tool name allows every path. Without it, dontAsk reads only the job folder and the
+  // No file tool in --allowedTools: a bare tool name allows every path. Without it, dontAsk reads only the job folder and the
   // --add-dir folders and denies everything else; acceptEdits also accepts edits there without a prompt.
-  if (job.workspace.writable === true) args.push("--permission-mode", "acceptEdits", "--tools", claudeWritableTools.join(","));
-  else args.push("--permission-mode", "dontAsk", "--tools", claudeTools.join(","));
+  const web = job.web === true ? claudeWebTools : [];
+  if (job.workspace.writable === true) args.push("--permission-mode", "acceptEdits", "--tools", [...claudeWritableTools, ...web].join(","));
+  else args.push("--permission-mode", "dontAsk", "--tools", [...claudeTools, ...web].join(","));
+  if (web.length > 0) args.push("--allowedTools", web.join(","));
   for (const folder of job.workspace.readOnly) args.push("--add-dir", folder);
   args.push("--strict-mcp-config", "--no-session-persistence", "--setting-sources", "");
   return args;

@@ -127,6 +127,8 @@ export class ClaudeApiAdapter implements AgentRunner {
     const finish = (result: { ok: true; output: T } | { ok: false; failure: AgentFailure }): AgentResult<T> =>
       ({ ...result, usage, durationMs: this.clock() - started, sessionId });
 
+    // The subscription's CLI, which runs a job that fails like this, has them.
+    if (job.web === true) return finish({ ok: false, failure: failure("infra", `${job.label}: jobs on the Claude API have no web tools.`) });
     if (this.client === null) {
       try {
         this.client = this.createClient(this.environment);

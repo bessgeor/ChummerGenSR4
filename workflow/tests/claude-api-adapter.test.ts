@@ -150,6 +150,12 @@ test("a stopped run throws a setup error", async () => {
   await rejects(adapter.run(job({ signal: controller.signal })), SetupError);
 });
 
+test("a job that needs the web is left to the CLI without a request", async () => {
+  const { result, requests } = await runWith([], job({ web: true }));
+  equal(failureOf(result).kind, "infra");
+  equal(requests.length, 0);
+});
+
 test("evidence images are sent in the first message", async () => {
   const given = job();
   const image = join(given.workspace.folder, "crop.png");

@@ -14,6 +14,10 @@ export const followedBy: Readonly<Record<JobKind, readonly JobKind[]>> = {
   rank: ["scenario"],
   scenario: [],
   tune: [],
+  "goal-inspect": ["goal-define", "goal-plan"],
+  "goal-define": ["goal-research", "goal-decide", "goal-plan"],
+  "goal-research": ["goal-decide", "goal-plan"],
+  "goal-decide": ["goal-plan", "goal-challenge"],
   "goal-plan": ["goal-challenge", "goal-dev", "goal-review"],
   "goal-challenge": ["goal-plan", "goal-dev", "goal-review"],
   "goal-dev": ["goal-dev", "goal-review"],
@@ -26,7 +30,14 @@ export const followedBy: Readonly<Record<JobKind, readonly JobKind[]>> = {
 };
 
 /** The kinds whose jobs hand their answer to jobs about something else in the same thread. */
-const acrossSubjects: readonly JobKind[] = ["rank", "goal-audit"];
+const acrossSubjects: readonly JobKind[] = [
+  "rank",
+  "goal-audit",
+  "goal-inspect",
+  "goal-define",
+  "goal-research",
+  "goal-decide",
+];
 
 /** The later jobs that a run led to, the oldest first. */
 export function jobsAfter(run: EvalRecord, records: readonly EvalRecord[]): EvalRecord[] {

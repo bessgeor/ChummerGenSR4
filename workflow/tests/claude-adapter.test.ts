@@ -165,6 +165,13 @@ test("a writable job may edit and write in accept-edits mode, still without a co
   ok(!args.includes("--allowedTools") && !args.join(",").includes("Bash"));
 });
 
+test("only a job that may use the web gets its two tools, which need a leave by name", () => {
+  const given = job({ web: true, workspace: { folder: "C:/attempt/source", readOnly: [], writable: true } });
+  const args = claudeArguments(given);
+  equal(args[args.indexOf("--tools") + 1], "Read,Grep,Glob,Edit,Write,WebSearch,WebFetch");
+  equal(args[args.indexOf("--allowedTools") + 1], "WebSearch,WebFetch");
+});
+
 test("a job past its time limit is stopped and fails as timeout", async () => {
   const given = job({ choice: { provider: "claude", model: null, effort: "low", timeoutMinutes: 0.0005 } });
   const { result: outcome } = await runWith([{ lines: [init()], code: 0, hang: true }], {}, given);

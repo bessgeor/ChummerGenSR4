@@ -49,7 +49,7 @@ export function p80(values: readonly number[]): number | null {
 /** The job kinds whose records stand in for a stage's tasks when the activity log has none. */
 const recordKinds: Partial<Record<StageId, readonly EvalRecord["jobKind"][]>> = {
   diagnose: ["hypothesis", "challenge"], repair: ["repair", "review"], discovery: ["rank", "scenario"], tune: ["tune"],
-  goal: ["goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit"],
+  goal: ["goal-inspect", "goal-define", "goal-research", "goal-decide", "goal-plan", "goal-challenge", "goal-dev", "goal-review", "goal-audit"],
 };
 
 function duration(stage: StageId, input: StatsInput): Duration {

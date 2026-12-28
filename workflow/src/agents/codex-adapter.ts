@@ -27,7 +27,7 @@ export function codexThreadOptions<T>(job: AgentJob<T>): ThreadOptions {
     modelReasoningEffort: job.choice.effort,
     sandboxMode: job.workspace.writable === true ? "workspace-write" : "read-only",
     approvalPolicy: "never",
-    webSearchMode: "disabled",
+    webSearchMode: job.web === true ? "live" : "disabled",
     networkAccessEnabled: false,
     skipGitRepoCheck: true,
   };

@@ -95,6 +95,11 @@ test("a job runs read-only without approvals, web search, network, API keys or r
   ok(readFileSync(given.logFile, "utf8").includes("\"agent_message\""));
 });
 
+test("a job that may use the web can search it", async () => {
+  const { recorded } = await runWith(answered("{\"answer\":7}"), { CODEX_HOME: codexHome("chatgpt") }, job({ web: true }));
+  equal((recorded.thread as { webSearchMode: string }).webSearchMode, "live");
+});
+
 test("the CLI's default model and the SDK's own CLI are used when none is chosen", async () => {
   const recorded: Recorded = {};
   const adapter = new CodexAdapter(null, { CODEX_HOME: codexHome("chatgpt") }, fakeClient(answered("{\"answer\":1}"), recorded));
