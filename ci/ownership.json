@@ -27,6 +27,7 @@
     "workflow/tsconfig.json"
   ],
   "project": [
+    ".github/workflows/desktop.yml",
     "Chummer/",
     "ChummerGenSR4.sln",
     "Core/",
