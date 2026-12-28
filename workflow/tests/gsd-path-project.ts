@@ -105,19 +105,25 @@ const synthesis = `# Synthesis
 
 ## For the planner
 
-- **Wave-1 blockers**: none
+- **Wave-1 blockers**: the first file
+- **Walking skeleton**: the first file
+- **Pitfalls → tasks**: an empty file → the first task
+
+## User rulings
+
+- None
 
 ## Still unknown
 
 - None
 `;
 
-const state = `---
+const state = (phase: string, status: string) => `---
 pipeline: gsd-path/v2
 project: files
 milestone: m1
-phase: plan
-status: active
+phase: ${phase}
+status: ${status}
 branch: gsd-path/M001
 archive: null
 integration_default: direct
@@ -261,6 +267,31 @@ async function report(engine: GsdPath, ...given: Parameters<GsdPath["run"]>): Pr
   return result;
 }
 
+type Files = Readonly<Record<string, string>>;
+
+/** The files of a plan with the given tasks, each wave with at most `reviews` reviews. */
+export const planFiles = (tasks: readonly PlannedTask[], reviews = 3): Files => ({
+  ".project/plan/PLAN.md": plan(tasks, reviews),
+  ...Object.fromEntries(
+    tasks.map((item) => [`.project/tasks/${item.id}-write.md`, task(item, item === tasks[0])]),
+  ),
+});
+
+/** The engine's records of a goal whose decisions are made. */
+export const decidedFiles: Files = {
+  ".project/STATE.md": state("decide", "done"),
+  ".project/intent/INTENT.md": intent,
+  ".project/research/RESEARCH.md": research,
+  ".project/research/SYNTHESIS.md": synthesis,
+};
+
+function writeFiles(project: string, files: Files): void {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(project, path)), { recursive: true });
+    writeFileSync(join(project, path), text);
+  }
+}
+
 /**
  * Writes the engine's records with a plan of the given tasks into a project, and approves it. Each
  * wave has at most `reviews` reviews.
@@ -271,16 +302,8 @@ export async function approvePlan(
   tasks: readonly PlannedTask[],
   reviews = 3,
 ) {
-  const write = (path: string, text: string) => {
-    mkdirSync(dirname(join(project, ".project", path)), { recursive: true });
-    writeFileSync(join(project, ".project", path), text);
-  };
-  write("STATE.md", state);
-  write("intent/INTENT.md", intent);
-  write("research/RESEARCH.md", research);
-  write("research/SYNTHESIS.md", synthesis);
-  write("plan/PLAN.md", plan(tasks, reviews));
-  for (const item of tasks) write(`tasks/${item.id}-write.md`, task(item, item === tasks[0]));
+  const planning = { ".project/STATE.md": state("plan", "active") };
+  writeFiles(project, { ...decidedFiles, ...planning, ...planFiles(tasks, reviews) });
   const options = { cwd: project, env: engine.variables, encoding: "utf8" } as const;
   const head = execFileSync("git", ["rev-parse", "HEAD"], options).trim();
   const args = ["approve-plan", "--repo", project, "--kind", "plan", "--expected-head", head];
@@ -288,16 +311,8 @@ export async function approvePlan(
   if (approved.status !== 0) throw new Error(approved.stdout);
 }
 
-/**
- * The engine on a worktree of an existing repository, beside the one a thread works in, with an
- * approved plan of the given tasks.
- */
-export async function engineBeside(
-  repository: string,
-  work: string,
-  tasks: readonly PlannedTask[],
-  reviews?: number,
-) {
+/** The engine on a worktree of an existing repository, beside the one a thread works in. */
+async function worktreeBeside(repository: string, work: string) {
   const project = join(work, "project");
   const folders = engineFolders(work);
   const engine = await openGsdPath(folders);
@@ -310,8 +325,26 @@ export async function engineBeside(
   git("fetch", "-q", "origin");
   git("remote", "set-head", "origin", "--auto");
   git("worktree", "add", "-q", "-b", "gsd-path/M001", project);
-  await approvePlan(engine, project, tasks, reviews);
   return { engine, project, proofs: folders.proofs };
+}
+
+/** The same with an approved plan of the given tasks. */
+export async function engineBeside(
+  repository: string,
+  work: string,
+  tasks: readonly PlannedTask[],
+  reviews?: number,
+) {
+  const beside = await worktreeBeside(repository, work);
+  await approvePlan(beside.engine, beside.project, tasks, reviews);
+  return beside;
+}
+
+/** The same with a goal whose decisions are made and which has no plan yet. */
+export async function decidedBeside(repository: string, work: string) {
+  const beside = await worktreeBeside(repository, work);
+  writeFiles(beside.project, decidedFiles);
+  return beside;
 }
 
 /** A scratch project with an approved plan whose only wave has the given tasks. */
