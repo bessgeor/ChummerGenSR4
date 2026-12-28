@@ -697,6 +697,19 @@ test("beside a thread an ability is built without touching the checkout, and a m
   deepStrictEqual([taken.goOn, loop.history(), existsSync(join(loop.folder, tool))], [true, [["ability-1", "merged"]], true]);
 });
 
+test("after an earlier loop's thread an open proposal is revised, and no new ability starts from its coverage", async () => {
+  const loop = harness({ gate: () => "passed", rounds: [change, { [tool]: "class Twist { int turns; }\n" }] });
+  const work = () => abilityWork(loop.dependencies.host, loop.dependencies.selfFolder, null, "wf-1", loop.dependencies.now(), () => false, true);
+  equal(work(), null);
+  match((await loop.develop({ only: "beside", isEarlier: true })).reason, /has not measured its coverage yet/);
+  deepStrictEqual([loop.history(), loop.fake.calls.length], [[], 0]);
+  await loop.develop();
+  loop.pulls[0] = { ...loop.pulls[0]!, comments: [{ authorAssociation: "OWNER", body: "Count the turns." }] };
+  match(work()!, /a reviewer's comment/);
+  await loop.develop({ only: "beside", isEarlier: true });
+  deepStrictEqual(readAbilities(loop.dependencies.selfFolder)[0]!.revisions!.map((item) => item.outcome), ["pushed"]);
+});
+
 test("what runs beside a thread is not taken for interrupted, and a killed one is", async () => {
   const loop = harness();
   recordAbility(loop.dependencies.selfFolder, { abilityId: "ability-0", loopId: "loop-1", thread: "wf-0", signature: "s", startedUtc: "2026-12-24T09:00:00Z", endedUtc: null, title: "Turn", outcome: "running", reason: null, pullRequest: null, commit: null });

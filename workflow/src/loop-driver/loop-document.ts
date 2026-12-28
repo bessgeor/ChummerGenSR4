@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { CoverageOutcomeSchema } from "../coverage/coverage-report.js";
@@ -174,6 +174,26 @@ export function writeLoopDocument(path: string, document: LoopDocument): void {
 
 export function readLoopDocument(path: string): LoopDocument {
   return readDocument(path, LoopDocumentSchema);
+}
+
+/** The thread that ended last in the folder's other loops, or null; a loop whose record cannot be read has none. */
+export function earlierThread(paths: LoopPaths, loopId: string): string | null {
+  if (!existsSync(paths.root)) return null;
+  let last: { readonly thread: string; readonly ended: number } | null = null;
+  for (const name of readdirSync(paths.root)) {
+    if (name === loopId || !name.startsWith("loop-") || !existsSync(paths.document(name))) continue;
+    let iterations: LoopDocument["iterations"];
+    try {
+      iterations = readLoopDocument(paths.document(name)).iterations;
+    } catch {
+      continue;
+    }
+    for (const { thread, endedUtc } of iterations) {
+      const ended = endedUtc === null ? Number.NaN : Date.parse(endedUtc);
+      if (ended > (last?.ended ?? -Infinity)) last = { thread, ended };
+    }
+  }
+  return last?.thread ?? null;
 }
 
 /** The fields of a thread's `outcome.json` the loop reads. */

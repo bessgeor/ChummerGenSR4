@@ -15,11 +15,16 @@ export type BesideJob = {
 /** What came of the job; one that something else cut short is not tried again at once. */
 export type BesideResult = Pick<RepairResult, "reason" | "isCutShort">;
 
+/** The thread that ended last, and whether an earlier loop ran it, as this one has ended none yet. */
+export type LastThread = { readonly thread: string; readonly isEarlier: boolean };
+
 export type BesideDependencies = {
   readonly readLoop: (loopId: string) => LoopDocument | null;
   readonly stopRequested: (loopId: string) => boolean;
-  /** What could be done while a thread of the loop runs, or null; `thread` ended last. */
-  readonly due: (loopId: string, thread: string) => BesideJob | null;
+  /** The thread of the loops before this one that ended last, or null. */
+  readonly earlierThread: (loopId: string) => string | null;
+  /** What could be done while a thread of the loop runs, or null. */
+  readonly due: (loopId: string, last: LastThread) => BesideJob | null;
   /** Why the machine or the subscription has nothing to spare for it now, or null. */
   readonly heldBack: (loopId: string) => string | null;
   readonly log: (line: string) => void;
@@ -73,15 +78,16 @@ export class BesideRound {
 
   /** Starts the job when there is work for it and nothing speaks against it. */
   look(loopId: string): void {
-    const { readLoop, stopRequested, due, log } = this.dependencies;
+    const { readLoop, stopRequested, earlierThread, due, log } = this.dependencies;
     if (this.isBusy) return;
     try {
       if (this.now() < this.restsUntil || stopRequested(loopId)) return;
       const document = readLoop(loopId);
       if (document?.status !== "running" || document.options.pullRequests !== true) return;
-      const thread = document.iterations.filter((item) => item.endedUtc !== null).at(-1)?.thread;
-      if (thread === undefined) return;
-      const job = due(loopId, thread);
+      const own = document.iterations.filter((item) => item.endedUtc !== null).at(-1)?.thread;
+      const thread = own ?? earlierThread(loopId);
+      if (thread === null) return;
+      const job = due(loopId, { thread, isEarlier: own === undefined });
       if (job === null || !this.mayRun(loopId)) return;
       log(`Loop ${loopId}: beside its thread, ${job.reason}.`);
       this.start(loopId, job);
