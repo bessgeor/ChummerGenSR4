@@ -66,15 +66,13 @@ function testErrors(tests: readonly PlannedTest[], goal: SourceGoal): string[] {
   return errors;
 }
 
-/** The errors of a plan, given what it was told; empty when it may be used. */
-export function validatePlan(
+/** The errors of a task, whoever planned it; `criteria` are the names it may serve. */
+export function taskErrors(
   plan: GoalPlan,
   goal: SourceGoal,
   cases: readonly string[],
-  mayPrepare: boolean,
+  criteria: readonly string[],
 ): string[] {
-  if (plan.reason.trim().length === 0) return ["reason is empty"];
-  if (plan.outcome === "stuck") return [];
   const errors: string[] = [];
   const title = plan.title.trim();
   if (title.length === 0 || /[\r\n]/.test(title)) errors.push("title is not one line");
@@ -83,11 +81,9 @@ export function validatePlan(
   }
   if (plan.instructions.every((item) => item.trim().length === 0))
     errors.push("instructions are empty");
-  const sentences = goal.statements.map((_, index) => sentenceId(index));
-  if (plan.serves.length === 0) errors.push("serves is empty");
   for (const name of plan.serves) {
-    if (!sentences.includes(name))
-      errors.push(`serves: '${name}' is none of ${sentences.join(", ")}`);
+    if (!criteria.includes(name))
+      errors.push(`serves: '${name}' is none of ${criteria.join(", ")}`);
   }
   if (plan.acceptance.every((item) => item.trim().length === 0)) errors.push("acceptance is empty");
   errors.push(...testErrors(plan.tests, goal));
@@ -103,6 +99,21 @@ export function validatePlan(
   for (const name of plan.cases) {
     if (!cases.includes(name)) errors.push(`cases: there is no case '${name}'`);
   }
+  return errors;
+}
+
+/** The errors of a plan, given what it was told; empty when it may be used. */
+export function validatePlan(
+  plan: GoalPlan,
+  goal: SourceGoal,
+  cases: readonly string[],
+  mayPrepare: boolean,
+): string[] {
+  if (plan.reason.trim().length === 0) return ["reason is empty"];
+  if (plan.outcome === "stuck") return [];
+  const sentences = goal.statements.map((_, index) => sentenceId(index));
+  const errors = plan.serves.length === 0 ? ["serves is empty"] : [];
+  errors.push(...taskErrors(plan, goal, cases, sentences));
   if (plan.preparatory && !mayPrepare) {
     errors.push(
       "the last accepted tasks were preparatory, so this one must lower the number of uses",

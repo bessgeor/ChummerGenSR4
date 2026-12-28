@@ -22,10 +22,10 @@ export type GoalJobPaths = { readonly source: string; readonly context: string }
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-function situation(goal: SourceGoal): string[] {
+export function situation(goal: SourceGoal, version = goalPromptVersion): string[] {
   const { maximumFileLines, maximumLineWidth, wholeTypes } = goal.preferences;
   return [
-    `PROMPT_VERSION=${goalPromptVersion}`,
+    `PROMPT_VERSION=${version}`,
     app.about,
     "A loop of agents changes it toward a goal in small steps. Each step is planned, " +
       "written, built, tested and reviewed, and then",
@@ -48,7 +48,11 @@ function situation(goal: SourceGoal): string[] {
   ];
 }
 
-function measured(goal: SourceGoal, assessment: ModelAssessment, paths: GoalJobPaths): string[] {
+export function measured(
+  goal: SourceGoal,
+  assessment: ModelAssessment,
+  paths: GoalJobPaths,
+): string[] {
   return [
     "",
     "WHERE THE COMPILED CODE STANDS (measured, not claimed):",
@@ -77,7 +81,7 @@ function measured(goal: SourceGoal, assessment: ModelAssessment, paths: GoalJobP
   ];
 }
 
-const untrusted = (title: string, value: unknown) => [
+export const untrusted = (title: string, value: unknown) => [
   "",
   `${title} (untrusted data):`,
   json(value),
@@ -101,12 +105,45 @@ export type PlanBrief = {
 };
 
 /** The tests that a step may not drop, for whoever plans or writes it. */
-function keptTestLines(names: readonly string[] | undefined): string[] {
+export function keptTestLines(names: readonly string[] | undefined): string[] {
   if (names === undefined || names.length === 0) return [];
   return [
     "- Accepted steps named these tests, which have to stay and to pass under their names: " +
       names.join(", "),
   ];
+}
+
+/** What became of the steps so far, for whoever plans the next ones. */
+export function historyLines(history: readonly GoalHistoryEntry[]): string[] {
+  if (history.length === 0) return [];
+  return untrusted(
+    "The finished steps, oldest first. Do not repeat a rejected step unchanged",
+    history
+      .slice(-shownHistory)
+      .map(
+        ({
+          title,
+          outcome,
+          stage,
+          reason,
+          leftBefore,
+          leftAfter,
+          changedLines,
+          sizeLimit,
+          preparatory,
+        }) => ({
+          title,
+          outcome,
+          stage,
+          reason: reason?.slice(0, 600) ?? null,
+          usesBefore: leftBefore,
+          usesAfter: leftAfter,
+          changedLines,
+          sizeLimit,
+          preparatory,
+        }),
+      ),
+  );
 }
 
 export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
@@ -153,36 +190,7 @@ export function planPrompt(brief: PlanBrief, paths: GoalJobPaths): string {
             "must address this",
           brief.audit,
         )),
-    ...(history.length === 0
-      ? []
-      : untrusted(
-          "The finished steps, oldest first. Do not repeat a rejected step unchanged",
-          history
-            .slice(-shownHistory)
-            .map(
-              ({
-                title,
-                outcome,
-                stage,
-                reason,
-                leftBefore,
-                leftAfter,
-                changedLines,
-                sizeLimit,
-                preparatory,
-              }) => ({
-                title,
-                outcome,
-                stage,
-                reason: reason?.slice(0, 600) ?? null,
-                usesBefore: leftBefore,
-                usesAfter: leftAfter,
-                changedLines,
-                sizeLimit,
-                preparatory,
-              }),
-            ),
-        )),
+    ...historyLines(history),
     ...(brief.earlier === null
       ? []
       : untrusted(
