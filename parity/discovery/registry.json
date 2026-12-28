@@ -13321,6 +13321,79 @@
       "admittedUtc": "2026-12-27T05:45:36.512Z"
     },
     {
+      "case": "build-rigger@frmcreate-txtalias-textchanged-28850fc2",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-txtalias-textchanged-28850fc2",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "alias-before"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAlias",
+          "value": "Wrench"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "alias-first"
+        },
+        {
+          "type": "setValue",
+          "control": "txtAlias",
+          "value": "Road Runner"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "alias-second"
+        }
+      ],
+      "actionsSha256": "719c026e59500ad34ed0b437f2e7cc25a9af67c32620a8fdc3f7fe93b58dfc05",
+      "target": "frmCreate#txtAlias_TextChanged",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.txtAlias.TextChanged"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCreate#txtAlias_TextChanged/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
+    },
+    {
       "case": "build-rigger@frmcreatespell-cborange-selectedindexchanged-a0641102",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -36697,6 +36770,142 @@
       "admittedUtc": "2026-12-26T05:08:19.710Z"
     },
     {
+      "case": "career-rigger_optional_career@frmcareer-cmsvehicleammofullburst-click-91ff346e",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammofullburst-click-91ff346e",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "6"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 2000
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-loaded"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Full Burst (10 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-ammo-full-burst"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Long Burst (6 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-empty"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Full Burst (10 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "out-of-ammo-full-burst"
+        }
+      ],
+      "actionsSha256": "db21dd88ab71abab76be0cae95e7bf30cb3671b53cd24e2b9079eb900d1e026e",
+      "target": "frmCareer#cmsVehicleAmmoFullBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsVehicleAmmoFullBurst.Click",
+          "frmCareer.cmsVehicleAmmoFullBurst.Click#Message_NotEnoughAmmoFullBurst",
+          "frmCareer.cmsVehicleAmmoFullBurst.Click#Message_OutOfAmmo"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCareer#cmsVehicleAmmoFullBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmcareer-cmsvehicleammolongburst-click-58ad676e",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -36932,6 +37141,142 @@
         ]
       },
       "admittedUtc": "2026-12-27T15:13:25.818Z"
+    },
+    {
+      "case": "career-rigger_optional_career@frmcareer-cmsvehicleammoshortburst-click-f8a39bfc",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-cmsvehicleammoshortburst-click-f8a39bfc",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "AK-97"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponBuyAmmo"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ammo: Regular Ammo"
+        },
+        {
+          "type": "setValue",
+          "control": "nudGearQty",
+          "value": "2"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1500
+        },
+        {
+          "type": "click",
+          "control": "cmdReloadWeapon"
+        },
+        {
+          "type": "click",
+          "control": "cmdWeaponMoveToVehicle"
+        },
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "AK-97"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapon-two-rounds"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Short Burst (3 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "shortened-short-burst-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Single Shot (1 bullet)"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Short Burst (3 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "single-shot-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdFireVehicleWeapon",
+          "item": "Short Burst (3 bullets)"
+        },
+        {
+          "type": "capture",
+          "name": "out-of-ammo-prompt"
+        }
+      ],
+      "actionsSha256": "961e24ec31f0a25e94bd629b795d3a7615c349b48ff3d4244cbbed53266a05fc",
+      "target": "frmCareer#cmsVehicleAmmoShortBurst_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsVehicleAmmoShortBurst.Click",
+          "frmCareer.cmsVehicleAmmoShortBurst.Click#Message_NotEnoughAmmoShortBurstShort"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCareer#cmsVehicleAmmoShortBurst_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
     },
     {
       "case": "career-rigger_optional_career@frmcareer-cmsvehicleammosuppressivefire-click-7af78c24",
@@ -42604,6 +42949,127 @@
         ]
       },
       "admittedUtc": "2026-12-27T01:46:28.652Z"
+    },
+    {
+      "case": "career-test_adept@frmcareer-cmdimproveinitiation-click-8a5d297b",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-cmdimproveinitiation-click-8a5d297b",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "click",
+          "control": "cmdKarmaGained"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "setValue",
+          "control": "nudAmount",
+          "value": "40"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-karma-expense"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "initiate-grade-one"
+        },
+        {
+          "type": "click",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "cannot-increase-grade"
+        }
+      ],
+      "actionsSha256": "a095ba0418b9f2c5ee3228ba1b51d3200769b0327785c249426eb578e7a64a8f",
+      "target": "frmCareer#cmdImproveInitiation_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmdImproveInitiation.Click#Message_CannotIncreaseInitiateGrade",
+          "frmCareer.cmdImproveInitiation.Click#Message_ConfirmKarmaExpense"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCareer#cmdImproveInitiation_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
     },
     {
       "case": "career-test_adept@frmcareer-tabadept-152801cb",
@@ -48840,6 +49306,161 @@
         ]
       },
       "admittedUtc": "2026-12-26T05:50:17.990Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tsgearname-click-199bfdea",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tsgearname-click-199bfdea",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Datasoft (Rating 6) (Mundane Critters)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear",
+          "item": "Name Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enter a new name for this Gear (or blank to remove)."
+        },
+        {
+          "type": "capture",
+          "name": "name-gear-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "01333e518d7339f7d4b4dead9437a62727efa4c54278430eb0ececfcdd3521ff",
+      "target": "frmCareer#tsGearName_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.cmsGear.Opening",
+          "frmCareer.tsGearName.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCareer#tsGearName_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tsmartialartsaddadvantage-click-6f475879",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tsmartialartsaddadvantage-click-6f475879",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt",
+          "item": "Add Advantage"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-after"
+        }
+      ],
+      "actionsSha256": "10e79349c3a3ebbf6eacb7a81f6ea3eadae2bce16df119a8e2e302beafd44513",
+      "target": "frmCareer#tsMartialArtsAddAdvantage_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.tsMartialArtsAddAdvantage.Click",
+          "frmCareer.tsMartialArtsAddAdvantage.Click#Message_SelectMartialArtAdvantage"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261227T160946Z-8669fcdb",
+        "runId": "20261228T003206Z-dfb61ff4",
+        "records": [
+          "disc-wf-20261227T160946Z-8669fcdb/rank/1",
+          "disc-wf-20261227T160946Z-8669fcdb/frmCareer#tsMartialArtsAddAdvantage_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-28T00:42:00.434Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tsmartialartsnotes-click-bd028a5b",

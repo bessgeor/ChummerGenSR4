@@ -22,6 +22,8 @@ export type AbilityEvidence = {
   readonly trial: string;
   /** The captures of the trial in which the two apps differ. */
   readonly differing: readonly string[];
+  /** The planned items that the changed program counts as covered by the trial; absent in an older record. */
+  readonly counted?: readonly string[];
   /** Whether window tests of the change ran on the loop's machine, too. */
   readonly ranWindowTests?: boolean;
   /** Those that still failed there. Their messages stay on the machine: they may hold the title of any window open on it. */
@@ -49,6 +51,7 @@ export function describeAbility(evidence: AbilityEvidence, names: readonly strin
     "", "## Verification", "",
     `- The new tests (${tests.map((path) => `\`${path}\``).join(", ")}) pass with this change and not without it.`,
     "- The changed capture tool ran the trial below on the original and the rebuilt app on a real desktop: every action succeeded, and the original app looked different after it. The unchanged tool does not pass the trial, which for a new kind of action says only that it does not know it.",
+    ...(evidence.counted === undefined ? [] : [`- With the change, the coverage counts ${evidence.counted.length} of the items above as reached by that trial.`]),
     ...(evidence.ranWindowTests === true ? [failedWindows.length === 0 ? "- The window tests it adds passed on that desktop, too." : "- **Window tests it adds failed on that desktop**, as below. CI has to settle whether that is the change's fault or the desktop's, such as another window over the test's."] : []),
     differing.length === 0 ? "- Both apps looked the same in that trial." : `- In that trial the two apps differ in ${differing.map((name) => `\`${name}\``).join(", ")}: a real difference, or something the comparison has to settle.`,
     `- A reviewer approved it${revised === 0 ? "" : ` after ${revised} ${revised === 1 ? "revision" : "revisions"}`}.`,

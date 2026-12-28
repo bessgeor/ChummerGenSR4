@@ -66,6 +66,41 @@ function isOpen({ exit, now, tools }: FindingNow): boolean {
   return last.outcome === "not_merged";
 }
 
+/** The goal that the work a finding is about was for; null for none. */
+const goalServed = (
+  retro: RetroDocument,
+  finding: FindingNow,
+  records: readonly EvalRecord[],
+  goals: RunGoals,
+): string | null =>
+  goalOf(jobsShown(retro, finding, records).flatMap((shown) => shown.jobs), goals);
+
+const lastOfEach = (retros: readonly RetroNow[]): RetroNow[] => [
+  ...new Map(retros.map((item) => [item.retro.topic, item] as const)).values(),
+];
+
+/**
+ * Why the loop never builds anything for a finding that asks for it, for each such finding of the
+ * last retro of its kind, in words.
+ */
+export function leftToPerson(
+  retros: readonly RetroNow[],
+  records: readonly EvalRecord[],
+  goals: RunGoals,
+  openGoals: ReadonlySet<string>,
+): ReadonlyMap<FindingNow, string> {
+  const left = new Map<FindingNow, string>();
+  for (const { retro, findings } of lastOfEach(retros)) {
+    for (const finding of findings.filter(isOpen)) {
+      const goal = goalServed(retro, finding, records, goals);
+      if (goal === null) left.set(finding, "its runs worked for no goal");
+      else if (!openGoals.has(goal))
+        left.set(finding, `its runs worked for the goal ${goal}, which is not open`);
+    }
+  }
+  return left;
+}
+
 /**
  * The finding whose tool the loop builds next, or null. Only the last retro of each kind counts,
  * as it names again what is still open, and only findings about the work of a goal that is still
@@ -82,11 +117,9 @@ export function dueTool(
   if (tools.some((tool) => tool.outcome === "proposed" || tool.outcome === "waiting")) return null;
   const lately = tools.filter((tool) => now.getTime() - Date.parse(tool.startedUtc) < 86_400_000);
   if (lately.filter((tool) => tool.outcome === "blocked").length >= blockedToolsPerDay) return null;
-  const last = new Map(retros.map((item) => [item.retro.topic, item] as const));
-  for (const { retro, findings } of last.values()) {
+  for (const { retro, findings } of lastOfEach(retros)) {
     for (const finding of findings.filter(isOpen)) {
-      const jobs = jobsShown(retro, finding, records).flatMap((shown) => shown.jobs);
-      const goal = goalOf(jobs, goals);
+      const goal = goalServed(retro, finding, records, goals);
       if (goal !== null && openGoals.has(goal)) return { retro, finding, goal };
     }
   }

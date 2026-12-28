@@ -36,8 +36,9 @@ import { rulesInForce } from "../goal/rules-in-force.js";
 import { standingLines } from "../goal/goals-here.js";
 import { processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
-import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
+import { earlierThread, loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
 import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboard.js";
+import { trialCount } from "./count-trial.js";
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
@@ -150,25 +151,28 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     await memory().wait("check beside the thread", { signal: program.signal });
     return program.node(...run);
   }, program.signal);
-  const develop = (request: AbilityRequest, ends: AbortSignal) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
-    ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
-    ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
-    ...(request.only === "beside" ? besideThread(request.loopId, program) : {}),
-  }, request), ends);
+  const develop = (request: AbilityRequest, ends: AbortSignal) => withProgram(request.loopId, request.thread, (program, context) => {
+    const beside = request.only === "beside" ? besideThread(request.loopId, program) : {};
+    return developAbility({
+      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
+      ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
+      countTrial: trialCount(repositoryRoot, harnessRoot, { ...program, ...beside }.node), ...beside,
+    }, request);
+  }, ends);
   const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (topic, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
     ...context, quota: program.quota, agents: guarded(context.agents, besideThread(loopId, program).beforeJob),
   }, topic), AbortSignal.any([signal, ending])));
-  const tool = (loopId: string, thread: string) => toolWork(workflowPaths(repositoryRoot), now, (due, ending) => withProgram(loopId, thread, (program, context) => buildTool({
-    ...program, ...besideThread(loopId, program), newToolId: () => newThreadId(now(), "tool"), copyEvidence: evidenceFrom(context.paths),
+  const tool = (loopId: string, thread: string) => toolWork(workflowPaths(repositoryRoot), now, { host: programIn(selfFolder).host, isLimited }, (due, ending) => withProgram(loopId, thread, (program, context) => buildTool({
+    ...program, ...besideThread(loopId, program), newToolId: () => newThreadId(now(), "tool"), isLimited, copyEvidence: evidenceFrom(context.paths),
   }, loopId, due), AbortSignal.any([signal, ending])));
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
-    readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log,
-    due: (loopId, thread) => {
+    readLoop, stopRequested: (loopId) => stopRequested(paths, loopId), log, earlierThread: (loopId) => earlierThread(paths, loopId),
+    due: (loopId, { thread, isEarlier }, awaiting) => {
       if (readControl(paths.folder(loopId)).paused) return null;
-      const ability = abilityWork(programIn(selfFolder).host, selfFolder, threadFolder(thread), thread, now(), isLimited, true);
-      if (ability === null) return tool(loopId, thread) ?? retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
-      return { reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside" }, AbortSignal.any([signal, ending])) };
+      const ability = awaiting.has("ability") ? null : abilityWork(programIn(selfFolder).host, selfFolder, isEarlier ? null : threadFolder(thread), thread, now(), isLimited, true);
+      if (ability === null) return (awaiting.has("tool") ? null : tool(loopId, thread)) ?? retro(loopId, thread) ?? aheadWork(repositoryRoot, paths.folder(loopId), readLoop(loopId)!, () => stopRequested(paths, loopId), log, signal);
+      return { kind: "ability", reason: ability, run: (ending) => develop({ loopId, thread, isIdle: false, only: "beside", isEarlier }, AbortSignal.any([signal, ending])) };
     },
     heldBack: () => memory().shortage() ?? (isLimited() ? "the week has little room in the subscription" : null),
   });

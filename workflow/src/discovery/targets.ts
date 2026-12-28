@@ -2,7 +2,7 @@ import { z } from "zod";
 import { adapter } from "../adapter.js";
 import { selectionEvents } from "../inventory/coverage-manifest.js";
 import type { CoverageManifest } from "../inventory/coverage-manifest-document.js";
-import { hoveredTooltip, isProvable, menusOf } from "../inventory/reach.js";
+import { hoveredTooltip, isProvable, menusOf, tellingControls, toldMenus } from "../inventory/reach.js";
 import type { InventoryClass, InventoryControl, SourceInventory } from "../inventory/source-inventory-document.js";
 
 /** The form a character opens in, by mode; the suite's cases show one of them. */
@@ -18,7 +18,8 @@ const TargetControlSchema = z.strictObject({ name: z.string().min(1), type: z.st
 
 export const TargetSchema = z.strictObject({
   /**
-   * `<Class>/<page>/…` for a group of controls, `<Class>.<tabControl>#selection` for a tab control's selection bindings,
+   * `<Class>/<page>/…` for a group of controls, `<Class>/<page>/…#menu-<menu>` for a context menu and the items of it that
+   * a capture of the shown menu can tell, `<Class>.<tabControl>#selection` for a tab control's selection bindings,
    * `<Class>#<handler>` for the provable bindings a handler handles, or `<Class>/<page>/…#tooltips-<control>` for a group of
    * controls whose tooltips no case shows, named by the first.
    */
@@ -49,7 +50,7 @@ export const TargetSchema = z.strictObject({
   prompts: z.array(z.strictObject({ interaction: z.string().min(1), id: z.string().min(1), text: z.string().min(1).nullable() })),
   /** The inventory's names of a `tooltips` target's tooltips, `<Class>.<control>` or `<Class>.<tree>.nodes`; absent otherwise. */
   tooltips: z.array(z.string().min(1)).optional(),
-  /** For a `tooltips` target, what proves it, which no prompt text says; absent otherwise. */
+  /** For a `tooltips` target or a menu's `controls` target, what proves it, which no prompt text says; absent otherwise. */
   proof: z.string().min(1).optional(),
 });
 export type Target = z.infer<typeof TargetSchema>;
@@ -97,6 +98,13 @@ export type TargetInput = {
 const tooltipProof = "A hover on one of these controls, directly followed by a capture that shows its tooltip, proves that tooltip. "
   + "That capture proves nothing else, so capture what an action did before hovering. "
   + "On a tree view the hover rests on the selected node, whose note is the tooltip: the selected node must have a note, so select one that has.";
+/** What a menu's target says proves it: the versioned prompt texts list no `contextMenu` without item. */
+function menuProofText(menu: string, controls: readonly InventoryControl[]): string {
+  return `A contextMenu with item null on ${controls.map((control) => control.name).join(" or ")}, directly followed by a capture, `
+    + `shows the menu ${menu}; that capture proves the menu, its items and its Opening. `
+    + "It proves nothing else, so capture what an action did before opening the menu. "
+    + "On a tree view the menu is that of the selected node, so first select a node that has this menu.";
+}
 /** The most tooltips one target asks for: a plan has few captures, and each tooltip needs its own. */
 const maximumTooltips = 3;
 
@@ -235,7 +243,8 @@ function tooltipTargets(
 }
 
 /**
- * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, tab
+ * The targets of a baseline: unobserved controls of the active and reachable classes grouped by class and page chain, those
+ * of a context menu that a capture can tell grouped by menu (see `toldMenus`), tab
  * controls with unexercised selection bindings, handlers with provable bindings (see `isProvable`) that are unexercised or
  * have unproved prompts (see `countedPrompts`), and unshown tooltips (see `tooltipTargets`). Every other unexercised binding
  * is out of reach. What the registry proved for this source counts as covered. A selection binding is proved by a tab
@@ -251,15 +260,22 @@ export function computeTargets(input: TargetInput): TargetsDocument {
   for (const item of input.inventory.classes) {
     const mode = modeOfForm(item.name);
     const byName = new Map(item.controls.map((entry) => [entry.name, entry]));
+    // A shown menu and its items are seen together, by opening it: each menu is a target of its own.
+    const menuOfMember = new Map([...toldMenus(item)].flatMap(([menu, items]) => [menu, ...items.values()].map((name) => [name, menu] as const)));
     for (const control of item.controls) {
       if (statuses.get(`${item.name}.${control.name}`) !== "unobserved") continue;
       if (input.provedControls.has(`${item.name}.${control.name}`)) {
         coveredByRegistry.controls++;
         continue;
       }
-      const pages = pageChain(item, control);
-      const id = targetId(item.name, pages);
-      const target = groups.get(id) ?? { id, kind: "controls" as const, class: item.name, mode, pages, controls: [], tabControl: null, interactions: [], prompts: [] };
+      const menu = menuOfMember.get(control.name);
+      const openers = menu === undefined ? [] : tellingControls(item, menu);
+      const pages = menu === undefined ? pageChain(item, control) : commonPages(openers.map((opener) => pageChain(item, opener)));
+      const id = menu === undefined ? targetId(item.name, pages) : `${targetId(item.name, pages)}#menu-${menu}`;
+      const target = groups.get(id) ?? {
+        id, kind: "controls" as const, class: item.name, mode, pages, controls: [], tabControl: null, interactions: [], prompts: [],
+        ...(menu === undefined ? {} : { proof: menuProofText(menu, openers) }),
+      };
       target.controls.push({ name: control.name, type: control.type, text: control.text });
       groups.set(id, target);
     }

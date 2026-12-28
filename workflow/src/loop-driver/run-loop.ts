@@ -5,6 +5,7 @@ import type { SqliteSaver } from "@langchain/langgraph-checkpoint-sqlite";
 import { openCheckpointSaver } from "../graph/checkpoint-database.js";
 import type { ComposedWorkflow } from "../compose-workflow.js";
 import type { EvalContext } from "../evals/eval-context.js";
+import { processBranchGit } from "../git/branch-git.js";
 import { graphEnded } from "../graph/graph-ended.js";
 import { blockGoal, goalsMetHere } from "../goal/goals-here.js";
 import { newThreadId, recursionLimit, setupErrorStatus } from "../graph/run-workflow.js";
@@ -16,7 +17,8 @@ import { findRecord, storedRecord } from "../evals/eval-record.js";
 import { readFixEvidence } from "../publication/fix-evidence.js";
 import { publishChanges } from "../publication/publish-changes.js";
 import { readTuningEvidence } from "../publication/tuning-evidence.js";
-import { gitHubHost, type Gh } from "../publication/pull-request-host.js";
+import { gitHubHost, processGh, type Gh } from "../publication/pull-request-host.js";
+import { isOwnProject } from "../project-root.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { invokePausable, type LoopThread, type PauseGate } from "../loop/loop-control.js";
 import { LoopMonitor } from "../loop/loop-monitor.js";
@@ -52,6 +54,12 @@ export type LoopHost = {
   readonly log: (line: string) => void;
 };
 
+/** The harness's repository, when the loop works on a project in another. */
+function programHost(harnessRoot: string) {
+  const git = processBranchGit(harnessRoot);
+  return { git, host: gitHubHost(git, processGh(harnessRoot)) };
+}
+
 /** Whether the automatic tuning's state holds the tuning `tuningId`, in progress or ended. */
 export function startedAutoTuning(evalsFolder: string, tuningId: string): boolean {
   const state = readAutoTuning(evalsFolder);
@@ -84,7 +92,7 @@ export function hostLoopSteps(loopId: string, host: LoopHost): LoopSteps {
     publish: () => publishChanges({
       git: evalContext.branchGit, host: gitHubHost(evalContext.branchGit, host.gh), now, stopRequested: () => stopRequested(paths, loopId), log: (line) => log(`Loop ${loopId}: ${line}`),
       evidence: (threadId, clusterId) => readFixEvidence(host.threadFolder(threadId), clusterId, async (recordId) => (await findRecord(evalContext.store, recordId)).agent.model),
-      metGoals: () => goalsMetHere(evalContext.paths),
+      metGoals: () => goalsMetHere(evalContext.paths), program: isOwnProject(evalContext.paths.repositoryRoot) ? null : programHost(evalContext.paths.harnessRoot),
       mergeTurn: () => mergeTurn(process.env, evalContext.signal),
       registry: registryPaths(evalContext.paths.repositoryRoot), names, modelOf, tuningEvidence: (cycle) => readTuningEvidence(evalContext.paths.evalsFolder, cycle, modelOf),
       sleep: (milliseconds) => delay(milliseconds, undefined, evalContext.signal === undefined ? {} : { signal: evalContext.signal }),
