@@ -7,6 +7,11 @@
   ],
   "step": "discover",
   "targetsPerThread": 10,
+  "blocks": {
+    "read-fixtures": "character-facts",
+    "compare-files": "same-text",
+    "compare-pictures": "picture-differences"
+  },
   "measure": {
     "tool": "coverage",
     "library": "ChummerGenSR4.Core.dll",
