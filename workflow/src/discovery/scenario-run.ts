@@ -19,6 +19,7 @@ import { captureOptions, fixtureCases, readBaseline } from "./discovery-service.
 import type { DiscoveryStateValue, Execution, Registered, ScenarioJob } from "./discovery-state.js";
 import { scenarioActions } from "./plan-validator.js";
 import { isProven, proveScenarios, scenarioYield, type ScenarioProof } from "./proof.js";
+import { rankVerdictPaths, recordRankVerdicts, type RankVerdict } from "./rank-verdicts.js";
 import type { RegistryEntry } from "./registry-document.js";
 import { admit, emptyRegistry, provedFor, readRegistry, removeRegistry, writeRegistry, type RegistryPaths } from "./registry.js";
 import { actionsSha256, fixtureReference, writeScenarioCaseFile } from "./scenario-cases.js";
@@ -152,7 +153,8 @@ export class ScenarioRun {
           ...(proof.proofs.tooltips === undefined ? {} : { tooltips: [...proof.proofs.tooltips] }),
         },
         visual: { outcome: proof.visual!.outcome, differing: [...proof.visual!.differing] },
-        provenance: { thread: state.threadId, runId: state.execution!.runId, records: [state.rankJob.answer!.recordId, job.answer!.recordId] }, admittedUtc,
+        // The record of the job that judged the target: of an earlier rank when its verdict was carried over.
+        provenance: { thread: state.threadId, runId: state.execution!.runId, records: [prepared.carried?.[job.targetId]?.recordId ?? state.rankJob.answer!.recordId, job.answer!.recordId] }, admittedUtc,
       }];
     });
     const admission = admit(registry, candidates);
@@ -166,6 +168,7 @@ export class ScenarioRun {
     });
     const recorded = updateAttempts(paths, (document) => recordAttempts(document, prepared.sourceSha256, state.threadId, attempts, admittedUtc));
     const rankings = state.rankJob.answer?.output.rankings ?? [];
+    this.keepVerdicts(state, admittedUtc);
     const after = attemptsFor(recorded, prepared.sourceSha256);
     const timings = readCaseFile(state.options.caseFile);
     await this.label(state, store, proofs, {
@@ -189,20 +192,34 @@ export class ScenarioRun {
     };
   }
 
+  /** Stores what this thread's rank judged, for later discoveries to carry over. */
+  private keepVerdicts(state: DiscoveryStateValue, judgedUtc: string): void {
+    const keys = state.prepared?.rankKeys;
+    const answer = state.rankJob.answer;
+    if (keys === undefined || answer === null) return;
+    const verdicts = Object.fromEntries(answer.output.rankings.flatMap((ranking): [string, RankVerdict][] => {
+      const key = keys[ranking.targetId];
+      return key === undefined ? [] : [[ranking.targetId, { key, ranking, recordId: answer.recordId, thread: state.threadId, judgedUtc }]];
+    }));
+    recordRankVerdicts(rankVerdictPaths(this.dependencies.folders), verdicts);
+  }
+
   private async label(
     state: DiscoveryStateValue, store: BaseStore, proofs: Readonly<Record<string, ScenarioProof>>, measured: Pick<DiscoveryLabel, "provedBefore" | "measuredUnder">,
     labelledUtc: string,
   ): Promise<void> {
+    // What the thread's rank record is measured by: the outcomes of the targets it judged, not of carried ones.
     const outcomes: DiscoveryOutcome[] = [];
     for (const job of Object.values(state.scenarios)) {
       const proof = job.case === null ? undefined : proofs[job.case];
       const outcome = scenarioOutcome(job, proof);
       if (outcome === null) continue;
-      outcomes.push(outcome);
+      if (state.prepared?.carried?.[job.targetId] === undefined) outcomes.push(outcome);
       const differing = proof?.execution === "executed" ? proof.visual!.differing.length : null;
       await setLabels(store, { jobKind: "scenario", recordId: job.answer!.recordId }, { discovery: { outcome, differing, yield: scenarioYield(proof), ...measured, labelledUtc } });
     }
-    if (state.rankJob.answer === null) return;
+    // An answer of carried verdicts alone names an earlier thread's record, whose label stays as that thread set it.
+    if (state.rankJob.answer === null || !state.rankJob.records.includes(state.rankJob.answer.recordId)) return;
     const executed = outcomes.filter((outcome) => outcome === "proven" || outcome === "not-proven");
     const rank: DiscoveryOutcome = outcomes.includes("proven") ? "proven" : executed.length > 0 ? "not-proven" : "untested";
     await setLabels(store, { jobKind: "rank", recordId: state.rankJob.answer.recordId }, { discovery: { outcome: rank, differing: null, yield: null, provedBefore: null, measuredUnder: null, labelledUtc } });

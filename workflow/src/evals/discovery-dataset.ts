@@ -220,8 +220,8 @@ export function frozenDiscoveryCheck(threadFolder: (threadId: string) => string)
 }
 
 /**
- * A scenario record's gold is its proven plan; a rank record's is what its thread's scenarios showed: the targets proven, and those
- * that executed without proof. A scenario that did not execute says nothing about its target.
+ * A scenario record's gold is its proven plan; a rank record's is what its thread's scenarios showed of the targets it ranked: those
+ * proven, and those that executed without proof. A scenario that did not execute says nothing about its target.
  */
 function goldOf(record: EvalRecord, scenariosByThread: ReadonlyMap<string, readonly EvalRecord[]>): DiscoveryDatasetItem["gold"] {
   if (record.jobKind === "scenario") {
@@ -229,8 +229,8 @@ function goldOf(record: EvalRecord, scenariosByThread: ReadonlyMap<string, reado
     const plan = ScenarioOutputSchema.parse(record.output).plan!;
     return { kind: "scenario", case: plan.case, selectedTabs: selectedTabNames(plan.actions), actedControls: actedControlNames(plan.actions) };
   }
-  RankOutputSchema.parse(record.output);
-  const scenarios = scenariosByThread.get(record.threadId) ?? [];
+  const ranked = new Set(RankOutputSchema.parse(record.output).rankings.map((ranking) => ranking.targetId));
+  const scenarios = (scenariosByThread.get(record.threadId) ?? []).filter((item) => ranked.has(item.subject.id));
   const targets = (outcome: string) => [...new Set(scenarios.filter((item) => item.labels.discovery!.outcome === outcome).map((item) => item.subject.id))].sort();
   return { kind: "rank", proven: targets("proven"), notProven: targets("not-proven") };
 }

@@ -3,6 +3,7 @@ import type { AgentFailureKind } from "../agents/agent-job.js";
 import type { AgentSettings } from "../agents/agent-settings.js";
 import type { JobAnswer, QuotaWaitMark } from "../diagnosis/cluster-diagnosis.js";
 import type { OutOfReach } from "../loop/coverage-record.js";
+import type { Attempt } from "./attempts-document.js";
 import type { RunOptions } from "../options/run-options.js";
 import type { InputFingerprints } from "../steps/input-fingerprints.js";
 import type { DispatchedTuning } from "../tuning/tuning.js";
@@ -83,6 +84,24 @@ export type Prepared = {
   readonly coveredTargets?: readonly string[];
   /** What was written ahead for this thread; absent when nothing was. */
   readonly ahead?: WrittenAhead;
+  /**
+   * The verdicts of earlier rank jobs that still hold, by target ID; their targets are not in the sealed rank context. Absent when
+   * none holds, and in a thread prepared before verdicts were kept.
+   */
+  readonly carried?: Readonly<Record<string, CarriedVerdict>>;
+  /**
+   * The key each verdict of this thread's rank is stored under, by target ID: of what the job that judged it saw. Absent in a
+   * thread prepared before verdicts were kept, which stores none.
+   */
+  readonly rankKeys?: Readonly<Record<string, string>>;
+};
+
+/** A verdict taken over from an earlier rank job, with the target's attempts as this thread found them. */
+export type CarriedVerdict = {
+  readonly ranking: Ranking;
+  readonly recordId: string;
+  readonly judgedUtc: string;
+  readonly attempts: readonly Attempt[];
 };
 
 export type Coverage = { readonly controls: { readonly active: number; readonly observed: number }; readonly interactions: { readonly active: number; readonly exercised: number } };
