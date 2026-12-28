@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { basename, join } from "node:path";
 import { planCases, type PlannedCase } from "../cases/case-plan.js";
 import { SetupError } from "../host/setup-error.js";
-import { isAncestor, isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
+import { isExpected, NotMerged, StillWaiting, type MergeDependencies } from "../publication/merge-once-passed.js";
 import type { PullRequest, PullRequestHost } from "../publication/pull-request-host.js";
 import { abilityOutcomes, notDue, readAbilities, readGap, recordAbility, type Ability, type Gap, type Revision } from "./ability-history.js";
 import {
@@ -10,7 +10,7 @@ import {
   type AbilityChange, type AbilityPlan, type Trial,
 } from "./ability-prompts.js";
 import { abilityBranch, commitAbility, commitRevision, openAbility, pushRevision, type AbilityEvidence } from "./ability-publication.js";
-import { objectionTo, unpushed, type Objection } from "./ability-revision.js";
+import { keptOpen, leftWork, objectionTo, unpushed, type Objection } from "./ability-revision.js";
 import { countedItems, judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
@@ -21,13 +21,11 @@ import { recordName } from "./self-specs.js";
 import { roles, waitingMilliseconds, type CheckoutDependencies, type RepairResult } from "./self-repair.js";
 import { isContract, newHostedTest } from "./self-scope.js";
 import { readTools, recordTool } from "./tool-history.js";
-import { Ended, SelfWork, textOf, workBranch, type SelfWorkDependencies } from "./self-work.js";
+import { Ended, SelfWork, textOf, type SelfWorkDependencies } from "./self-work.js";
 
 const maximumRounds = 6;
 /** How often window tests that fail on this machine send a change back. After that CI, whose screen nobody uses, has to settle it. */
 const maximumWindowFailures = 2;
-/** How many characters of what is still open a revision keeps for the next one. */
-const keptOpen = 4_000;
 
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
 export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
@@ -259,15 +257,6 @@ export async function developAbility(dependencies: AbilityDependencies, request:
     const specs = specsIn(git, tip, name);
     return treeWithOpen(dependencies, name, abilityRecord(evidence, names, specs), specs, tip);
   };
-  /** What the last revision wrote on top of the proposal's commit and did not push, or null. */
-  const leftWork = (item: Ability): { readonly tip: string; readonly why: string; readonly trial: string | null } | null => {
-    const reasons = (item.revisions ?? []).filter((past) => past.commit === item.commit).map((past) => past.reason ?? "it was interrupted");
-    const past = (item.revisions ?? []).filter((other) => other.commit === item.commit);
-    const open = [...new Set(past.flatMap((other) => other.open ?? []))].slice(-2);
-    const why = [[...new Set(reasons)].join("\nand then: "), ...open.map((points) => `This was open, and may be answered by now: ${points}`)].join("\n");
-    const tip = git(["for-each-ref", "--format=%(objectname)", `refs/heads/${workBranch(item.abilityId)}`]).trim();
-    return tip !== "" && tip !== item.commit && isAncestor(git, item.commit!, tip) ? { tip, why, trial: past.flatMap((other) => other.trial ?? []).at(-1) ?? null } : null;
-  };
   /** Revises an open proposal; whatever comes of it, the proposal stays open and waits for a review. */
   const revise = async (item: Ability, pull: PullRequest, objection: Objection): Promise<RepairResult> => {
     const { abilityId } = item;
@@ -301,7 +290,7 @@ export async function developAbility(dependencies: AbilityDependencies, request:
       log(`Ability ${abilityId}: revising it for ${objection.what}.`);
       const base = git(["merge-base", item.commit, host.fetch(pull.base)!]).trim();
       const work = new AbilityWork(dependencies, abilityId, base, request.loopId, readGap(dependencies.threadFolder(item.thread), item.thread), join(selfFolder, abilityId, `revision-${earlier.length + 1}`));
-      const left = leftWork(item);
+      const left = leftWork(git, abilityId, item);
       // Only a hint for the developer: a lane that fails does not end the revision. What was left was perhaps not approved, so it does not run.
       const here = left !== null ? null : await work.windowTests("windows-before", item.commit).catch((error: unknown) => {
         if (signal?.aborted === true || dependencies.stopRequested() || !(error instanceof SetupError)) throw error;

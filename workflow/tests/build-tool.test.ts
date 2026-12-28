@@ -22,7 +22,12 @@ import { allFindings, type FindingNow } from "../src/retro/look-back.js";
 import { writeRetro } from "../src/retro/retro-history.js";
 import type { RetroDocument, StoredFinding } from "../src/retro/retro-schemas.js";
 import { recordedGoals } from "../src/retro/run-goals.js";
-import { buildTool, waitingTool, type ToolDependencies } from "../src/self/build-tool.js";
+import {
+  buildTool,
+  toolObjection,
+  waitingTool,
+  type ToolDependencies,
+} from "../src/self/build-tool.js";
 import { newPackages, programDiffers } from "../src/self/checkout-update.js";
 import { abilityWork } from "../src/self/develop-ability.js";
 import { readTools, recordTool, type Tool } from "../src/self/tool-history.js";
@@ -258,6 +263,7 @@ function harness(script: Script = {}) {
     newPackages: (commit) => newPackages(git, commit),
     copyEvidence: (_, target) => void evidence.push(target),
     runFiles: () => ({ folders: [] }),
+    isLimited: () => false,
     sleep: async (milliseconds) => void (clock += milliseconds),
     stopRequested: () => false,
   };
@@ -338,6 +344,107 @@ test("a tool that GitHub kept from being opened is opened later, without new wor
   equal(waitingTool(loop.selfFolder)?.toolId, "tool-1");
   await buildTool(loop.dependencies, "loop-1", null);
   deepStrictEqual([loop.history(), loop.fake.calls.length], [[["tool-1", "proposed"]], 3]);
+});
+
+/** A member of the repository writes under the loop's pull request. */
+const say = ({ pulls }: ReturnType<typeof harness>, body: string) => {
+  pulls[0] = { ...pulls[0]!, comments: [{ authorAssociation: "OWNER", body }] };
+};
+const headOf = (loop: ReturnType<typeof harness>): string => {
+  const { host } = loop.dependencies;
+  return host.list()[0]!.headCommit;
+};
+const comment = "A verdict that is wrong stays for good.";
+
+test("an open tool is revised for a reviewer's comment, once, on top of its commit", async () => {
+  const good = { [judge]: "new\n", [added]: "test\n" };
+  const loop = harness({ rounds: [good, { [judge]: "better\n" }] });
+  const { host } = loop.dependencies;
+  const objection = () => toolObjection(host, loop.selfFolder, now, () => false);
+  await buildTool(loop.dependencies, "loop-1", due);
+  const first = headOf(loop);
+  equal(objection(), null);
+  say(loop, comment);
+  match(objection()!.objection.what, /a reviewer's comment/);
+  loop.fake.calls.length = 0;
+  const result = await buildTool(loop.dependencies, "loop-1", null);
+  match(result.reason, /was revised for a reviewer's comment/);
+  const [pull] = host.list();
+  deepStrictEqual([loop.pulls.length, pull!.state], [1, "OPEN"]);
+  equal(loop.plain("rev-parse", `${pull!.headCommit}^`), first);
+  equal(loop.plain("show", `${pull!.headCommit}:${judge}`), "better");
+  match(loop.plain("log", "-1", "--format=%B", pull!.headCommit), /^Revise: Tell a review/);
+  match(pull!.body, /## Revisions by the loop\n\n- For a reviewer's comment\./);
+  const record = "openspec/changes/proposal-tell-a-review-the-earlier-objections-tool-1/proposal.md";
+  ok(loop.plain("show", `${pull!.headCommit}:${record}`).length > 0);
+  // It keeps the plan, and both jobs know what was said.
+  const kinds = loop.fake.calls.map((call) => call.kind);
+  deepStrictEqual(kinds, ["self-dev", "self-review"]);
+  for (const call of loop.fake.calls) {
+    ok(call.prompt.includes(comment), call.kind);
+    match(call.prompt, /already open as a pull request/);
+  }
+  match(loop.fake.calls[1]!.prompt, /WHAT CHANGED SINCE[^]*\+better/);
+  const [stored] = readTools(loop.selfFolder);
+  deepStrictEqual(
+    [stored!.outcome, stored!.commit, stored!.revisions!.map((item) => item.outcome)],
+    ["proposed", pull!.headCommit, ["pushed"]],
+  );
+  equal(objection(), null);
+});
+
+test("a revision of a tool that takes a test case away goes back to its developer", async () => {
+  const cases = (...names: string[]) =>
+    names.map((name) => `test("${name}", () => { equal(1, 1); });\n`).join("");
+  const loop = harness({
+    rounds: [
+      { [judge]: "new\n", [added]: cases("one", "two") },
+      { [judge]: "better\n", [added]: cases("one") },
+      { [added]: cases("one", "two", "three") },
+    ],
+  });
+  await buildTool(loop.dependencies, "loop-1", due);
+  say(loop, comment);
+  loop.fake.calls.length = 0;
+  await buildTool(loop.dependencies, "loop-1", null);
+  const kinds = loop.fake.calls.map((call) => call.kind);
+  deepStrictEqual(kinds, ["self-dev", "self-dev", "self-review"]);
+  match(loop.plain("show", `${headOf(loop)}:${added}`), /three/);
+});
+
+test("a revision whose push failed is pushed later, without new work", async () => {
+  const good = { [judge]: "new\n", [added]: "test\n" };
+  const loop = harness({ rounds: [good, { [judge]: "better\n" }] });
+  await buildTool(loop.dependencies, "loop-1", due);
+  say(loop, comment);
+  const host = {
+    ...loop.dependencies.host,
+    push: () => {
+      throw new SetupError("git push failed");
+    },
+  };
+  const first = await buildTool({ ...loop.dependencies, host }, "loop-1", null);
+  match(first.reason, /was not revised, git push failed/);
+  equal(first.isCutShort, true);
+  const jobs = loop.fake.calls.length;
+  await buildTool(loop.dependencies, "loop-1", null);
+  equal(loop.fake.calls.length, jobs);
+  equal(loop.plain("show", `${headOf(loop)}:${judge}`), "better");
+  equal(readTools(loop.selfFolder)[0]!.revisions!.length, 1);
+});
+
+test("a revision that changes nothing leaves the tool open and is not repeated", async () => {
+  const loop = harness();
+  await buildTool(loop.dependencies, "loop-1", due);
+  const headCommit = headOf(loop);
+  say(loop, comment);
+  await buildTool(loop.dependencies, "loop-1", null);
+  const [stored] = readTools(loop.selfFolder);
+  deepStrictEqual(
+    [stored!.outcome, stored!.revisions![0]!.outcome, headOf(loop)],
+    ["proposed", "nothing", headCommit],
+  );
+  equal(toolObjection(loop.dependencies.host, loop.selfFolder, now, () => false), null);
 });
 
 test("an interrupted tool does not count as a try", async () => {
