@@ -31,46 +31,36 @@ Solved when: mean outputTokens: 41818.9143 when found, target at most 8000
 ## What Changes
 
 ```text
-The loop now carries rank verdicts over between discoveries, so the rank job judges only targets
-that are new, changed or tried since.
+**The whole change:** the loop carries rank verdicts over between discoveries, so the rank job
+judges only targets that are new, changed, tried since, or `infeasible`.
 
-**Code**
-- New `workflow/src/discovery/rank-verdicts.ts` keeps one verdict per target in
-`out/discovery/rank-verdicts.json`. Each has a key over what the rank job sees of that target.
-- `prepare` seals a rank context with only the targets that have no matching verdict.
-- `rank` merges the carried verdicts into the answer, and runs no job when there is nothing to
-judge.
-- `select` uses the carried targets' attempts.
-- The register step records the verdicts. Admitted scenarios name the rank record that judged their
-target.
-- A rank record is labelled, counted as measurable and given gold only by targets it ranked.
+- `rank-verdicts.ts` (new) keeps the latest verdict per target in
+`out/discovery/rank-verdicts.json`, keyed by what the rank job sees of that target.
+- `prepare` seals a rank context without the targets whose `feasible` or `uncertain` verdict still
+holds. `rank` merges those verdicts into the answer, and runs no job when nothing is left to judge.
+- `select` uses the carried targets' attempts. The register step records the verdicts, and admitted
+scenarios name the rank record that judged their target.
+- A rank record is labelled, counted as measurable and given gold only by the targets it ranked.
 - A rank written ahead drops the verdicts its writer carried over, and its own verdicts are stored
 under the writer's keys.
-- `RankContextSchema` now allows no targets. The new prepared fields are optional, so stored
-checkpoints stay readable.
+- `RankContextSchema` allows no targets. The new prepared fields are optional, so stored checkpoints
+stay readable.
 
-**Tests**
-- `workflow/tests/rank-verdicts.test.ts` covers judging only the tried target, running no job when
-nothing changed, and judging everything again after a fixture change.
-- This round adds a case for a rank written ahead together with carried verdicts.
+**This revision**
+- Removed the exception that carried `infeasible` verdicts once when nothing else was to be judged,
+along with the `takenWithoutJob` field and its marking.
+- Added a case: with nothing changed, only the `infeasible` target is asked again. When it turns
+`feasible`, it is reported as left to try, so the loop goes on.
+- Updated the `interaction-discovery` spec text: the carry-once rule and the "A second unchanged
+discovery" scenario are gone, and "An unchanged infeasible target" replaces them.
 
-**Spec text**
-The proposal now restates every changed requirement in full, with its scenarios, under `## MODIFIED
-Requirements`:
-- **`interaction-discovery`:** the rank requirement, "The scenario registry keeps proven scenarios
-and findings" and "Scenarios can be written ahead".
-- **`bounded-self-tuning`:** "New hypothesis records trigger a tuning".
-- **`agent-evaluation`:** "Rank and scenario jobs are evaluated".
+**Effect and cost:** held `feasible` and `uncertain` targets still count as left to try while
+untried, and are judged again once tried. From the review's r35 figures (27 `infeasible` of 137
+verdicts, 24,380 output tokens), a discovery judging those plus about 10 tried targets would write
+about 6,600 tokens, under the 8,000 target. That is an estimate, not a measurement. The first
+discovery after the merge, or after an app source change, still judges every target.
 
-I also corrected one sentence in the rank requirement. A discovery with nothing to judge that took a
-rank written ahead keeps that rank's record, not the latest carried one.
-
-**Effect:** neutral.
-
-**Limits**
-- The first discovery after the merge, and the first after any app source change, still judges every
-target.
-- The sentence "One rank job ranks every target" in `AGENTS.md` is left for a person to update.
+The sentence "One rank job ranks every target" in `AGENTS.md` is still for a person to update.
 ```
 
 ## Capabilities

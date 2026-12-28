@@ -192,7 +192,7 @@ export class ScenarioRun {
     };
   }
 
-  /** Stores what this thread's rank judged, for later discoveries to carry over while its key stays the same. */
+  /** Stores what this thread's rank judged, for later discoveries to carry over. */
   private keepVerdicts(state: DiscoveryStateValue, judgedUtc: string): void {
     const keys = state.prepared?.rankKeys;
     const answer = state.rankJob.answer;
@@ -201,7 +201,7 @@ export class ScenarioRun {
       const key = keys[ranking.targetId];
       return key === undefined ? [] : [[ranking.targetId, { key, ranking, recordId: answer.recordId, thread: state.threadId, judgedUtc }]];
     }));
-    if (Object.keys(verdicts).length > 0) recordRankVerdicts(rankVerdictPaths(this.dependencies.folders), verdicts);
+    recordRankVerdicts(rankVerdictPaths(this.dependencies.folders), verdicts);
   }
 
   private async label(

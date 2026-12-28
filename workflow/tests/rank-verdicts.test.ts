@@ -18,15 +18,20 @@ const plan = {
   actions: [act("capture", { name: "common" }), act("selectTab", { name: "Skills" }), act("waitFor", { label: "Karma" }), act("capture", { name: "skills" })],
 };
 
+type Feasibility = "feasible" | "infeasible";
+
+/** Longer than the run budget: after a rank that took it no scenario is started, so no target gets an attempt. */
+const wholeBudget = 121 * 60_000;
+
 /** Agents whose rank job ranks exactly the targets its context holds, noting them; trees that never show the Skills page. */
-async function judging(feasibility: "feasible" | "infeasible"): Promise<{ harness: Harness; asked: string[][] }> {
+async function judging(feasibility: Feasibility | ((id: string, call: number) => Feasibility), firstRankMs = 1000): Promise<{ harness: Harness; asked: string[][] }> {
   const asked: string[][] = [];
   const harness = await discoveryHarness((job: AgentJob<unknown>): Reply => {
     if (job.kind !== "rank") return { answer: { outcome: "plan", reason: "Select Skills.", plan } };
     const context = JSON.parse(readFileSync(join(job.workspace.folder, "context.json"), "utf8")) as { targets: { id: string }[] };
     const ids = context.targets.map((target) => target.id);
     asked.push([...ids].sort());
-    return { answer: { rankings: ids.map((id) => ({ targetId: id, score: id === skills ? 0.9 : 0.5, feasibility, case: fixtureCase, reason: `rank job ${asked.length} judged ${id}` })) } };
+    return { durationMs: asked.length === 1 ? firstRankMs : 1000, answer: { rankings: ids.map((id) => ({ targetId: id, score: id === skills ? 0.9 : 0.5, feasibility: typeof feasibility === "string" ? feasibility : feasibility(id, asked.length), case: fixtureCase, reason: `rank job ${asked.length} judged ${id}` })) } };
   }, () => formTree("Common"));
   return { harness, asked };
 }
@@ -74,15 +79,48 @@ test("a rank written ahead judges what is not carried over, and its verdicts are
 });
 
 test("a discovery with nothing new to judge runs no rank job, and a changed fixture has everything judged again", async () => {
-  const { harness, asked } = await judging("infeasible");
+  const { harness, asked } = await judging("feasible", wholeBudget);
   await discover(harness);
 
   const second = await discover(harness);
   strictEqual(asked.length, 1);
-  deepStrictEqual([second.rank.status, second.rank.records, second.targets.selected, second.attempts!.infeasible], ["done", [], [], [selection, skills]]);
+  deepStrictEqual([second.rank.status, second.rank.records, second.targets.selected, second.attempts!.infeasible], ["done", [], [skills], []]);
   deepStrictEqual(reasons(second), [[selection, `rank job 1 judged ${selection}`], [skills, `rank job 1 judged ${skills}`]]);
 
   writeFileSync(join(harness.root, "parity", "fixtures", "characters", "Alpha.chum"), alphaCharacter.replace("<karma>25<", "<karma>26<"));
   await discover(harness);
   deepStrictEqual(asked[1], [selection, skills]);
+});
+
+test("a rank job judges the infeasible targets again, so a wrong verdict can turn", async () => {
+  const { harness, asked } = await judging((id, call) => (id === selection && call === 1 ? "infeasible" : "feasible"));
+  const first = await discover(harness);
+  deepStrictEqual(first.targets.selected, [skills]);
+
+  // Only the other target was tried, so nothing of the infeasible one changed.
+  const second = await discover(harness);
+  deepStrictEqual([asked[1], second.targets.selected], [[selection, skills], [selection]]);
+});
+
+// The name is from an earlier revision, which carried such a verdict over once; now none is ever carried over.
+test("with nothing else to judge, an infeasible verdict is carried over once and then judged again", async () => {
+  const { harness, asked } = await judging((id, call) => (id === selection && call > 1 ? "feasible" : "infeasible"));
+  await discover(harness);
+  const second = await discover(harness);
+  strictEqual(asked.length, 2);
+  // Every target was infeasible and nothing changed: the verdict that turned is selected.
+  deepStrictEqual(second.targets.selected, [selection]);
+
+  await discover(harness);
+  deepStrictEqual(asked[2], [selection, skills]);
+  await discover(harness);
+  strictEqual(asked.length, 4);
+});
+
+test("an unchanged infeasible target alone is judged again, and one that turns is left to try", async () => {
+  const { harness, asked } = await judging((id, call) => (id === selection && call === 1 ? "infeasible" : "feasible"), wholeBudget);
+  await discover(harness);
+
+  const second = await discover(harness);
+  deepStrictEqual([asked[1], second.targets.selected, second.attempts!.feasibleUntried], [[selection], [skills], [selection]]);
 });

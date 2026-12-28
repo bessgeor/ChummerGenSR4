@@ -3,7 +3,7 @@
 ### Requirement: A rank job orders the targets with archived fixes as priors
 One `rank` job SHALL see a sealed context with every target that has no verdict carried over and those targets' attempts, the fixture cases of the case file with their mode, form class, actions, captures and a copy of their character file, the plan vocabulary of the active and reachable classes, and the priors of those targets, beside a source snapshot whose compiled source equals the candidate's recorded source. Each archived fix change SHALL be scored against each target (3 when its patch changes the target class's code or designer file, 1 per fixture case of the target's mode among its cases, and up to 4 for the Jaccard share of shared words between its OCR texts and the target's control and page texts); the best three that share anything SHALL be copied into the context's `priors/` with their scores and reasons, and a `fix.json` that does not parse SHALL be a setup error. The answer SHALL rank every target of its context exactly once with a score from 0 to 1, a feasibility (`feasible`, `uncertain` or `infeasible`), a fixture case or none, and a non-empty reason; anything else SHALL fail the job as `invalid_output`. The `--targets` targets that are not `infeasible` SHALL be selected from the judged and the carried verdicts together, untried ones first by score, then tried ones by score and fewest attempts, ties by ID.
 
-A target whose stored verdict has the same key as the target has now SHALL NOT be judged again: its verdict is carried over. The key SHALL cover the rank prompt version with its tuning, the job's provider, model and effort, the plan's action types, the source inventory's hash, the snapshot's identity, the tab texts, the vocabulary's hash, the shown fixture cases with their character files and facts, the target itself, its attempts and its priors, and nothing about other targets, the baseline thread or the commit. The register step SHALL store in `out/discovery/rank-verdicts.json`, for each target its thread's rank judged, the latest verdict with its key, record and thread, a rank written ahead under the keys of the thread that wrote it, which SHALL offer only the verdicts its own job judged. A verdicts file that cannot be read or breaks its schema SHALL be a setup error that names it. A discovery with nothing to judge SHALL run no rank job: its rank is the carried verdicts, under the record of the latest of them, whose label stays, or under the record of a rank written ahead that it took. A rank record SHALL be labelled, counted as measurable and given gold only by the scenarios of targets it ranked.
+A target whose stored `feasible` or `uncertain` verdict has the same key as the target has now SHALL NOT be judged again: its verdict is carried over. An `infeasible` verdict SHALL NOT be carried over: its target gets no scenario and so no attempt that would change its key, so every discovery SHALL judge it again. The key SHALL cover the rank prompt version with its tuning, the job's provider, model and effort, the plan's action types, the source inventory's hash, the snapshot's identity, the tab texts, the vocabulary's hash, the shown fixture cases with their character files and facts, the target itself, its attempts and its priors, and nothing about other targets, the baseline thread or the commit. The register step SHALL store in `out/discovery/rank-verdicts.json`, for each target its thread's rank judged, the latest verdict with its key, record and thread, a rank written ahead under the keys of the thread that wrote it, which SHALL offer only the verdicts its own job judged. A verdicts file that cannot be read or breaks its schema SHALL be a setup error that names it. A discovery with nothing to judge SHALL run no rank job: its rank is the carried verdicts, under the record of the latest of them, whose label stays, or under the record of a rank written ahead that it took. A rank record SHALL be labelled, counted as measurable and given gold only by the scenarios of targets it ranked.
 
 #### Scenario: A target left out of the ranking
 - **WHEN** the rank answer omits one target of its context
@@ -18,12 +18,20 @@ A target whose stored verdict has the same key as the target has now SHALL NOT b
 - **THEN** the third is selected
 
 #### Scenario: A target attempted since
-- **WHEN** a discovery follows one that registered, on the same source and fixtures, and one target has a new attempt
+- **WHEN** a discovery follows one that registered, on the same source and fixtures, one target has a new attempt and no verdict is `infeasible`
 - **THEN** the rank job judges that target alone and the other verdicts are carried over into the selection
 
+#### Scenario: An infeasible target beside a changed one
+- **WHEN** one target's verdict is `infeasible` and another target has a new attempt
+- **THEN** the rank job judges both, and the first is selected if it is now judged `feasible`
+
 #### Scenario: An unchanged discovery
-- **WHEN** every target's stored verdict has the key the target has now
+- **WHEN** every target's stored verdict is `feasible` or `uncertain` and has the key the target has now
 - **THEN** no rank job runs and the targets are selected from the carried verdicts
+
+#### Scenario: An unchanged infeasible target
+- **WHEN** a target's stored verdict is `infeasible` and nothing changed since
+- **THEN** the rank job judges it again, also when no other target is to be judged
 
 #### Scenario: A changed fixture
 - **WHEN** a fixture case's character file changed since the verdicts were stored

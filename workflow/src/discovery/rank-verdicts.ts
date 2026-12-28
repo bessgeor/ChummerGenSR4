@@ -84,11 +84,15 @@ export function rankVerdictKeys(context: RankContext, basis: RankBasis): Record<
   }))]));
 }
 
-/** The stored verdicts that still hold for targets of a context: the same key, and a ranking the context would accept. */
+/**
+ * The stored verdicts that still hold for targets of a context: the same key, and a ranking the context would accept. An
+ * `infeasible` verdict never holds: its target gets no scenario, so no attempt would change its key, and a wrong one would
+ * stay and could leave the loop with nothing to try.
+ */
 export function carriedVerdicts(context: RankContext, keys: Readonly<Record<string, string>>, document: RankVerdictsDocument): Record<string, CarriedVerdict> {
   return Object.fromEntries(context.targets.flatMap((target): [string, CarriedVerdict][] => {
     const stored = document.verdicts[target.id];
-    if (stored === undefined || stored.key !== keys[target.id] || stored.ranking.targetId !== target.id) return [];
+    if (stored === undefined || stored.ranking.feasibility === "infeasible" || stored.key !== keys[target.id] || stored.ranking.targetId !== target.id) return [];
     if (validateRank({ rankings: [stored.ranking] }, { targets: [target], fixtures: context.fixtures }).length > 0) return [];
     return [[target.id, { ranking: stored.ranking, recordId: stored.recordId, judgedUtc: stored.judgedUtc, attempts: context.attempts[target.id] ?? [] }]];
   }));
