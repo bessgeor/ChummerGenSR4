@@ -9,9 +9,9 @@ public sealed record ParityCase(
     IReadOnlyList<ParityAction> Actions)
 {
     /// <summary>
-    /// Whether the case acts on the app (edits, clicks, selects, invokes a menu item, answers a message box or saves),
-    /// so that it may change the character and each side needs its own copy of the fixture.
+    /// Whether the case acts on the app (edits, clicks, selects, shows a context menu or invokes an item of one, answers a
+    /// message box or saves), so that it may change the character and each side needs its own copy of the fixture.
     /// </summary>
     public bool Acts => Actions.Any(action => action is SetValueAction or ClickAction or SelectItemAction or ContextMenuAction
-        or AnswerMessageBoxAction or SaveReloadAction);
+        or ShowContextMenuAction or AnswerMessageBoxAction or SaveReloadAction);
 }

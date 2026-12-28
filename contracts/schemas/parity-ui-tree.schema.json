@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/bessgeor/ChummerGenSR4/contracts/parity-ui-tree.schema.json",
   "title": "UiTree",
-  "description": "The UI Automation tree of the app's main window right after a capture: the control view's elements that are not off screen, depth first.",
+  "description": "The UI Automation tree of the app's main window right after a capture: the control view's elements that are not off screen, depth first. After a contextMenu without item the tree of the next capture ends with the menu as a node under the root (controlType ControlType.Menu, the automation ID the app reports for the menu window, its class name and bounds) followed by its items as that node's children (ControlType.MenuItem, the name without accelerators, enabled, bounds).",
   "type": "object",
   "additionalProperties": false,
   "required": ["runId", "case", "capture", "side", "nodes"],

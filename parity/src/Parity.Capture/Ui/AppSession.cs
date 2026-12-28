@@ -57,6 +57,7 @@ internal sealed class AppSession(
     private readonly Lock _processGate = new();
     private bool _aborted;
     private readonly SessionHover _hover = new(hovers);
+    private readonly SessionMenu _menu = new();
 
     /// <summary>When the app first started: a time it noted before a save and reload is as much of this run as a later one.</summary>
     private readonly DateTime _firstStart = process.StartTime;
@@ -86,12 +87,13 @@ internal sealed class AppSession(
     {
         caller.CheckKeptCalls(TryActiveWindow);
         _hover.LeaveCaptured();
+        _menu.LeaveCaptured();
         activator.Activate(ActiveWindow);
     }
 
     public void SelectTab(string tabName)
     {
-        _hover.Leave();
+        LeaveShown();
         IntPtr window = ActiveWindow();
         if (window != _tabWindow)
         {
@@ -148,6 +150,13 @@ internal sealed class AppSession(
 
     public void ContextMenu(string control, string item) => controls.ContextMenu(LeftActing(), control, item);
 
+    public void ContextMenu(string control)
+    {
+        ActionContext context = LeftActing();
+        IntPtr window = ActiveWindow();
+        _menu.Hold(control, controls.ShowMenu(context, control), window);
+    }
+
     public void AnswerMessageBox(MessageBoxButtonRole button) => controls.AnswerMessageBox(LeftActing(), button);
 
     /// <summary>
@@ -156,7 +165,7 @@ internal sealed class AppSession(
     /// </summary>
     public void Hover(string control)
     {
-        _hover.Leave();
+        LeaveShown();
         WaitForStableBounds();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
@@ -174,7 +183,7 @@ internal sealed class AppSession(
     /// </summary>
     public void SaveReload()
     {
-        _hover.Leave();
+        LeaveShown();
         IntPtr main = LiveWindow();
         reloader.SaveAndClose(
             new SaveTarget(main, ActiveWindow(), characterPath, () => roundTrip.Wait(main), () => ControlFinder.Title(ActiveWindow())),
@@ -201,7 +210,12 @@ internal sealed class AppSession(
     /// Captures the active window; only the character form has a status bar to move the focus to. The app can ask
     /// something when a control loses the focus: that window is then the active one, and it is captured.
     /// </summary>
-    public Bitmap Capture() => _hover.Capture(CaptureWindow);
+    public Bitmap Capture()
+    {
+        _menu.LeaveCaptured();
+        // A hover and a pending menu end each other, so at most one of them is drawn.
+        return _menu.Pending ? _menu.Capture(CaptureWindow) : _hover.Capture(CaptureWindow);
+    }
 
     private WindowPicture CaptureWindow()
     {
@@ -234,7 +248,7 @@ internal sealed class AppSession(
 
     public void LeaveControl()
     {
-        _hover.Leave();
+        LeaveShown();
         IntPtr window = ActiveWindow();
         activator.Activate(window);
         LeaveControl(window);
@@ -301,7 +315,7 @@ internal sealed class AppSession(
         return null;
     }
 
-    public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => _hover.Describe(trees.Read(ActiveWindow()));
+    public IReadOnlyList<Parity.Contracts.UiTree.UiNode> DescribeTree() => _menu.Describe(_hover.Describe(trees.Read(ActiveWindow())));
 
     public void Abort()
     {
@@ -342,6 +356,7 @@ internal sealed class AppSession(
     public void Dispose()
     {
         ReturnPointer();
+        _menu.Drop();
         try
         {
             if (!_process.HasExited)
@@ -410,11 +425,18 @@ internal sealed class AppSession(
 
     private ActionContext Acting() => new(ActiveWindow, TryActiveWindow, caller, Settle, _process.Id);
 
-    /// <summary>For an action that changes the app, which a hover before it does not outlive.</summary>
+    /// <summary>For an action that changes the app, which a hover or shown menu before it does not outlive.</summary>
     private ActionContext LeftActing()
     {
-        _hover.Leave();
+        LeaveShown();
         return Acting();
+    }
+
+    /// <summary>Ends a hover and forgets a shown menu.</summary>
+    private void LeaveShown()
+    {
+        _menu.Drop();
+        _hover.Leave();
     }
 
     /// <summary>

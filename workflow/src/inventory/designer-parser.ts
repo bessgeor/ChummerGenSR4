@@ -36,6 +36,8 @@ const contextMenuPattern = /^\s*this\.(\w+)\.ContextMenuStrip\s*=\s*this\.(\w+);
 /** `this.<control>.DialogResult = System.Windows.Forms.DialogResult.<value>;` or `….DropDownStyle = ….ComboBoxStyle.<value>;`. */
 const enumPropertyPattern = /^\s*this\.(\w+)\.(DialogResult|DropDownStyle)\s*=\s*(?:[\w.]+\.)?(?:DialogResult|ComboBoxStyle)\.(\w+);\s*$/;
 const instanceNamePattern = /^\s*this\.Name\s*=\s*"(\w+)";\s*$/;
+/** `this.<field>.Name = "<text>";`, read for a context menu only. */
+const fieldNamePattern = /^\s*this\.(\w+)\.Name\s*=\s*"([^"\\]+)";\s*$/;
 const bindingPattern = /^\s*this((?:\.\w+)*)\.(\w+)\s*\+=\s*new\s+([\w.]+)\(this\.(\w+)\);\s*$/;
 
 /** The target of a class's own events and the container of the controls it holds directly. */
@@ -202,6 +204,12 @@ export function parseDesigner(source: DesignerSource): DesignerClass | null {
     const instance = instanceNamePattern.exec(line);
     if (instance !== null) {
       instanceName = instance[1]!;
+      continue;
+    }
+    const named = fieldNamePattern.exec(line);
+    if (named !== null) {
+      const control = controls.get(named[1]!);
+      if (control !== undefined && /(?:^|\.)ContextMenuStrip$/.test(control.type)) control.windowName = named[2]!;
       continue;
     }
     if (line.includes("+=")) interactions.push(binding(source, className, controls, handlerLines, line, number));

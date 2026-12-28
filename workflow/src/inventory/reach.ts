@@ -54,6 +54,71 @@ export function menuItemsByText(item: InventoryClass, control: InventoryControl)
   return new Map([...named].flatMap(([text, found]) => (found === null ? [] : [[text, found] as const])));
 }
 
+/** The texts of a menu's own items as UI Automation names them. */
+function itemTexts(item: InventoryClass, menu: string): string[] {
+  return item.controls.flatMap((control) => (control.parent === menu && control.text !== null ? [withoutAccelerators(control.text)] : []));
+}
+
+/** The `Name` the designer gives a menu of a class; undefined when the inventory has none, which identifies nothing. */
+function windowNameOf(item: InventoryClass, menu: string): string | undefined {
+  return item.controls.find((control) => control.name === menu)?.windowName;
+}
+
+/**
+ * The menu a control opened, from what a tree shows of it: the automation ID of the menu's window and the names of its
+ * items. The candidates are the control's menus whose window has that name; one such candidate is the menu, and among
+ * several the one that holds every shown item, when exactly one does. Null when it cannot be told.
+ */
+export function openedMenu(item: InventoryClass, control: InventoryControl, windowName: string, shown: readonly string[]): string | null {
+  if (windowName === "") return null;
+  const candidates = menusOf(control).filter((menu) => windowNameOf(item, menu) === windowName);
+  if (candidates.length < 2) return candidates[0] ?? null;
+  const fitting = candidates.filter((menu) => {
+    const texts = new Set(itemTexts(item, menu));
+    return shown.every((name) => texts.has(name));
+  });
+  return fitting.length === 1 ? fitting[0]! : null;
+}
+
+/** The controls that open a menu and on which no other menu has its window name and all of its item texts. */
+export function tellingControls(item: InventoryClass, menu: string): InventoryControl[] {
+  const name = windowNameOf(item, menu);
+  if (name === undefined) return [];
+  const texts = itemTexts(item, menu);
+  return item.controls.filter((control) => {
+    const menus = menusOf(control);
+    return menus.includes(menu) && !menus.some((other) => {
+      if (other === menu || windowNameOf(item, other) !== name) return false;
+      const held = new Set(itemTexts(item, other));
+      return texts.every((text) => held.has(text));
+    });
+  });
+}
+
+const toldByClass = new WeakMap<InventoryClass, ReadonlyMap<string, ReadonlyMap<string, string>>>();
+
+/**
+ * The menus of a class that a capture of a shown menu can tell, each with its top-level items that it can tell too: those
+ * whose text no other item of the menu has, by that text. Computed once per class.
+ */
+export function toldMenus(item: InventoryClass): ReadonlyMap<string, ReadonlyMap<string, string>> {
+  let found = toldByClass.get(item);
+  if (found === undefined) {
+    const menus = [...new Set(item.controls.flatMap((control) => menusOf(control)))].filter((menu) => tellingControls(item, menu).length > 0);
+    found = new Map(menus.map((menu) => {
+      const texts = itemTexts(item, menu);
+      const items = item.controls.flatMap((control): [string, string][] => {
+        if (control.parent !== menu || control.text === null) return [];
+        const text = withoutAccelerators(control.text);
+        return text !== "" && texts.filter((other) => other === text).length === 1 ? [[text, control.name]] : [];
+      });
+      return [menu, new Map(items)] as const;
+    }));
+    toldByClass.set(item, found);
+  }
+  return found;
+}
+
 /** The menus and menu items of a class that a `contextMenu` on some control of it proves, computed once per class. */
 const provableByMenu = new WeakMap<InventoryClass, { readonly menus: ReadonlySet<string>; readonly items: ReadonlySet<string> }>();
 
@@ -70,8 +135,9 @@ function menuProofs(item: InventoryClass): { readonly menus: ReadonlySet<string>
 /**
  * Whether an action of the case file can prove a binding: its control is a window and its event is one an action raises
  * on the control's WinForms type, or it is the `Click` of a menu item that a `contextMenu` on a control of its class
- * names (see `menuItemsByText`), or the `Opening` of a menu with such an item. Only a `setValue` proves a combo box's
- * `TextChanged`, and a combo box with the `DropDownStyle` `DropDownList` does not take it.
+ * names (see `menuItemsByText`), or the `Opening` of a menu with such an item or that a capture can tell (see
+ * `toldMenus`). Only a `setValue` proves a combo box's `TextChanged`, and a combo box with the `DropDownStyle`
+ * `DropDownList` does not take it.
  */
 export function isProvable(item: InventoryClass, interaction: InventoryInteraction): boolean {
   if (interaction.target === null || interaction.member !== null) return false;
@@ -79,7 +145,9 @@ export function isProvable(item: InventoryClass, interaction: InventoryInteracti
   if (control === undefined) return false;
   const listText = control.formsType === "ComboBox" && control.dropDownStyle === "DropDownList" && interaction.event === "TextChanged";
   if (!listText && !isWindowless(control.type) && eventsByType[control.formsType]?.includes(interaction.event) === true) return true;
-  if (control.formsType === "ContextMenuStrip") return interaction.event === "Opening" && menuProofs(item).menus.has(control.name);
+  if (control.formsType === "ContextMenuStrip") {
+    return interaction.event === "Opening" && (menuProofs(item).menus.has(control.name) || toldMenus(item).has(control.name));
+  }
   return interaction.event === "Click" && menuProofs(item).items.has(control.name);
 }
 

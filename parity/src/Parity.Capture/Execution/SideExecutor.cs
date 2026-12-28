@@ -138,6 +138,9 @@ internal sealed class SideExecutor(IUiDriver driver)
             case ContextMenuAction contextMenu:
                 session.ContextMenu(contextMenu.Control, contextMenu.Item);
                 break;
+            case ShowContextMenuAction showMenu:
+                session.ContextMenu(showMenu.Control);
+                break;
             case AnswerMessageBoxAction answer:
                 session.AnswerMessageBox(answer.Button);
                 break;

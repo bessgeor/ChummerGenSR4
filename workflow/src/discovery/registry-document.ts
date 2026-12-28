@@ -13,7 +13,8 @@ export const ScenarioActionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("setValue"), control: z.string().min(1), value: z.string().min(1) }),
   z.strictObject({ type: z.literal("click"), control: z.string().min(1) }),
   z.strictObject({ type: z.literal("selectItem"), control: z.string().min(1), item: z.string().min(1) }),
-  z.strictObject({ type: z.literal("contextMenu"), control: z.string().min(1), item: z.string().min(1) }),
+  // Without an item the menu is only opened and shown.
+  z.strictObject({ type: z.literal("contextMenu"), control: z.string().min(1), item: z.string().min(1).optional() }),
   z.strictObject({ type: z.literal("answerMessageBox"), button: z.enum(messageBoxButtons) }),
   z.strictObject({ type: z.literal("saveReload") }),
   z.strictObject({ type: z.literal("hover"), control: z.string().min(1) }),

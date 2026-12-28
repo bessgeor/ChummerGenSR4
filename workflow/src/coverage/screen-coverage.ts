@@ -63,6 +63,27 @@ const cannotDo = "a case cannot do it:";
 
 const noWindow = "It has no window of its own that a capture could show, such as a menu item.";
 
+/** Why no case covers a context menu, or an item of one, that no capture of a shown menu can tell. */
+const untoldMenu =
+  "A capture of a shown context menu cannot tell it: no control lists its menu, " +
+  "it cannot be told from another menu that opens on the same control, " +
+  "or another item of its menu has its text.";
+
+/** The controls of a class that are a context menu with a window name, or a menu item right in one. */
+function menuParts(item: InventoryClass): ReadonlySet<string> {
+  const menus = new Set(
+    item.controls.flatMap((control) =>
+      control.formsType === "ContextMenuStrip" && control.windowName !== undefined ? [control.name] : [],
+    ),
+  );
+  const parts = item.controls.filter(
+    (control) =>
+      menus.has(control.name) ||
+      (control.formsType === "ToolStripMenuItem" && control.parent !== null && menus.has(control.parent)),
+  );
+  return new Set(parts.map((control) => control.name));
+}
+
 /** Why no case covers a message yet, from the least to the most that a case can do for it. */
 const unseen = [
   "The source does not say its text, so a capture cannot prove it.",
@@ -172,6 +193,10 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
   };
 
   const controls = new Tally();
+  // A menu or item that can be told is no windowless one in the manifest; these stayed so.
+  const menuControls = new Set(
+    inventory.classes.flatMap((item) => [...menuParts(item)].map((name) => `${item.name}.${name}`)),
+  );
   /** The classes a matching capture shows, with its case. */
   const shownClasses = new Map<string, string>();
   for (const control of manifest.controls) {
@@ -185,7 +210,9 @@ export function screenCoverage(input: ScreenCoverageInput): ScreenCoverage {
       control.status === "deferred"
         ? control.reason
         : control.status === "windowless"
-          ? noWindow
+          ? menuControls.has(control.id)
+            ? untoldMenu
+            : noWindow
           : null;
     controls.add(control.id, seen, blocker);
   }

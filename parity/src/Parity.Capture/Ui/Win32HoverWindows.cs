@@ -20,7 +20,7 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
     /// What UI Automation is asked, which can leave the asking thread in other pixels than it had: the pointer and every
     /// later measure would be in those.
     /// </summary>
-    private static T KeepingPixels<T>(Func<T> ask)
+    internal static T KeepingPixels<T>(Func<T> ask)
     {
         IntPtr awareness = NativeMethods.GetThreadDpiAwarenessContext();
         try
@@ -174,10 +174,15 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
         return tooltips;
     }
 
-    /// <summary>In the tooltip's own pixels; outside the window region that shapes a balloon it is transparent.</summary>
-    public Bitmap Picture(TooltipWindow tooltip) => geometry.InPixelsOf(tooltip.Handle, () =>
+    public Bitmap Picture(TooltipWindow tooltip) => Printed(geometry, tooltip.Handle);
+
+    /// <summary>
+    /// A tooltip or menu window as it paints itself, in its own pixels; outside the window region that shapes it, as a
+    /// balloon's does, it is transparent.
+    /// </summary>
+    internal static Bitmap Printed(WindowGeometry geometry, IntPtr window) => geometry.InPixelsOf(window, () =>
     {
-        Rectangle whole = geometry.GetWindowRectangle(tooltip.Handle);
+        Rectangle whole = geometry.GetWindowRectangle(window);
         using Bitmap printed = new(whole.Width, whole.Height, PixelFormat.Format32bppRgb);
         using (Graphics graphics = Graphics.FromImage(printed))
         {
@@ -185,7 +190,7 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
             bool done;
             try
             {
-                done = NativeMethods.PrintWindow(tooltip.Handle, hdc, NativeMethods.PwRenderFullContent);
+                done = NativeMethods.PrintWindow(window, hdc, NativeMethods.PwRenderFullContent);
             }
             finally
             {
@@ -194,13 +199,13 @@ internal sealed class Win32HoverWindows(ControlFinder finder, WindowGeometry geo
 
             if (!done)
             {
-                throw new InvalidOperationException($"PrintWindow failed for the tooltip window {tooltip.Handle}.");
+                throw new InvalidOperationException($"PrintWindow failed for the window {window}.");
             }
         }
 
         Bitmap shaped = new(whole.Width, whole.Height, PixelFormat.Format32bppArgb);
         using Graphics target = Graphics.FromImage(shaped);
-        using Region? region = WindowRegion(tooltip.Handle);
+        using Region? region = WindowRegion(window);
         if (region is not null)
         {
             target.Clip = region;

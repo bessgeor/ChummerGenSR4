@@ -103,6 +103,27 @@ function controlName(node: UiNode): string {
 }
 
 /**
+ * The node of a context menu that was shown over the captured window: the capture runner appends it under the root with
+ * the menu window's class.
+ */
+function isShownMenu(node: UiNode): boolean {
+  return node.parent === 0 && node.controlType === "ControlType.Menu" && isWinFormsWindow(node);
+}
+
+/**
+ * The context menu a tree holds after a `contextMenu` without item: the automation ID of its window and the names of its
+ * items; null for a tree without one.
+ */
+export function shownMenu(nodes: readonly UiNode[]): { readonly windowName: string; readonly items: readonly string[] } | null {
+  const position = nodes.findIndex(isShownMenu);
+  if (position < 0) return null;
+  return {
+    windowName: nodes[position]!.automationId,
+    items: nodes.flatMap((node) => (node.parent === position && node.controlType === "ControlType.MenuItem" ? [node.name] : [])),
+  };
+}
+
+/**
  * Matches a tree's nodes to declared controls. Each node is read in the context of a class, inherited from its parent:
  * a control name that names a control declared in the context class matches it (and, when that control's type is an
  * inventoried class, sets the context for its subtree); otherwise a name that is a class's instance name sets the context
@@ -115,7 +136,8 @@ function controlName(node: UiNode): string {
  *
  * A tab control's pages are its `TabItem` children, without IDs, named by their tab text; the shown page's content is
  * the children of its item. The page a tab control shows is the name of its one item with children; its `TabPage`
- * control is matched when exactly one tab page of that tab control has that text in the designer.
+ * control is matched when exactly one tab page of that tab control has that text in the designer. A shown context menu
+ * (see `shownMenu`) and its items count for nothing here: the window's name is not the control's.
  */
 export function matchTree(nodes: readonly UiNode[], index: ClassIndex): TreeMatch {
   const contexts: (string | null)[] = [];
@@ -128,7 +150,7 @@ export function matchTree(nodes: readonly UiNode[], index: ClassIndex): TreeMatc
   const pages = new Map<string, Set<string>>();
   nodes.forEach((node, position) => {
     const parentClip = node.parent === null ? undefined : clips[node.parent];
-    if (parentClip === null) {
+    if (parentClip === null || isShownMenu(node)) {
       clips[position] = null;
       return;
     }
