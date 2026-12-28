@@ -120,7 +120,7 @@ export function hostDesktop(repositoryRoot: string, loops: LoopPaths, loopOption
     // Both sides live: the cache holds nothing of a changed tool, and is not to.
     onLanes(loopId, true, (host, options, stop) => runCaptureRunner({
       paths: { ...paths, captureTools: join(tree, "parity", "src", "Parity.Capture", "bin", "Release", "net10.0-windows") }, host, createScratchFolder,
-      options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", candidateExecutable, signal: stop,
+      options: { ...options, caseFile, cases: [], captures: [], canonicalCache: null }, selection: { cases: [caseName], captures: null }, subject: "ability trial", candidateExecutable, uiTrees: true, signal: stop,
     }));
   return {
     runTrial: async (request) => {

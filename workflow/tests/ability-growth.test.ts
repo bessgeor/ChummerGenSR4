@@ -80,6 +80,8 @@ type Script = {
   readonly isUnbuilt?: boolean;
   /** Whether the subscription has little room. */
   readonly isLimited?: boolean;
+  /** What the coverage counts of each trial that passed; by default the first planned item, and a text for a failure to count. */
+  readonly counts?: readonly (readonly string[] | string)[];
   readonly withoutTool?: Awaited<ReturnType<AbilityDependencies["runTrial"]>>;
 };
 
@@ -113,6 +115,7 @@ function harness(script: Script = {}) {
   const checks: Parameters<typeof checkRepair>[0][] = [];
   const cases: string[] = [];
   const windows: (readonly string[])[] = [];
+  const counted: string[] = [];
   let clock = Date.parse("2026-12-24T10:00:00Z");
   let ids = 0;
   const dependencies: AbilityDependencies = {
@@ -135,6 +138,11 @@ function harness(script: Script = {}) {
       if (pixels === -1) return { problem: "exited with 3: the case file is wrong" };
       return trialRun(join(root, `run-${tried}`), pixels ?? 0, pixels !== null);
     },
+    countTrial: async ({ tree, runFolder }) => {
+      ok(existsSync(join(tree, tool)), "the changed program counts, not the unchanged one");
+      const count = (script.counts ?? [[items[0]!]])[Math.min(counted.push(runFolder), script.counts?.length ?? 1) - 1]!;
+      return typeof count === "string" ? { problem: count } : { covered: count };
+    },
     runWindowTests: async ({ tree, classes }) => {
       ok(existsSync(join(tree, windowTest)));
       windows.push(classes);
@@ -148,7 +156,7 @@ function harness(script: Script = {}) {
   const history = () => readAbilities(selfFolder).map((item) => [item.abilityId, item.outcome]);
   const why = (thread = "wf-1") => abilityWork(dependencies.host, selfFolder, threadFolder(thread), thread, new Date(clock), dependencies.isLimited);
   return {
-    ...repository, fake, dependencies, history, checks, cases, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
+    ...repository, fake, dependencies, history, checks, cases, counted, windows, cover, why, pass: (milliseconds: number) => void (clock += milliseconds),
     develop: (request: Partial<AbilityRequest> = {}) => developAbility(dependencies, { loopId: "loop-1", thread: "wf-1", isIdle: false, ...request }),
   };
 }
@@ -214,6 +222,18 @@ test("an ability that fails or shows nothing in the real app goes back to the de
   deepStrictEqual([feedback[0], loop.history()], [null, [["ability-1", "proposed"]]]);
   match(feedback[1]!, /exited with 3: the case file is wrong/);
   match(feedback[2]!, /looks the same/);
+});
+
+test("an ability whose trial the coverage does not count goes back to the developer, however well it looks", async () => {
+  const loop = harness({
+    rounds: [change, { [tool]: "class Twist { int a; }\n" }, { [tool]: "class Twist { int b; }\n" }], trials: [2], counts: [["frmMain.other"], "Error: no such field", [items[1]!, "frmMain.other"]],
+  });
+  await loop.develop();
+  const feedback = loop.fake.calls.filter((call) => call.kind === "self-dev").map((call) => call.prompt);
+  match(feedback[1]!, /WHAT DID NOT PASS: its use in the real app[\s\S]+counts none of the plan's items[\s\S]+frmMain\.knobA, frmMain\.knobB\./);
+  match(feedback[2]!, /fails to measure what it covers:\nError: no such field/);
+  deepStrictEqual([loop.counted.length, loop.history()], [3, [["ability-1", "proposed"]]]);
+  match(loop.pulls[0]!.body, /the coverage counts 1 of the items above/);
 });
 
 test("a change that weakens an existing test or reaches what is out of reach is refused before it is reviewed", async () => {

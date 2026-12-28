@@ -10,8 +10,11 @@ import { projectVariable } from "../project-root.js";
 
 export type Ran = { readonly passed: boolean; readonly output: string };
 
-/** Runs Node, or the .NET tools for a change of the parity tools, in a folder. A run that takes too long has not passed. */
-export type RunNode = (folder: string, args: readonly string[], program?: "node" | "dotnet") => Promise<Ran>;
+/**
+ * Runs Node, or the .NET tools for a change of the parity tools, in a folder. A run that takes too long has not passed.
+ * `project` is the folder of the project when it is not the source tree's own.
+ */
+export type RunNode = (folder: string, args: readonly string[], program?: "node" | "dotnet", project?: string) => Promise<Ran>;
 
 const timeoutMilliseconds = 10 * 60_000;
 const keptCharacters = 12_000;
@@ -26,11 +29,11 @@ function projectOf(folder: string): Record<string, string> {
 }
 
 export function processNode(signal?: AbortSignal): RunNode {
-  return (folder, args, program = "node") =>
+  return (folder, args, program = "node", project) =>
     new Promise((resolve, reject) => {
       const child = spawn(program === "node" ? process.execPath : program, [...args], {
-        // The source tree is its own project, as in CI. A build server that outlives the build would keep files of the source tree open.
-        cwd: folder, env: childEnvironment(process.env, [...secrets, projectVariable], { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1", ...projectOf(folder) }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+        // Unless told otherwise the source tree is its own project, as in CI. A build server that outlives the build would keep files of the source tree open.
+        cwd: folder, env: childEnvironment(process.env, [...secrets, projectVariable], { MSBUILDDISABLENODEREUSE: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1", ...(project === undefined ? projectOf(folder) : { [projectVariable]: project }) }), windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       });
       let output = "";
       const add = (text: string) => {

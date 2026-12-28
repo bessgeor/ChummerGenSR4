@@ -38,6 +38,7 @@ import { processGh } from "../publication/pull-request-host.js";
 import { loopUsage, parseLoopArguments } from "./loop-arguments.js";
 import { loopPaths, newLoopId, readLoopDocument, stopRequested } from "./loop-document.js";
 import { LoopDashboard, noDashboardOption, withDashboard } from "./loop-dashboard.js";
+import { trialCount } from "./count-trial.js";
 import { hostDesktop } from "./host-trial.js";
 import { pauseLoop } from "./pause-loop.js";
 import { laneDefinitions } from "../lanes/lane-settings.js";
@@ -150,11 +151,14 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
     await memory().wait("check beside the thread", { signal: program.signal });
     return program.node(...run);
   }, program.signal);
-  const develop = (request: AbilityRequest, ends: AbortSignal) => withProgram(request.loopId, request.thread, (program, context) => developAbility({
-    ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
-    ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
-    ...(request.only === "beside" ? besideThread(request.loopId, program) : {}),
-  }, request), ends);
+  const develop = (request: AbilityRequest, ends: AbortSignal) => withProgram(request.loopId, request.thread, (program, context) => {
+    const beside = request.only === "beside" ? besideThread(request.loopId, program) : {};
+    return developAbility({
+      ...program, newAbilityId: () => newThreadId(now(), "ability"), threadFolder: context.paths.threadFolder, caseFile: fixtureCaseFile(repositoryRoot), isLimited,
+      ...hostDesktop(repositoryRoot, paths, readLoop(request.loopId)!.options.arguments, log, ends),
+      countTrial: trialCount(repositoryRoot, harnessRoot, { ...program, ...beside }.node), ...beside,
+    }, request);
+  }, ends);
   const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (topic, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
     ...context, quota: program.quota, agents: guarded(context.agents, besideThread(loopId, program).beforeJob),
   }, topic), AbortSignal.any([signal, ending])));
