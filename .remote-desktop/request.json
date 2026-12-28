@@ -1,22 +1,9 @@
 {
-  "id": "trial-broken-01",
-  "label": "broken step",
+  "id": "trial-tests-01",
+  "label": "app's window tests",
   "work": {
-    "kind": "capture",
-    "cases": [
-      "career-Шпала - карьера",
-      "career-facemage_Sam_career",
-      "career-rigger_career",
-      "career-technotest - career",
-      "build-Diego_v_alpha2_by_bessgeor",
-      "build-facemage_Sam",
-      "build-rigger",
-      "build-hacker4boegspriet"
-    ],
-    "captures": null,
-    "caseFile": "out/workflow/trial/suite-cases.json",
-    "hasOverlay": true,
-    "threshold": null,
-    "isOriginalStored": true
+    "kind": "tests",
+    "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj",
+    "filter": null
   }
 }
