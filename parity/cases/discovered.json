@@ -318,6 +318,134 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblagiaug-8e363aa7",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-attributes-aug"
+        },
+        {
+          "type": "hover",
+          "control": "lblAGIAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-agility-aug"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suprathyroid Gland"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "common-body-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblBODAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-body-aug"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblattributesbase-e1f5fcfc",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblQualitySource"
+        },
+        {
+          "type": "capture",
+          "name": "tip-quality-source"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBase"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-base"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesMetatype"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-metatype"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmcreate-tsaddarmormod-click-52ed32b6",
       "actions": [
         {
@@ -3387,6 +3515,45 @@
         {
           "type": "capture",
           "name": "common-signal-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblsignallabel-73a7dbcf",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-ai"
+        },
+        {
+          "type": "hover",
+          "control": "lblSignalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-signal"
+        },
+        {
+          "type": "hover",
+          "control": "lblResponseLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-response"
+        },
+        {
+          "type": "hover",
+          "control": "lblFirewallLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-firewall"
         }
       ]
     },
@@ -18561,6 +18728,194 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblbodaug-08b3ac44",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "(Aug)"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBase"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-base"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-aug"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Body Boost"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "(Aug)"
+        },
+        {
+          "type": "capture",
+          "name": "common-body-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblBODAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-body-aug"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabconditionmonitor-tooltips-lblcmdama-b1b5ea49",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMDamageResistancePoolLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-damage-resistance"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMImpactArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMBallisticArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabconditionmonitor-tooltips-lblcmpena-64628907",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPenaltyLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-penalty"
+        },
+        {
+          "type": "hover",
+          "control": "cmdEdgeGained"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-edge-gained"
+        },
+        {
+          "type": "hover",
+          "control": "cmdEdgeSpent"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-edge-spent"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcyberware-menu-cmsdeletecyberware-cc33aed8",
       "actions": [
         {
@@ -18582,6 +18937,46 @@
         {
           "type": "capture",
           "name": "delete-cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcyberware-tooltips-trecyberware-b83b5c71",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Cerebral Booster (Rating 2)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblCyberwareSource"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-source-tooltip"
         }
       ]
     },
@@ -22019,6 +22414,50 @@
         {
           "type": "capture",
           "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabmagician-tooltips-trespells-05b805c8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "waitFor",
+          "label": "DV:"
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellDV"
+        },
+        {
+          "type": "capture",
+          "name": "spell-dv-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellSource"
+        },
+        {
+          "type": "capture",
+          "name": "spell-source-tooltip"
         }
       ]
     },
@@ -27005,6 +27444,113 @@
         {
           "type": "capture",
           "name": "complex-form-rating-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblcontacts-d589bbec",
+      "actions": [
+        {
+          "type": "hover",
+          "control": "lblContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        },
+        {
+          "type": "hover",
+          "control": "lblEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-enemies"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Resonance boost"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "RES"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-res-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblRESAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-res-aug"
         }
       ]
     },
