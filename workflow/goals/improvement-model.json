@@ -32,7 +32,10 @@
   "notes": [
     "This is a first small piece of the goal character-model. The target framework of Core/ is that goal's and may stay or change here.",
     "Moving XML behind an interface or a delegate that the improvement calls only hides it. An improvement should hold plain data and rules; what loads and saves it calls the improvement.",
-    "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/."
+    "The projects list no source file by hand except Chummer.Tests and Chummer.Hosted.Tests, which compile a few files of Chummer/ and use Core/.",
+    "The person who set this goal suggests a marker such as [Model] on the classes that have to stay plain data, together with a Roslyn analyzer that fails the build. It reports XML code in a marked class or in what the class depends on, and XML code that is handed to such a class through a field, a property or a method parameter of type object or a delegate. The classes of this goal get the marker.",
+    "The tests of such an analyzer cover all of its code and try what it can do, each with a small piece of source that has to be reported or has to pass, as in https://github.com/bessgeor/NoAsyncActions/blob/HEAD/NoAsyncActions.Test/Tests.fs. An architecture test framework is the other option to weigh. The measure stays as a second check.",
+    "The harness also builds the app from a copy that holds only Chummer/, Core/, bin/data/ and bin/lang/, so whatever the build of the app needs lies in one of the first two, or comes from a package."
   ],
   "rules": [
     {
