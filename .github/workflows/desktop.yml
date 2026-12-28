@@ -95,8 +95,28 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  originals:
+  # The harness may change while the machines work for hours, and "store" has to read what they left.
+  harness:
     if: ${{ !startsWith(github.ref_name, 'loop-desktop/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.harness.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: harness
+        with:
+          repository: ${{ env.HARNESS_REPOSITORY }}
+          ref: ${{ env.HARNESS_COMMIT }}
+          path: harness
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+  originals:
+    needs: harness
+    env:
+      HARNESS_COMMIT: ${{ needs.harness.outputs.commit }}
     runs-on: windows-2025
     timeout-minutes: 355
     strategy:
@@ -106,11 +126,12 @@ jobs:
     steps: *machine
 
   store:
-    needs: originals
+    needs: [harness, originals]
     if: ${{ !cancelled() && needs.originals.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      HARNESS_COMMIT: ${{ needs.harness.outputs.commit }}
       HARNESS_PROJECT: ${{ github.workspace }}/project
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
