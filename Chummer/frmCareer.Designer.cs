@@ -1760,7 +1760,7 @@
 			this.lblBODLabel.Name = "lblBODLabel";
 			this.lblBODLabel.Size = new System.Drawing.Size(63, 13);
 			this.lblBODLabel.TabIndex = 0;
-			this.lblBODLabel.Text = "Bady (BOD)";
+			this.lblBODLabel.Text = "Body (BOD)";
 			// 
 			// lblAGILabel
 			// 
@@ -2132,7 +2132,7 @@
 			this.lblRatingLabel.Size = new System.Drawing.Size(38, 13);
 			this.lblRatingLabel.TabIndex = 77;
 			this.lblRatingLabel.Tag = "String_Rating";
-			this.lblRatingLabel.Text = "Ratimg";
+			this.lblRatingLabel.Text = "Rating";
 			this.tipTooltip.SetToolTip(this.lblRatingLabel, "An A.I.\'s Rating is the average of their CHA, INT, LOG, and WIL Attributes.");
 			this.lblRatingLabel.Visible = false;
 			// 
