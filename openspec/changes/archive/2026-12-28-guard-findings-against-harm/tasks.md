@@ -5,4 +5,4 @@
 - [x] 1.3 Ask for the guard, store it and read older retros. Evidence: `retro-job`, `retro-goal`, `retro-tasks` and `retro-success` tests pass.
 - [x] 1.4 Name the guard to the work on a missing tool and in the dashboard. Evidence: `build-tool` and `dashboard` tests pass.
 - [x] 1.5 Update `AGENTS.md` and write `verification.md`. Evidence: `npm run openspec:validate` passes.
-- [ ] 1.6 Archive the change. Evidence: `npm run openspec:validate` passes after it.
+- [x] 1.6 Archive the change. Evidence: `npm run openspec:validate` passes after it.
