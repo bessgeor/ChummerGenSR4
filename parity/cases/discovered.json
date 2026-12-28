@@ -291,6 +291,161 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmsmartialarts-1005e798",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblagiaug-8e363aa7",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-attributes-aug"
+        },
+        {
+          "type": "hover",
+          "control": "lblAGIAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-agility-aug"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddBioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Suprathyroid Gland"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "common-body-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblBODAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-body-aug"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblattributesbase-e1f5fcfc",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblQualitySource"
+        },
+        {
+          "type": "capture",
+          "name": "tip-quality-source"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBase"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-base"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesMetatype"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-metatype"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmcreate-tsaddarmormod-click-52ed32b6",
       "actions": [
         {
@@ -1309,6 +1464,68 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmscyberware-86e259fe",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsweapon-b9287133",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudgearqty-valuechanged-f51b5dde",
       "actions": [
         {
@@ -1409,6 +1626,46 @@
         {
           "type": "capture",
           "name": "gear-medkit-rating-changed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-trequalities-821318cf",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "enemies-tooltip"
         }
       ]
     },
@@ -2265,6 +2522,67 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmselectcyberware-tooltips-lblsource-51d7f6c6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Bone Lacing"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCyberware",
+          "item": "Bone Lacing (Titanium) [Bodyware]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmselectgear-cmdokadd-click-9e8fbca1",
       "actions": [
         {
@@ -2713,6 +3031,75 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmselectweapon-tooltips-lblsource-589f6f25",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstWeapon",
+          "item": "Ares Predator IV [Heavy Pistols]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "powercontrol-chkdiscounted-checkedchanged-2f4bf443",
       "actions": [
         {
@@ -3128,6 +3515,45 @@
         {
           "type": "capture",
           "name": "common-signal-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblsignallabel-73a7dbcf",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-ai"
+        },
+        {
+          "type": "hover",
+          "control": "lblSignalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-signal"
+        },
+        {
+          "type": "hover",
+          "control": "lblResponseLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-response"
+        },
+        {
+          "type": "hover",
+          "control": "lblFirewallLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-firewall"
         }
       ]
     },
@@ -3876,6 +4302,85 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmsarmor-fb38be40",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsgear-8d7c0bf9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Plasteel Restraints"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudlog-valuechanged-fafedc96",
       "actions": [
         {
@@ -4025,6 +4530,181 @@
         {
           "type": "capture",
           "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabmagician-menu-cmsspellbutton-e7cac3ee",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "capture",
+          "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblcmstunlabel-248a7d67",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblRemainingNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen-remaining"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStunLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-stun-track"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysicalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-physical-track"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblmatrixinilabe-c012b918",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-initiative"
+        },
+        {
+          "type": "hover",
+          "control": "lblIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative-passes"
+        },
+        {
+          "type": "hover",
+          "control": "lblINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tabgear-menu-cmsgearbutt-4540e2bc",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-button-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tablifestyle-menu-cmslif-fabe2f82",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-menu"
         }
       ]
     },
@@ -4226,6 +4906,75 @@
         {
           "type": "capture",
           "name": "vehicle-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectarmor-tooltips-lblsource-86d55a6f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Jacket"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstArmor",
+          "item": "Leather Jacket [Clothing]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page-after-cancel"
         }
       ]
     },
@@ -4475,6 +5224,75 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmselectgear-tooltips-lblsource-2e214c12",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Medkit Supplies [Biotech]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmselectlifestyle-lstlifestyles-selectedindexch-d1929dbb",
       "actions": [
         {
@@ -4561,6 +5379,59 @@
         {
           "type": "capture",
           "name": "quality-free"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmselectquality-tooltips-lblsource-f686ecb1",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Luck"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstQualities",
+          "item": "Lucky [Positive]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "quality-source-tooltip"
         },
         {
           "type": "click",
@@ -7651,6 +8522,33 @@
         {
           "type": "capture",
           "name": "lifestyle-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsvehicle-927c6819",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-menu"
         }
       ]
     },
@@ -15659,6 +16557,45 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "contactcontrol-tooltips-imglink-b7f47bd9",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "contacts"
+        },
+        {
+          "type": "hover",
+          "control": "imgLink"
+        },
+        {
+          "type": "capture",
+          "name": "contact-link-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "capture",
+          "name": "contact-group-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "imgNotes"
+        },
+        {
+          "type": "capture",
+          "name": "contact-notes-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-chkjoingroup-checkedchanged-d4433d9f",
       "actions": [
         {
@@ -17383,6 +18320,104 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-cmscyberware-9cfe7cba",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsmartialarts-f1d6c8f9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsweapon-8a7ac6d2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Remington 990"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-nudnotoriety-valuechanged-0088d903",
       "actions": [
         {
@@ -17563,6 +18598,391 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcharacterinfo-tooltips-lblpublicawa-b3871983",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Public Aware:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblPublicAware"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-public-aware"
+        },
+        {
+          "type": "hover",
+          "control": "lblNotoriety"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-notoriety"
+        },
+        {
+          "type": "hover",
+          "control": "lblStreetCred"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-street-cred"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimprovestr-2f791196",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblQualitySource"
+        },
+        {
+          "type": "capture",
+          "name": "quality-source-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "capture",
+          "name": "improve-str-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblattributesmetaty-e5ce92b6",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-hover"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveEDG"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-edge"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesMetatype"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-limits"
+        },
+        {
+          "type": "hover",
+          "control": "cmdBurnEdge"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-burn-edge"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblbodaug-08b3ac44",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "(Aug)"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBase"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-base"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-aug"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Body Boost"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "(Aug)"
+        },
+        {
+          "type": "capture",
+          "name": "common-body-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblBODAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-body-aug"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabconditionmonitor-tooltips-lblcmdama-b1b5ea49",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMDamageResistancePoolLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-damage-resistance"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMImpactArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMBallisticArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabconditionmonitor-tooltips-lblcmpena-64628907",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Condition Monitor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Regain/Spend Edge"
+        },
+        {
+          "type": "capture",
+          "name": "condition-monitor"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPenaltyLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-penalty"
+        },
+        {
+          "type": "hover",
+          "control": "cmdEdgeGained"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-edge-gained"
+        },
+        {
+          "type": "hover",
+          "control": "cmdEdgeSpent"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-edge-spent"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcyberware-menu-cmsdeletecyberware-cc33aed8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "delete-cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcyberware-tooltips-trecyberware-b83b5c71",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCyberware",
+          "item": "Cerebral Booster (Rating 2)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblCyberwareSource"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-source-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabkarma-83c8cec4",
       "actions": [
         {
@@ -17599,6 +19019,120 @@
         {
           "type": "capture",
           "name": "career-notes-page"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tablifestyle-menu-cmslif-917ded13",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tablifestyle-tooltips-tr-ad89ff61",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Downtown Telestrian inn sub-pent"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lifestyle-note"
+        },
+        {
+          "type": "hover",
+          "control": "lblLifestyleSource"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lifestyle-source"
+        },
+        {
+          "type": "hover",
+          "control": "cmdIncreaseLifestyleMonths"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-increase-months"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabweapons-menu-cmsdelet-e7b6b435",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "delete-weapon-menu"
         }
       ]
     },
@@ -20745,6 +22279,85 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-cmsarmor-c9479db9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsgear-977b8312",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Plasteel Restraints"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcharactertabs-selection-455ce0c2",
       "actions": [
         {
@@ -20774,6 +22387,268 @@
         {
           "type": "capture",
           "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabmagician-menu-cmsspellbutton-9b8cc77f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "capture",
+          "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabmagician-tooltips-trespells-05b805c8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "waitFor",
+          "label": "DV:"
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellDV"
+        },
+        {
+          "type": "capture",
+          "name": "spell-dv-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellSource"
+        },
+        {
+          "type": "capture",
+          "name": "spell-source-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStunLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-stun"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysicalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-physical"
+        },
+        {
+          "type": "hover",
+          "control": "lblRemainingNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixinilabe-3200cd76",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-initiative"
+        },
+        {
+          "type": "hover",
+          "control": "lblIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative-passes"
+        },
+        {
+          "type": "hover",
+          "control": "lblINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabarmor-menu-cmsdeletea-3e5d326f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteArmor"
+        },
+        {
+          "type": "capture",
+          "name": "delete-armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabgear-menu-cmsdeletege-37d51852",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteGear"
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabgear-menu-cmsgearbutt-047192d6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-button-menu"
         }
       ]
     },
@@ -21552,6 +23427,42 @@
         {
           "type": "capture",
           "name": "spell-dice-roller"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmslifestylenotes-5d9737da",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-notes-menu"
         }
       ]
     },
@@ -22813,6 +24724,69 @@
         {
           "type": "capture",
           "name": "weapons-after-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsvehicle-828d8b29",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Federated-Boeing Kull (Medium)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabvehicles-menu-cmsdeletevehicle-3ce0d5db",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "delete-vehicle-menu"
         }
       ]
     },
@@ -25476,6 +27450,113 @@
     {
       "path": "../fixtures/characters/technomancer_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblcontacts-d589bbec",
+      "actions": [
+        {
+          "type": "hover",
+          "control": "lblContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        },
+        {
+          "type": "hover",
+          "control": "lblEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-enemies"
+        },
+        {
+          "type": "selectTab",
+          "name": "Improvements"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddImprovement"
+        },
+        {
+          "type": "waitFor",
+          "label": "Improvement Type:"
+        },
+        {
+          "type": "selectItem",
+          "control": "cboImprovemetType",
+          "item": "Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtName",
+          "value": "Resonance boost"
+        },
+        {
+          "type": "setValue",
+          "control": "nudVal",
+          "value": "1"
+        },
+        {
+          "type": "click",
+          "control": "cmdChangeSelection"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "selectItem",
+          "control": "cboAttribute",
+          "item": "RES"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Value:"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Improvements"
+        },
+        {
+          "type": "selectTab",
+          "name": "Common"
+        },
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "common-res-augmented"
+        },
+        {
+          "type": "hover",
+          "control": "lblRESAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-res-aug"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technomancer_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-trecomplexforms-afterselect-bcbfbc6d",
       "actions": [
         {
@@ -27001,6 +29082,33 @@
         {
           "type": "capture",
           "name": "after-single-shot"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmscomplexform-17e2083a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-menu"
         }
       ]
     },
