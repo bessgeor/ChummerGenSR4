@@ -1,5 +1,5 @@
 // Fails unless every new change of a pull request says who decided it: `evolution`, the harness itself, or `explicit`, a person.
-//   node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>] [--repository <folder>]
+//   node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--repository <folder>]
 //
 // A commit says it in the trailer `Change-Origin`, an OpenSpec change in the line `Origin:` under the title of its
 // proposal.md. Looked at are the commits of `head` that no `known` commit has, and the proposals they add. Merges are not,
@@ -14,9 +14,9 @@ const origins = ["evolution", "explicit"];
 
 /** What is wrong with the origins that were found, or null. */
 function problemOf(found, name) {
-  if (found.length === 0) return { missing: true, text: `has no line ${origins.map((origin) => `\`${name}: ${origin}\``).join(" or ")}` };
-  if (found.length > 1) return { missing: false, text: `has ${found.length} lines \`${name}:\`` };
-  return origins.includes(found[0]) ? null : { missing: false, text: `says \`${name}: ${found[0]}\`, which is neither ${origins.join(" nor ")}` };
+  if (found.length === 0) return { text: `has no line ${origins.map((origin) => `\`${name}: ${origin}\``).join(" or ")}` };
+  if (found.length > 1) return { text: `has ${found.length} lines \`${name}:\`` };
+  return origins.includes(found[0]) ? null : { text: `says \`${name}: ${found[0]}\`, which is neither ${origins.join(" nor ")}` };
 }
 
 /** The origins a proposal gives between its title and its first section. */
@@ -25,7 +25,7 @@ export function proposalOrigins(text) {
   return [...head.matchAll(/^Origin:(.*)$/gm)].map(([, value]) => value.trim());
 }
 
-/** The commits and proposals without a proper origin: `{ subject, text, missing }`. */
+/** The commits and proposals without a proper origin: `{ subject, text }`. */
 export function originProblems({ root, head, known }) {
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 27 });
   const holdsRule = (commit) => git("ls-tree", "--name-only", commit, "--", ...rule).trim() !== "";
@@ -52,26 +52,22 @@ export function originProblems({ root, head, known }) {
   return problems;
 }
 
-/** Whether a problem stops the pull request. A running harness can be older than the rule, and nobody amends its commits. */
-export const isRefused = ({ missing }, branch) => !(missing && branch.startsWith("loop-"));
-
 if (process.argv[1] !== undefined && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const options = { known: [], branch: "" };
+  const options = { known: [] };
   for (let index = 2; index < process.argv.length; index += 2) {
     const [name, value] = [process.argv[index].replace(/^--/, ""), process.argv[index + 1]];
     if (name === "known") options.known.push(value);
     else options[name] = value;
   }
   if (!options.head || options.known.length === 0 || options.known.includes(undefined)) {
-    console.error("usage: node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--branch <name>] [--repository <folder>]");
+    console.error("usage: node ci/change-origin.mjs --head <commit> --known <commit> [--known <commit>…] [--repository <folder>]");
     process.exit(2);
   }
   const problems = originProblems({ ...options, root: resolve(options.repository ?? resolve(fileURLToPath(import.meta.url), "../..")) });
-  const refused = problems.filter((problem) => isRefused(problem, options.branch));
-  for (const problem of problems) console.log(`::${refused.includes(problem) ? "error" : "warning"}::${problem.subject} ${problem.text}`);
-  if (refused.length > 0) {
+  for (const problem of problems) console.log(`::error::${problem.subject} ${problem.text}`);
+  if (problems.length > 0) {
     console.log("`evolution`: the harness decided the change itself. `explicit`: a person asked for it. A commit says it as a trailer: in the last paragraph of its message, beside lines like Co-Authored-By. See \"OpenSpec workflow\" in AGENTS.md.");
     process.exit(1);
   }
-  console.log(`The new commits and proposals say who decided them, with ${problems.length} warnings.`);
+  console.log("The new commits and proposals say who decided them.");
 }
