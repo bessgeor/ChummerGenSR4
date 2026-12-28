@@ -26,7 +26,7 @@ concurrency:
 
 env:
   HARNESS_REPOSITORY: bessgeor/harness
-  HARNESS_COMMIT: ${{ inputs.harness || 'f39568befd4827789b62e041c5a371868c779076' }}
+  HARNESS_COMMIT: ${{ inputs.harness || '33e67cafc61f2aac1acaa54c933c244eea26fe97' }}
   HARNESS_PROJECT: ${{ github.workspace }}\project
 
 defaults:

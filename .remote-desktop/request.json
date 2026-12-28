@@ -1,9 +1,1 @@
-{
-  "id": "trial-tests-02",
-  "label": "parity window tests",
-  "work": {
-    "kind": "tests",
-    "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj",
-    "filter": null
-  }
-}
+{"id":"trial-broken-02","label":"broken step","work":{"kind":"capture","cases":["career-Шпала - карьера","career-facemage_Sam_career","career-rigger_career","career-technotest - career","build-Diego_v_alpha2_by_bessgeor","build-facemage_Sam","build-rigger","build-hacker4boegspriet"],"captures":null,"caseFile":"out/workflow/trial/suite-cases.json","hasOverlay":true,"threshold":null,"isOriginalStored":true}}
