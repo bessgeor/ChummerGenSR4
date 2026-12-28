@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { billingVariables } from "../agents/claude-adapter.js";
 import { childEnvironment } from "../agents/child-environment.js";
 import { resolveExecutable } from "../agents/executable.js";
@@ -26,6 +27,9 @@ const scripts = {
   workflow: "gsd-path/scripts/workflow_run.py",
 } as const;
 export type GsdPathScript = keyof typeof scripts;
+
+/** Starts the build driver, with the one rule replaced that the harness has no need of. */
+const sideBySide = fileURLToPath(new URL("./side_by_side.py", import.meta.url));
 
 const secret = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
 
@@ -107,10 +111,11 @@ export class GsdPath {
     const program = resolveExecutable(this.python, this.variables);
     if ("problem" in program) return Promise.reject(new SetupError(program.problem));
     const path = join(this.folder, "skills", ...scripts[script].split("/"));
+    const started = script === "dispatch" ? [sideBySide, path] : [path];
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted();
       // -B: a compiled file beside the scripts would change the package's fingerprint.
-      const child = spawn(program.path, ["-B", path, ...args], {
+      const child = spawn(program.path, ["-B", ...started, ...args], {
         cwd: project,
         env: this.variables,
         stdio: ["ignore", "pipe", "pipe"],
