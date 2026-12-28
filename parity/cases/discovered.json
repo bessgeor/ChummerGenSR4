@@ -1309,6 +1309,68 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmscyberware-86e259fe",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsweapon-b9287133",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudgearqty-valuechanged-f51b5dde",
       "actions": [
         {
@@ -3876,6 +3938,41 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmsarmor-fb38be40",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-nudlog-valuechanged-fafedc96",
       "actions": [
         {
@@ -4025,6 +4122,95 @@
         {
           "type": "capture",
           "name": "character-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabmagician-menu-cmsspellbutton-e7cac3ee",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddSpell"
+        },
+        {
+          "type": "capture",
+          "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tabgear-menu-cmsgearbutt-4540e2bc",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-button-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabstreetgear-tablifestyle-menu-cmslif-fabe2f82",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-menu"
         }
       ]
     },
@@ -7651,6 +7837,33 @@
         {
           "type": "capture",
           "name": "lifestyle-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsvehicle-927c6819",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-menu"
         }
       ]
     },
@@ -17730,6 +17943,41 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabweapons-menu-cmsdelet-e7b6b435",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteWeapon"
+        },
+        {
+          "type": "capture",
+          "name": "delete-weapon-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-trecyberware-afterselect-5e236489",
       "actions": [
         {
@@ -20905,6 +21153,50 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-cmsgear-977b8312",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Plasteel Restraints"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treGear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-item-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcharactertabs-selection-455ce0c2",
       "actions": [
         {
@@ -23141,6 +23433,33 @@
         {
           "type": "capture",
           "name": "vehicle-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabvehicles-menu-cmsdeletevehicle-3ce0d5db",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdDeleteVehicle"
+        },
+        {
+          "type": "capture",
+          "name": "delete-vehicle-menu"
         }
       ]
     },
