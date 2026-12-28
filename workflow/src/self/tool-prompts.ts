@@ -74,8 +74,8 @@ export function toolPlanPrompt(
           "other-findings.json holds the other open findings about the work for the same goal, by",
           "name. Several may be the same problem, seen from another kind of work. In answers name",
           "each one that has the same cause as this finding, and plan the one change so that it",
-          "reaches the measures of all of them. Leave out one with a cause of its own, also when it",
-          "is near: it gets a change of its own. When in doubt, leave it out.",
+          "reaches the measures of all of them. Leave out one with a cause of its own, also when",
+          "it is near: it gets a change of its own. When in doubt, leave it out.",
         ]
       : ["", "Leave answers empty: there are no other open findings."]),
     "",
