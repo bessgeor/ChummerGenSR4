@@ -62,6 +62,7 @@ export const CHECKOUT_READS = {
   "workflow/tests/checkpoint-database.test.ts": [],
   "workflow/tests/committed-cases.test.ts": ["parity/cases/", "parity/discovery/", "parity/fixtures/characters/"],
   "workflow/tests/committed-tuning.test.ts": ["workflow/evals/"],
+  "workflow/tests/count-trial.test.ts": ["workflow/adapter.json"], // starts the script it measures with
   "workflow/tests/dashboard.test.ts": [],
   "workflow/tests/diagnosis-fixtures.ts": ["contracts/examples/"],
   "workflow/tests/diagnosis-harness.ts": ["contracts/examples/", "fixes/"],

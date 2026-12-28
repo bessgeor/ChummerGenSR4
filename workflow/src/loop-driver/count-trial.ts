@@ -1,12 +1,13 @@
 import { copyFileSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { z } from "zod";
 import type { TrialCount } from "../self/develop-ability.js";
 import type { RunNode } from "../self/self-checks.js";
 import { readDocument } from "../steps/read-document.js";
 import { withAppSource } from "./app-source.js";
 
-const script = "workflow/src/self/trial-coverage.ts";
+/** Named from this folder, as an import would be, so that CI's planner sees which tests reach it. */
+const script = posix.join("workflow/src/loop-driver", "../self/trial-coverage.ts");
 const CoveredSchema = z.strictObject({ covered: z.array(z.string()) });
 
 /**
