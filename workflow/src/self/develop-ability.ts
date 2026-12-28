@@ -11,7 +11,7 @@ import {
 } from "./ability-prompts.js";
 import { abilityBranch, commitAbility, commitRevision, openAbility, pushRevision, type AbilityEvidence } from "./ability-publication.js";
 import { objectionTo, unpushed, type Objection } from "./ability-revision.js";
-import { judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
+import { countedItems, judgeTrial, writeTrialCases, type TrialResult } from "./ability-trial.js";
 import { readRepairs, recordRepair } from "./failure.js";
 import { inTree } from "./self-checks.js";
 import type { Feedback } from "./self-prompts.js";
@@ -32,6 +32,9 @@ const keptOpen = 4_000;
 /** A run of a changed capture tool on both real apps, on the desktop lane. */
 export type TrialRun = (request: { readonly loopId: string; /** The source tree that holds the built tool. */ readonly tree: string; readonly caseFile: string; readonly caseName: string }) => Promise<{ readonly status: 0 | 1 | 2; readonly runFolder: string } | { /** What the tool did instead of a finished run. */ readonly problem: string; readonly isLate?: boolean }>;
 
+/** What the changed program in `tree` counts as covered by the run of a trial, or why it could not count. */
+export type TrialCount = (request: { readonly tree: string; readonly caseFile: string; readonly caseName: string; readonly runFolder: string }) => Promise<{ readonly covered: readonly string[] } | { readonly problem: string }>;
+
 /** A run of the window tests in `classes`, built from the source tree, on the desktop lane: null or what failed. An error is the machine's, not theirs. */
 export type WindowTestRun = (request: { readonly loopId: string; readonly tree: string; /** For its logs and results. */ readonly folder: string; readonly classes: readonly string[] }) => Promise<{ readonly problem: string | null; /** The names of the tests that failed; without them the tests did not build or took too long. */ readonly failed?: readonly string[]; readonly isLate?: boolean }>;
 
@@ -45,6 +48,7 @@ export type AbilityDependencies = SelfWorkDependencies & MergeDependencies & Che
   /** What the jobs may read of the loop and its thread, and the loop's record. */
   readonly runFiles: (loopId: string) => { readonly folders: readonly string[]; readonly loopJson: string | null };
   readonly runTrial: TrialRun;
+  readonly countTrial: TrialCount;
   /** Whether the daily limits of its tries and revisions apply now. */
   readonly isLimited: () => boolean;
   readonly runWindowTests: WindowTestRun;
@@ -97,6 +101,7 @@ class AbilityWork {
   private readonly readable: readonly string[];
   private readonly cases: readonly PlannedCase[];
   private differing: readonly string[] = [];
+  private counted: readonly string[] = [];
   private ranWindowTests = false;
   private failedWindowTests: readonly string[] = [];
   private windowFailures = 0;
@@ -131,9 +136,9 @@ class AbilityWork {
       dev: (paths, feedback, { size, last, goalRules }) => abilityDevPrompt(paths, this.readable, plan, names, feedback, { size, trial: last?.trial ?? from?.trial ?? null, isRevision: from !== null, specs, goalRules }),
       review: (paths, diff, earlier, change, since, goalRules) => abilityReviewPrompt(paths, this.readable, plan, diff, change.trial, specs, earlier, goalRules, from === null ? null : { objection: from.objection, since: since ?? "" }),
       complete: async (tip, patch, round) => (patch.files.some((file) => isContract(file.path)) ? await this.generate(tip, round) : { tip }),
-      prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round),
+      prove: (tip, change, round) => this.prove(tip, readTrial(change.trial, names) as Trial, round, plan.items),
     });
-    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, ranWindowTests: this.ranWindowTests, failedWindowTests: this.failedWindowTests };
+    return { ...made, trial: JSON.stringify(JSON.parse(output.trial), null, 2), differing: this.differing, counted: this.counted, ranWindowTests: this.ranWindowTests, failedWindowTests: this.failedWindowTests };
   }
 
   private tree<T>(name: string, commit: string, use: (folder: string) => Promise<T>): Promise<T> {
@@ -158,9 +163,9 @@ class AbilityWork {
     });
   }
 
-  /** Builds a commit's capture tool and runs the trial with it on both apps, again when it did not pass, since a desktop is easily disturbed. */
-  private tryWith(name: string, commit: string, trial: Trial): Promise<TrialResult & { readonly isUnclear?: boolean }> {
-    const { node, runTrial, log } = this.dependencies;
+  /** Builds a commit's capture tool and runs the trial with it on both apps, again when it did not pass, since a desktop is easily disturbed. With `planned` one of these items has to count as covered by it. */
+  private tryWith(name: string, commit: string, trial: Trial, planned: readonly string[] | null = null): Promise<TrialResult & { readonly isUnclear?: boolean }> {
+    const { node, runTrial, countTrial, log } = this.dependencies;
     return this.tree(name, commit, async (tree) => {
       const built = await node(tree, captureTool, "dotnet");
       if (!built.passed) return { problem: `The capture tool does not build:\n${built.output}`, isUnclear: true };
@@ -170,6 +175,13 @@ class AbilityWork {
       for (let attempt = 1; ; attempt++) {
         const run = await runTrial({ loopId: this.loopId, tree, caseFile, caseName });
         const result = "problem" in run ? { problem: run.problem, isUnclear: run.isLate === true } : judgeTrial(run);
+        if (result.problem === null && planned !== null && !("problem" in run)) {
+          const count = await countTrial({ tree, caseFile, caseName, runFolder: run.runFolder });
+          if ("problem" in count) return { problem: `The trial passes in both apps, but the changed program fails to measure what it covers:\n${count.problem}` };
+          const found = countedItems(planned, count.covered);
+          if ("problem" in found) return found;
+          this.counted = found.counted;
+        }
         if (result.problem === null || attempt === 2) return result;
       }
     });
@@ -184,9 +196,9 @@ class AbilityWork {
     return this.tree(name, commit, (tree) => runWindowTests({ loopId: this.loopId, tree, folder: join(this.folder, `${name}-results`), classes: added.map((path) => basename(path, ".cs")) }));
   }
 
-  /** Why the trial does not pass with the change, or passes without it, or a window test fails for the first times; or null. */
-  private async prove(tip: string, trial: Trial, round: number): Promise<string | null> {
-    const result = await this.tryWith(`trial-${round}`, tip, trial);
+  /** Why the trial does not pass with the change, covers none of the `planned` items, or passes without the change, or a window test fails for the first times; or null. */
+  private async prove(tip: string, trial: Trial, round: number, planned: readonly string[]): Promise<string | null> {
+    const result = await this.tryWith(`trial-${round}`, tip, trial, planned);
     if (result.problem !== null) return result.problem;
     this.differing = result.differing;
     const failed = await this.windowTests(`windows-${round}`, tip);

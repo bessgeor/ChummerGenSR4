@@ -9,7 +9,7 @@ import { specRules, type SpecsTask } from "./self-specs.js";
 import { judgingFolders, lineRules, maximumLines, repairableFiles, type Size } from "./self-scope.js";
 import { app } from "../app-text.js";
 
-export const abilityPromptVersion = "ability-v5";
+export const abilityPromptVersion = "ability-v6";
 
 export const AbilityPlanSchema = z.strictObject({
   outcome: z.enum(["build", "enough", "needs_person", "stuck"]),
@@ -163,7 +163,8 @@ export function abilityDevPrompt(paths: SelfPaths, readable: readonly string[], 
     "`before` and then `after`, with the ability used between them. Every action has to succeed on both apps, and the original app's",
     "`after` has to look different from its `before` because of the ability: what else has to be done first goes before `before`. No",
     "action is optional. It may use the ability several times, on one thing or on several, where one success could be luck or shows only",
-    "a part. The same trial must not pass with the unchanged tool. Leave `trial` empty when stuck.",
+    "a part. The same trial must not pass with the unchanged tool. Your program then measures the coverage of that run, whose UI trees",
+    "are recorded, and has to count at least one of the plan's items as covered by it. Leave `trial` empty when stuck.",
     `The cases are: ${cases.join(", ")}.`,
     "", ...rules, ...specRules(now.specs), ...authorRules(now.goalRules), ...evidence(paths, readable), ...planned(plan),
     ...(feedback === null ? [] : [
