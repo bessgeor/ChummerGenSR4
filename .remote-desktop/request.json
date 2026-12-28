@@ -1,9 +1,9 @@
 {
-  "id": "trial-tests-01",
-  "label": "app's window tests",
+  "id": "trial-tests-02",
+  "label": "parity window tests",
   "work": {
     "kind": "tests",
-    "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj",
+    "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj",
     "filter": null
   }
 }
