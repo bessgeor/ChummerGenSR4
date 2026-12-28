@@ -48,7 +48,7 @@ export const abilityOutcomes = [
 ] as const;
 
 /** A revision of an open proposal: for which of its commits, with which remarks under it, and what became of it. */
-const RevisionSchema = z.strictObject({
+export const RevisionSchema = z.strictObject({
   commit: z.string(),
   /** The IDs of the remarks its job was given or that were answered before. */
   remarks: z.array(z.string()),

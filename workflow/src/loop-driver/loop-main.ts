@@ -162,8 +162,8 @@ function supervise(repositoryRoot: string, args: readonly string[], log: (line: 
   const retro = (loopId: string, thread: string) => retroWork(workflowPaths(repositoryRoot), now, (topic, ending) => withProgram(loopId, thread, (program, context) => retroBeside({
     ...context, quota: program.quota, agents: guarded(context.agents, besideThread(loopId, program).beforeJob),
   }, topic), AbortSignal.any([signal, ending])));
-  const tool = (loopId: string, thread: string) => toolWork(workflowPaths(repositoryRoot), now, (due, ending) => withProgram(loopId, thread, (program, context) => buildTool({
-    ...program, ...besideThread(loopId, program), newToolId: () => newThreadId(now(), "tool"), copyEvidence: evidenceFrom(context.paths),
+  const tool = (loopId: string, thread: string) => toolWork(workflowPaths(repositoryRoot), now, { host: programIn(selfFolder).host, isLimited }, (due, ending) => withProgram(loopId, thread, (program, context) => buildTool({
+    ...program, ...besideThread(loopId, program), newToolId: () => newThreadId(now(), "tool"), isLimited, copyEvidence: evidenceFrom(context.paths),
   }, loopId, due), AbortSignal.any([signal, ending])));
   const threadFolder = workflowPaths(repositoryRoot).threadFolder;
   const beside = new BesideRound({
