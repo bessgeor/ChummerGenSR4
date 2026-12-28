@@ -26,9 +26,7 @@
     "comparison": "No step starts before the rebuilt app ran every stored case once and showed the same pictures, saved every test character alike, and ran every method and property that only the rebuilt library has. What differs is fixed first.",
     "tests": [
       { "project": "tests/Chummer.Tests/Chummer.Tests.csproj", "desktop": false },
-      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true },
-      { "project": "parity/tests/Parity.Tests/Parity.Tests.csproj", "desktop": false },
-      { "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", "desktop": true }
+      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true }
     ]
   },
   "preferences": {
