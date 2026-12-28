@@ -33,6 +33,20 @@ test("a task's file is read as the plan its developer gets, with any line ends",
   throws(() => readTask("T003-x.md", "no front matter"), /T003-x\.md has no front matter/);
 });
 
+test("the comments of GSD Path's template in a task's file are no part of its values", () => {
+  const commented = source
+    .replace('title: "Move the loading"', 'title: "Move the loading" # a title')
+    .replace("wave: 1", "wave: 1   # the wave")
+    .replace("deps: []", "deps: []            # task ids")
+    .replace("files:\n  - Core/A.cs", "files:              # every file\n  - Core/A.cs # moved")
+    .replace("status: done", "status: done     # orchestrator-owned: it's set there");
+  deepEqual(readTask("T001-move.md", commented), readTask("T001-move.md", source));
+  const titled = (title: string) => source.replace('"Move the loading"', title);
+  equal(readTask("T001-move.md", titled('"Fix #3 of C# code"')).title, "Fix #3 of C# code");
+  equal(readTask("T001-move.md", titled("Split C# code # now")).title, "Split C# code");
+  equal(readTask("T001-move.md", titled("Don't load # now")).title, "Don't load");
+});
+
 test("a repair asks for what the review found, with the tests and cases of its sources", () => {
   const tasks = [readTask("T001-move.md", source), readTask("T002-fix-wave-1-cycle-1.md", repair)];
   const plan = planOf(tasks, "T002");

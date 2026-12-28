@@ -10,6 +10,8 @@ const gitSettings: readonly (readonly [string, string])[] = [
 ];
 /** The variables that give git these settings. */
 export const gitVariables = {
+  // Reading a worktree's status must not lock its index while the harness writes files there.
+  GIT_OPTIONAL_LOCKS: "0",
   GIT_ATTR_NOSYSTEM: "1",
   GIT_CONFIG_COUNT: String(gitSettings.length),
   ...Object.fromEntries(
