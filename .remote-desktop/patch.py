@@ -22,10 +22,11 @@ internal static class ChartTrial
         var r = chart.Current.BoundingRectangle;
         Rectangle at = new((int)r.X - bounds.X, (int)r.Y - bounds.Y, (int)r.Width, (int)r.Height);
         ArgbImage first = ArgbImage.FromBitmap(picture);
+        Console.WriteLine($"TRIAL K {first[at.X + 39, at.Y + 142]:X8} {first[at.X + 37, at.Y + 143]:X8} up {Environment.TickCount64 / 1000} s");
         if (_last is not null) Print("previous launch -> this", _last, first, at);
         IntPtr handle = new(chart.Current.NativeWindowHandle);
         ArgbImage before = first;
-        for (int i = 1; i <= 3; i++)
+        for (int i = 1; i <= 1; i++)
         {
             NativeMethods.RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, NativeMethods.RdwInvalidate | NativeMethods.RdwUpdateNow);
             using Bitmap again = take();

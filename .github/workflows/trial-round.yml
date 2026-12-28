@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [0, 1]
+        machine: [text, text2, chart, chart2, idle, filtered, other, none]
     runs-on: windows-2025
     timeout-minutes: 355
     steps:
@@ -57,4 +57,6 @@ jobs:
           powershell -Command 'Add-Type -AssemblyName System.Windows.Forms; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$b"; if ($b.Width -ne 1920 -or $b.Height -ne 1080) { exit 1 }'
           "image $env:ImageOS $env:ImageVersion"
       - run: python ../project/.remote-desktop/patch.py
-      - run: node --import tsx ../project/.remote-desktop/chart.mts
+      - run: HOW=${HOW%2} node --import tsx ../project/.remote-desktop/chart.mts
+        env:
+          HOW: ${{ matrix.machine }}
