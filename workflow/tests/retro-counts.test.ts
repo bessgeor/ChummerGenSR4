@@ -133,6 +133,7 @@ test("the command says for every job kind how many runs count and when its retro
     ],
     ends: () => () => true,
     goals: () => () => null,
+    openGoals: () => new Set<string>(),
     retros: () => [],
     findings: () => [],
     retro: () => Promise.reject(new Error("no retro was asked for")),
