@@ -2696,11 +2696,39 @@
           "attemptedUtc": "2026-12-28T20:14:14.804Z"
         }
       ],
+      "frmCareer/tabCommon#tooltips-lblBODAug": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCareer/tabCommon#tooltips-lblContacts": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
       "frmCareer/tabConditionMonitor": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261224T053416Z-f895c47b",
           "attemptedUtc": "2026-12-24T06:00:46.240Z"
+        }
+      ],
+      "frmCareer/tabConditionMonitor#tooltips-lblCMDamageResistancePoolLabel": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCareer/tabConditionMonitor#tooltips-lblCMPenaltyLabel": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
         }
       ],
       "frmCareer/tabCritter": [
@@ -2715,6 +2743,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T154733Z-61a0abc3",
           "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/tabCyberware#tooltips-treCyberware": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
         }
       ],
       "frmCareer/tabImprovements": [
@@ -2743,6 +2778,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T154733Z-61a0abc3",
           "attemptedUtc": "2026-12-28T18:05:34.428Z"
+        }
+      ],
+      "frmCareer/tabMagician#tooltips-treSpells": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
         }
       ],
       "frmCareer/tabMartialArts": [
@@ -4073,6 +4115,34 @@
           "outcome": "failed-plan",
           "thread": "disc-wf-20261226T073412Z-a92060ea",
           "attemptedUtc": "2026-12-26T08:10:20.036Z"
+        }
+      ],
+      "frmCreate/tabCommon#tooltips-lblAGIAug": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCreate/tabCommon#tooltips-lblAttributesBase": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCreate/tabCommon#tooltips-lblSignalLabel": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCreate/tabCommon#tooltips-lblSystemLabel": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261228T202445Z-02470d34",
+          "attemptedUtc": "2026-12-28T21:14:11.337Z"
         }
       ],
       "frmCreate/tabCommon#tooltips-treQualities": [
