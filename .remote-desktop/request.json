@@ -4,11 +4,9 @@
  "work": {
   "kind": "capture",
   "cases": [
-   "build-Diego_v_alpha2_by_bessgeor",
    "build-rigger@frmcreate-chkgearequipped-checkedchanged-c266ee4f",
    "build-spirit@frmcreate-chkcritterpowercount-checkedchanged-620a8ff6",
-   "career-test_adept@frmcareer-chkphysicalcm-checkedchanged-0ca127e5",
-   "career-Шпала - карьера@frmselectspell-881826df"
+   "career-test_adept@frmcareer-chkphysicalcm-checkedchanged-0ca127e5"
   ],
   "captures": null,
   "caseFile": "out/workflow/threads/trial/suite-cases.json",
@@ -16,8 +14,7 @@
   "threshold": null,
   "isOriginalStored": true,
   "app": {
-   "kind": "counting",
-   "library": "ChummerGenSR4.Core.dll"
+   "kind": "sent"
   },
   "hasTrees": true,
   "isSplit": true

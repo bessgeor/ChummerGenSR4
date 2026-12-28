@@ -13,7 +13,7 @@ permissions:
 
 env:
   HARNESS_REPOSITORY: bessgeor/harness
-  HARNESS_COMMIT: 5648cf787af7e1589f7cae13cfe7eef8e48d0b8f
+  HARNESS_COMMIT: 4bde19a4612f7d4479fa7ad67290a9550f66ead3
   HARNESS_PROJECT: ${{ github.workspace }}\project
 
 defaults:
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [0, 1]
+        machine: [0]
     runs-on: windows-2025
     timeout-minutes: 355
     steps:
@@ -63,6 +63,18 @@ jobs:
           Start-Sleep 3
           powershell -Command 'Add-Type -AssemblyName System.Windows.Forms; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$b"; if ($b.Width -ne 1920 -or $b.Height -ne 1080) { exit 1 }'
           "image $env:ImageOS $env:ImageVersion"
+      - name: An app built elsewhere lies in the commit
+        run: |
+          node parity/scripts/build-candidate.mjs --project "$HARNESS_PROJECT"
+          mkdir -p ../project/.remote-desktop/app
+          find ../project/out/candidate/bin -maxdepth 1 -type f ! -name '*.pdb' -exec cp {} ../project/.remote-desktop/app/ \;
+          rm -rf ../project/out/candidate
+          ls -l ../project/.remote-desktop/app
+          sha256sum ../project/.remote-desktop/app/*.exe
       - name: Do what the commit asks for
         run: npm run remote:answer -- ../originals ../answer
       - run: node --import tsx ../project/.remote-desktop/check.mts
+      - name: The environment alone
+        run: |
+          cp ../project/.remote-desktop/environment.json ../project/.remote-desktop/request.json
+          npm run remote:answer -- ../originals ../answer2
