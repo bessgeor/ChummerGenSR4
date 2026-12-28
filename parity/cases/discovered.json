@@ -1504,6 +1504,46 @@
     {
       "path": "../fixtures/characters/Skull Carver - precareer.chum",
       "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-trequalities-821318cf",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "enemies-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
       "scenario": "frmcreate-trecyberware-afterselect-c9685e23",
       "actions": [
         {
@@ -2336,6 +2376,67 @@
         {
           "type": "capture",
           "name": "bioware-rating-four"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - precareer.chum",
+      "mode": "build",
+      "scenario": "frmselectcyberware-tooltips-lblsource-51d7f6c6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Bone Lacing"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstCyberware",
+          "item": "Bone Lacing (Titanium) [Bodyware]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblSource"
+        },
+        {
+          "type": "capture",
+          "name": "source-tooltip"
         },
         {
           "type": "click",
@@ -4289,6 +4390,92 @@
         {
           "type": "capture",
           "name": "add-spell-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblcmstunlabel-248a7d67",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblRemainingNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen-remaining"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStunLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-stun-track"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysicalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-physical-track"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabotherinfo-tooltips-lblmatrixinilabe-c012b918",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-initiative"
+        },
+        {
+          "type": "hover",
+          "control": "lblIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative-passes"
+        },
+        {
+          "type": "hover",
+          "control": "lblINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-initiative"
         }
       ]
     },
@@ -16203,6 +16390,45 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "contactcontrol-tooltips-imglink-b7f47bd9",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Connection:"
+        },
+        {
+          "type": "capture",
+          "name": "contacts"
+        },
+        {
+          "type": "hover",
+          "control": "imgLink"
+        },
+        {
+          "type": "capture",
+          "name": "contact-link-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdGroup"
+        },
+        {
+          "type": "capture",
+          "name": "contact-group-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "imgNotes"
+        },
+        {
+          "type": "capture",
+          "name": "contact-notes-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-chkjoingroup-checkedchanged-d4433d9f",
       "actions": [
         {
@@ -18199,6 +18425,136 @@
         {
           "type": "capture",
           "name": "calendar-page"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcharacterinfo-tooltips-lblpublicawa-b3871983",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Public Aware:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblPublicAware"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-public-aware"
+        },
+        {
+          "type": "hover",
+          "control": "lblNotoriety"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-notoriety"
+        },
+        {
+          "type": "hover",
+          "control": "lblStreetCred"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-street-cred"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimprovestr-2f791196",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-selected"
+        },
+        {
+          "type": "hover",
+          "control": "treQualities"
+        },
+        {
+          "type": "capture",
+          "name": "quality-note-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblQualitySource"
+        },
+        {
+          "type": "capture",
+          "name": "quality-source-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveSTR"
+        },
+        {
+          "type": "capture",
+          "name": "improve-str-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblattributesmetaty-e5ce92b6",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-hover"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveEDG"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-edge"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesMetatype"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-limits"
+        },
+        {
+          "type": "hover",
+          "control": "cmdBurnEdge"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-burn-edge"
         }
       ]
     },
@@ -22632,6 +22988,42 @@
         {
           "type": "capture",
           "name": "spell-dice-roller"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/mage_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmslifestylenotes-5d9737da",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-notes-menu"
         }
       ]
     },
@@ -28144,6 +28536,33 @@
         {
           "type": "capture",
           "name": "after-single-shot"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmscomplexform-17e2083a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Complex Forms and Sprites"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Advanced Complex Forms"
+        },
+        {
+          "type": "capture",
+          "name": "complex-forms-page"
+        },
+        {
+          "type": "contextMenu",
+          "control": "cmdAddComplexForm"
+        },
+        {
+          "type": "capture",
+          "name": "complex-form-menu"
         }
       ]
     },
