@@ -24,16 +24,24 @@ async function recordsOf(store: BaseStore, jobKind: EvaluatedJobKind): Promise<E
 
 const isDiscoveryAnswer = (record: EvalRecord): boolean => record.origin === "workflow" && record.result.status === "succeeded" && record.labels.discovery !== null;
 
+/** The targets a ranking's record ranks, read without the rest of its output, which an older record may state otherwise. */
+const RankedTargetsSchema = z.object({ rankings: z.array(z.object({ targetId: z.string() })) });
+
 /**
  * The workflow records an automatic dataset of the job kind can measure a prompt on. One about a size difference has a section
- * no eval run measures. A discovery answer needs gold for `reached`: a scenario a proven plan, a ranking a target that was tried.
+ * no eval run measures. A discovery answer needs gold for `reached`: a scenario a proven plan, a ranking a target it ranked
+ * that was tried.
  */
 export async function measurableRecords(store: BaseStore, jobKind: EvaluatedJobKind): Promise<EvalRecord[]> {
   const records = await recordsOf(store, jobKind);
   if (jobKind === "scenario") return records.filter((record) => isDiscoveryAnswer(record) && record.labels.discovery!.outcome === "proven");
   if (jobKind === "rank") {
-    const tried = new Set((await recordsOf(store, "scenario")).filter((record) => isDiscoveryAnswer(record) && ["proven", "not-proven"].includes(record.labels.discovery!.outcome)).map((record) => record.threadId));
-    return records.filter((record) => isDiscoveryAnswer(record) && tried.has(record.threadId));
+    const tried = (await recordsOf(store, "scenario")).filter((record) => isDiscoveryAnswer(record) && ["proven", "not-proven"].includes(record.labels.discovery!.outcome));
+    return records.filter((record) => {
+      if (!isDiscoveryAnswer(record)) return false;
+      const ranked = new Set(RankedTargetsSchema.parse(record.output).rankings.map((ranking) => ranking.targetId));
+      return tried.some((scenario) => scenario.threadId === record.threadId && ranked.has(scenario.subject.id));
+    });
   }
   return records.filter((record) => isGradable(record) && !record.promptVersion.split("+").includes(sizePromptVersion));
 }

@@ -18,6 +18,8 @@ export type WrittenAhead = {
   readonly scenarios: Readonly<Record<string, JobState<ScenarioOutput>>>;
   /** Model time of these jobs, which counts for the thread that takes them. */
   readonly agentMilliseconds: number;
+  /** The keys of the targets the rank judged; absent for one written before verdicts were kept. */
+  readonly rankKeys?: Readonly<Record<string, string>>;
 };
 
 /** The thread that writes ahead for a discovery thread: one each, so a resumed one is found by its ID. */
@@ -35,6 +37,15 @@ const isAnswered = <T>(job: JobState<T>): boolean => job.status === "done" && jo
 
 function answerOf<T>({ status, answer, records }: JobState<T>): JobState<T> {
   return { status, answer, records, waiting: null, failure: null };
+}
+
+/**
+ * The rank without the verdicts its thread carried over: they are not its job's, and whether one still holds is for the thread
+ * that takes the rank to find.
+ */
+function judgedBy(rank: JobState<RankOutput>, keys: Readonly<Record<string, string>>): JobState<RankOutput> {
+  const answer = rank.answer!;
+  return { ...rank, answer: { ...answer, output: { ...answer.output, rankings: answer.output.rankings.filter((ranking) => keys[ranking.targetId] !== undefined) } } };
 }
 
 /**
@@ -61,7 +72,11 @@ export async function takeAhead(
   }
   const answered = Object.values(scenarios ?? {}).filter(isAnswered);
   log(`Discovery: ${thread} wrote the rank and ${answered.length} scenarios ahead.`);
-  return { thread, rank: answerOf(rankJob), scenarios: Object.fromEntries(answered.map((job) => [job.targetId, answerOf(job)])), agentMilliseconds: agentMilliseconds ?? 0 };
+  const { rankKeys } = prepared;
+  return {
+    thread, rank: rankKeys === undefined ? answerOf(rankJob) : judgedBy(answerOf(rankJob), rankKeys), scenarios: Object.fromEntries(answered.map((job) => [job.targetId, answerOf(job)])),
+    agentMilliseconds: agentMilliseconds ?? 0, ...(rankKeys === undefined ? {} : { rankKeys }),
+  };
 }
 
 /** The rank written ahead without the targets covered since, or null when it does not rank every target of the context. */

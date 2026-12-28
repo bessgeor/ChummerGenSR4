@@ -35,6 +35,7 @@ import { buildPlanVocabulary, readPlanVocabulary } from "./plan-vocabulary.js";
 import { caseFileActions, scenarioActions, validatePlan } from "./plan-validator.js";
 import { classFiles, rankPriors } from "./priors.js";
 import { rankPrompt, scenarioPrompt } from "./prompts.js";
+import { carriedVerdicts, mergedRankings, rankVerdictKeys, rankVerdictPaths, readRankVerdicts } from "./rank-verdicts.js";
 import { isRegistryCaseFile, provedFor, readRegistry, type RegistryPaths } from "./registry.js";
 import { scenarioName } from "./scenario-cases.js";
 import { computeTargets, isCovered, TargetsDocumentSchema, type Target, type TargetsDocument } from "./targets.js";
@@ -191,6 +192,7 @@ export class DiscoveryService {
     }
     const shown = shownCases(cases, options);
     const attempts = attemptsFor(readAttempts(this.dependencies.registry.attempts), manifest.sourceSha256);
+    const verdicts = readRankVerdicts(rankVerdictPaths(this.dependencies.folders).file);
     const proved = provedFor(registry, manifest.sourceSha256);
     const targetInput = { baselineThread: options.from, inventory: baseline.inventory, manifest };
     const targets = computeTargets({ ...targetInput, provedControls: proved.controls, provedInteractions: proved.interactions, provedTooltips: proved.tooltips });
@@ -220,14 +222,38 @@ export class DiscoveryService {
       target, classFiles: classFiles(baseline.inventory.classes.find((item) => item.name === target.class)!),
       fixtureCases: shown.filter((item) => item.mode === target.mode).map((item) => item.name),
     })), fixes);
-    const sealed = await sealRankContext({
+    const input = {
       baselineThread: options.from, sourceSha256: manifest.sourceSha256, tabTexts: tabTexts(shown, baseline, snapshot.folder),
       vocabulary: buildPlanVocabulary(baseline.inventory, baseline.manifest, readLanguageStrings(snapshot.folder)),
-      source: contextSource(snapshot, candidateSha256), targets: [...ranked], fixtures: shown, priors,
-      attempts: Object.fromEntries(ranked.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
-    }, folders.rank);
-    log(`Discovery: rank context sealed with ${priors.length} priors of ${fixes.length} archived fix changes.`);
-    return { ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash }, ...(ahead === null ? {} : { ahead }) };
+      source: contextSource(snapshot, candidateSha256), fixtures: shown,
+    };
+    const seal = (judged: readonly Target[]) => {
+      const ids = new Set(judged.map((target) => target.id));
+      return sealRankContext({
+        ...input, targets: [...judged], priors: priors.filter((prior) => ids.has(prior.target)),
+        attempts: Object.fromEntries(judged.map((target) => [target.id, [...(attempts[target.id] ?? [])]])),
+      }, folders.rank);
+    };
+    // The keys are of what a job would see of every target, so that they are compared with the stored ones like for like.
+    let sealed = await seal(ranked);
+    const { provider, model, effort } = options.agents.jobs.rank;
+    const keys = rankVerdictKeys(sealed.context, {
+      promptVersion: tunedPromptVersion(rankPromptVersion, dispatchedTuningOf(options.tuning, "rank")), agent: { provider, model, effort },
+    });
+    const carried = carriedVerdicts(sealed.context, keys, verdicts);
+    const judged = ranked.filter((target) => carried[target.id] === undefined);
+    if (judged.length < ranked.length) {
+      sealed = await seal(judged);
+      log(`Discovery: ${ranked.length - judged.length} targets keep their verdict, ${judged.length} are judged.`);
+    }
+    log(`Discovery: rank context sealed with ${sealed.context.priors?.length ?? 0} priors of ${fixes.length} archived fix changes.`);
+    // A rank written ahead was judged on what its own thread sealed: its verdicts are stored under that thread's keys.
+    const judgedKeys: Readonly<Record<string, string>> = aheadRank(ahead, sealed.context) === null ? keys : ahead!.rankKeys ?? {};
+    const rankKeys = Object.fromEntries(judged.flatMap((target): [string, string][] => (judgedKeys[target.id] === undefined ? [] : [[target.id, judgedKeys[target.id]!]])));
+    return {
+      ...prepared, snapshot: { folder: snapshot.folder, identity: snapshot.identity, commit: snapshot.commit }, rankContext: { folder: folders.rank, hash: sealed.hash },
+      rankKeys, ...(Object.keys(carried).length === 0 ? {} : { carried }), ...(ahead === null ? {} : { ahead }),
+    };
   }
 
   private jobInput(state: DiscoveryStateValue, signal: AbortSignal | undefined): JobInput {
@@ -240,12 +266,25 @@ export class DiscoveryService {
     return prepared as Prepared & { snapshot: NonNullable<Prepared["snapshot"]>; rankContext: NonNullable<Prepared["rankContext"]> };
   }
 
-  /** Runs the rank job on the sealed context, unless a rank written ahead fits it. */
+  /**
+   * Runs the rank job on the sealed context, unless a rank written ahead fits it or every verdict was carried over. The answer
+   * holds the carried verdicts beside the judged ones; the job's record keeps only what the job judged.
+   */
   async rank(state: DiscoveryStateValue, store: BaseStore, signal?: AbortSignal): Promise<{ rank: JobState<RankOutput>; chargedMs: number }> {
     const prepared = this.prepared(state);
     const context = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
+    const carried: NonNullable<Prepared["carried"]> = prepared.carried ?? {};
+    const withCarried = (rank: JobState<RankOutput>): JobState<RankOutput> => (rank.answer === null ? rank
+      : { ...rank, answer: { ...rank.answer, output: { ...rank.answer.output, rankings: mergedRankings(rank.answer.output.rankings, carried) } } });
     const ahead = aheadRank(prepared.ahead, context);
-    if (ahead !== null) return { rank: ahead, chargedMs: 0 };
+    if (ahead !== null) return { rank: withCarried(ahead), chargedMs: 0 };
+    if (context.targets.length === 0) {
+      // Nothing to judge: the answer is the carried verdicts, under the record of the latest of them.
+      const latest = Object.values(carried).reduce((left, right) => (right.judgedUtc > left.judgedUtc ? right : left));
+      const { provider, model, effort } = state.options.agents.jobs.rank;
+      const answer = { recordId: latest.recordId, provider, model, effort, output: { rankings: mergedRankings([], carried) } };
+      return { rank: { status: "done", answer, waiting: null, failure: null, records: [] }, chargedMs: 0 };
+    }
     const tuning = dispatchedTuningOf(state.options.tuning, "rank");
     const step = await this.dependencies.jobs.run({
       kind: "rank", label: "rank", recordPrefix: `${state.threadId}/rank`, subject: { kind: "discovery-thread", id: state.threadId },
@@ -253,7 +292,7 @@ export class DiscoveryService {
       logsFolder: this.dependencies.folders.thread(state.threadId).logs, promptVersion: tunedPromptVersion(rankPromptVersion, tuning), prompt: (paths) => rankPrompt(context, paths, tuning),
       schema: RankOutputSchema, validate: (output) => validateRank(output, context),
     }, state.rankJob, this.jobInput(state, signal), store);
-    return { rank: step.state, chargedMs: step.chargedMs };
+    return { rank: withCarried(step.state), chargedMs: step.chargedMs };
   }
 
   /** Selects the targets that are not infeasible, those with a scenario written ahead first, then untried ones by the attempts the rank saw, and seals a scenario context for each. */
@@ -261,7 +300,11 @@ export class DiscoveryService {
     const prepared = this.prepared(state);
     const output = state.rankJob.answer?.output;
     if (output === undefined) throw new Error("Selection ran without a rank answer.");
-    const { attempts } = readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema);
+    // The sealed context has the attempts of the judged targets only; each carried verdict brings its target's.
+    const attempts = {
+      ...readSealed(prepared.rankContext.folder, prepared.rankContext.hash, RankContextSchema).attempts,
+      ...Object.fromEntries(Object.entries(prepared.carried ?? {}).map(([id, verdict]) => [id, [...verdict.attempts]])),
+    };
     const isAhead = (ranking: Ranking) => prepared.ahead?.scenarios[ranking.targetId] !== undefined;
     const selectable = selectableRankings(output.rankings, attempts);
     const chosen = [...selectable.filter(isAhead), ...selectable.filter((ranking) => !isAhead(ranking))].slice(0, state.options.targets);

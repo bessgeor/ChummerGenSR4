@@ -56,12 +56,15 @@ const common = {
   source: SourceSchema,
 };
 
-/** The sealed context of the rank job: every target with its attempts, the fixtures and the priors. */
+/**
+ * The sealed context of the rank job: the targets it is to judge with their attempts, the fixtures and the priors. A target whose
+ * earlier verdict still holds is not among them, so there is none when every verdict was carried over, and no job runs.
+ */
 export const RankContextSchema = z.strictObject({
   ...common,
   kind: z.literal("rank"),
-  targets: z.array(TargetSchema).min(1),
-  /** Every target's earlier scenario jobs on this source, by target ID; empty for a target never tried. */
+  targets: z.array(TargetSchema),
+  /** Each of these targets' earlier scenario jobs on this source, by target ID; empty for a target never tried. */
   attempts: z.record(z.string(), z.array(AttemptSchema)),
   fixtures: z.array(FixtureSchema).min(1),
   priors: z.array(z.strictObject({
