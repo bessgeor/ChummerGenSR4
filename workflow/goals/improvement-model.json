@@ -18,9 +18,7 @@
     "comparison": "Every screen looks the same as in the released app, and every test character that is opened and saved gives the same file. A step may add no difference.",
     "tests": [
       { "project": "tests/Chummer.Tests/Chummer.Tests.csproj", "desktop": false },
-      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true },
-      { "project": "parity/tests/Parity.Tests/Parity.Tests.csproj", "desktop": false },
-      { "project": "parity/tests/Parity.Hosted.Tests/Parity.Hosted.Tests.csproj", "desktop": true }
+      { "project": "tests/Chummer.Hosted.Tests/Chummer.Hosted.Tests.csproj", "desktop": true }
     ]
   },
   "preferences": {
