@@ -58,14 +58,18 @@ function readTest(entry: string): PlannedTest {
 export function readTask(name: string, text: string): EngineTask {
   const front = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)?.[1];
   if (front === undefined) throw new Error(`The task file ${name} has no front matter.`);
-  const plain = (value: string) => value.trim().replace(/^(["'])(.*)\1$/, "$2");
+  // A planner may keep the comments of GSD Path's template.
+  const plain = (value: string) => {
+    const quoted = /^(["'])(.*?)\1\s*(?:#.*)?$/.exec(value.trim());
+    return quoted === null ? value.replace(/(?:^|\s)#.*$/, "").trim() : quoted[2]!;
+  };
   const field = (key: string) => {
     const value = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(front)?.[1];
     return value === undefined ? "" : plain(value);
   };
   const list = (key: string) => {
     const inline = /^\[(.*)\]$/.exec(field(key))?.[1];
-    const block = new RegExp(`^${key}:[ \\t]*\\r?\\n((?:[ \\t]*- .*\\r?\\n?)*)`, "m");
+    const block = new RegExp(`^${key}:[ \\t]*(?:#.*)?\\r?\\n((?:[ \\t]*- .*\\r?\\n?)*)`, "m");
     const entries = inline?.split(",") ?? bullets(block.exec(front)?.[1] ?? "");
     return entries.map(plain).filter((entry) => entry !== "");
   };
