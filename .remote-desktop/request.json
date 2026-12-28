@@ -1,4 +1,0 @@
-{ "id": "20261228180000-trial", "label": "trial",
-  "work": { "kind": "capture", "cases": ["career-Шпала - карьера", "career-mage_optional_career"], "captures": null,
-    "caseFile": "parity/cases/characters.json", "hasOverlay": true, "threshold": null, "isOriginalStored": false,
-    "app": { "kind": "built" }, "hasTrees": true, "isSplit": true } }
