@@ -12,8 +12,7 @@ on:
         description: The commit of the harness to work with
         default: main
   push:
-    branches: [master]
-    paths: ["parity/cases/**", "parity/discovery/**", "parity/fixtures/**", "bin/**", ".github/workflows/desktop.yml"]
+    branches: [prototype/one-machine-trial]
   schedule:
     - cron: "41 1 * * *" # new cases, and new versions of the machines and of the tools
 
@@ -22,12 +21,12 @@ permissions:
 
 concurrency:
   # Every request is worked on; of the runs for the pictures only one is.
-  group: desktop-${{ startsWith(github.ref_name, 'loop-desktop/') && github.run_id || 'originals' }}
+  group: desktop-${{ startsWith(github.event.head_commit.message, 'step') && github.run_id || 'originals' }}
   cancel-in-progress: false
 
 env:
   HARNESS_REPOSITORY: bessgeor/harness
-  HARNESS_COMMIT: ${{ inputs.harness || 'main' }}
+  HARNESS_COMMIT: ${{ inputs.harness || 'f19047d4bb9864acb46259cf96dd70242d285a95' }}
   HARNESS_PROJECT: ${{ github.workspace }}\project
 
 defaults:
@@ -37,7 +36,7 @@ defaults:
 
 jobs:
   step:
-    if: startsWith(github.ref_name, 'loop-desktop/')
+    if: startsWith(github.event.head_commit.message, 'step')
     runs-on: windows-2025
     timeout-minutes: 355
     steps: &machine
@@ -75,20 +74,20 @@ jobs:
           powershell -Command 'Add-Type -AssemblyName System.Windows.Forms; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; "$b"; if ($b.Width -ne 1920 -or $b.Height -ne 1080) { exit 1 }'
           "image $env:ImageOS $env:ImageVersion"
       - name: Do what the commit asks for
-        if: startsWith(github.ref_name, 'loop-desktop/')
+        if: startsWith(github.event.head_commit.message, 'step')
         run: npm run remote:answer -- ../originals ../answer
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: startsWith(github.ref_name, 'loop-desktop/')
+        if: startsWith(github.event.head_commit.message, 'step')
         with:
           name: desktop
           path: answer
           retention-days: 3
           if-no-files-found: error
       - name: Take the pictures that are missing
-        if: ${{ !startsWith(github.ref_name, 'loop-desktop/') }}
+        if: ${{ !startsWith(github.event.head_commit.message, 'step') }}
         run: npm run remote:originals -- take ../originals ../part ${{ matrix.machine }} ${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !startsWith(github.ref_name, 'loop-desktop/') }}
+        if: ${{ !startsWith(github.event.head_commit.message, 'step') }}
         with:
           name: originals-${{ matrix.machine }}
           path: part
@@ -96,13 +95,13 @@ jobs:
           if-no-files-found: error
 
   originals:
-    if: ${{ !startsWith(github.ref_name, 'loop-desktop/') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'step') }}
     runs-on: windows-2025
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        machine: [0, 1, 2, 3]
+        machine: [0, 1]
     steps: *machine
 
   store:
