@@ -84,7 +84,7 @@ test("a script sees no key, no outside review and no home of the user", () => {
   deepEqual(Object.fromEntries(shown), {
     Path: "programs", GSD_PATH_BASH: "bash", HOME: folders.home, USERPROFILE: folders.home,
     GSD_PATH_WORKTREE_ROOT: folders.worktrees, GIT_CONFIG_GLOBAL: join("user", ".gitconfig"),
-    PYTHONUTF8: "1", HARNESS_CHECK: proofProgram(folders.proofs),
+    PYTHONUTF8: "1", GIT_OPTIONAL_LOCKS: "0", HARNESS_CHECK: proofProgram(folders.proofs),
   });
   const own = gsdPathEnvironment({ GIT_CONFIG_GLOBAL: "mine" }, folders, "user");
   equal(own["GIT_CONFIG_GLOBAL"], "mine");
