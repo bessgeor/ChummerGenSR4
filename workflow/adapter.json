@@ -6,6 +6,7 @@
     "shortName": "Chummer",
     "kind": "a Windows Forms character generator",
     "about": "Chummer is a character generator for Shadowrun, a C# Windows Forms app: Chummer/ is the app and Core/ its class library.",
+    "document": "character",
     "inputs": "data and translations",
     "fileFacts": "the mode it was saved in, its karma and nuyen, its build method and the build points it was built with (an allowance, not what is left of it), and whether magic and resonance are enabled"
   },
