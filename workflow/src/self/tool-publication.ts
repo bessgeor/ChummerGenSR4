@@ -24,6 +24,8 @@ export type ToolEvidence = {
   readonly models: readonly { readonly step: string; readonly model: string | null }[];
   readonly files: readonly string[];
   readonly tests: readonly string[];
+  /** What each revision of the open pull request was made for. */
+  readonly revised?: readonly string[];
 };
 
 const effectTexts = {
@@ -60,6 +62,9 @@ export function describeTool(evidence: ToolEvidence, names: readonly string[]): 
     "## Change",
     "",
     shown(evidence.summary, names),
+    ...(evidence.revised === undefined
+      ? []
+      : ["", "## Revisions by the loop", "", ...evidence.revised.map((what) => `- For ${what}.`)]),
     "",
     "## Effect on the code that judges the loop's work",
     "",
@@ -87,11 +92,31 @@ export function describeTool(evidence: ToolEvidence, names: readonly string[]): 
     "- After the merge, archive its OpenSpec change in a pull request of its own: " +
       `\`npx openspec archive ${recordName("proposal", toolId, plan.title)}\`.`,
     "",
-    "Close it with a comment that says why, and the loop's next try is told.",
+    "The loop revises it when CI refuses it or a member of the repository comments. Close it with " +
+      "a comment that says why, and the loop's next try is told.",
     "",
     `Tool \`${toolId}\`.`,
     "",
   ].join("\n");
+}
+
+/** Commits a revision's reviewed source, `tree`, on the commit `on` that the pull request shows. */
+export function commitToolRevision(
+  git: BranchGit,
+  { toolId, plan, revised }: ToolEvidence,
+  on: string,
+  tree: string,
+): string {
+  const message = [
+    `Revise: ${plan.title.trim()}`,
+    "",
+    `The loop's revision for ${revised!.at(-1)}.`,
+    "",
+    `Loop-Self: ${toolId}`,
+    evolutionTrailer,
+    "",
+  ].join("\n");
+  return git(["commit-tree", tree, "-p", on, "-F", "-"], { input: message }).trim();
 }
 
 /** Commits the reviewed source, `tree`, on the commit it was made from, as one commit. */
