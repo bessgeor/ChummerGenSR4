@@ -22,6 +22,7 @@
   "localDataFolder": "ChummerGenSR4",
   "outsideWindows": ["frmViewer"],
   "forms": { "build": "frmCreate", "career": "frmCareer" },
+  "savedMode": { "root": "character", "element": "created", "modes": { "False": "build", "True": "career" } },
   "languageCall": { "receiver": "LanguageManager.Instance", "method": "GetString" },
   "saveProof": {
     "scenario": "goal-saves",
