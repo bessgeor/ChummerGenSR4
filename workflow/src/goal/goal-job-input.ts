@@ -16,9 +16,18 @@ import {
 import type { GoalPlan } from "./goal-schemas.js";
 import type { GoalStep } from "./goal-state.js";
 import type { ModelAssessment } from "./model-assessment.js";
+import {
+  sliceChallengePrompt,
+  slicePlanPrompt,
+  slicePromptVersion,
+  type SliceBrief,
+} from "./slice-prompts.js";
 
 /** What a goal's job is asked: all its prompt is made of, besides the files of its context. */
-export type GoalQuestion =
+export type GoalQuestion = StepQuestion | SliceQuestion;
+
+/** What the jobs are asked that work on one step. */
+export type StepQuestion =
   | { readonly kind: "goal-plan"; readonly brief: PlanBrief }
   | {
       readonly kind: "goal-challenge";
@@ -49,6 +58,17 @@ export type GoalQuestion =
       readonly longFiles: readonly string[];
     };
 
+/** What the jobs are asked that plan several tasks for GSD Path. */
+export type SliceQuestion =
+  | {
+      readonly kind: "slice-plan";
+      readonly brief: SliceBrief;
+      /** The folder of GSD Path's instructions. */
+      readonly skill: string;
+      readonly findings: readonly string[];
+    }
+  | { readonly kind: "slice-challenge"; readonly brief: SliceBrief };
+
 /** The files of a job's context folder, by name. */
 export type GoalContext = Readonly<Record<string, string>>;
 
@@ -71,8 +91,16 @@ export function goalPrompt(
     }
     case "goal-audit":
       return auditPrompt(asked.goal, asked.assessment, asked.longFiles, paths);
+    case "slice-plan":
+      return slicePlanPrompt(asked.brief, asked.skill, asked.findings, paths);
+    case "slice-challenge":
+      return sliceChallengePrompt(asked.brief, Object.keys(context), paths);
   }
 }
+
+/** The version of the prompt that a question gets. */
+export const goalQuestionVersion = ({ kind }: GoalQuestion): string =>
+  kind === "slice-plan" || kind === "slice-challenge" ? slicePromptVersion : goalPromptVersion;
 
 /**
  * What a goal's job saw, kept in the thread's folder so that the job can be asked again after its
@@ -108,7 +136,7 @@ export function keepGoalJobInput(
   writeDocument(path, {
     schemaVersion: 1,
     recordId,
-    promptVersion: goalPromptVersion,
+    promptVersion: goalQuestionVersion(asked),
     commit,
     asked,
     context,

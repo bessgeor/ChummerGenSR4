@@ -18,7 +18,7 @@ import {
   goalJobInputPath,
   goalPrompt,
   keepGoalJobInput,
-  type GoalQuestion,
+  type StepQuestion,
 } from "./goal-job-input.js";
 import type { PlanBrief } from "./goal-prompts.js";
 import { GoalChangeSchema, GoalPlanSchema, validateChange, validatePlan } from "./goal-schemas.js";
@@ -46,7 +46,7 @@ export class GoalStepJobs extends GoalStepBase {
     request: Omit<
       GoalJobRequest<T>,
       "kind" | "threadId" | "options" | "subject" | "logFolder" | "signal" | "prompt" | "keep"
-    > & { readonly asked: GoalQuestion },
+    > & { readonly asked: StepQuestion },
     again: boolean,
   ): Promise<Asked<T>> {
     let work = this.work(input);

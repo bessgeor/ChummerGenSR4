@@ -34,12 +34,16 @@ export type GoalJobRequest<T> = {
   readonly subject: string;
   /** What the subject is and the version of the prompt: a goal's unless given. */
   readonly work?: { readonly kind: "self-repair"; readonly promptVersion: string };
+  /** The version of the goal's prompt, when it is not that of its steps. */
+  readonly promptVersion?: string;
   readonly logFolder: string;
   /** The commit whose source the job sees, on a branch for a job that changes it. */
   readonly source: { readonly commit: string; readonly branch: string | null };
   /** The files of the context folder, by name. */
   readonly context: Readonly<Record<string, string>>;
   readonly readable?: readonly string[];
+  /** Files put into the worktree before the job starts, by path, besides those of the commit. */
+  readonly files?: Readonly<Record<string, string>>;
   readonly prompt: (paths: GoalJobPaths) => string;
   /** Called with the ID of the job's record before the job starts. */
   readonly keep?: (recordId: string) => void;
@@ -119,6 +123,10 @@ export async function runGoalJob<T>(
       worktrees.removeLeft(source.branch, isJobSource);
       worktrees.add(paths.source, source.branch, source.commit);
     }
+    for (const [path, text] of Object.entries(request.files ?? {})) {
+      mkdirSync(dirname(join(paths.source, path)), { recursive: true });
+      writeFileSync(join(paths.source, path), text);
+    }
     const guard = new WorktreeGuard(worktrees);
     guard.record(paths.source);
     const prompt = request.prompt(paths);
@@ -148,7 +156,8 @@ export async function runGoalJob<T>(
         subject: { kind: request.work?.kind ?? "goal-step", id: subject },
         label,
         recordId,
-        promptVersion: request.work?.promptVersion ?? goalPromptVersion,
+        promptVersion:
+          request.work?.promptVersion ?? request.promptVersion ?? goalPromptVersion,
         prompt,
         images: [],
         schema: request.schema,
