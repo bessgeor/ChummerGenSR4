@@ -21,6 +21,7 @@ export function toolWork(
   const waiting = waitingTool(selfFolder);
   if (waiting !== null) {
     return {
+      kind: "tool",
       reason: `the tool ${waiting.toolId} still has to be opened as a pull request`,
       run: (ending) => run(null, ending),
     };
@@ -35,6 +36,7 @@ export function toolWork(
   const due = dueTool(findings, readTools(selfFolder), records, goals, goalsOpen(paths), now());
   if (due === null) return null;
   return {
+    kind: "tool",
     reason: `the goal ${due.goal} lacks a tool: ${due.finding.title}`,
     run: (ending) => run(due, ending),
   };

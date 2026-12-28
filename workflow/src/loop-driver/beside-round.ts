@@ -6,14 +6,18 @@ import type { RunNode } from "../self/self-checks.js";
 import type { RepairResult } from "../self/self-repair.js";
 import type { LoopDocument } from "./loop-document.js";
 
+/** The kinds of work beside a thread, in the order they are looked for. */
+export type BesideKind = "ability" | "tool" | "retro" | "ahead";
+
 export type BesideJob = {
+  readonly kind: BesideKind;
   /** What is due, for the log. */
   readonly reason: string;
   readonly run: (signal: AbortSignal) => Promise<BesideResult>;
 };
 
 /** What came of the job; one that something else cut short is not tried again at once. */
-export type BesideResult = Pick<RepairResult, "reason" | "isCutShort">;
+export type BesideResult = Pick<RepairResult, "reason" | "isCutShort" | "awaitsProgram">;
 
 /** The thread that ended last, and whether an earlier loop ran it, as this one has ended none yet. */
 export type LastThread = { readonly thread: string; readonly isEarlier: boolean };
@@ -23,8 +27,8 @@ export type BesideDependencies = {
   readonly stopRequested: (loopId: string) => boolean;
   /** The thread of the loops before this one that ended last, or null. */
   readonly earlierThread: (loopId: string) => string | null;
-  /** What could be done while a thread of the loop runs, or null. */
-  readonly due: (loopId: string, last: LastThread) => BesideJob | null;
+  /** What could be done while a thread of the loop runs, or null; not of the kinds that can do nothing before it ended. */
+  readonly due: (loopId: string, last: LastThread, awaiting: ReadonlySet<BesideKind>) => BesideJob | null;
   /** Why the machine or the subscription has nothing to spare for it now, or null. */
   readonly heldBack: (loopId: string) => string | null;
   readonly log: (line: string) => void;
@@ -43,6 +47,8 @@ export class BesideRound {
   private timer: NodeJS.Timeout | null = null;
   private restsUntil = 0;
   private isHeld = false;
+  /** The kinds of work that wait for the program to be taken in, which happens once `after` is not the last thread any more. */
+  private awaiting: { readonly after: string; readonly kinds: Set<BesideKind> } | null = null;
 
   constructor(private readonly dependencies: BesideDependencies) {}
 
@@ -87,7 +93,8 @@ export class BesideRound {
       const own = document.iterations.filter((item) => item.endedUtc !== null).at(-1)?.thread;
       const thread = own ?? earlierThread(loopId);
       if (thread === null) return;
-      const job = due(loopId, { thread, isEarlier: own === undefined });
+      if (this.awaiting?.after !== thread) this.awaiting = { after: thread, kinds: new Set() };
+      const job = due(loopId, { thread, isEarlier: own === undefined }, this.awaiting.kinds);
       if (job === null || !this.mayRun(loopId)) return;
       log(`Loop ${loopId}: beside its thread, ${job.reason}.`);
       this.start(loopId, job);
@@ -115,9 +122,11 @@ export class BesideRound {
 
   private start(loopId: string, job: BesideJob): void {
     const { log } = this.dependencies;
+    const { kinds } = this.awaiting!;
     this.job = job.run(this.ending.signal)
       .catch((error: unknown): BesideResult => ({ reason: (error as Error).message, isCutShort: true }))
       .then((result) => {
+        if (result.awaitsProgram === true) kinds.add(job.kind);
         if (result.isCutShort === true) this.restsUntil = this.now() + besideRestMilliseconds;
         log(`Loop ${loopId}: the work beside its threads ended, ${result.reason}.`);
         this.job = null;
