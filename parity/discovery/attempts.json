@@ -4369,6 +4369,48 @@
           "attemptedUtc": "2026-12-29T17:28:27.003Z"
         }
       ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildKnowledgeSkills": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildNegativeQualities": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildNuyen": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildSkillGroups": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildSpecialAttributes": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildSprites": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
       "frmCreate/tabCommon": [
         {
           "outcome": "failed-plan",
@@ -4381,6 +4423,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T202445Z-02470d34",
           "attemptedUtc": "2026-12-28T21:14:11.337Z"
+        }
+      ],
+      "frmCreate/tabCommon#tooltips-lblAttributes": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
         }
       ],
       "frmCreate/tabCommon#tooltips-lblAttributesBase": [
@@ -4418,6 +4467,13 @@
           "attemptedUtc": "2026-12-23T10:40:05.365Z"
         }
       ],
+      "frmCreate/tabCritter#tooltips-lblCritterPowerSource": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
       "frmCreate/tabCyberware": [
         {
           "outcome": "admitted",
@@ -4439,6 +4495,13 @@
           "attemptedUtc": "2026-12-28T18:43:44.906Z"
         }
       ],
+      "frmCreate/tabMagician#tooltips-lblSelectedSpells": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
+        }
+      ],
       "frmCreate/tabOtherInfo": [
         {
           "outcome": "admitted",
@@ -4458,6 +4521,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T193306Z-2ffce040",
           "attemptedUtc": "2026-12-28T20:14:14.804Z"
+        }
+      ],
+      "frmCreate/tabSkills#tooltips-lblSkillGroups": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T173302Z-dc8d567c",
+          "attemptedUtc": "2026-12-29T18:12:31.682Z"
         }
       ],
       "frmCreate/tabStreetGear/tabArmor": [
