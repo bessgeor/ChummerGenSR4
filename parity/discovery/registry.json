@@ -7918,6 +7918,182 @@
       "admittedUtc": "2026-12-24T07:57:10.502Z"
     },
     {
+      "case": "build-facemage_Sam@frmmain-menu-dropdownopening-fb23d75b",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmmain-menu-dropdownopening-fb23d75b",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-menus"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Tools"
+        },
+        {
+          "type": "capture",
+          "name": "tools-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Window"
+        },
+        {
+          "type": "capture",
+          "name": "window-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Help"
+        },
+        {
+          "type": "capture",
+          "name": "help-menu"
+        }
+      ],
+      "actionsSha256": "fa6effee71196b9bba562bddf4a785ddb1eb239d6b3d3eab419467b26cef9b76",
+      "target": "frmMain#Menu_DropDownOpening",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmMain.aboutToolStripMenuItem",
+          "frmMain.toolsMenu",
+          "frmMain.optionsToolStripMenuItem",
+          "frmMain.windowsMenu",
+          "frmMain.newWindowToolStripMenuItem",
+          "frmMain.closeAllToolStripMenuItem",
+          "frmMain.helpMenu",
+          "frmMain.contentsToolStripMenuItem",
+          "frmMain.mnuToolsUpdate",
+          "frmMain.mnuHelpRevisionHistory",
+          "frmMain.mnuToolsDiceRoller",
+          "frmMain.mnuHelpDumpshock"
+        ],
+        "interactions": [
+          "frmMain.toolsMenu.DropDownOpening",
+          "frmMain.windowsMenu.DropDownOpening",
+          "frmMain.helpMenu.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmMain#Menu_DropDownOpening/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmmain-menu-helpmenu-b6965cb8",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmmain-menu-helpmenu-b6965cb8",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-help-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Help"
+        },
+        {
+          "type": "capture",
+          "name": "help-menu-open"
+        }
+      ],
+      "actionsSha256": "fd3474ec9e20b9e5ae97cc6497aaac5a7d4a0473328e4fe950c3c56eb567979f",
+      "target": "frmMain/-#menu-helpMenu",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmMain.aboutToolStripMenuItem",
+          "frmMain.helpMenu",
+          "frmMain.contentsToolStripMenuItem",
+          "frmMain.mnuHelpRevisionHistory",
+          "frmMain.mnuHelpDumpshock"
+        ],
+        "interactions": [
+          "frmMain.helpMenu.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmMain/-#menu-helpMenu/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmmain-menu-toolsmenu-c340a8fe",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmmain-menu-toolsmenu-c340a8fe",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-tools-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Tools"
+        },
+        {
+          "type": "capture",
+          "name": "tools-menu-open"
+        }
+      ],
+      "actionsSha256": "74d2f3c343af0b33e9c75026218ee47a2b7635e2e9c29540cda9e30345fc6fc3",
+      "target": "frmMain/-#menu-toolsMenu",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmMain.toolsMenu",
+          "frmMain.optionsToolStripMenuItem",
+          "frmMain.mnuToolsUpdate",
+          "frmMain.mnuToolsDiceRoller"
+        ],
+        "interactions": [
+          "frmMain.toolsMenu.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmMain/-#menu-toolsMenu/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "build-facemage_Sam@frmselectarmor-tooltips-lblsource-86d55a6f",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -32442,6 +32618,72 @@
       "admittedUtc": "2026-12-29T08:48:16.002Z"
     },
     {
+      "case": "career-ai_optional_career@frmcareer-tabcommon-tooltips-lblsystemlabel-969e54ac",
+      "fixtureCase": "career-ai_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblsystemlabel-969e54ac",
+      "fixture": "../fixtures/characters/ai_optional_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "System"
+        },
+        {
+          "type": "capture",
+          "name": "common-ai"
+        },
+        {
+          "type": "hover",
+          "control": "lblSystemLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-system"
+        },
+        {
+          "type": "hover",
+          "control": "lblRatingLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-rating"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetatypeSource"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-source"
+        }
+      ],
+      "actionsSha256": "6d6c9acae06dab4b9eb1538b24b04619ea7eb5a5173805fed58224c95a7f39d0",
+      "target": "frmCareer/tabCommon#tooltips-lblSystemLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblMetatypeSource",
+          "frmCareer.lblRatingLabel",
+          "frmCareer.lblSystemLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261229T093520Z-5cf09f48/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer/tabCommon#tooltips-lblSystemLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "career-ai_optional_career@frmcareer-tabstreetgear-tabgear-aee99846",
       "fixtureCase": "career-ai_optional_career",
       "mode": "career",
@@ -34713,6 +34955,76 @@
       "admittedUtc": "2026-12-28T21:14:11.337Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblastralip-6ae7b23a",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblastralip-6ae7b23a",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ip-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ip"
+        }
+      ],
+      "actionsSha256": "010ff8c2232ead08bcb14196b262fbc7b9c889124614ff1a90f95fe126e1ca90",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblAstralIP",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblAstralIP",
+          "frmCareer.lblAstralIPLabel",
+          "frmCareer.lblMatrixIP"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer/tabOtherInfo#tooltips-lblAstralIP/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -35120,6 +35432,74 @@
         ]
       },
       "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-trelifestyles-doubleclick-a19e7e0a",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-trelifestyles-doubleclick-a19e7e0a",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
+        }
+      ],
+      "actionsSha256": "5baebc44590daf98fdaad3d4dbc5f1dc18bebac0fe0606435b81c29bd9a9c9e4",
+      "target": "frmCareer#treLifestyles_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treLifestyles.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer#treLifestyles_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-trequalities-afterselect-15a0e8c4",
@@ -41307,6 +41687,132 @@
       "admittedUtc": "2026-12-26T18:19:46.583Z"
     },
     {
+      "case": "career-rigger_optional_career@frmcareer-mnuspecialcyberzombie-click-971e30f9",
+      "fixtureCase": "career-rigger_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-mnuspecialcyberzombie-click-971e30f9",
+      "fixture": "../fixtures/characters/rigger_optional_career.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-requirements"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Convert to Cyberzombie"
+        },
+        {
+          "type": "capture",
+          "name": "requirements-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Invoked Memory Stimulator"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Wired Reflexes"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "before-confirm"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Convert to Cyberzombie"
+        },
+        {
+          "type": "capture",
+          "name": "confirm-message"
+        }
+      ],
+      "actionsSha256": "c78d07e5ccfdf9bd200406b74896b9d5cb3b3f4d8475159aa2a60fd6c558074e",
+      "target": "frmCareer#mnuSpecialCyberzombie_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.mnuSpecialCyberzombie.Click",
+          "frmCareer.mnuSpecialCyberzombie.Click#Message_CyberzombieConfirm",
+          "frmCareer.mnuSpecialCyberzombie.Click#Message_CyberzombieRequirements + …"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer#mnuSpecialCyberzombie_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "career-rigger_optional_career@frmcareer-tsvehiclename-click-85fe6318",
       "fixtureCase": "career-rigger_optional_career",
       "mode": "career",
@@ -47153,6 +47659,66 @@
       "admittedUtc": "2026-12-28T00:42:00.434Z"
     },
     {
+      "case": "career-test_adept@frmcareer-mnuspecialreapplyimprovements-click-79f103a2",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-mnuspecialreapplyimprovements-click-79f103a2",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-reapply"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Re-apply Improvements"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-reapply"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 3000
+        },
+        {
+          "type": "capture",
+          "name": "after-reapply"
+        }
+      ],
+      "actionsSha256": "024097fa5d5001723392a563bb9c1cb87abe12872d5851bd0596c82654c3c8d8",
+      "target": "frmCareer#mnuSpecialReapplyImprovements_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.mnuSpecialReapplyImprovements.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer#mnuSpecialReapplyImprovements_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "career-test_adept@frmcareer-tabadept-152801cb",
       "fixtureCase": "career-test_adept",
       "mode": "career",
@@ -52164,6 +52730,62 @@
       "admittedUtc": "2026-12-27T06:19:36.193Z"
     },
     {
+      "case": "career-Шпала - карьера@frmcareer-lstcalendar-doubleclick-041a588b",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-lstcalendar-doubleclick-041a588b",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "capture",
+          "name": "calendar-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstCalendar",
+          "item": "2073: Month 3, Week 1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "calendar-week-notes"
+        }
+      ],
+      "actionsSha256": "b41d30b7ee4a3d78221a3ff9a636f1acb2a9908245416b9b5345adc290bb7465",
+      "target": "frmCareer#lstCalendar_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.lstCalendar.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer#lstCalendar_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
       "case": "career-Шпала - карьера@frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
       "fixtureCase": "career-Шпала - карьера",
       "mode": "career",
@@ -52646,6 +53268,80 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tabinitiation-tooltips-tremetamagic-0b8d9af3",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tabinitiation-tooltips-tremetamagic-0b8d9af3",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-page"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMetamagic",
+          "item": "Sympathetic Linking"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetamagicSource"
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-source-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "capture",
+          "name": "improve-initiation-tooltip"
+        }
+      ],
+      "actionsSha256": "de619c4cdbbf91b7b9d30305f1823f499ad2cd368a592fe33b273cd0727f0649",
+      "target": "frmCareer/tabInitiation#tooltips-treMetamagic",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveInitiation",
+          "frmCareer.lblMetamagicSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T093520Z-5cf09f48",
+        "runId": "20261229T101318Z-f92d905c",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T093520Z-5cf09f48/frmCareer/tabInitiation#tooltips-treMetamagic/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T10:22:23.926Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tabstreetgeartabs-selection-bc8ac84b",
