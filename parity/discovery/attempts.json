@@ -2229,11 +2229,25 @@
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
         }
       ],
+      "frmCareer#treSpells_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
+        }
+      ],
       "frmCareer#treVehicles_AfterSelect": [
         {
           "outcome": "admitted",
           "thread": "disc-20261130T021740Z-3fa25dae",
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCareer#treVehicles_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
         }
       ],
       "frmCareer#treWeapons_AfterSelect": [
@@ -2246,6 +2260,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T002342Z-7ffc65d8",
           "attemptedUtc": "2026-12-27T00:56:27.776Z"
+        }
+      ],
+      "frmCareer#treWeapons_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
         }
       ],
       "frmCareer#tsAddArmorGear_Click": [
@@ -2841,6 +2862,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T193306Z-2ffce040",
           "attemptedUtc": "2026-12-28T20:14:14.804Z"
+        }
+      ],
+      "frmCareer/tabCharacterInfo#tooltips-lblPublicAwareTotal": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
         }
       ],
       "frmCareer/tabCommon": [
@@ -3730,6 +3758,13 @@
           "attemptedUtc": "2026-12-25T14:06:23.000Z"
         }
       ],
+      "frmCreate#mnuSpecialReapplyImprovements_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
+        }
+      ],
       "frmCreate#nudAGI_ValueChanged": [
         {
           "outcome": "no-new-proof",
@@ -3945,6 +3980,13 @@
           "attemptedUtc": "2026-11-30T01:54:12.322Z"
         }
       ],
+      "frmCreate#treArmor_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
+        }
+      ],
       "frmCreate#treComplexForms_AfterSelect": [
         {
           "outcome": "admitted",
@@ -3959,11 +4001,25 @@
           "attemptedUtc": "2026-12-23T11:49:34.972Z"
         }
       ],
+      "frmCreate#treCritterPowers_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
+        }
+      ],
       "frmCreate#treCyberware_AfterSelect": [
         {
           "outcome": "admitted",
           "thread": "disc-20261130T021740Z-3fa25dae",
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treCyberware_KeyDown": [
+        {
+          "outcome": "failed-plan",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
         }
       ],
       "frmCreate#treGear_AfterSelect": [
@@ -3978,11 +4034,25 @@
           "attemptedUtc": "2026-12-27T00:56:27.776Z"
         }
       ],
+      "frmCreate#treGear_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
+        }
+      ],
       "frmCreate#treLifestyles_AfterSelect": [
         {
           "outcome": "invalid-plan",
           "thread": "disc-20261130T021740Z-3fa25dae",
           "attemptedUtc": "2026-11-30T02:31:43.183Z"
+        }
+      ],
+      "frmCreate#treLifestyles_DoubleClick": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T210516Z-75c95439",
+          "attemptedUtc": "2026-12-29T21:33:46.718Z"
         }
       ],
       "frmCreate#treMartialArts_AfterSelect": [

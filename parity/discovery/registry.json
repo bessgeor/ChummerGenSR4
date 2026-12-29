@@ -8015,6 +8015,88 @@
       "admittedUtc": "2026-11-30T00:28:17.800Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-trearmor-keydown-65ea9bb9",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-trearmor-keydown-65ea9bb9",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Leg Casings"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treArmor",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-armor-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-deleted"
+        }
+      ],
+      "actionsSha256": "2f3f2dff57139452f460ed3d2b8e1c300cd7892ea4f7c72b53271a757038f109",
+      "target": "frmCreate#treArmor_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treArmor.KeyDown",
+          "frmCreate.treArmor.KeyDown#Message_DeleteArmor"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCreate#treArmor_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-treeview-mousedown-9eec53c9",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -8161,6 +8243,92 @@
         ]
       },
       "admittedUtc": "2026-12-27T00:56:27.776Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-tregear-keydown-63f8d197",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tregear-keydown-63f8d197",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "Psyche"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treGear",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-deleted"
+        }
+      ],
+      "actionsSha256": "6acf275408af3e7c163c9345efe6fe39ed1736b1d2e697bd524f153949444667",
+      "target": "frmCreate#treGear_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treGear.KeyDown",
+          "frmCreate.treGear.KeyDown#Message_DeleteGear"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCreate#treGear_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-trequalities-afterselect-4f198d5e",
@@ -14403,6 +14571,66 @@
       "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
+      "case": "build-rigger@frmcreate-mnuspecialreapplyimprovements-click-df10b3a9",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-mnuspecialreapplyimprovements-click-df10b3a9",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-reapply"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Re-apply Improvements"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-reapply"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "after-reapply-declined"
+        }
+      ],
+      "actionsSha256": "a81d0c8d098ca362bf0b8b433f956fd7a3f5249b8947e236b275754a3e12e93e",
+      "target": "frmCreate#mnuSpecialReapplyImprovements_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.mnuSpecialReapplyImprovements.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCreate#mnuSpecialReapplyImprovements_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
+    },
+    {
       "case": "build-rigger@frmcreate-nudbod-valuechanged-3928e02a",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -15553,6 +15781,78 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-trelifestyles-doubleclick-8a590713",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-trelifestyles-doubleclick-8a590713",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyles-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "edit-advanced-lifestyle"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyles-after-cancel"
+        }
+      ],
+      "actionsSha256": "57c52fc16e32c8242c814cd6a85bdfde928609f960263c21441bca9cf052f5b3",
+      "target": "frmCreate#treLifestyles_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treLifestyles.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCreate#treLifestyles_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
     },
     {
       "case": "build-rigger@frmcreate-tremartialarts-afterselect-9a6ebf8d",
@@ -22208,6 +22508,83 @@
         ]
       },
       "admittedUtc": "2026-12-23T11:49:34.972Z"
+    },
+    {
+      "case": "build-spirit@frmcreate-trecritterpowers-keydown-ec2e32f0",
+      "fixtureCase": "build-spirit",
+      "mode": "build",
+      "scenario": "frmcreate-trecritterpowers-keydown-ec2e32f0",
+      "fixture": "../fixtures/characters/spirit.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Critter Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "selectItem",
+          "control": "treCritterPowers",
+          "item": "Sapience"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treCritterPowers",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-critter-power-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Critter Powers"
+        },
+        {
+          "type": "capture",
+          "name": "critter-power-deleted"
+        }
+      ],
+      "actionsSha256": "5009cbbb645d8812417465c870188d426d1eb950846d2d3a9b2a0494e2306e83",
+      "target": "frmCreate#treCritterPowers_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treCritterPowers.KeyDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCreate#treCritterPowers_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
     },
     {
       "case": "build-spirit@frmselectcritterpower-2bd66a4f",
@@ -40165,6 +40542,83 @@
       "admittedUtc": "2026-12-26T05:50:17.990Z"
     },
     {
+      "case": "career-mage_optional_career@frmcareer-trespells-keydown-cba22c60",
+      "fixtureCase": "career-mage_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-trespells-keydown-cba22c60",
+      "fixture": "../fixtures/characters/mage_optional_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "selectItem",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spell-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treSpells",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-spell-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spell-deleted"
+        }
+      ],
+      "actionsSha256": "686361d55df59058fd271b847346a01aadf6f73bfc9ae6debdf402ca938ecee8",
+      "target": "frmCareer#treSpells_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treSpells.KeyDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCareer#treSpells_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
+    },
+    {
       "case": "career-mage_optional_career@frmcareer-tseditlifestyle-click-9ca5d1e7",
       "fixtureCase": "career-mage_optional_career",
       "mode": "career",
@@ -48947,6 +49401,107 @@
       "admittedUtc": "2026-11-30T02:09:15.660Z"
     },
     {
+      "case": "career-technotest - career@frmcareer-trevehicles-keydown-0a66c962",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "frmcareer-trevehicles-keydown-0a66c962",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Special Location"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "location-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treVehicles",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-location-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Submachine Gun"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treVehicles",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-weapon-prompt"
+        }
+      ],
+      "actionsSha256": "bd19d44bb73aff833301c73d1ddaaa08207e0a3263d66a6ede8c0be35c0f356c",
+      "target": "frmCareer#treVehicles_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treVehicles.KeyDown",
+          "frmCareer.treVehicles.KeyDown#Message_DeleteVehicle",
+          "frmCareer.treVehicles.KeyDown#Message_DeleteVehicleLocation"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCareer#treVehicles_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
+    },
+    {
       "case": "career-technotest - career@frmcareer-tsaddcomplexformoption-click-e16cf09f",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -51279,6 +51834,104 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "career-test_adept@frmcareer-treweapons-keydown-04cd080e",
+      "fixtureCase": "career-test_adept",
+      "mode": "career",
+      "scenario": "frmcareer-treweapons-keydown-04cd080e",
+      "fixture": "../fixtures/characters/test_adept.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "selectItem",
+          "control": "treWeapons",
+          "item": "Goring Horns"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treWeapons",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "delete-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-weapon-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-kept"
+        }
+      ],
+      "actionsSha256": "89c84f4114427d5200324c6b2a760f43b885f7ba2ccc1284727388767d1ed8d1",
+      "target": "frmCareer#treWeapons_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treWeapons.KeyDown",
+          "frmCareer.treWeapons.KeyDown#Message_DeleteWeapon"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCareer#treWeapons_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
     },
     {
       "case": "career-test_adept@skillgroupcontrol-cmdimproveskill-click-6ecfb31a",
@@ -56693,6 +57346,76 @@
         ]
       },
       "admittedUtc": "2026-11-29T23:55:21.949Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-tabcharacterinfo-tooltips-lblpublicawa-ad515fdd",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-tabcharacterinfo-tooltips-lblpublicawa-ad515fdd",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Character Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Description:"
+        },
+        {
+          "type": "capture",
+          "name": "character-info-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblStreetCredTotal"
+        },
+        {
+          "type": "capture",
+          "name": "street-cred-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblNotorietyTotal"
+        },
+        {
+          "type": "capture",
+          "name": "notoriety-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblPublicAwareTotal"
+        },
+        {
+          "type": "capture",
+          "name": "public-awareness-tooltip"
+        }
+      ],
+      "actionsSha256": "c560a9e9de1dc0d33dcf627e74ad4c2c5059d58634dba73b9697c680f7c03b0b",
+      "target": "frmCareer/tabCharacterInfo#tooltips-lblPublicAwareTotal",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblNotorietyTotal",
+          "frmCareer.lblPublicAwareTotal",
+          "frmCareer.lblStreetCredTotal"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T210516Z-75c95439",
+        "runId": "20261229T212528Z-f97e7764",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T210516Z-75c95439/frmCareer/tabCharacterInfo#tooltips-lblPublicAwareTotal/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T21:33:46.718Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-tabcharactertabs-selection-a92df377",
