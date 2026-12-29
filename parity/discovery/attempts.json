@@ -36,6 +36,13 @@
           "attemptedUtc": "2026-11-30T00:59:52.794Z"
         }
       ],
+      "ContactControl#imgNotes_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
       "ContactControl#nudConnection_ValueChanged": [
         {
           "outcome": "invalid-plan",
@@ -91,6 +98,13 @@
           "attemptedUtc": "2026-12-26T21:17:55.247Z"
         }
       ],
+      "PetControl#imgNotes_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
       "PetControl#txtName_TextChanged": [
         {
           "outcome": "invalid-plan",
@@ -144,6 +158,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261227T010423Z-b81456f4",
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
+        }
+      ],
+      "PowerControl#imgNotes_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
         }
       ],
       "PowerControl#nudRating_ValueChanged": [
@@ -5462,6 +5483,13 @@
           "attemptedUtc": "2026-12-24T08:32:58.483Z"
         }
       ],
+      "frmSelectMartialArt#lstMartialArts_DoubleClick": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
       "frmSelectMartialArt#lstMartialArts_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -5795,11 +5823,32 @@
           "attemptedUtc": "2026-12-27T01:46:28.652Z"
         }
       ],
+      "frmSelectQuality#lstQualities_DoubleClick": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
       "frmSelectQuality#lstQualities_SelectedIndexChanged": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261224T090814Z-a9ee06ea",
           "attemptedUtc": "2026-12-24T11:11:37.549Z"
+        }
+      ],
+      "frmSelectQuality#txtSearch_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
+      "frmSelectQuality#txtSearch_KeyUp": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
         }
       ],
       "frmSelectQuality#txtSearch_TextChanged": [
@@ -6066,6 +6115,13 @@
           "attemptedUtc": "2026-12-25T15:57:58.133Z"
         }
       ],
+      "frmSelectWeapon#lstWeapon_DoubleClick": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
       "frmSelectWeapon#lstWeapon_SelectedIndexChanged": [
         {
           "outcome": "admitted",
@@ -6078,6 +6134,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261226T051423Z-d09e8c70",
           "attemptedUtc": "2026-12-26T05:50:17.990Z"
+        }
+      ],
+      "frmSelectWeapon#txtSearch_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
+        }
+      ],
+      "frmSelectWeapon#txtSearch_KeyUp": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T200159Z-5ad952e5",
+          "attemptedUtc": "2026-12-29T20:26:14.274Z"
         }
       ],
       "frmSelectWeapon#txtSearch_TextChanged": [
