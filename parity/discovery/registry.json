@@ -35025,6 +35025,146 @@
       "admittedUtc": "2026-12-29T10:22:23.926Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblballisticarmo-f53de74b",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblballisticarmo-f53de74b",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblBallisticArmor"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblBallisticArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ini"
+        }
+      ],
+      "actionsSha256": "31fd92607cbb325dc618a4002462ab3c82298ba44d7f3fbd4083383284bbf87c",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblBallisticArmor",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblAstralINI",
+          "frmCareer.lblBallisticArmor",
+          "frmCareer.lblBallisticArmorLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblBallisticArmor/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblcmstun-a0468fd4",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstun-a0468fd4",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysical"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-physical"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStun"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-stun"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-initiative"
+        }
+      ],
+      "actionsSha256": "02cb89c841a5681fb8c2f88863f43e3b3cdce306f93a59eab7a67be90c1b4ba6",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblCMStun",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblAstralINILabel",
+          "frmCareer.lblCMPhysical",
+          "frmCareer.lblCMStun"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblCMStun/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -35093,6 +35233,286 @@
         ]
       },
       "admittedUtc": "2026-12-28T19:25:26.915Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblcomposure-cc2a207c",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcomposure-cc2a207c",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblComposure"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-composure"
+        },
+        {
+          "type": "hover",
+          "control": "lblComposureLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-composure-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblFlyLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-fly-label"
+        }
+      ],
+      "actionsSha256": "8d8e499affd5b0143b62dd0494f778a5eca3eb8e130030c6a1c8192792c30de4",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblComposure",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblComposure",
+          "frmCareer.lblComposureLabel",
+          "frmCareer.lblFlyLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblComposure/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lbless-304dd14e",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lbless-304dd14e",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblESS"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-essence"
+        },
+        {
+          "type": "hover",
+          "control": "lblImpactArmor"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblImpactArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor-label"
+        }
+      ],
+      "actionsSha256": "db3347bb3aad0178fa60842e5cf9dc96bc603a0d1d7f4d1256f683d60c43c25c",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblESS",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblESS",
+          "frmCareer.lblImpactArmor",
+          "frmCareer.lblImpactArmorLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblESS/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblliftcarrylabe-21d130f6",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblliftcarrylabe-21d130f6",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblLiftCarryLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tip-lift-carry-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblJudgeIntentions"
+        },
+        {
+          "type": "capture",
+          "name": "tip-judge-intentions"
+        },
+        {
+          "type": "hover",
+          "control": "lblJudgeIntentionsLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tip-judge-intentions-label"
+        }
+      ],
+      "actionsSha256": "7c148576a8e7a416542170e806369968fb201e154065f6c2103c7b00db173229",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblLiftCarryLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblJudgeIntentions",
+          "frmCareer.lblJudgeIntentionsLabel",
+          "frmCareer.lblLiftCarryLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblLiftCarryLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblmatrixini-9de324b2",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixini-9de324b2",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ini"
+        },
+        {
+          "type": "hover",
+          "control": "lblIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ini"
+        }
+      ],
+      "actionsSha256": "d6004efc3bb98940feb10812d56c4705c0a4f1ff81ea4a041ada7cab5f6a03a8",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblMatrixINI",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblINI",
+          "frmCareer.lblIP",
+          "frmCareer.lblMatrixINI"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblMatrixINI/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblmatrixinilabe-3200cd76",
@@ -35165,6 +35585,207 @@
       "admittedUtc": "2026-12-28T19:25:26.915Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblmatrixiplabel-744eb63f",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixiplabel-744eb63f",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblCareerKarmaLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-career-karma"
+        },
+        {
+          "type": "hover",
+          "control": "lblMovementLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-movement"
+        }
+      ],
+      "actionsSha256": "2fddc7bede64dd22ad2c27a1640ba69722ff28d011cca1af8282ff4290c7f3e1",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblMatrixIPLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblCareerKarmaLabel",
+          "frmCareer.lblMatrixIPLabel",
+          "frmCareer.lblMovementLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblMatrixIPLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblmemory-789fd344",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmemory-789fd344",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMemory"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-memory"
+        },
+        {
+          "type": "hover",
+          "control": "lblMemoryLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-memory-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblLiftCarry"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lift-carry"
+        }
+      ],
+      "actionsSha256": "08176d17716e892b56009f770c66672bccc7131ac768853cdc95af62ae385631",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblMemory",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblLiftCarry",
+          "frmCareer.lblMemory",
+          "frmCareer.lblMemoryLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblMemory/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabotherinfo-tooltips-lblswimlabel-96d3532b",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblswimlabel-96d3532b",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblSwimLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-swim"
+        },
+        {
+          "type": "hover",
+          "control": "lblCareerNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-career-nuyen"
+        }
+      ],
+      "actionsSha256": "9174ce3b94124ec9a13f533ec49aef86643d32d88777d09f71d85c740262f199",
+      "target": "frmCareer/tabOtherInfo#tooltips-lblSwimLabel",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.lblCareerNuyenLabel",
+          "frmCareer.lblSwimLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabOtherInfo#tooltips-lblSwimLabel/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-tabstreetgear-tabarmor-menu-cmsdeletea-3e5d326f",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -35223,6 +35844,84 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:05:34.428Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabstreetgear-tabarmor-tooltips-trearm-6793e3bc",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabarmor-tooltips-trearm-6793e3bc",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Half-Body Suit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "hover",
+          "control": "chkArmorEquipped"
+        },
+        {
+          "type": "capture",
+          "name": "armor-equipped-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblArmorSource"
+        },
+        {
+          "type": "capture",
+          "name": "armor-source-tooltip"
+        }
+      ],
+      "actionsSha256": "e0be01c6e6461afaa906f0d9387edbc3cbcb48809ad95d491874f0236f262c46",
+      "target": "frmCareer/tabStreetGear/tabArmor#tooltips-treArmor",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.chkArmorEquipped",
+          "frmCareer.lblArmorSource"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T113938Z-28f7a163",
+        "runId": "20261229T121610Z-672f748f",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261229T113938Z-28f7a163/frmCareer/tabStreetGear/tabArmor#tooltips-treArmor/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T12:25:52.110Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-tabstreetgear-tabgear-menu-cmsdeletege-37d51852",
