@@ -4620,6 +4620,84 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildknowledg-52b3f024",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Knowledge Skills"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildKnowledgeSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-knowledge-skills"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellsBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spells-bp"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildActiveSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-active-skills"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildspeciala-e1b009d6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Special Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpecialAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-special-attributes"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpecialAttributesBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-special-attributes-bp"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmcreate-tabcharactertabs-selection-d4eaa9f1",
       "actions": [
         {
@@ -9142,6 +9220,209 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildnegative-4699e63a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildNegativeQualities"
+        },
+        {
+          "type": "capture",
+          "name": "tip-negative-qualities"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildPositiveQualities"
+        },
+        {
+          "type": "capture",
+          "name": "tip-positive-qualities"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBP"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-bp"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildnuyen-248b2230",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "M.A. Maneuvers"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildManeuvers"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-maneuvers"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildFoci"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-foci"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildNuyen"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildskillgro-4ad8707e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Primary Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSkillGroups"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-skill-groups"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildPrimaryAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-primary-attributes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildsprites-ad9a6ab3",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Primary Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpells"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spells"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpirits"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spirits"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSprites"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-sprites"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblattributes-c1256511",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-attributes"
+        },
+        {
+          "type": "hover",
+          "control": "lblNuyen"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        },
+        {
+          "type": "hover",
+          "control": "lblContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmcreate-tabotherinfo-69d97714",
       "actions": [
         {
@@ -9159,6 +9440,49 @@
         {
           "type": "capture",
           "name": "right-other-info"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabskills-tooltips-lblskillgroups-6e1cdbc8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblSkillGroups"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-skill-groups"
+        },
+        {
+          "type": "hover",
+          "control": "lblKnowledgeSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-knowledge-skills"
+        },
+        {
+          "type": "hover",
+          "control": "lblActiveSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-active-skills"
         }
       ]
     },

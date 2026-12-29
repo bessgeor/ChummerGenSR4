@@ -7090,6 +7090,137 @@
       "admittedUtc": "2026-11-30T00:43:04.668Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-tabbpsummary-tooltips-lblbuildknowledg-52b3f024",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildknowledg-52b3f024",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Knowledge Skills"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildKnowledgeSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-knowledge-skills"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpellsBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spells-bp"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildActiveSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-active-skills"
+        }
+      ],
+      "actionsSha256": "b794f339d9833d7ca9fd3015ec2dc8a5729b20947f7073fd519b9077c4c2bce0",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildKnowledgeSkills",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildActiveSkills",
+          "frmCreate.lblBuildKnowledgeSkills",
+          "frmCreate.lblSpellsBP"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildKnowledgeSkills/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-tabbpsummary-tooltips-lblbuildspeciala-e1b009d6",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildspeciala-e1b009d6",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Special Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpecialAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-special-attributes"
+        },
+        {
+          "type": "hover",
+          "control": "lblSpecialAttributesBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-special-attributes-bp"
+        }
+      ],
+      "actionsSha256": "d99bee71ed7478fd851a74c34137bd0d8b60e18fcdc469ed766cc40e611ec75b",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildSpecialAttributes",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildSpecialAttributes",
+          "frmCreate.lblSpecialAttributesBP"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildSpecialAttributes/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-tabcharactertabs-selection-d4eaa9f1",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -14405,6 +14536,344 @@
       "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
+      "case": "build-rigger@frmcreate-tabbpsummary-tooltips-lblbuildnegative-4699e63a",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildnegative-4699e63a",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildNegativeQualities"
+        },
+        {
+          "type": "capture",
+          "name": "tip-negative-qualities"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildPositiveQualities"
+        },
+        {
+          "type": "capture",
+          "name": "tip-positive-qualities"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBP"
+        },
+        {
+          "type": "capture",
+          "name": "tip-attributes-bp"
+        }
+      ],
+      "actionsSha256": "82465bf2f968d47dd08f7d7a1c31a13e71722093495db4a0829a2a506726b5b0",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildNegativeQualities",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblAttributesBP",
+          "frmCreate.lblBuildNegativeQualities",
+          "frmCreate.lblBuildPositiveQualities"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildNegativeQualities/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabbpsummary-tooltips-lblbuildnuyen-248b2230",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildnuyen-248b2230",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "M.A. Maneuvers"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildManeuvers"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-maneuvers"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildFoci"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-foci"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildNuyen"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        }
+      ],
+      "actionsSha256": "a71904ba8e44160a466200c8dff1dce1f8d6074209e0511fdc9763f043657335",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildNuyen",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildFoci",
+          "frmCreate.lblBuildManeuvers",
+          "frmCreate.lblBuildNuyen"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildNuyen/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabbpsummary-tooltips-lblbuildskillgro-4ad8707e",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildskillgro-4ad8707e",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Primary Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSkillGroups"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-skill-groups"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildPrimaryAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-primary-attributes"
+        }
+      ],
+      "actionsSha256": "16c3753bcee8432d00babd4df1628bfe1ae3c9e1c5c73238bef1302d609e50b2",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildSkillGroups",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildContacts",
+          "frmCreate.lblBuildPrimaryAttributes",
+          "frmCreate.lblBuildSkillGroups"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildSkillGroups/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabbpsummary-tooltips-lblbuildsprites-ad9a6ab3",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildsprites-ad9a6ab3",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Primary Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "bp-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpells"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spells"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSpirits"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-spirits"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildSprites"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-sprites"
+        }
+      ],
+      "actionsSha256": "cc9717e35808fdbdd2c4dcde2060794c4223371fe99e7fc9fcb123708d58000d",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildSprites",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildSpells",
+          "frmCreate.lblBuildSpirits",
+          "frmCreate.lblBuildSprites"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabBPSummary#tooltips-lblBuildSprites/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabcommon-tooltips-lblattributes-c1256511",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabcommon-tooltips-lblattributes-c1256511",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributes"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-attributes"
+        },
+        {
+          "type": "hover",
+          "control": "lblNuyen"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-nuyen"
+        },
+        {
+          "type": "hover",
+          "control": "lblContacts"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-contacts"
+        }
+      ],
+      "actionsSha256": "00c0eb0c9bb9caa5152d01bc2dabf3e49aeefaed68eaf3d38c951984bdb1d438",
+      "target": "frmCreate/tabCommon#tooltips-lblAttributes",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblAttributes",
+          "frmCreate.lblContacts",
+          "frmCreate.lblNuyen"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabCommon#tooltips-lblAttributes/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
+    },
+    {
       "case": "build-rigger@frmcreate-tabotherinfo-69d97714",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -14488,6 +14957,76 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:54:12.322Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabskills-tooltips-lblskillgroups-6e1cdbc8",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabskills-tooltips-lblskillgroups-6e1cdbc8",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "skills-page"
+        },
+        {
+          "type": "hover",
+          "control": "lblSkillGroups"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-skill-groups"
+        },
+        {
+          "type": "hover",
+          "control": "lblKnowledgeSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-knowledge-skills"
+        },
+        {
+          "type": "hover",
+          "control": "lblActiveSkills"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-active-skills"
+        }
+      ],
+      "actionsSha256": "76d05c6e51df49616c51f8734a9bcabb7b37eead63990737339f5ca5fbd40b3e",
+      "target": "frmCreate/tabSkills#tooltips-lblSkillGroups",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblActiveSkills",
+          "frmCreate.lblKnowledgeSkills",
+          "frmCreate.lblSkillGroups"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T173302Z-dc8d567c",
+        "runId": "20261229T180017Z-cc766d6f",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T173302Z-dc8d567c/frmCreate/tabSkills#tooltips-lblSkillGroups/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T18:12:31.682Z"
     },
     {
       "case": "build-rigger@frmcreate-tabstreetgear-tabgear-d3e41306",
