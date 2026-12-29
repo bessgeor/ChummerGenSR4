@@ -17966,6 +17966,280 @@
       "admittedUtc": "2026-12-27T04:26:34.720Z"
     },
     {
+      "case": "build-rigger@frmselectarmor-lstarmor-doubleclick-1754c9e1",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectarmor-lstarmor-doubleclick-1754c9e1",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Armor Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-armor-list"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstArmor",
+          "item": "Armor Jacket [Armor]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-added"
+        }
+      ],
+      "actionsSha256": "55c0207526fe561a271311c0230c84df492903c6b24abc2539c2bd193e228a07",
+      "target": "frmSelectArmor#lstArmor_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.lstArmor.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectArmor#lstArmor_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
+      "case": "build-rigger@frmselectarmor-txtsearch-keydown-aed6158e",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectarmor-txtsearch-keydown-aed6158e",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "armor-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "armor-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "8b9f37fb32fd6ea92080e6e65287b6ff21fc8deb225dfcdd87ba48130d5cd15f",
+      "target": "frmSelectArmor#txtSearch_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.txtSearch.KeyDown",
+          "frmSelectArmor.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectArmor#txtSearch_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
+      "case": "build-rigger@frmselectarmor-txtsearch-keyup-cb7b24cb",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectarmor-txtsearch-keyup-cb7b24cb",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddArmor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Ballistic:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Jacket"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "capture",
+          "name": "armor-dialog-closed"
+        }
+      ],
+      "actionsSha256": "b13c7abbb1b4cd8c830348a4644a4bb002631e7c23682fa1c33b432912442c33",
+      "target": "frmSelectArmor#txtSearch_KeyUp",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectArmor.txtSearch.KeyDown",
+          "frmSelectArmor.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectArmor#txtSearch_KeyUp/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
       "case": "build-rigger@frmselectcontactconnection-cboareaofinfluence-se-07e79df2",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -18280,6 +18554,170 @@
       "admittedUtc": "2026-12-24T23:54:53.268Z"
     },
     {
+      "case": "build-rigger@frmselectcyberware-lstcyberware-doubleclick-7a11822c",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcyberware-lstcyberware-doubleclick-7a11822c",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Test:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Datajack"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-cyberware-datajack"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstCyberware",
+          "item": "Datajack [Headware]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-added"
+        }
+      ],
+      "actionsSha256": "3f971a955014b8df57c3579cad23be740e03ad33b21343100922f67d813afe60",
+      "target": "frmSelectCyberware#lstCyberware_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCyberware.lstCyberware.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectCyberware#lstCyberware_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
+      "case": "build-rigger@frmselectcyberware-txtsearch-keydown-75113b9d",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectcyberware-txtsearch-keydown-75113b9d",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Capacity:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "link"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "cyberware-after-cancel"
+        }
+      ],
+      "actionsSha256": "76f7f8e41327c3b2ef024868f55da7dd9093016dd38765e5331d97bf5c906a82",
+      "target": "frmSelectCyberware#txtSearch_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectCyberware.txtSearch.KeyDown",
+          "frmSelectCyberware.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectCyberware#txtSearch_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
       "case": "build-rigger@frmselectexoticskill-cmdok-click-09d04991",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -18341,6 +18779,91 @@
         ]
       },
       "admittedUtc": "2026-12-24T02:17:45.671Z"
+    },
+    {
+      "case": "build-rigger@frmselectgear-lstgear-doubleclick-14ffb5a2",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectgear-lstgear-doubleclick-14ffb5a2",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Rope"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "select-gear-search"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstGear",
+          "item": "Standard Rope (100 m) [Grapple Gun and Accessories]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-added"
+        }
+      ],
+      "actionsSha256": "4e582af265acac2a9aa3ca9447cd5cfe0bb75b960f8e878d5c42dcf56eab6a5a",
+      "target": "frmSelectGear#lstGear_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.lstGear.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectGear#lstGear_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
     },
     {
       "case": "build-rigger@frmselectgear-nudrating-valuechanged-ffb51413",
@@ -18449,6 +18972,200 @@
       "admittedUtc": "2026-12-26T01:54:06.569Z"
     },
     {
+      "case": "build-rigger@frmselectgear-txtsearch-keydown-e3839c0e",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectgear-txtsearch-keydown-e3839c0e",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "gear-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "gear-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-after-cancel"
+        }
+      ],
+      "actionsSha256": "43c28bd970fd29b65c5d6ccdbb592e5fea57cb03e96f698b3d5b41e9da8310f9",
+      "target": "frmSelectGear#txtSearch_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.txtSearch.KeyDown",
+          "frmSelectGear.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectGear#txtSearch_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
+      "case": "build-rigger@frmselectgear-txtsearch-keyup-9542aff0",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectgear-txtsearch-keyup-9542aff0",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddGear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Medkit"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstGear",
+          "item": "Medkit Supplies [Biotech]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-search-before-up"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "gear-search-after-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "capture",
+          "name": "gear-page-after-cancel"
+        }
+      ],
+      "actionsSha256": "c308920e521696b7f8a9d69243fe10469d4b63f5b26d338fb97fb3b1fc4f2ff0",
+      "target": "frmSelectGear#txtSearch_KeyUp",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectGear.txtSearch.KeyDown",
+          "frmSelectGear.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectGear#txtSearch_KeyUp/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
+    },
+    {
       "case": "build-rigger@frmselectgear-txtsearch-textchanged-5fc082fd",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -18535,6 +19252,91 @@
         ]
       },
       "admittedUtc": "2026-12-24T11:11:37.549Z"
+    },
+    {
+      "case": "build-rigger@frmselectlifestyle-lstlifestyles-doubleclick-820c9e22",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectlifestyle-lstlifestyles-doubleclick-820c9e22",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyles-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddLifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "dialog-open"
+        },
+        {
+          "type": "selectItem",
+          "control": "lstLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "dialog-low-selected"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstLifestyles",
+          "item": "Low"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-added"
+        }
+      ],
+      "actionsSha256": "13c264e5aa5410caa21a8bebfe97e50fb43e0f177bd567adf90788e96daf3216",
+      "target": "frmSelectLifestyle#lstLifestyles_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectLifestyle.lstLifestyles.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T190238Z-d466bc82",
+        "runId": "20261229T194511Z-dfdff6bd",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T190238Z-d466bc82/frmSelectLifestyle#lstLifestyles_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T19:52:59.666Z"
     },
     {
       "case": "build-rigger@frmselectlifestyle-nudroommates-valuechanged-7c769f4d",
