@@ -6662,6 +6662,133 @@
       "admittedUtc": "2026-12-28T19:25:26.915Z"
     },
     {
+      "case": "build-facemage_Sam@frmcreate-menu-dropdownopening-b0f56004",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-menu-dropdownopening-b0f56004",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-edit"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Edit"
+        },
+        {
+          "type": "capture",
+          "name": "edit-menu"
+        },
+        {
+          "type": "selectTab",
+          "name": "Skills"
+        },
+        {
+          "type": "waitFor",
+          "label": "Free Knowledge Skill Points Remaining:"
+        },
+        {
+          "type": "capture",
+          "name": "before-special"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Special"
+        },
+        {
+          "type": "capture",
+          "name": "special-menu"
+        }
+      ],
+      "actionsSha256": "47942cf3972cc44c1fd7b092de11cfd2f358d1ad34281f6673decb4f3e5686a0",
+      "target": "frmCreate#Menu_DropDownOpening",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.mnuCreateSpecial",
+          "frmCreate.mnuSpecialAddPACKSKit",
+          "frmCreate.mnuSpecialAddCyberwareSuite",
+          "frmCreate.mnuSpecialChangeMetatype",
+          "frmCreate.mnuSpecialCreatePACKSKit",
+          "frmCreate.mnuSpecialCyberzombie",
+          "frmCreate.mnuSpecialCreateCyberwareSuite",
+          "frmCreate.mnuSpecialReapplyImprovements",
+          "frmCreate.mnuCreateEdit",
+          "frmCreate.mnuEditCopy",
+          "frmCreate.mnuEditPaste",
+          "frmCreate.mnuSpecialBPAvailLimit"
+        ],
+        "interactions": [
+          "frmCreate.mnuCreateEdit.DropDownOpening",
+          "frmCreate.mnuCreateSpecial.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCreate#Menu_DropDownOpening/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-menu-mnucreateedit-36f6d8e2",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-menu-mnucreateedit-36f6d8e2",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-edit-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Edit"
+        },
+        {
+          "type": "capture",
+          "name": "edit-menu-open"
+        }
+      ],
+      "actionsSha256": "ea92047520eea0d894faaa8dfe899274981e1d0f6e26a718a1bdcb09227373f2",
+      "target": "frmCreate/-#menu-mnuCreateEdit",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.mnuCreateEdit",
+          "frmCreate.mnuEditCopy",
+          "frmCreate.mnuEditPaste"
+        ],
+        "interactions": [
+          "frmCreate.mnuCreateEdit.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCreate/-#menu-mnuCreateEdit/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
       "case": "build-facemage_Sam@frmcreate-nudlog-valuechanged-fafedc96",
       "fixtureCase": "build-facemage_Sam",
       "mode": "build",
@@ -7440,6 +7567,90 @@
         ]
       },
       "admittedUtc": "2026-11-30T00:28:17.800Z"
+    },
+    {
+      "case": "build-facemage_Sam@frmcreate-treeview-mousedown-9eec53c9",
+      "fixtureCase": "build-facemage_Sam",
+      "mode": "build",
+      "scenario": "frmcreate-treeview-mousedown-9eec53c9",
+      "fixture": "../fixtures/characters/facemage_Sam.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-qualities"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treQualities",
+          "item": "Mystic Adept"
+        },
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treMartialArts",
+          "item": "Selected Maneuvers"
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treSpells",
+          "item": "Influence"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spell-clicked"
+        }
+      ],
+      "actionsSha256": "e10fef331c84a086da702a028ac966ad101826ece7e39be95787d926e3a65789",
+      "target": "frmCreate#TreeView_MouseDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treQualities.MouseDown",
+          "frmCreate.treMartialArts.MouseDown",
+          "frmCreate.treSpells.MouseDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCreate#TreeView_MouseDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
     },
     {
       "case": "build-facemage_Sam@frmcreate-tregear-afterselect-86bd785e",
@@ -32165,6 +32376,72 @@
       "admittedUtc": "2026-12-25T14:06:23.000Z"
     },
     {
+      "case": "career-ai_optional_career@frmcareer-tabcommon-tooltips-cmdimproveagi-2056471e",
+      "fixtureCase": "career-ai_optional_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimproveagi-2056471e",
+      "fixture": "../fixtures/characters/ai_optional_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Signal"
+        },
+        {
+          "type": "capture",
+          "name": "common-ai"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveAGI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-agi"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveREA"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-rea"
+        },
+        {
+          "type": "hover",
+          "control": "lblSignalLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-signal"
+        }
+      ],
+      "actionsSha256": "783c559a7355263db417f65bd368d038a3363c17a30ef184717f54c79790e223",
+      "target": "frmCareer/tabCommon#tooltips-cmdImproveAGI",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveAGI",
+          "frmCareer.cmdImproveREA",
+          "frmCareer.lblSignalLabel"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer/tabCommon#tooltips-cmdImproveAGI/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
       "case": "career-ai_optional_career@frmcareer-tabstreetgear-tabgear-aee99846",
       "fixtureCase": "career-ai_optional_career",
       "mode": "career",
@@ -33955,6 +34232,125 @@
       "admittedUtc": "2026-12-28T18:43:44.906Z"
     },
     {
+      "case": "career-facemage_Sam_career@frmcareer-menu-mnucreatespecial-056594a2",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-mnucreatespecial-056594a2",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Special"
+        },
+        {
+          "type": "capture",
+          "name": "special-menu"
+        }
+      ],
+      "actionsSha256": "d7735edf898e9b356cd439ea9343e75e3bff905473399e4e705776f5290614e9",
+      "target": "frmCareer/-#menu-mnuCreateSpecial",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.mnuCreateSpecial",
+          "frmCareer.mnuSpecialCyberzombie",
+          "frmCareer.mnuSpecialReduceAttribute",
+          "frmCareer.mnuSpecialCloningMachine",
+          "frmCareer.mnuSpecialReapplyImprovements",
+          "frmCareer.mnuSpecialPossessInanimate",
+          "frmCareer.mnuSpecialAddCyberwareSuite"
+        ],
+        "interactions": [
+          "frmCareer.mnuCreateSpecial.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer/-#menu-mnuCreateSpecial/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-mnuspecialreduceattribute-click-995e4a01",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-mnuspecialreduceattribute-click-995e4a01",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "before-reduce-attribute"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Reduce Attribute"
+        },
+        {
+          "type": "waitFor",
+          "label": "Select an Attribute to reduce (both Value and Metatype Maximum)."
+        },
+        {
+          "type": "capture",
+          "name": "reduce-attribute-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Body (BOD)"
+        },
+        {
+          "type": "capture",
+          "name": "after-cancel"
+        }
+      ],
+      "actionsSha256": "fa72578eb59b049422368a4cb188f568c821c81f6a865c1e27ac8de6b81174cb",
+      "target": "frmCareer#mnuSpecialReduceAttribute_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmSelectAttribute.chkDoNotAffectMetatypeMaximum"
+        ],
+        "interactions": [
+          "frmCareer.mnuCreateSpecial.DropDownOpening",
+          "frmCareer.mnuSpecialReduceAttribute.Click"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer#mnuSpecialReduceAttribute_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
       "case": "career-facemage_Sam_career@frmcareer-tabcharactertabs-selection-455ce0c2",
       "fixtureCase": "career-facemage_Sam_career",
       "mode": "career",
@@ -34078,6 +34474,121 @@
         ]
       },
       "admittedUtc": "2026-10-27T12:48:53.323Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabcommon-tooltips-cmdimproveint-9ee7ca77",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimproveint-9ee7ca77",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveINT"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-int"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveLOG"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-log"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveWIL"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-wil"
+        }
+      ],
+      "actionsSha256": "c7f41f6c7f1036db3c26e80e37dc06cd73b3cddb87cdcfc957e17fb3b90bf50d",
+      "target": "frmCareer/tabCommon#tooltips-cmdImproveINT",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveINT",
+          "frmCareer.cmdImproveLOG",
+          "frmCareer.cmdImproveWIL"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer/tabCommon#tooltips-cmdImproveINT/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-tabcommon-tooltips-cmdimproveres-925d4de2",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-cmdimproveres-925d4de2",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "common-before"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveBOD"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-bod"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveMAG"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-mag"
+        }
+      ],
+      "actionsSha256": "8a0a379a3fcec3e64799adf8c7d8236bcdf0884642428a29e10dc32bfe57b546",
+      "target": "frmCareer/tabCommon#tooltips-cmdImproveRES",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveBOD",
+          "frmCareer.cmdImproveMAG"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer/tabCommon#tooltips-cmdImproveRES/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-tabmagician-menu-cmsspellbutton-9b8cc77f",
@@ -34521,6 +35032,94 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:05:34.428Z"
+    },
+    {
+      "case": "career-facemage_Sam_career@frmcareer-treeview-mousedown-5d12654d",
+      "fixtureCase": "career-facemage_Sam_career",
+      "mode": "career",
+      "scenario": "frmcareer-treeview-mousedown-5d12654d",
+      "fixture": "../fixtures/characters/facemage_Sam_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Selected Positive Qualities"
+        },
+        {
+          "type": "capture",
+          "name": "qualities-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treQualities",
+          "item": "Big Regret"
+        },
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treMartialArts",
+          "item": "Selected Maneuvers"
+        },
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spells-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "treSpells",
+          "item": "Stunbolt"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "spells-after"
+        }
+      ],
+      "actionsSha256": "c6392f7b5c61d7c61838112c28a242ca718a73c7c77cd68afbd4ed1e869f313d",
+      "target": "frmCareer#TreeView_MouseDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCareer.treQualities.MouseDown",
+          "frmCareer.treMartialArts.MouseDown",
+          "frmCareer.treSpells.MouseDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer#TreeView_MouseDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
     },
     {
       "case": "career-facemage_Sam_career@frmcareer-trequalities-afterselect-15a0e8c4",
@@ -37816,6 +38415,72 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:05:34.428Z"
+    },
+    {
+      "case": "career-rigger_career@frmcareer-tabcommon-tooltips-lblagiaug-6254923e",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblagiaug-6254923e",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Metatype Limits"
+        },
+        {
+          "type": "capture",
+          "name": "common-before-hover"
+        },
+        {
+          "type": "hover",
+          "control": "lblAGIAug"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-agi-aug"
+        },
+        {
+          "type": "hover",
+          "control": "lblAttributesBase"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-attributes-base"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveCHA"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-improve-cha"
+        }
+      ],
+      "actionsSha256": "f5587429ab3f3374c14947178b6edfe497f3ad6e7adacd057bc0011b6ee2ee47",
+      "target": "frmCareer/tabCommon#tooltips-lblAGIAug",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCareer.cmdImproveCHA",
+          "frmCareer.lblAGIAug",
+          "frmCareer.lblAttributesBase"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261228T230217Z-05b650cb",
+        "runId": "20261229T084122Z-0f9258e3",
+        "records": [
+          "disc-wf-20261228T230217Z-05b650cb/rank/1",
+          "disc-wf-20261228T230217Z-05b650cb/frmCareer/tabCommon#tooltips-lblAGIAug/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T08:48:16.002Z"
     },
     {
       "case": "career-rigger_career@frmcareer-tabvehicles-menu-cmsdeletevehicle-3ce0d5db",

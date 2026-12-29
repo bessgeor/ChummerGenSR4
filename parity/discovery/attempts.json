@@ -354,6 +354,13 @@
           "attemptedUtc": "2026-11-30T00:59:52.794Z"
         }
       ],
+      "frmCareer#TreeView_MouseDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
       "frmCareer#cboComplexFormAttribute_SelectedIndexChanged": [
         {
           "outcome": "abstained",
@@ -1948,6 +1955,13 @@
           "attemptedUtc": "2026-12-26T18:19:46.583Z"
         }
       ],
+      "frmCareer#mnuSpecialReduceAttribute_Click": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
       "frmCareer#nudComplexFormRating_ValueChanged": [
         {
           "outcome": "admitted",
@@ -2647,6 +2661,13 @@
           "attemptedUtc": "2026-12-28T18:05:34.428Z"
         }
       ],
+      "frmCareer/-#menu-mnuCreateSpecial": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
       "frmCareer/tabAdept": [
         {
           "outcome": "admitted",
@@ -2682,11 +2703,39 @@
           "attemptedUtc": "2026-12-24T05:30:36.130Z"
         }
       ],
+      "frmCareer/tabCommon#tooltips-cmdImproveAGI": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
+      "frmCareer/tabCommon#tooltips-cmdImproveINT": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
+      "frmCareer/tabCommon#tooltips-cmdImproveRES": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
       "frmCareer/tabCommon#tooltips-cmdImproveSTR": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261228T193306Z-2ffce040",
           "attemptedUtc": "2026-12-28T20:14:14.804Z"
+        }
+      ],
+      "frmCareer/tabCommon#tooltips-lblAGIAug": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
         }
       ],
       "frmCareer/tabCommon#tooltips-lblAttributesMetatype": [
@@ -2890,6 +2939,20 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261224T060424Z-5d230beb",
           "attemptedUtc": "2026-12-24T06:34:23.127Z"
+        }
+      ],
+      "frmCreate#Menu_DropDownOpening": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
+      "frmCreate#TreeView_MouseDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
         }
       ],
       "frmCreate#cboCyberwareGrade_SelectedIndexChanged": [
@@ -4108,6 +4171,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T181137Z-f56d31a7",
           "attemptedUtc": "2026-12-28T18:43:44.906Z"
+        }
+      ],
+      "frmCreate/-#menu-mnuCreateEdit": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261228T230217Z-05b650cb",
+          "attemptedUtc": "2026-12-29T08:48:16.002Z"
         }
       ],
       "frmCreate/tabCommon": [
