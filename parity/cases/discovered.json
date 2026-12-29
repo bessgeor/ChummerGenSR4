@@ -22903,6 +22903,92 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblballisticarmo-f53de74b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblBallisticArmor"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblBallisticArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ballistic-armor-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ini"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstun-a0468fd4",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMPhysical"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-physical"
+        },
+        {
+          "type": "hover",
+          "control": "lblCMStun"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-cm-stun"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralINILabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-initiative"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
       "actions": [
         {
@@ -22940,6 +23026,178 @@
         {
           "type": "capture",
           "name": "tooltip-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblcomposure-cc2a207c",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblComposure"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-composure"
+        },
+        {
+          "type": "hover",
+          "control": "lblComposureLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-composure-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblFlyLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-fly-label"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lbless-304dd14e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblESS"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-essence"
+        },
+        {
+          "type": "hover",
+          "control": "lblImpactArmor"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor"
+        },
+        {
+          "type": "hover",
+          "control": "lblImpactArmorLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-impact-armor-label"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblliftcarrylabe-21d130f6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblLiftCarryLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tip-lift-carry-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblJudgeIntentions"
+        },
+        {
+          "type": "capture",
+          "name": "tip-judge-intentions"
+        },
+        {
+          "type": "hover",
+          "control": "lblJudgeIntentionsLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tip-judge-intentions-label"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixini-9de324b2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ini"
+        },
+        {
+          "type": "hover",
+          "control": "lblIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblINI"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-ini"
         }
       ]
     },
@@ -22989,6 +23247,127 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmatrixiplabel-744eb63f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblCareerKarmaLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-career-karma"
+        },
+        {
+          "type": "hover",
+          "control": "lblMovementLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-movement"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblmemory-789fd344",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblMemory"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-memory"
+        },
+        {
+          "type": "hover",
+          "control": "lblMemoryLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-memory-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblLiftCarry"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-lift-carry"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblswimlabel-96d3532b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblSwimLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-swim"
+        },
+        {
+          "type": "hover",
+          "control": "lblCareerNuyenLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-career-nuyen"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabstreetgear-tabarmor-menu-cmsdeletea-3e5d326f",
       "actions": [
         {
@@ -23018,6 +23397,58 @@
         {
           "type": "capture",
           "name": "delete-armor-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabstreetgear-tabarmor-tooltips-trearm-6793e3bc",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "Form-Fitting Half-Body Suit"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "hover",
+          "control": "chkArmorEquipped"
+        },
+        {
+          "type": "capture",
+          "name": "armor-equipped-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "lblArmorSource"
+        },
+        {
+          "type": "capture",
+          "name": "armor-source-tooltip"
         }
       ]
     },
