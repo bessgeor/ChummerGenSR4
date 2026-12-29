@@ -1499,6 +1499,102 @@
       "admittedUtc": "2026-12-27T05:09:55.486Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmselectquality-lstqualities-doubleclick-70cc6c86",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmselectquality-lstqualities-doubleclick-70cc6c86",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-list"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstQualities",
+          "item": "Adept [Positive]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-list-again"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstQualities",
+          "item": "Mystic Adept [Positive]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-restriction-message"
+        }
+      ],
+      "actionsSha256": "fd922e57e95e1b80071417c705a02eeb9931dce7db42d715de525c74d655710c",
+      "target": "frmSelectQuality#lstQualities_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.lstQualities.DoubleClick",
+          "frmSelectQuality.lstQualities.DoubleClick#Message_SelectQuality_QualityLimit",
+          "frmSelectQuality.lstQualities.DoubleClick#Message_SelectQuality_QualityRestriction + strForbidden"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectQuality#lstQualities_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmselectvehiclemod-lstmod-selectedindexchanged-970eff61",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -1681,6 +1777,75 @@
         ]
       },
       "admittedUtc": "2026-11-30T01:14:17.221Z"
+    },
+    {
+      "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-imgnotes-click-8d6e518f",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "powercontrol-imgnotes-click-8d6e518f",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "power-notes-open"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-after"
+        }
+      ],
+      "actionsSha256": "004c5c7deb57616da3fd0fe34c23abe5d30af308b5427d1f950eebaf3da6dc00",
+      "target": "PowerControl#imgNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PowerControl.imgNotes.Click",
+          "frmNotes.txtNotes.KeyDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/PowerControl#imgNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
     },
     {
       "case": "build-Diego_v_alpha2_by_bessgeor@powercontrol-nudrating-valuechanged-1c5feb4e",
@@ -20237,6 +20402,163 @@
       "admittedUtc": "2026-12-24T11:11:37.549Z"
     },
     {
+      "case": "build-rigger@frmselectquality-txtsearch-keydown-dfe1b335",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectquality-txtsearch-keydown-dfe1b335",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Allergy"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "ecfb1951ad68f84d81a04d6d691b43cb8705925d02a8c72a5e37139501ef1151",
+      "target": "frmSelectQuality#txtSearch_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.txtSearch.KeyDown",
+          "frmSelectQuality.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectQuality#txtSearch_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
+      "case": "build-rigger@frmselectquality-txtsearch-keyup-08e8a325",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectquality-txtsearch-keyup-08e8a325",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "an"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ],
+      "actionsSha256": "41b81a5fdda54258343c5c134b97901011911cbdb04f0c07c26311d8f0377b53",
+      "target": "frmSelectQuality#txtSearch_KeyUp",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectQuality.txtSearch.KeyDown",
+          "frmSelectQuality.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectQuality#txtSearch_KeyUp/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
       "case": "build-rigger@frmselectquality-txtsearch-textchanged-27330caf",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -20948,6 +21270,276 @@
         ]
       },
       "admittedUtc": "2026-12-26T08:49:00.516Z"
+    },
+    {
+      "case": "build-rigger@frmselectweapon-lstweapon-doubleclick-bf10e4ab",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectweapon-lstweapon-doubleclick-bf10e4ab",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator IV"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-dialog"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstWeapon",
+          "item": "Ares Predator IV [Heavy Pistols]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-added"
+        }
+      ],
+      "actionsSha256": "0176642fdc08a7abfa6d2ad4c5f52ac01825b29a3c09e0423a092514e00abebd",
+      "target": "frmSelectWeapon#lstWeapon_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.lstWeapon.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectWeapon#lstWeapon_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
+      "case": "build-rigger@frmselectweapon-txtsearch-keydown-8678f86f",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectweapon-txtsearch-keydown-8678f86f",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "c3e65f6152c520801deb1dbfc82b54aedc5a2efd244cf71ab082d4ef4f79b8b2",
+      "target": "frmSelectWeapon#txtSearch_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.txtSearch.KeyDown",
+          "frmSelectWeapon.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectWeapon#txtSearch_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
+      "case": "build-rigger@frmselectweapon-txtsearch-keyup-be71db2a",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmselectweapon-txtsearch-keyup-be71db2a",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Damage:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ],
+      "actionsSha256": "6540a9d438ccc67613b843b4971f67ef514ed71b3582993650e6867b3c163f7f",
+      "target": "frmSelectWeapon#txtSearch_KeyUp",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectWeapon.txtSearch.KeyDown",
+          "frmSelectWeapon.txtSearch.KeyUp"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectWeapon#txtSearch_KeyUp/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
     },
     {
       "case": "build-rigger@frmselectweapon-txtsearch-textchanged-c64c681b",
@@ -25814,6 +26406,74 @@
         ]
       },
       "admittedUtc": "2026-12-24T08:32:58.483Z"
+    },
+    {
+      "case": "build-technotest@frmselectmartialart-lstmartialarts-doubleclick-ed3114e6",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmselectmartialart-lstmartialarts-doubleclick-ed3114e6",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstMartialArts",
+          "item": "Arnis De Mano"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        }
+      ],
+      "actionsSha256": "7204aba561c5e05e68d638577bcc417d7acb7e22088a748ce4832a70cb429318",
+      "target": "frmSelectMartialArt#lstMartialArts_DoubleClick",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmSelectMartialArt.lstMartialArts.DoubleClick"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/frmSelectMartialArt#lstMartialArts_DoubleClick/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
     },
     {
       "case": "build-technotest@frmselectmartialart-lstmartialarts-selectedindex-b261c5a2",
@@ -49122,6 +49782,79 @@
       "admittedUtc": "2026-12-26T21:17:55.247Z"
     },
     {
+      "case": "career-technotest - career@petcontrol-imgnotes-click-8b83241b",
+      "fixtureCase": "career-technotest - career",
+      "mode": "career",
+      "scenario": "petcontrol-imgnotes-click-8b83241b",
+      "fixture": "../fixtures/characters/technotest - career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Metatype:"
+        },
+        {
+          "type": "capture",
+          "name": "pet-row"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "pet-notes-open"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "capture",
+          "name": "pet-notes-closed"
+        }
+      ],
+      "actionsSha256": "d618eec361934340c0879814157a11121c0918e1ec7c58a9edeaf95247e2b6e7",
+      "target": "PetControl#imgNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "PetControl.imgNotes.Click",
+          "frmNotes.txtNotes.KeyDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/PetControl#imgNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
+    },
+    {
       "case": "career-technotest - career@petcontrol-txtname-textchanged-e4c4798e",
       "fixtureCase": "career-technotest - career",
       "mode": "career",
@@ -50516,6 +51249,67 @@
         ]
       },
       "admittedUtc": "2026-11-30T07:53:39.673Z"
+    },
+    {
+      "case": "career-Шпала - карьера@contactcontrol-imgnotes-click-8e6ad6cb",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "contactcontrol-imgnotes-click-8e6ad6cb",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contacts-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "contact-notes"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "capture",
+          "name": "contacts-after"
+        }
+      ],
+      "actionsSha256": "b592926d3d44af4062a9990bf305e707b8b4c20ba87d8e89229ee57d394c77e7",
+      "target": "ContactControl#imgNotes_Click",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "ContactControl.imgNotes.Click",
+          "frmNotes.txtNotes.KeyDown"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T200159Z-5ad952e5",
+        "runId": "20261229T201846Z-bb64afbf",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T200159Z-5ad952e5/ContactControl#imgNotes_Click/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T20:26:14.274Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-chkarmorequipped-checkedchanged-255c607c",

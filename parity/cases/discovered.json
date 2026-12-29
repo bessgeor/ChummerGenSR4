@@ -1028,6 +1028,76 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmselectquality-lstqualities-doubleclick-70cc6c86",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "click",
+          "control": "chkLimitList"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-list"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstQualities",
+          "item": "Adept [Positive]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-limit-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "capture",
+          "name": "quality-list-again"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstQualities",
+          "item": "Mystic Adept [Positive]"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-restriction-message"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmselectvehiclemod-lstmod-selectedindexchanged-970eff61",
       "actions": [
         {
@@ -1144,6 +1214,50 @@
         {
           "type": "capture",
           "name": "adept-powers-reloaded"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
+      "scenario": "powercontrol-imgnotes-click-8d6e518f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "power-notes-open"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers-after"
         }
       ]
     },
@@ -12989,6 +13103,113 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmselectquality-txtsearch-keydown-dfe1b335",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Allergy"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Alias:"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectquality-txtsearch-keyup-08e8a325",
+      "actions": [
+        {
+          "type": "click",
+          "control": "cmdAddQuality"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "an"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "quality-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "quality-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Attributes"
+        },
+        {
+          "type": "capture",
+          "name": "common-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmselectquality-txtsearch-textchanged-27330caf",
       "actions": [
         {
@@ -13503,6 +13724,202 @@
         {
           "type": "capture",
           "name": "vehicles-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectweapon-lstweapon-doubleclick-bf10e4ab",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator IV"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-dialog"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstWeapon",
+          "item": "Ares Predator IV [Heavy Pistols]"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectweapon-txtsearch-keydown-8678f86f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Category:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Down"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-down"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmselectweapon-txtsearch-keyup-be71db2a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Weapons"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddWeapon"
+        },
+        {
+          "type": "waitFor",
+          "label": "Damage:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Ares Predator"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtSearch",
+          "item": "Up"
+        },
+        {
+          "type": "capture",
+          "name": "weapon-search-up"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "weapons-after-cancel"
         }
       ]
     },
@@ -16897,6 +17314,50 @@
         {
           "type": "click",
           "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-art-added"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmselectmartialart-lstmartialarts-doubleclick-ed3114e6",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Martial Arts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Martial Arts"
+        },
+        {
+          "type": "capture",
+          "name": "martial-arts-before"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddMartialArt"
+        },
+        {
+          "type": "waitFor",
+          "label": "Source:"
+        },
+        {
+          "type": "capture",
+          "name": "select-martial-art"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstMartialArts",
+          "item": "Arnis De Mano"
         },
         {
           "type": "waitFor",
@@ -32479,6 +32940,54 @@
     {
       "path": "../fixtures/characters/technotest - career.chum",
       "mode": "career",
+      "scenario": "petcontrol-imgnotes-click-8b83241b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Pets and Cohorts"
+        },
+        {
+          "type": "waitFor",
+          "label": "Metatype:"
+        },
+        {
+          "type": "capture",
+          "name": "pet-row"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "pet-notes-open"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "capture",
+          "name": "pet-notes-closed"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest - career.chum",
+      "mode": "career",
       "scenario": "petcontrol-txtname-textchanged-e4c4798e",
       "actions": [
         {
@@ -33447,6 +33956,42 @@
         {
           "type": "capture",
           "name": "after-delete-cancelled"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "contactcontrol-imgnotes-click-8e6ad6cb",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "Contacts"
+        },
+        {
+          "type": "capture",
+          "name": "contacts-before"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "contact-notes"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "capture",
+          "name": "contacts-after"
         }
       ]
     },
