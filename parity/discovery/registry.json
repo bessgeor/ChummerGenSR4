@@ -648,6 +648,95 @@
       "admittedUtc": "2026-12-28T21:14:11.337Z"
     },
     {
+      "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-trequalities-keydown-4ce90458",
+      "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
+      "mode": "build",
+      "scenario": "frmcreate-trequalities-keydown-4ce90458",
+      "fixture": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Photometabolism"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-refused"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Fame (Local)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "own-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "own-quality-confirm"
+        }
+      ],
+      "actionsSha256": "51edc815dddcd30be37b8ba18e9029d58b72e0ddf15e1b7df400fff2ac315e96",
+      "target": "frmCreate#treQualities_KeyDown",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [
+          "frmCreate.treQualities.KeyDown",
+          "frmCreate.treQualities.KeyDown#Message_DeleteQuality",
+          "frmCreate.treQualities.KeyDown#Message_MetavariantQuality"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate#treQualities_KeyDown/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
+    },
+    {
       "case": "build-Diego_v_alpha2_by_bessgeor@frmcreate-tsaddarmormod-click-52ed32b6",
       "fixtureCase": "build-Diego_v_alpha2_by_bessgeor",
       "mode": "build",
@@ -13725,6 +13814,68 @@
       "admittedUtc": "2026-12-23T13:45:42.019Z"
     },
     {
+      "case": "build-rigger@frmcreate-menu-cmsadvancedlifestyle-b8354871",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmsadvancedlifestyle-b8354871",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-menu"
+        }
+      ],
+      "actionsSha256": "f1507adf00e74e762f32f7201e0961b663f224419c08ea05fbe9e28b079f13d5",
+      "target": "frmCreate/-#menu-cmsAdvancedLifestyle",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.cmsAdvancedLifestyle",
+          "frmCreate.tsEditAdvancedLifestyle",
+          "frmCreate.tsAdvancedLifestyleNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate/-#menu-cmsAdvancedLifestyle/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
+    },
+    {
       "case": "build-rigger@frmcreate-menu-cmsvehicle-927c6819",
       "fixtureCase": "build-rigger",
       "mode": "build",
@@ -13780,6 +13931,119 @@
         ]
       },
       "admittedUtc": "2026-12-28T18:43:44.906Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-menu-tsvehicleaddsensor-016d2176",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-menu-tsvehicleaddsensor-016d2176",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Gear"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-menu"
+        }
+      ],
+      "actionsSha256": "9f34832617035ca52bc1c969318dd2ed3e2cc9ece45ca181774a48d51eb92faf",
+      "target": "frmCreate/-#menu-tsVehicleAddSensor",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.tsVehicleSensorAddAsPlugin",
+          "frmCreate.tsVehicleAddNexus",
+          "frmCreate.tsVehicleAddGear"
+        ],
+        "interactions": [
+          "frmCreate.tsVehicleAddSensor.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate/-#menu-tsVehicleAddSensor/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-menu-tsvehicleaddweapon-b9ae9633",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-menu-tsvehicleaddweapon-b9ae9633",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapons-menu"
+        }
+      ],
+      "actionsSha256": "60a67f267f66318224d4b2c10f32c3551e3b67af6eb702c7be83a3c186d1031b",
+      "target": "frmCreate/-#menu-tsVehicleAddWeapon",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.tsVehicleAddWeaponAccessory",
+          "frmCreate.tsVehicleAddWeaponModification",
+          "frmCreate.tsVehicleAddWeaponWeapon",
+          "frmCreate.tsVehicleAddUnderbarrelWeapon"
+        ],
+        "interactions": [
+          "frmCreate.tsVehicleAddWeapon.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate/-#menu-tsVehicleAddWeapon/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
       "case": "build-rigger@frmcreate-nudbod-valuechanged-3928e02a",
@@ -14069,6 +14333,76 @@
         ]
       },
       "admittedUtc": "2026-12-26T09:27:09.967Z"
+    },
+    {
+      "case": "build-rigger@frmcreate-tabbpsummary-tooltips-lblbuildenemies-223dacf8",
+      "fixtureCase": "build-rigger",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildenemies-223dacf8",
+      "fixture": "../fixtures/characters/rigger.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "capture",
+          "name": "build-point-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-enemies"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetatypeBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-bp"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildComplexForms"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-complex-forms"
+        }
+      ],
+      "actionsSha256": "1e20e8cf2ee3083edcba77ee2bec0eeb5aa949a8e28e17218ef3a514dcee6bf9",
+      "target": "frmCreate/tabBPSummary#tooltips-lblBuildEnemies",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [],
+        "interactions": [],
+        "tooltips": [
+          "frmCreate.lblBuildComplexForms",
+          "frmCreate.lblBuildEnemies",
+          "frmCreate.lblMetatypeBP"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate/tabBPSummary#tooltips-lblBuildEnemies/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
       "case": "build-rigger@frmcreate-tabotherinfo-69d97714",
@@ -22538,6 +22872,69 @@
         ]
       },
       "admittedUtc": "2026-12-24T06:34:23.127Z"
+    },
+    {
+      "case": "build-technotest@frmcreate-menu-cmslifestylenotes-79e54cea",
+      "fixtureCase": "build-technotest",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmslifestylenotes-79e54cea",
+      "fixture": "../fixtures/characters/technotest.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Street"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-notes-menu"
+        }
+      ],
+      "actionsSha256": "e368ce9aa1515795f89547072efe3b9523d499cd4078e0cdd981220ca22df2e1",
+      "target": "frmCreate/-#menu-cmsLifestyleNotes",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCreate.cmsLifestyleNotes",
+          "frmCreate.tsLifestyleNotes",
+          "frmCreate.tsLifestyleName",
+          "frmCreate.tsEditLifestyle"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCreate/-#menu-cmsLifestyleNotes/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
       "case": "build-technotest@frmcreate-nudcomplexformrating-valuechanged-96c0a5eb",
@@ -39496,6 +39893,128 @@
       "admittedUtc": "2026-12-28T18:05:34.428Z"
     },
     {
+      "case": "career-rigger_career@frmcareer-menu-tsvehicleaddsensor-972cf11a",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-tsvehicleaddsensor-972cf11a",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Gear"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-menu"
+        }
+      ],
+      "actionsSha256": "36c6e42abfa68595d955e5c35293ece2922047279a24f8c14962179948ede535",
+      "target": "frmCareer/-#menu-tsVehicleAddSensor",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.tsVehicleSensorAddAsPlugin",
+          "frmCareer.tsVehicleAddNexus",
+          "frmCareer.tsVehicleAddGear"
+        ],
+        "interactions": [
+          "frmCareer.tsVehicleAddSensor.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCareer/-#menu-tsVehicleAddSensor/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
+    },
+    {
+      "case": "career-rigger_career@frmcareer-menu-tsvehicleaddweapon-cdf9da29",
+      "fixtureCase": "career-rigger_career",
+      "mode": "career",
+      "scenario": "frmcareer-menu-tsvehicleaddweapon-cdf9da29",
+      "fixture": "../fixtures/characters/rigger_career.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapons-menu"
+        }
+      ],
+      "actionsSha256": "e647b8e51424a153533dad1bb249f2104b2ed7d825d6a79beea660097fce35ff",
+      "target": "frmCareer/-#menu-tsVehicleAddWeapon",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.tsVehicleAddWeaponAccessory",
+          "frmCareer.tsVehicleAddWeaponModification",
+          "frmCareer.tsVehicleAddWeaponWeapon",
+          "frmCareer.tsVehicleAddUnderbarrelWeapon"
+        ],
+        "interactions": [
+          "frmCareer.tsVehicleAddWeapon.DropDownOpening"
+        ]
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCareer/-#menu-tsVehicleAddWeapon/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
+    },
+    {
       "case": "career-rigger_career@frmcareer-tabcommon-tooltips-lblagiaug-6254923e",
       "fixtureCase": "career-rigger_career",
       "mode": "career",
@@ -53483,6 +54002,68 @@
         ]
       },
       "admittedUtc": "2026-12-29T10:22:23.926Z"
+    },
+    {
+      "case": "career-Шпала - карьера@frmcareer-menu-cmsadvancedlifestyle-c0b24525",
+      "fixtureCase": "career-Шпала - карьера",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsadvancedlifestyle-c0b24525",
+      "fixture": "../fixtures/characters/Шпала - карьера.chum",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-menu"
+        }
+      ],
+      "actionsSha256": "2a43f36116f41a96a27d53d88286edeb402949624946483c3ee814b6f6c73470",
+      "target": "frmCareer/-#menu-cmsAdvancedLifestyle",
+      "sourceSha256": "04bca6ceee50cf1274293b6a6cadf1dc3dccd7c5c2e7f10a3b1b88d24cb6bdb2",
+      "proofs": {
+        "controls": [
+          "frmCareer.cmsAdvancedLifestyle",
+          "frmCareer.tsEditAdvancedLifestyle",
+          "frmCareer.tsAdvancedLifestyleNotes"
+        ],
+        "interactions": []
+      },
+      "visual": {
+        "outcome": "clear",
+        "differing": []
+      },
+      "provenance": {
+        "thread": "disc-wf-20261229T151217Z-c85198c8",
+        "runId": "20261229T172140Z-459aab8d",
+        "records": [
+          "disc-wf-20261229T151217Z-c85198c8/rank/1",
+          "disc-wf-20261229T151217Z-c85198c8/frmCareer/-#menu-cmsAdvancedLifestyle/scenario/1"
+        ]
+      },
+      "admittedUtc": "2026-12-29T17:28:27.003Z"
     },
     {
       "case": "career-Шпала - карьера@frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
