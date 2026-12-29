@@ -445,6 +445,69 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "frmcreate-trequalities-keydown-4ce90458",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Photometabolism"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metatype-quality-refused"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Fame (Local)"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "own-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "own-quality-confirm"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "frmcreate-tsaddarmormod-click-52ed32b6",
       "actions": [
         {
@@ -8724,6 +8787,42 @@
     {
       "path": "../fixtures/characters/rigger.chum",
       "mode": "build",
+      "scenario": "frmcreate-menu-cmsadvancedlifestyle-b8354871",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
       "scenario": "frmcreate-menu-cmsvehicle-927c6819",
       "actions": [
         {
@@ -8745,6 +8844,62 @@
         {
           "type": "capture",
           "name": "vehicle-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-tsvehicleaddsensor-016d2176",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Gear"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-tsvehicleaddweapon-b9ae9633",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapons-menu"
         }
       ]
     },
@@ -8938,6 +9093,49 @@
         {
           "type": "capture",
           "name": "vehicle-gear-rating-two"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger.chum",
+      "mode": "build",
+      "scenario": "frmcreate-tabbpsummary-tooltips-lblbuildenemies-223dacf8",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Build Point Summary"
+        },
+        {
+          "type": "waitFor",
+          "label": "Enemies"
+        },
+        {
+          "type": "capture",
+          "name": "build-point-summary"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildEnemies"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-enemies"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetatypeBP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-bp"
+        },
+        {
+          "type": "hover",
+          "control": "lblBuildComplexForms"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-complex-forms"
         }
       ]
     },
@@ -14697,6 +14895,42 @@
         {
           "type": "capture",
           "name": "cyberware-after-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/technotest.chum",
+      "mode": "build",
+      "scenario": "frmcreate-menu-cmslifestylenotes-79e54cea",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Street"
+        },
+        {
+          "type": "waitFor",
+          "label": "Cost/Month:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-notes-menu"
         }
       ]
     },
@@ -25742,6 +25976,71 @@
     {
       "path": "../fixtures/characters/rigger_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-menu-tsvehicleaddsensor-972cf11a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treVehicles",
+          "item": "Leyland-Rover Transport, Large (Taxi)"
+        },
+        {
+          "type": "waitFor",
+          "label": "Handling:"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-selected"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Gear"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-gear-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-tsvehicleaddweapon-cdf9da29",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Vehicles & Drones"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Vehicles"
+        },
+        {
+          "type": "capture",
+          "name": "vehicles-before-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "cmdAddVehicle",
+          "item": "Weapons"
+        },
+        {
+          "type": "capture",
+          "name": "vehicle-weapons-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabcommon-tooltips-lblagiaug-6254923e",
       "actions": [
         {
@@ -35441,6 +35740,42 @@
         {
           "type": "capture",
           "name": "calendar-week-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-menu-cmsadvancedlifestyle-c0b24525",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-selected"
+        },
+        {
+          "type": "contextMenu",
+          "control": "treLifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "advanced-lifestyle-menu"
         }
       ]
     },

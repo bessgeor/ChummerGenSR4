@@ -2633,6 +2633,13 @@
           "attemptedUtc": "2026-11-29T23:55:21.949Z"
         }
       ],
+      "frmCareer/-#menu-cmsAdvancedLifestyle": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
       "frmCareer/-#menu-cmsArmor": [
         {
           "outcome": "admitted",
@@ -2689,11 +2696,32 @@
           "attemptedUtc": "2026-12-28T18:05:34.428Z"
         }
       ],
+      "frmCareer/-#menu-mnuCreateEdit": [
+        {
+          "outcome": "abstained",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
       "frmCareer/-#menu-mnuCreateSpecial": [
         {
           "outcome": "admitted",
           "thread": "disc-wf-20261228T230217Z-05b650cb",
           "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
+      "frmCareer/-#menu-tsVehicleAddSensor": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
+      "frmCareer/-#menu-tsVehicleAddWeapon": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
         }
       ],
       "frmCareer/tabAdept": [
@@ -3880,6 +3908,13 @@
           "attemptedUtc": "2026-12-24T04:19:21.487Z"
         }
       ],
+      "frmCreate#treQualities_KeyDown": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
       "frmCreate#treSpells_AfterSelect": [
         {
           "outcome": "admitted",
@@ -4250,6 +4285,13 @@
           "attemptedUtc": "2026-11-30T00:28:17.800Z"
         }
       ],
+      "frmCreate/-#menu-cmsAdvancedLifestyle": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
       "frmCreate/-#menu-cmsArmor": [
         {
           "outcome": "admitted",
@@ -4269,6 +4311,13 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T184748Z-387e6d0e",
           "attemptedUtc": "2026-12-28T19:25:26.915Z"
+        }
+      ],
+      "frmCreate/-#menu-cmsLifestyleNotes": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
         }
       ],
       "frmCreate/-#menu-cmsMartialArts": [
@@ -4297,6 +4346,27 @@
           "outcome": "admitted",
           "thread": "disc-wf-20261228T230217Z-05b650cb",
           "attemptedUtc": "2026-12-29T08:48:16.002Z"
+        }
+      ],
+      "frmCreate/-#menu-tsVehicleAddSensor": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
+      "frmCreate/-#menu-tsVehicleAddWeapon": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
+        }
+      ],
+      "frmCreate/tabBPSummary#tooltips-lblBuildEnemies": [
+        {
+          "outcome": "admitted",
+          "thread": "disc-wf-20261229T151217Z-c85198c8",
+          "attemptedUtc": "2026-12-29T17:28:27.003Z"
         }
       ],
       "frmCreate/tabCommon": [
