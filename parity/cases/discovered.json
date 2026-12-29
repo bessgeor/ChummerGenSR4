@@ -1300,6 +1300,41 @@
     {
       "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
       "mode": "build",
+      "scenario": "powercontrol-tooltips-lblpowername-22a3b236",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Adept Powers"
+        },
+        {
+          "type": "waitFor",
+          "label": "Power Points:"
+        },
+        {
+          "type": "capture",
+          "name": "adept-powers"
+        },
+        {
+          "type": "hover",
+          "control": "lblPowerName"
+        },
+        {
+          "type": "capture",
+          "name": "power-name-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "imgNotes"
+        },
+        {
+          "type": "capture",
+          "name": "power-notes-tooltip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Diego_v_alpha2_by_bessgeor.chum",
+      "mode": "build",
       "scenario": "skillcontrol-cboknonwledgeskillcategory-selected-3e4331da",
       "actions": [
         {
@@ -21020,6 +21055,61 @@
     {
       "path": "../fixtures/characters/Skull Carver - career.chum",
       "mode": "career",
+      "scenario": "frmcareer-trequalities-keydown-0578e0d0",
+      "actions": [
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Adept"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "positive-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-positive-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "No"
+        },
+        {
+          "type": "selectItem",
+          "control": "treQualities",
+          "item": "Critter Spook"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "negative-quality-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treQualities",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "not-enough-karma-prompt"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Skull Carver - career.chum",
+      "mode": "career",
       "scenario": "frmcareer-treweapons-afterselect-72e33c15",
       "actions": [
         {
@@ -27608,6 +27698,59 @@
         {
           "type": "capture",
           "name": "lifestyle-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trelifestyles-keydown-c1c0b86e",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "selectTab",
+          "name": "Lifestyle"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectItem",
+          "control": "treLifestyles",
+          "item": "Puyallap Parkland fire station home"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treLifestyles",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-lifestyle-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-deleted"
         }
       ]
     },
@@ -37196,6 +37339,94 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-lstkarma-doubleclick-aa7aca0f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstKarma",
+          "item": "8/8/2026 3:05 PM"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "expense-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "karma-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-lstnuyen-doubleclick-d99b584f",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Karma and Nuyen"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-list"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstNuyen",
+          "item": "9/5/2026 6:18 PM"
+        },
+        {
+          "type": "waitFor",
+          "label": "Nuyen Amount:"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-expense-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Karma Gained"
+        },
+        {
+          "type": "capture",
+          "name": "nuyen-list-after-cancel"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-menu-cmsadvancedlifestyle-c0b24525",
       "actions": [
         {
@@ -37569,6 +37800,128 @@
         {
           "type": "capture",
           "name": "sg-gear"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trearmor-keydown-436cc220",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Armor"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "selectItem",
+          "control": "treArmor",
+          "item": "SecureTech Leg Casings"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treArmor",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-armor-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Armor"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "armor-deleted"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tregear-keydown-1d1abbd2",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "selectTab",
+          "name": "Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "selectItem",
+          "control": "treGear",
+          "item": "AR Makeup"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-selected"
+        },
+        {
+          "type": "pressKey",
+          "control": "treGear",
+          "item": "Delete"
+        },
+        {
+          "type": "capture",
+          "name": "delete-gear-prompt"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Gear"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "gear-deleted"
         }
       ]
     },
@@ -40453,6 +40806,46 @@
         {
           "type": "capture",
           "name": "change-spec-clicked"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "spiritcontrol-imgnotes-click-5fbaa133",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Spells and Spirits"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Combat Spells"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-before-notes"
+        },
+        {
+          "type": "pointerClick",
+          "control": "imgNotes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "spirit-notes-open"
+        },
+        {
+          "type": "pressKey",
+          "control": "txtNotes",
+          "item": "Escape"
+        },
+        {
+          "type": "capture",
+          "name": "spirits-after-notes"
         }
       ]
     }
