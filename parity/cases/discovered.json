@@ -5030,6 +5030,84 @@
     {
       "path": "../fixtures/characters/facemage_Sam.chum",
       "mode": "build",
+      "scenario": "frmmain-menu-dropdownopening-fb23d75b",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-menus"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Tools"
+        },
+        {
+          "type": "capture",
+          "name": "tools-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Window"
+        },
+        {
+          "type": "capture",
+          "name": "window-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Help"
+        },
+        {
+          "type": "capture",
+          "name": "help-menu"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmmain-menu-helpmenu-b6965cb8",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-help-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Help"
+        },
+        {
+          "type": "capture",
+          "name": "help-menu-open"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
+      "scenario": "frmmain-menu-toolsmenu-c340a8fe",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-tools-menu"
+        },
+        {
+          "type": "openMenu",
+          "control": "menuStrip",
+          "item": "Tools"
+        },
+        {
+          "type": "capture",
+          "name": "tools-menu-open"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam.chum",
+      "mode": "build",
       "scenario": "frmselectarmor-tooltips-lblsource-86d55a6f",
       "actions": [
         {
@@ -21420,6 +21498,45 @@
     {
       "path": "../fixtures/characters/ai_optional_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabcommon-tooltips-lblsystemlabel-969e54ac",
+      "actions": [
+        {
+          "type": "waitFor",
+          "label": "System"
+        },
+        {
+          "type": "capture",
+          "name": "common-ai"
+        },
+        {
+          "type": "hover",
+          "control": "lblSystemLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-system"
+        },
+        {
+          "type": "hover",
+          "control": "lblRatingLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-rating"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetatypeSource"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-metatype-source"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/ai_optional_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabstreetgear-tabgear-aee99846",
       "actions": [
         {
@@ -22743,6 +22860,49 @@
     {
       "path": "../fixtures/characters/facemage_Sam_career.chum",
       "mode": "career",
+      "scenario": "frmcareer-tabotherinfo-tooltips-lblastralip-6ae7b23a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Other Info"
+        },
+        {
+          "type": "waitFor",
+          "label": "Physical Condition Track:"
+        },
+        {
+          "type": "capture",
+          "name": "other-info"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ip"
+        },
+        {
+          "type": "hover",
+          "control": "lblAstralIPLabel"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-astral-ip-label"
+        },
+        {
+          "type": "hover",
+          "control": "lblMatrixIP"
+        },
+        {
+          "type": "capture",
+          "name": "tooltip-matrix-ip"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabotherinfo-tooltips-lblcmstunlabel-64d80aa9",
       "actions": [
         {
@@ -22990,6 +23150,50 @@
         {
           "type": "capture",
           "name": "spells-after"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/facemage_Sam_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-trelifestyles-doubleclick-a19e7e0a",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Street Gear"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "treLifestyles",
+          "item": "Snohomish Bothell East Basement Lodge"
+        },
+        {
+          "type": "waitFor",
+          "label": "Comforts:"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-dialog"
+        },
+        {
+          "type": "click",
+          "control": "cmdCancel"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Lifestyles"
+        },
+        {
+          "type": "capture",
+          "name": "lifestyle-after"
         }
       ]
     },
@@ -27139,6 +27343,106 @@
         {
           "type": "capture",
           "name": "out-of-ammo"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/rigger_optional_career.chum",
+      "mode": "career",
+      "scenario": "frmcareer-mnuspecialcyberzombie-click-971e30f9",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-requirements"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Convert to Cyberzombie"
+        },
+        {
+          "type": "capture",
+          "name": "requirements-message"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "OK"
+        },
+        {
+          "type": "selectTab",
+          "name": "Cyberware and Bioware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Invoked Memory Stimulator"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "click",
+          "control": "cmdAddCyberware"
+        },
+        {
+          "type": "waitFor",
+          "label": "Essence:"
+        },
+        {
+          "type": "setValue",
+          "control": "txtSearch",
+          "value": "Wired Reflexes"
+        },
+        {
+          "type": "setValue",
+          "control": "nudRating",
+          "value": "3"
+        },
+        {
+          "type": "click",
+          "control": "chkFree"
+        },
+        {
+          "type": "click",
+          "control": "cmdOK"
+        },
+        {
+          "type": "waitFor",
+          "label": "Selected Cyberware"
+        },
+        {
+          "type": "capture",
+          "name": "before-confirm"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Convert to Cyberzombie"
+        },
+        {
+          "type": "capture",
+          "name": "confirm-message"
         }
       ]
     },
@@ -31319,6 +31623,42 @@
     {
       "path": "../fixtures/characters/test_adept.chum",
       "mode": "career",
+      "scenario": "frmcareer-mnuspecialreapplyimprovements-click-79f103a2",
+      "actions": [
+        {
+          "type": "capture",
+          "name": "before-reapply"
+        },
+        {
+          "type": "invokeMenu",
+          "control": "menuStrip",
+          "item": "Special > Re-apply Improvements"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "confirm-reapply"
+        },
+        {
+          "type": "answerMessageBox",
+          "button": "Yes"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 3000
+        },
+        {
+          "type": "capture",
+          "name": "after-reapply"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/test_adept.chum",
+      "mode": "career",
       "scenario": "frmcareer-tabadept-152801cb",
       "actions": [
         {
@@ -34644,6 +34984,38 @@
     {
       "path": "../fixtures/characters/Шпала - карьера.chum",
       "mode": "career",
+      "scenario": "frmcareer-lstcalendar-doubleclick-041a588b",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Calendar"
+        },
+        {
+          "type": "waitFor",
+          "label": "Add Week"
+        },
+        {
+          "type": "capture",
+          "name": "calendar-before"
+        },
+        {
+          "type": "doubleClick",
+          "control": "lstCalendar",
+          "item": "2073: Month 3, Week 1"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 1000
+        },
+        {
+          "type": "capture",
+          "name": "calendar-week-notes"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
       "scenario": "frmcareer-nudmysticadeptmagmagician-valuechanged-ed3e0d05",
       "actions": [
         {
@@ -34878,6 +35250,54 @@
         {
           "type": "capture",
           "name": "improvement-root-selected"
+        }
+      ]
+    },
+    {
+      "path": "../fixtures/characters/Шпала - карьера.chum",
+      "mode": "career",
+      "scenario": "frmcareer-tabinitiation-tooltips-tremetamagic-0b8d9af3",
+      "actions": [
+        {
+          "type": "selectTab",
+          "name": "Initiation"
+        },
+        {
+          "type": "waitFor",
+          "label": "Initiate Grade:"
+        },
+        {
+          "type": "capture",
+          "name": "initiation-page"
+        },
+        {
+          "type": "selectItem",
+          "control": "treMetamagic",
+          "item": "Sympathetic Linking"
+        },
+        {
+          "type": "wait",
+          "milliseconds": 500
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-selected"
+        },
+        {
+          "type": "hover",
+          "control": "lblMetamagicSource"
+        },
+        {
+          "type": "capture",
+          "name": "metamagic-source-tooltip"
+        },
+        {
+          "type": "hover",
+          "control": "cmdImproveInitiation"
+        },
+        {
+          "type": "capture",
+          "name": "improve-initiation-tooltip"
         }
       ]
     },
